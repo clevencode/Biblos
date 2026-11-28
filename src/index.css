@@ -23143,6 +23143,30 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
   margin-top: -76px;
 }
 
+/* Saída da tela cheia com o hero à vista: recolhe (imagem e margens a 0) e o
+ * título volta ao lugar. No fim ocupa 0px — removê-lo não mexe no texto. */
+.bible-reader--yv .bible-passage-hero.is-leaving {
+  animation: bible-hero-out 360ms var(--ui-ease-out, ease-out) forwards;
+}
+
+.bible-passage-hero.is-leaving + .bible-passage-head {
+  animation: bible-hero-head-out 360ms var(--ui-ease-out, ease-out) forwards;
+}
+
+@keyframes bible-hero-out {
+  to {
+    height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes bible-hero-head-out {
+  to {
+    margin-top: 0;
+  }
+}
+
 @keyframes bible-hero-in {
   from {
     opacity: 0;
@@ -23155,7 +23179,9 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bible-passage-hero img {
+  .bible-passage-hero img,
+  .bible-reader--yv .bible-passage-hero.is-leaving,
+  .bible-passage-hero.is-leaving + .bible-passage-head {
     animation: none;
   }
 }

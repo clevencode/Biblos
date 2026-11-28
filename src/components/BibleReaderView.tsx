@@ -1281,25 +1281,67 @@ export function BibleReaderView({
   const passageScrollRef = useRef<HTMLElement | null>(null);
 
   /* TESTE do hero: só em tela cheia, no capítulo HERO_TEST. */
-  const showHeroTest =
-    readerFullscreen &&
-    bookId.toUpperCase() === HERO_TEST.bookId &&
-    chapterId === HERO_TEST.chapterId;
+  const isHeroChapter =
+    bookId.toUpperCase() === HERO_TEST.bookId && chapterId === HERO_TEST.chapterId;
+  const showHeroTest = readerFullscreen && isHeroChapter;
+  /*
+   * Fases do hero: shown (tela cheia) → leaving (a recolher ao sair da tela
+   * cheia, se estiver à vista) → hidden. Derivado no render: ao mudar de
+   * capítulo ou entrar na tela cheia salta logo para a fase certa.
+   */
+  const [heroPhase, setHeroPhase] = useState<"hidden" | "shown" | "leaving">(
+    showHeroTest ? "shown" : "hidden",
+  );
+  if (showHeroTest && heroPhase !== "shown") setHeroPhase("shown");
+  else if (!isHeroChapter && heroPhase !== "hidden") setHeroPhase("hidden");
+  else if (!showHeroTest && heroPhase === "shown") setHeroPhase("leaving");
+  const heroRendered = heroPhase !== "hidden";
   /** Espaço que o hero acrescenta antes do texto (altura + margens negativas). */
   const heroShiftRef = useRef(0);
-  const heroPrevRef = useRef({ shown: showHeroTest, chapter: `${bookId}.${chapterId}` });
+  /** Saída instantânea (hero fora de vista): compensar o scroll ao remover. */
+  const heroCompensateOutRef = useRef(false);
+  const heroPrevRef = useRef({ rendered: heroRendered, chapter: `${bookId}.${chapterId}` });
+
   /*
-   * Ao entrar/sair da tela cheia a meio do capítulo, o hero entra/sai por
-   * cima do texto: compensa o scroll para o versículo que se lê não saltar.
-   * No topo do capítulo não compensa (o hero deve ficar à vista).
+   * A sair da tela cheia: se o hero está à vista, recolhe (CSS .is-leaving;
+   * no fim ocupa 0px, nada a compensar). Se já passou do topo do ecrã (a meio
+   * do capítulo) ou com movimento reduzido, sai já e compensa o scroll.
+   */
+  useLayoutEffect(() => {
+    if (heroPhase !== "leaving") return;
+    const root = passageScrollRef.current;
+    const hero = root?.querySelector<HTMLElement>(".bible-passage-hero");
+    const visible =
+      Boolean(root && hero) &&
+      hero!.getBoundingClientRect().bottom > root!.getBoundingClientRect().top + 1;
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!visible || reduceMotion) {
+      heroCompensateOutRef.current = true;
+      setHeroPhase("hidden");
+      return;
+    }
+    // Rede de segurança: sem frames (app em segundo plano a meio do
+    // recolher) o animationend só chega ao voltar — termina na mesma.
+    const fallback = window.setTimeout(() => setHeroPhase("hidden"), 500);
+    return () => window.clearTimeout(fallback);
+  }, [heroPhase]);
+
+  /*
+   * Hero entra/sai por cima do texto a meio do capítulo: compensa o scroll
+   * para o versículo que se lê não saltar. No topo não compensa ao entrar
+   * (o hero deve ficar à vista).
    */
   useLayoutEffect(() => {
     const root = passageScrollRef.current;
     const chapter = `${bookId}.${chapterId}`;
     const prev = heroPrevRef.current;
-    heroPrevRef.current = { shown: showHeroTest, chapter };
-    if (!root || prev.shown === showHeroTest || prev.chapter !== chapter) return;
-    if (showHeroTest) {
+    heroPrevRef.current = { rendered: heroRendered, chapter };
+    const compensateOut = heroCompensateOutRef.current;
+    heroCompensateOutRef.current = false;
+    if (!root || prev.rendered === heroRendered || prev.chapter !== chapter) return;
+    if (heroRendered) {
       const hero = root.querySelector<HTMLElement>(".bible-passage-hero");
       const head = root.querySelector<HTMLElement>(".bible-passage-head");
       if (!hero) return;
@@ -1308,10 +1350,10 @@ export function BibleReaderView({
         (parseFloat(getComputedStyle(hero).marginTop) || 0) +
         (head ? parseFloat(getComputedStyle(head).marginTop) || 0 : 0);
       if (root.scrollTop > 8) root.scrollTop += heroShiftRef.current;
-    } else if (root.scrollTop > 8 && heroShiftRef.current) {
+    } else if (compensateOut && heroShiftRef.current) {
       root.scrollTop = Math.max(0, root.scrollTop - heroShiftRef.current);
     }
-  }, [showHeroTest, bookId, chapterId]);
+  }, [heroRendered, bookId, chapterId]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioBookRef = useRef<string>("");
@@ -5150,8 +5192,17 @@ export function BibleReaderView({
           if (chromeHiddenRef.current) setReadingChrome(false, true);
         }}
       >
-        {showHeroTest ? (
-          <figure className="bible-passage-hero" aria-hidden="true">
+        {heroRendered ? (
+          <figure
+            className={`bible-passage-hero${heroPhase === "leaving" ? " is-leaving" : ""}`}
+            aria-hidden="true"
+            onAnimationEnd={(event) => {
+              // Só o fim do recolher (não a entrada da imagem, que borbulha).
+              if (event.target === event.currentTarget && heroPhase === "leaving") {
+                setHeroPhase("hidden");
+              }
+            }}
+          >
             <img src={HERO_TEST.src} alt="" decoding="async" draggable={false} />
           </figure>
         ) : null}
