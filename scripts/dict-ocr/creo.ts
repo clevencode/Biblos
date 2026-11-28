@@ -19,7 +19,7 @@ export type OcrPage = { page: number; lines: OcrLine[] };
 export const FIRST_DICT_PAGE = 7;
 
 /** Cabeçalho corrido e número de página impressos ("Diksyonè Kreyòl Vilsen", "-118-"). */
-const RUNNING_HEADER = /^(Diksyon[eèé] Krey[oòó]l Vilsen.*|-\s?\d{1,3}\s?-|\d{1,3})$/i;
+const RUNNING_HEADER = /^(Diksyon\S{0,2}( Krey\S{0,2}l? Vilsen)?|-\s?\d{1,3}\s?-|\d{1,3})$/i;
 
 /**
  * Normalização para a ortografia IPN. Base: dicvilsen/scripts/fix_kreyol_accents.py

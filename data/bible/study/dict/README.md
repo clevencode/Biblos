@@ -1,4 +1,8 @@
-# Diksyonè Kreyòl Vilsen — dados para o leitor HT98
+# Diksyonè Kreyòl Vilsen — dados (desligado da app)
+
+> **Desligado do leitor HT98.** As definições são de uso geral e ficam fora do
+> contexto bíblico, por isso a app não carrega este dicionário. Os dados e os
+> scripts ficam guardados aqui para uso futuro.
 
 | Ficheiro | Conteúdo |
 |----------|----------|
@@ -11,9 +15,9 @@
   © Educa Vision Inc. (1997, 2003, 2007, 2009), ISBN 978-1-58432-435-5. Todos os direitos reservados.
 - Digitalização e OCR: repositório privado `clevencode/dicvilsen` (`data/entries.json`,
   ortografia IPN; os glosses podem conter ruído de OCR).
-- Uso no Biblos decidido pelo mantenedor: app sem fins lucrativos, público restrito, sem
-  indexação. A atribuição aparece em cada definição mostrada na app (`WordDefinitionSheet`).
-  Qualquer mudança de distribuição (loja, uso comercial) exige rever esta decisão com o editor.
+- Se voltar a ser usado na app: só sem fins lucrativos, público restrito e sem indexação,
+  com a atribuição visível em cada definição. Qualquer mudança de distribuição (loja, uso
+  comercial) exige rever esta decisão com o editor.
 
 ## Regenerar
 
@@ -22,4 +26,12 @@ npm run dict:import
 ```
 
 (Usa `gh api` sobre o repo privado; alternativa: `npm run dict:import -- --from ..\dicvilsen\data\entries.json`.)
-O `stage-study-assets.mjs` copia esta pasta para `public/bible/study/dict/` no build.
+
+## Reconstrução a partir do Creo.txt (trabalho parado)
+
+`npm run dict:rebuild -- --creo <Creo.txt>` separa as duas colunas de cada página
+do OCR só pelo texto (`scripts/dict-ocr/`) e gera o relatório
+`docs/review/dicvilsen-rebuild-report.md`; `--write` aplicaria as entradas de
+confiança alta. Estado quando parou: 84/85 linhas na coluna certa na página 131
+(`npm run test:dict-rebuild`); numa amostra de 25 entradas de confiança alta, 3 a 5
+ainda tinham texto de outra entrada. Nunca foi aplicado (`ht-vilsen.json` sem mudanças).

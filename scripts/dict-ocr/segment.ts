@@ -1,12 +1,26 @@
 /**
- * Entradas a partir das colunas geométricas: fluxo de leitura
- * coluna esquerda → coluna direita → página seguinte. Uma linha encostada à
- * margem abre entrada; recuada continua a entrada aberta (incluindo a que vem
- * da coluna / página anterior). Nada é inventado: cada linha entra numa só
+ * Entradas a partir das colunas separadas: fluxo de leitura
+ * coluna esquerda → coluna direita → página seguinte. Uma linha de cabeçalho
+ * abre entrada; as outras continuam a entrada aberta (incluindo a que vem da
+ * coluna / página anterior). Nada é inventado: cada linha entra numa só
  * entrada (conservação verificável).
  */
-import type { ColumnLine, PageColumns } from "./columns.ts";
 import { foldKey } from "./headword.ts";
+
+export type ColumnLine = {
+  page: number;
+  column: 0 | 1;
+  text: string;
+  /** Cabeçalho de entrada ("lema: pos.") vs continuação. */
+  head: boolean;
+};
+
+export type PageColumns = {
+  page: number;
+  /** Cabeçalhos fora da ordem alfabética dentro das colunas (0 = página limpa). */
+  disorder: number;
+  lines: ColumnLine[];
+};
 
 export type RawEntry = {
   lemma: string;
@@ -39,7 +53,7 @@ export function joinLines(a: string, b: string): string {
   return `${a} ${b}`;
 }
 
-function parseHead(text: string): { lemma: string; pos: string; rest: string } | null {
+export function parseHead(text: string): { lemma: string; pos: string; rest: string } | null {
   const m = text.match(HEAD);
   if (!m?.groups) return null;
   let rest = m.groups.rest!.trim();
@@ -58,7 +72,7 @@ function parseHead(text: string): { lemma: string; pos: string; rest: string } |
 
 export function segmentEntries(pages: readonly PageColumns[]): {
   entries: RawEntry[];
-  /** Linhas encostadas sem ":" que não deu para ler como cabeçalho (a rever). */
+  /** Cabeçalhos que não deu para ler (a rever). */
   unparsedHeads: ColumnLine[];
   totalLines: number;
 } {
@@ -108,7 +122,7 @@ export function segmentEntries(pages: readonly PageColumns[]): {
     for (const column of [0, 1] as const) {
       for (const line of page.lines.filter((l) => l.column === column)) {
         totalLines++;
-        if (line.flush || !open) {
+        if (line.head || !open) {
           flush();
           open = { lines: [line] };
         } else {

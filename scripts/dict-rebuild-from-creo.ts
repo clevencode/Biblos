@@ -1,20 +1,19 @@
 /**
- * Reconstrói o Diksyonè Vilsen a partir do scan original (OCR por linha com
- * caixas, motor do skaner) e funde com data/bible/study/dict/ht-vilsen.json.
+ * Reconstrói o Diksyonè Vilsen a partir do Creo.txt (parte 2, OCR bruto):
+ * separa as duas colunas de cada página pelo texto, segmenta as entradas e
+ * funde com data/bible/study/dict/ht-vilsen.json.
  *
- * Usage:
- *   python scripts/dict-ocr/ocr_scan.py --images <jp2> --out <ocr> --resume
- *   npm run dict:rebuild -- --ocr <ocr> [--creo <Creo.txt>] [--write]
+ * Usage: npm run dict:rebuild -- --creo <Creo.txt> [--write]
  * Sem --write só gera o relatório (docs/review/dicvilsen-rebuild-report.md).
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { readPageOcrDir, splitPageColumns } from "./dict-ocr/columns.ts";
+import { Bigrams, deinterleavePages } from "./dict-ocr/deinterleave.ts";
 import { segmentEntries } from "./dict-ocr/segment.ts";
 import { Vocabulary, correctText, normalizePos, type CorrectionLog } from "./dict-ocr/correct.ts";
 import { readCreoVilsen } from "./dict-ocr/creo.ts";
-import { entryConfidence, mergeWithCurrent, type DictRow } from "./dict-ocr/merge.ts";
+import { entryConfidence, markCutNeighbours, mergeWithCurrent, type DictRow } from "./dict-ocr/merge.ts";
 import { foldKey } from "./dict-ocr/headword.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,31 +44,39 @@ export function integrityMetrics(rows: readonly DictRow[]) {
 }
 
 function main() {
-  const ocrDir = arg("ocr");
-  if (!ocrDir) throw new Error("--ocr <pasta com page-NNN.json> é obrigatório");
   const creo = arg("creo");
+  if (!creo) throw new Error("--creo <Creo.txt> é obrigatório");
   const write = process.argv.includes("--write");
 
   const current = JSON.parse(readFileSync(DICT, "utf8")) as { entries: DictRow[] } & Record<string, unknown>;
 
-  // Vocabulário: HT98 (limpo) + Creo.txt (ruidoso, opcional).
+  // Vocabulário e bigramas: HT98 (limpo) + Creo.txt (ruidoso).
   const vocab = new Vocabulary();
+  const lm = new Bigrams();
   const ht = JSON.parse(readFileSync(join(ROOT, "public/bibles/ht1998.json"), "utf8"));
-  for (const b of ht.books) for (const c of b.chapters) for (const v of c.verses) vocab.add(v.text, "clean");
-  if (creo) for (const p of readCreoVilsen(creo)) for (const l of p.lines) vocab.add(l.text, "noisy");
+  for (const b of ht.books) for (const c of b.chapters) for (const v of c.verses) {
+    vocab.add(v.text, "clean");
+    lm.add(v.text);
+  }
+  const ocr = readCreoVilsen(creo);
+  // Dentro de cada linha do OCR a ordem das palavras é fiável: bigramas também daí.
+  for (const p of ocr) for (const l of p.lines) {
+    vocab.add(l.text, "noisy");
+    lm.add(l.text);
+  }
 
-  const pages = readPageOcrDir(ocrDir).filter((p) => p.page >= 7).map(splitPageColumns);
-  const crossing = new Map(pages.map((p) => [p.page, p.crossing]));
+  const pages = deinterleavePages(ocr, lm);
+  const disorder = new Map(pages.map((p) => [p.page, p.disorder]));
   const seg = segmentEntries(pages);
   const usedLines = seg.entries.reduce((n, e) => n + e.source.length, 0);
 
   const log: CorrectionLog = [];
-  const rebuilt = seg.entries.map((e) => {
+  const rebuilt = markCutNeighbours(seg.entries.map((e) => {
     const lemma = correctText(e.lemma, vocab, log);
     const gloss = correctText(e.gloss, vocab, log);
     const fixed = { ...e, lemma, key: foldKey(lemma), pos: normalizePos(e.pos), gloss };
-    return { ...fixed, confidence: entryConfidence(fixed, vocab, crossing) };
-  });
+    return { ...fixed, confidence: entryConfidence(fixed, vocab, disorder) };
+  }));
   const merged = mergeWithCurrent(current.entries, rebuilt);
 
   const before = integrityMetrics(current.entries);
@@ -77,8 +84,8 @@ function main() {
   const high = rebuilt.filter((e) => e.confidence.level === "high").length;
 
   const md: string[] = [];
-  md.push("# Reconstrução do Diksyonè Vilsen a partir do scan", "");
-  md.push(`Páginas lidas: ${pages.length} · linhas: ${seg.totalLines} · linhas usadas: ${usedLines} (${usedLines === seg.totalLines ? "conservação 100%" : "⚠ conservação falhou"}) · páginas com linhas a atravessar a calha: ${pages.filter((p) => p.crossing > 0).length}`, "");
+  md.push("# Reconstrução do Diksyonè Vilsen a partir do Creo.txt", "");
+  md.push(`Páginas lidas: ${pages.length} · linhas: ${seg.totalLines} · linhas usadas: ${usedLines} (${usedLines === seg.totalLines ? "conservação 100%" : "⚠ conservação falhou"}) · páginas com lemas fora de ordem (colunas incertas): ${pages.filter((p) => p.disorder > 1).length}`, "");
   md.push(`Entradas reconstruídas: ${rebuilt.length} (confiança alta: ${high}, baixa: ${rebuilt.length - high}) · cabeçalhos ilegíveis: ${seg.unparsedHeads.length} · correções de OCR: ${log.length}`, "");
   md.push("## Métricas de integridade", "", "| Métrica | Antes | Depois |", "|---|---|---|");
   for (const k of Object.keys(before) as (keyof typeof before)[]) md.push(`| ${k} | ${before[k]} | ${after[k]} |`);
@@ -93,7 +100,7 @@ function main() {
   writeFileSync(REPORT, md.join("\n") + "\n", "utf8");
 
   if (write) {
-    const out = { ...current, source: "scan UFDC/dLOC AA00010738 (OneOCR, colunas geométricas)", count: merged.rows.length, entries: merged.rows };
+    const out = { ...current, source: "Creo.txt parte 2 (OCR do Diksyonè Kreyòl Vilsen, colunas separadas pelo texto)", count: merged.rows.length, entries: merged.rows };
     writeFileSync(DICT, `${JSON.stringify(out)}\n`, "utf8");
   }
   console.log(JSON.stringify({ pages: pages.length, lines: seg.totalLines, used: usedLines, rebuilt: rebuilt.length, high, replaced: merged.replaced.length, added: merged.added.length, review: merged.review.length, before, after, written: write }, null, 1));
