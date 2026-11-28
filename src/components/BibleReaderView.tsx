@@ -20,6 +20,7 @@ import {
   parseUsfmParts,
   LSG_BIBLE_ID,
   type BibleSearchHit,
+  type YouVersionBook,
 } from "../youversion/client";
 import { parseUsfmLocation, type ParsedPassage } from "../youversion/usfm";
 import {
@@ -200,6 +201,13 @@ import {
 import type { Flashcard } from "../types";
 
 const STORAGE_KEY = BIBLE_READER_PREFS_KEY;
+
+/**
+ * Lista vazia estável enquanto o catálogo HT98 carrega. Um `[]` novo a cada
+ * render recriava o manifesto (fallback do cânone) e o motor de navegação,
+ * cujo subscribe faz setState → ciclo "Maximum update depth" e leitor preso.
+ */
+const NO_BOOKS: YouVersionBook[] = [];
 
 /**
  * TESTE — Full-Bleed Hero Image só neste capítulo (qualquer versão) e só em
@@ -855,7 +863,7 @@ export function BibleReaderView({
     (next: BibleTextVersionId) => Promise<void>
   >(async () => {});
   const books =
-    textVersion === "ht98" ? (htBooks ?? []) : catalogBooks;
+    textVersion === "ht98" ? (htBooks ?? NO_BOOKS) : catalogBooks;
   const resolveBookTitleActive = useCallback(
     (id: string) => resolveBookDisplay(id, books),
     [books],
@@ -3582,7 +3590,7 @@ export function BibleReaderView({
       from: other,
       to: textVersion,
       passage: { bookId: id, chapter, verse: null },
-      sourceBookOrder: (other === "ht98" ? (htBooks ?? []) : catalogBooks).map(
+      sourceBookOrder: (other === "ht98" ? (htBooks ?? NO_BOOKS) : catalogBooks).map(
         (b) => b.id,
       ),
       targetBooks: books.map((b) => ({
