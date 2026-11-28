@@ -18625,15 +18625,15 @@ html[data-reader-fullscreen="true"]
     color 0.22s ease;
 }
 
-/* Mesmo padrão do leitor: dimming em massa sem interpolar N itens. */
+/*
+ * Mesmo padrão do leitor: dimming em massa sem interpolar N itens.
+ * Aqui o utilizador escolhe versículos: os outros têm de continuar legíveis
+ * (texto a 0.62 ≈ 5:1 no claro); o escolhido destaca-se pelo sublinhado + nº.
+ */
 .bible-verse-select-list.is-dimming .bible-verse-select-item:not(.is-on) {
   transition: none;
-  opacity: 0.36;
-  color: color-mix(
-    in srgb,
-    var(--yv-text, var(--text)) 68%,
-    var(--yv-muted, var(--muted))
-  );
+  opacity: 0.62;
+  color: var(--yv-text, var(--text));
 }
 
 .bible-verse-select-list.is-dimming .bible-verse-select-item.is-on {
