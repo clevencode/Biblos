@@ -662,6 +662,8 @@ function BiblosConsumerApp() {
                   {bibleMounted ? (
                     <BibleReaderView
                       initialRef="Jean 3.16"
+                      themePref={themePref}
+                      onSetTheme={setTheme}
                       focusRef={bibleFocusRef}
                       focusVersionId={bibleFocusVersion}
                       focusSeq={bibleFocusSeq}

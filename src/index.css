@@ -17113,6 +17113,24 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   cursor: progress;
 }
 
+/* Menu do leitor: tema (Clair / Sombre / Système), 3 colunas. */
+.bible-yv-tools-theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+
+.bible-yv-tools-theme-option {
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.bible-yv-tools-theme-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bible-yv-tools-versions .bible-yv-tools-version-msg {
   margin: 4px 6px 0;
 }
