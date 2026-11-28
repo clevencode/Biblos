@@ -12,6 +12,7 @@ export type ActiveBibleOverlay =
 
 export type ActiveBibleOverlayType = ActiveBibleOverlay["type"];
 
+/** Overlays que abrem e fecham sem payload. */
 export type ToggleableBibleOverlayType = Exclude<ActiveBibleOverlayType, "none">;
 
 export function hasActiveBibleOverlay(overlay: ActiveBibleOverlay): boolean {

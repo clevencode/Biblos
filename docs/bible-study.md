@@ -40,6 +40,13 @@ Sem rede, as refs usam assets Capacitor ou o cache HTTP da PWA.
 - Sg1910 / TSKe: conforme as fontes MySword / concordance.bible referenciadas no compilado.
 - Não incluir Nave, ISBE, LSG paralelo, interlinear ou outros módulos fora deste âmbito.
 
+## Dicionário kreyòl (HT98) — desligado
+
+O *Diksyonè Kreyòl Vilsen* esteve ligado ao leitor HT98 (pressão longa numa
+palavra) e foi **desligado**: as definições são de uso geral e ficam fora do
+contexto bíblico. Os dados e os scripts ficam em `data/bible/study/dict/`
+(ver o README); a app não os carrega nem os copia para `public/`.
+
 ## Backlog (ideia) — refs cruzadas deuterocanônicas
 
 > **Não implementar agora.** Apenas mapa de encaixe para decisão futura.
