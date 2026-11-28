@@ -40,6 +40,8 @@
     "test:verse-search": "npx --yes tsx scripts/test-s21-search-engine.ts",
     "test:ht-dictionary": "npx --yes tsx scripts/test-ht-dictionary.ts",
     "dict:import": "node scripts/import-dicvilsen.mjs",
+    "dict:rebuild": "npx --yes tsx scripts/dict-rebuild-from-ocr.ts",
+    "test:dict-rebuild": "npx --yes tsx scripts/test-dict-rebuild.ts",
     "icons:generate": "node scripts/generate-app-icons.mjs"
   },
   "dependencies": {
