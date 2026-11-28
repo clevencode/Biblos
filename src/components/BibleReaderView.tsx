@@ -28,10 +28,6 @@ import {
   readBibleTextVersionPref,
   type BibleTextVersionId,
 } from "../bible/bibleVersions";
-import type {
-  ProfileOverlayRequest,
-  ProfileReadingChrome,
-} from "../bible/profileReadingChrome";
 import { versionedBibleId } from "../bible/passageForVersion";
 import {
   HT1998_BIBLE_META,
@@ -140,7 +136,6 @@ import {
   clearOfflineBible,
   downloadOfflineBible,
   isOfflineBibleReady,
-  type OfflineDownloadProgress,
 } from "../bibleOffline";
 import {
   classifyOfflineDownloadError,
@@ -163,10 +158,7 @@ import {
 } from "../typography/bibleFonts";
 import {
   BIBLE_FONT_SIZE_DEFAULT,
-  BIBLE_FONT_SIZE_MAX,
-  BIBLE_FONT_SIZE_MIN,
   nearestBibleFontSize,
-  stepBibleFontSize,
 } from "../typography/bibleFontSize";
 import {
   parseBibleDisplayMode,
@@ -196,6 +188,10 @@ import {
   useVerseMarksStore,
 } from "../store/useVerseMarksStore";
 import { useShallow } from "zustand/react/shallow";
+import {
+  mapPassageBetweenVersions,
+  type VersionPassage,
+} from "../bible/versionPassageMap";
 import { useNavigationFlow } from "../hooks/useNavigationFlow";
 import {
   bookCodeToId,
@@ -204,9 +200,18 @@ import {
 import type { Flashcard } from "../types";
 
 const STORAGE_KEY = BIBLE_READER_PREFS_KEY;
+
+/**
+ * TESTE — Full-Bleed Hero Image só neste capítulo (qualquer versão) e só em
+ * leitura em tela cheia. Apagar esta constante (e o bloco
+ * `.bible-passage-hero` no CSS) desliga-o.
+ */
+const HERO_TEST = {
+  bookId: "PRO",
+  chapterId: "2",
+  src: "/hero/proverbes-2.svg",
+} as const;
 /** Panneau verset : pas de Flashcard tant que l’onglet Cartes est désactivé. */
-const FONT_MIN = BIBLE_FONT_SIZE_MIN;
-const FONT_MAX = BIBLE_FONT_SIZE_MAX;
 const FONT_DEFAULT = BIBLE_FONT_SIZE_DEFAULT;
 
 function clampFontSize(n: number) {
@@ -650,13 +655,6 @@ type BibleReaderViewProps = {
   onReadingChromeChange?: (hidden: boolean) => void;
   /** Soft gate: exige compte après cota de marques guest. */
   requireAccountToMark?: boolean;
-  /** Pedido externo (perfil) para abrir history/marks quando o leitor fica activo. */
-  openOverlayRequest?: ProfileOverlayRequest | null;
-  onOpenOverlayRequestConsumed?: () => void;
-  /** Fechar history/marks abertos a partir do perfil → reabrir Profile (não o menu). */
-  onReturnToProfile?: () => void;
-  /** Snapshot versão/offline para o painel de conta. */
-  onProfileReadingChromeChange?: (chrome: ProfileReadingChrome) => void;
   /** Demande login antes de marcar; retoma via authorizedMark*. */
   onRequestAccountToMark?: (payload: {
     color: string;
@@ -819,10 +817,6 @@ export function BibleReaderView({
   compactToolsMenu = false,
   compactViewport = false,
   allowApkDownload = false,
-  openOverlayRequest = null,
-  onOpenOverlayRequestConsumed,
-  onReturnToProfile,
-  onProfileReadingChromeChange,
 }: BibleReaderViewProps) {
   const { t } = useUiLocale();
   const pwaInstall = usePwaInstall({ allowApkDownload });
@@ -855,6 +849,13 @@ export function BibleReaderView({
   const readerFullscreen = useReaderChromeStore((st) => st.fullscreen);
   /** Tela cheia: o último versículo já está no ecrã (capítulo a terminar). */
   const [nearChapterEnd, setNearChapterEnd] = useState(false);
+  /** Troca de versão à espera do render da nova versão (ver efeito em switchTextVersion). */
+  const pendingVersionSwitchRef = useRef<{
+    from: BibleTextVersionId;
+    to: BibleTextVersionId;
+    passage: VersionPassage;
+    sourceBookOrder: string[];
+  } | null>(null);
   const switchTextVersionRef = useRef<
     (next: BibleTextVersionId) => Promise<void>
   >(async () => {});
@@ -968,9 +969,7 @@ export function BibleReaderView({
    * Origem estável de history/marks — não limpar ao escolher um verso.
    * `back` devolve à origem; `dismiss` (✕) fecha a jornada.
    */
-  const libraryOverlayOriginRef = useRef<"menu" | "profile" | null>(null);
-  const onReturnToProfileRef = useRef(onReturnToProfile);
-  onReturnToProfileRef.current = onReturnToProfile;
+  const libraryOverlayOriginRef = useRef<"menu" | null>(null);
   const toolsWasOpenRef = useRef(false);
   const overlayDismissSwallowRef = useRef(false);
   const overlayDismissSwallowTimerRef = useRef<number | undefined>(undefined);
@@ -1108,22 +1107,12 @@ export function BibleReaderView({
   );
 
   /**
-   * Fecha history/marks conforme a origem:
-   * - back + profile → Profile (aba library)
-   * - back + menu → menu do leitor
+   * Fecha history/marks:
+   * - back → menu do leitor
    * - dismiss → saída total (sem reabrir origem)
    */
   const leaveHistoryOrMarks = useCallback(
     (mode: "back" | "dismiss" = "back") => {
-      const origin = libraryOverlayOriginRef.current;
-      if (mode === "back" && origin === "profile") {
-        libraryOverlayOriginRef.current = null;
-        restoreHistoryFocusRef.current = false;
-        restoreToolsFocusRef.current = false;
-        closeOverlay();
-        onReturnToProfileRef.current?.();
-        return;
-      }
       if (mode === "back") {
         libraryOverlayOriginRef.current = null;
         restoreHistoryFocusRef.current = false;
@@ -1289,13 +1278,88 @@ export function BibleReaderView({
   const error = bibleReaderErrorMessage(surfaceError);
 
   const [offlineBusy, setOfflineBusy] = useState(false);
-  const [offlineProgress, setOfflineProgress] = useState<OfflineDownloadProgress | null>(null);
   const offlineAbortRef = useRef<AbortController | null>(null);
   const [colorEditorOpen, setColorEditorOpen] = useState(false);
   const [uiTheme, setUiTheme] = useState<ResolvedTheme>(() => resolveTheme());
   const statusId = useId();
   const highlightRef = useRef<HTMLElement | null>(null);
   const passageScrollRef = useRef<HTMLElement | null>(null);
+
+  /* TESTE do hero: só em tela cheia, no capítulo HERO_TEST. */
+  const isHeroChapter =
+    bookId.toUpperCase() === HERO_TEST.bookId && chapterId === HERO_TEST.chapterId;
+  const showHeroTest = readerFullscreen && isHeroChapter;
+  /*
+   * Fases do hero: shown (tela cheia) → leaving (a recolher ao sair da tela
+   * cheia, se estiver à vista) → hidden. Derivado no render: ao mudar de
+   * capítulo ou entrar na tela cheia salta logo para a fase certa.
+   */
+  const [heroPhase, setHeroPhase] = useState<"hidden" | "shown" | "leaving">(
+    showHeroTest ? "shown" : "hidden",
+  );
+  if (showHeroTest && heroPhase !== "shown") setHeroPhase("shown");
+  else if (!isHeroChapter && heroPhase !== "hidden") setHeroPhase("hidden");
+  else if (!showHeroTest && heroPhase === "shown") setHeroPhase("leaving");
+  const heroRendered = heroPhase !== "hidden";
+  /** Espaço que o hero acrescenta antes do texto (altura + margens negativas). */
+  const heroShiftRef = useRef(0);
+  /** Saída instantânea (hero fora de vista): compensar o scroll ao remover. */
+  const heroCompensateOutRef = useRef(false);
+  const heroPrevRef = useRef({ rendered: heroRendered, chapter: `${bookId}.${chapterId}` });
+
+  /*
+   * A sair da tela cheia: se o hero está à vista, recolhe (CSS .is-leaving;
+   * no fim ocupa 0px, nada a compensar). Se já passou do topo do ecrã (a meio
+   * do capítulo) ou com movimento reduzido, sai já e compensa o scroll.
+   */
+  useLayoutEffect(() => {
+    if (heroPhase !== "leaving") return;
+    const root = passageScrollRef.current;
+    const hero = root?.querySelector<HTMLElement>(".bible-passage-hero");
+    const visible =
+      Boolean(root && hero) &&
+      hero!.getBoundingClientRect().bottom > root!.getBoundingClientRect().top + 1;
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!visible || reduceMotion) {
+      heroCompensateOutRef.current = true;
+      setHeroPhase("hidden");
+      return;
+    }
+    // Rede de segurança: sem frames (app em segundo plano a meio do
+    // recolher) o animationend só chega ao voltar — termina na mesma.
+    const fallback = window.setTimeout(() => setHeroPhase("hidden"), 500);
+    return () => window.clearTimeout(fallback);
+  }, [heroPhase]);
+
+  /*
+   * Hero entra/sai por cima do texto a meio do capítulo: compensa o scroll
+   * para o versículo que se lê não saltar. No topo não compensa ao entrar
+   * (o hero deve ficar à vista).
+   */
+  useLayoutEffect(() => {
+    const root = passageScrollRef.current;
+    const chapter = `${bookId}.${chapterId}`;
+    const prev = heroPrevRef.current;
+    heroPrevRef.current = { rendered: heroRendered, chapter };
+    const compensateOut = heroCompensateOutRef.current;
+    heroCompensateOutRef.current = false;
+    if (!root || prev.rendered === heroRendered || prev.chapter !== chapter) return;
+    if (heroRendered) {
+      const hero = root.querySelector<HTMLElement>(".bible-passage-hero");
+      const head = root.querySelector<HTMLElement>(".bible-passage-head");
+      if (!hero) return;
+      heroShiftRef.current =
+        hero.offsetHeight +
+        (parseFloat(getComputedStyle(hero).marginTop) || 0) +
+        (head ? parseFloat(getComputedStyle(head).marginTop) || 0 : 0);
+      if (root.scrollTop > 8) root.scrollTop += heroShiftRef.current;
+    } else if (compensateOut && heroShiftRef.current) {
+      root.scrollTop = Math.max(0, root.scrollTop - heroShiftRef.current);
+    }
+  }, [heroRendered, bookId, chapterId]);
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioBookRef = useRef<string>("");
   const lastScrollTop = useRef(0);
@@ -2616,7 +2680,6 @@ export function BibleReaderView({
         if (!ok) return;
         await clearHt1998Offline();
         setHtOfflineReady(false);
-        setOfflineProgress(null);
         clearVersionDownloadProgress("ht98");
         clearVersionAvailabilityError("ht98");
         return;
@@ -2625,13 +2688,11 @@ export function BibleReaderView({
       const ac = new AbortController();
       offlineAbortRef.current = ac;
       setOfflineBusy(true);
-      setOfflineProgress({ done: 0, total: 2, usfm: "" });
       setVersionDownloadProgress("ht98", { done: 0, total: 2 });
       clearVersionAvailabilityError("ht98");
       setPassageUiError(null);
       try {
         await downloadHt1998Offline((p) => {
-          setOfflineProgress({ done: p.done, total: p.total, usfm: "" });
           setVersionDownloadProgress("ht98", { done: p.done, total: p.total });
         }, ac.signal);
         invalidateHt1998CatalogCache();
@@ -2641,7 +2702,6 @@ export function BibleReaderView({
           },
         );
         setHtOfflineReady(true);
-        setOfflineProgress(null);
         clearVersionDownloadProgress("ht98");
       } catch (err) {
         clearVersionDownloadProgress("ht98");
@@ -2670,7 +2730,6 @@ export function BibleReaderView({
         },
       );
       setOfflineReady(false);
-      setOfflineProgress(null);
       clearVersionDownloadProgress("s21");
       clearVersionAvailabilityError("s21");
       return;
@@ -2689,7 +2748,6 @@ export function BibleReaderView({
     const ac = new AbortController();
     offlineAbortRef.current = ac;
     setOfflineBusy(true);
-    setOfflineProgress({ done: 0, total: list.length, usfm: "" });
     setVersionDownloadProgress("s21", { done: 0, total: list.length });
     clearVersionAvailabilityError("s21");
     setPassageUiError(null);
@@ -2697,13 +2755,11 @@ export function BibleReaderView({
       await downloadOfflineBible(
         list,
         (p) => {
-          setOfflineProgress({ ...p });
           setVersionDownloadProgress("s21", { done: p.done, total: p.total });
         },
         ac.signal,
       );
       setOfflineReady(true);
-      setOfflineProgress(null);
       clearVersionDownloadProgress("s21");
       await refreshCatalog();
     } catch (err) {
@@ -3416,8 +3472,41 @@ export function BibleReaderView({
     void clearBibleAudioControls();
   }
 
+  /** Versículo no topo do ecrã (para manter o lugar ao trocar de versão). */
+  function firstVisibleVerse(): number | null {
+    const root = passageScrollRef.current;
+    if (!root) return null;
+    const topLimit =
+      (readerRef.current?.querySelector(".bible-yv-top")?.getBoundingClientRect()
+        .bottom ?? root.getBoundingClientRect().top) + 4;
+    for (const el of root.querySelectorAll<HTMLElement>(".bible-verse[data-verse]")) {
+      if (el.getBoundingClientRect().bottom > topLimit) {
+        const n = Number(el.dataset.verse);
+        return Number.isFinite(n) && n > 1 ? n : null;
+      }
+    }
+    return null;
+  }
+
   async function switchTextVersion(next: BibleTextVersionId) {
     if (next === textVersionRef.current) return;
+    const from = textVersionRef.current;
+    /* Ref já na nova versão ANTES de notifyUiLocale: o próprio leitor ouve o
+     * evento (subscribeUiLocale) e, com a ref ainda antiga, chamaria
+     * switchTextVersion de novo em ciclo até estourar a pilha. */
+    textVersionRef.current = next;
+    /* O capítulo só é carregado depois de a nova versão estar no render
+     * (efeito abaixo): carregar já usaria a versão antiga no view model. */
+    pendingVersionSwitchRef.current = {
+      from,
+      to: next,
+      passage: {
+        bookId,
+        chapter: Number(chapterId) || 1,
+        verse: firstVisibleVerse(),
+      },
+      sourceBookOrder: books.map((b) => b.id),
+    };
     stopBibleAudio();
     setTextVersion(next);
     writePrefs({
@@ -3435,14 +3524,7 @@ export function BibleReaderView({
       setHtCatalogLoading(true);
       setHtCatalogError(null);
       try {
-        const list = await ht1998Books();
-        setHtBooks(list);
-        const exists = list.some((b) => b.id.toUpperCase() === bookId.toUpperCase());
-        void loadChapter(
-          exists ? bookId : (list[0]?.id ?? "GEN"),
-          exists ? chapterId : "1",
-          null,
-        );
+        setHtBooks(await ht1998Books());
       } catch (err) {
         setHtCatalogError(
           err instanceof Error ? err.message : "Version haïtienne indisponible",
@@ -3452,68 +3534,78 @@ export function BibleReaderView({
       }
       return;
     }
-    const exists = catalogBooks.some((b) => b.id.toUpperCase() === bookId.toUpperCase());
-    void loadChapter(
-      exists ? bookId : (catalogBooks[0]?.id ?? "GEN"),
-      exists ? chapterId : "1",
-      null,
-    );
+    if (!catalogBooks.length) void refreshCatalog();
   }
   switchTextVersionRef.current = switchTextVersion;
 
+  /*
+   * Troca de versão pendente: corre quando o render já tem a nova versão e o
+   * catálogo dela. Mapeia livro/capítulo/versículo (Joel/Malaquias, livros só
+   * da HT98, capítulos a mais) e volta ao versículo que estava no topo.
+   * Trocas rápidas: só a última fica pendente.
+   */
   useEffect(() => {
-    if (!active || !openOverlayRequest) return;
-    const request = openOverlayRequest;
-    libraryOverlayOriginRef.current = "profile";
-    sheetEnterFromMenuRef.current = false;
-    restoreToolsFocusRef.current = false;
-    restoreHistoryFocusRef.current = false;
-    setShareSheetOpen(false);
-    openOverlay({ type: request });
-    onOpenOverlayRequestConsumed?.();
-  }, [active, openOverlayRequest, openOverlay, onOpenOverlayRequestConsumed]);
-
-  useEffect(() => {
-    if (!onProfileReadingChromeChange) return;
-    onProfileReadingChromeChange({
-      textVersion,
-      htCatalogLoading,
-      htCatalogError,
-      versionOfflineReady,
-      offlineBusy,
-      offlineProgress: offlineProgress
-        ? { done: offlineProgress.done, total: offlineProgress.total }
-        : null,
-      offlineHidden: textVersion === "s21" && localBundledBible,
-      fontSize,
-      fontMin: FONT_MIN,
-      fontMax: FONT_MAX,
-      switchTextVersion: (id) => {
-        void switchTextVersionRef.current?.(id);
-      },
-      toggleOfflineBible: () => {
-        void toggleOfflineBible();
-      },
-      setFontSize: (size) => {
-        setFontSize(clampFontSize(size));
-      },
-      bumpFontSize: (delta) => {
-        startTransition(() => {
-          setFontSize((n) => stepBibleFontSize(n, delta > 0 ? 1 : -1));
-        });
-      },
+    const pending = pendingVersionSwitchRef.current;
+    if (!pending || pending.to !== textVersion || !books.length) return;
+    pendingVersionSwitchRef.current = null;
+    const target = mapPassageBetweenVersions({
+      from: pending.from,
+      to: pending.to,
+      passage: pending.passage,
+      sourceBookOrder: pending.sourceBookOrder,
+      targetBooks: books.map((b) => ({
+        id: b.id,
+        chapterCount: b.chapters?.length ?? 0,
+      })),
     });
-  }, [
-    onProfileReadingChromeChange,
-    textVersion,
-    htCatalogLoading,
-    htCatalogError,
-    versionOfflineReady,
-    offlineBusy,
-    offlineProgress,
-    localBundledBible,
-    fontSize,
-  ]);
+    loadChapter(target.bookId, String(target.chapter), null);
+    if (target.verse != null && target.verse > 1) {
+      // Só scroll (sem realce): o leitor continua onde estava.
+      pendingScrollVerse.current = {
+        number: target.verse,
+        mode: "start",
+        seq: ++verseScrollSeq.current,
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadChapter é desta render
+  }, [textVersion, books]);
+
+  /*
+   * Passagem que não existe nesta versão (prefs antigas, histórico, plano com a
+   * numeração da outra versão — ex.: HT98 Jowèl 4): em vez do erro « Passage
+   * introuvable », abre o equivalente, como se viesse da outra versão.
+   */
+  useEffect(() => {
+    if (!books.length || pendingVersionSwitchRef.current) return;
+    const id = bookId.toUpperCase();
+    const chapter = Number(chapterId) || 1;
+    const book = books.find((b) => b.id.toUpperCase() === id);
+    const count = book?.chapters?.length ?? 0;
+    if (book && (count === 0 || chapter <= count)) return;
+    const other: BibleTextVersionId = textVersion === "ht98" ? "s21" : "ht98";
+    const target = mapPassageBetweenVersions({
+      from: other,
+      to: textVersion,
+      passage: { bookId: id, chapter, verse: null },
+      sourceBookOrder: (other === "ht98" ? (htBooks ?? []) : catalogBooks).map(
+        (b) => b.id,
+      ),
+      targetBooks: books.map((b) => ({
+        id: b.id,
+        chapterCount: b.chapters?.length ?? 0,
+      })),
+    });
+    if (target.bookId === id && String(target.chapter) === String(chapter)) return;
+    loadChapter(target.bookId, String(target.chapter), null);
+    if (target.verse != null && target.verse > 1) {
+      pendingScrollVerse.current = {
+        number: target.verse,
+        mode: "start",
+        seq: ++verseScrollSeq.current,
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadChapter é desta render
+  }, [books, bookId, chapterId, textVersion]);
 
   function openWordSearchFromMenu() {
     restoreToolsFocusRef.current = false;
@@ -5104,24 +5196,30 @@ export function BibleReaderView({
 
         {error && passageErrorKind !== "offline_not_cached" ? (
           <div className="bible-yv-error-bar" role="alert" aria-live="assertive">
+            <YvIcon name="info" className="bible-yv-error-icon" />
             <p className="bible-yv-error" id={error ? `${statusId}-error` : undefined}>
               {error}
             </p>
             <button
               type="button"
-              className="bible-yv-chip"
+              className="bible-yv-error-retry"
               onClick={() => retryChapter(bookId, chapterId)}
               disabled={presentation.inFlight || pickerOpen}
               aria-describedby={`${statusId}-error`}
             >
-              Réessayer
+              <YvIcon name="sync" className="bible-yv-error-retry-icon" />
+              {t("common.retry")}
             </button>
           </div>
         ) : null}
 
         <article
         ref={passageScrollRef}
-        className={`bible-passage${entryFadeIn ? " is-entry-fade" : ""}`}
+        className={`bible-passage${entryFadeIn ? " is-entry-fade" : ""}${
+          bookId.toUpperCase() === HERO_TEST.bookId && chapterId === HERO_TEST.chapterId
+            ? " is-hero-chapter"
+            : ""
+        }`}
         aria-busy={presentation.ariaBusy || undefined}
         aria-hidden={surfaceChrome.passageInputBlocked || undefined}
         inert={surfaceChrome.passageInputBlocked || undefined}
@@ -5137,6 +5235,21 @@ export function BibleReaderView({
           if (chromeHiddenRef.current) setReadingChrome(false, true);
         }}
       >
+        {heroRendered ? (
+          <figure
+            className={`bible-passage-hero${heroPhase === "leaving" ? " is-leaving" : ""}`}
+            aria-hidden="true"
+            onAnimationEnd={(event) => {
+              // Só o fim do recolher (não a entrada da imagem, que borbulha).
+              if (event.target === event.currentTarget && heroPhase === "leaving") {
+                setHeroPhase("hidden");
+              }
+            }}
+          >
+            <img src={HERO_TEST.src} alt="" decoding="async" draggable={false} />
+          </figure>
+        ) : null}
+
         <ChapterHeader
           className="bible-passage-head"
           subtitulo={t("bible.chapterN", { n: chapterId })}

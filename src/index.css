@@ -994,8 +994,9 @@ html[data-theme="dark"] .sw-update-banner-cta {
   --mode-tabs-fade-h: calc(
     var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px) + 8px
   );
-  /* Largura partilhada: pill + modal */
-  --mode-tabs-pill-width: 11.5rem;
+  /* Largura partilhada: pill + modal — a mesma do pill do livro na topbar
+   * (--bible-top-pill-w), para os dois pills à esquerda terem a mesma largura. */
+  --mode-tabs-pill-width: var(--bible-top-pill-w, 11rem);
   --mode-tabs-item-size: 48px;
   /* Abertura bruta: curta, sem spring */
   --mode-tabs-open-ms: 180ms;
@@ -1244,10 +1245,6 @@ html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::after 
   outline-offset: 3px;
 }
 
-.mode-tabs.is-immersive-hidden .mode-tabs-fullscreen {
-  opacity: 0.55;
-}
-
 /*
  * Tela cheia do leitor (useReaderFullscreen → html[data-reader-fullscreen]):
  * topbar sobe, play e pill descem, ambos a esbater; só o botão de sair fica.
@@ -1391,14 +1388,6 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   display: none !important;
 }
 
-.mode-tabs.is-reader-fullscreen .mode-tabs-fullscreen {
-  opacity: 0.8;
-}
-
-.mode-tabs.is-reader-fullscreen .mode-tabs-fullscreen:hover,
-.mode-tabs.is-reader-fullscreen .mode-tabs-fullscreen:focus-visible {
-  opacity: 1;
-}
 
 /* Plan workspace aberto: shell navbar oculta (retorno via plan-workspace-return-nav). */
 .app:has(.plan-workspace-host) .mode-tabs,
@@ -5095,15 +5084,7 @@ html[data-theme="dark"] .profile-download-btn {
   align-items: center;
 }
 
-.profile-font-row {
-  align-items: flex-start;
-}
 
-.profile-font-slider-wrap {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: 100%;
-}
 
 .profile-font-size-value {
   min-width: 2.4em;
@@ -9045,6 +9026,10 @@ html[data-theme="dark"] .profile-download-btn {
 .biblos-shell #panel-bible .bible-reader {
   flex: 1;
   min-height: 0;
+  /* Largura total mesmo sem texto (erro / capítulo vazio): com `margin: auto`
+   * o item flex encolhia ao conteúdo (251px num ecrã de 432px) e o chrome
+   * fixo — alinhado à coluna inteira — ficava por cima (play sobre o ≡). */
+  width: 100%;
 }
 
 .today-view {
@@ -14574,18 +14559,19 @@ html[data-passage-bar-panel="test"]
   }
 }
 
-/* Play FAB (test panel): mesmo tema dark */
+/* Play FAB (test panel): mesmo tema dark. Tamanho da barra inferior
+ * (= pill e tela cheia, --mode-tabs-hub-size), não dos botões da topbar. */
 html[data-passage-bar-panel="test"]
   .app.is-bible-mode.is-narrow
   .bible-yv-dock.is-play-only
   .bible-yv-audio-player
   .bible-yv-dock-play {
-  width: var(--bible-chrome-fab-size);
-  height: var(--bible-chrome-fab-size);
-  min-width: var(--bible-chrome-fab-size);
-  max-width: var(--bible-chrome-fab-size);
-  min-height: var(--bible-chrome-fab-size);
-  max-height: var(--bible-chrome-fab-size);
+  width: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
+  height: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
+  min-width: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
+  max-width: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
+  min-height: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
+  max-height: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
   border: 0;
   background: var(--yv-audio-fab-idle, #0d1117);
   color: var(--yv-audio-fab-active-fg, #ffffff);
@@ -17135,45 +17121,92 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   margin: 4px 6px 0;
 }
 
+/*
+ * Erro da passagem: cartão no padrão das superfícies do leitor (mesmo
+ * fundo, aro, raio de 16px e margem lateral de 14px que os modais), com o
+ * botão primário dos modais — em vez da faixa vermelha de lado a lado.
+ */
 .bible-yv-read-surface > .bible-yv-error-bar {
   flex: none;
   position: relative;
   z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 10px 12px;
-  margin: 0 0 6px;
-  padding: 10px 14px;
-  border-bottom: 1px solid color-mix(in srgb, var(--danger, #b42318) 18%, var(--yv-line, var(--line)));
-  background: color-mix(in srgb, var(--danger, #b42318) 7%, var(--yv-bg, var(--bg)));
+  gap: 10px 10px;
+  margin: 8px max(var(--bible-chrome-inset-x, 14px), env(safe-area-inset-left, 0px)) 6px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  border-radius: 16px;
+  background: var(--surface, var(--yv-bg, var(--bg)));
+  color: var(--text);
 }
 
 .app.is-bible-mode.is-narrow .bible-reader--yv .bible-yv-read-surface > .bible-yv-error-bar {
-  margin-top: var(--bible-top-chrome, 59px);
-  padding-inline: max(var(--mobile-gutter, 12px), env(safe-area-inset-left, 0px))
-    max(var(--mobile-gutter, 12px), env(safe-area-inset-right, 0px));
+  margin-top: calc(var(--bible-top-chrome, 59px) + 8px);
+}
+
+.bible-yv-error-bar .bible-yv-error-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  color: var(--danger, #b42318);
 }
 
 .bible-yv-error-bar .bible-yv-error {
-  flex: 1 1 12rem;
   margin: 0;
   min-width: 0;
-  color: var(--danger, #b42318);
-  font-size: 0.88rem;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-weight: 600;
   line-height: 1.35;
 }
 
-.bible-yv-error-bar .bible-yv-chip {
-  flex: none;
-  margin-left: auto;
-  border-color: color-mix(in srgb, var(--danger, #b42318) 35%, var(--yv-line, var(--line)));
-  font-weight: 600;
+/* Botão primário (= .bible-study-ref-modal-go), a toda a largura do cartão. */
+.bible-yv-error-bar .bible-yv-error-retry {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 88%, transparent);
+  color: var(--surface, #fff);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    filter var(--ui-color-ms, 160ms) ease,
+    scale var(--ui-release-ms, 320ms) var(--ui-ease-spring, ease);
 }
 
-.bible-yv-error-bar .bible-yv-chip:not(:disabled):hover {
-  background: color-mix(in srgb, var(--danger, #b42318) 10%, var(--yv-bg, var(--bg)));
+.bible-yv-error-bar .bible-yv-error-retry:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.bible-yv-error-bar .bible-yv-error-retry:active:not(:disabled) {
+  scale: var(--ui-press-scale-wide, 0.97);
+  transition:
+    filter var(--ui-press-ms, 90ms) ease-out,
+    scale var(--ui-press-ms, 90ms) var(--ui-ease-out, ease-out);
+}
+
+.bible-yv-error-bar .bible-yv-error-retry:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.bible-yv-error-bar .bible-yv-error-retry-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
 }
 
 .bible-yv-muted {
@@ -17455,9 +17488,10 @@ html[data-theme="dark"] .chapter-header {
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  /* Mesmo tamanho e margem do hambúrguer da topbar. */
-  width: var(--bible-chrome-btn-size);
-  height: var(--bible-chrome-btn-size);
+  /* Mesmo tamanho dos botões redondos da barra inferior (play, tela cheia);
+   * margem lateral = colunas do leitor (como o hambúrguer da topbar). */
+  width: var(--mode-tabs-hub-size, 50px);
+  height: var(--mode-tabs-hub-size, 50px);
   margin: 0;
   padding: 0;
   border: 0;
@@ -17480,12 +17514,38 @@ html[data-theme="dark"] .chapter-header {
     background 160ms ease;
 }
 
-.bible-chapter-fab.is-prev {
-  left: max(var(--bible-chrome-inset-x), env(safe-area-inset-left, 0px));
+/*
+ * Pill único horizontal [‹ | ›] na linha da navbar, à direita (o pill
+ * « Bible » fica à esquerda): mesma altura e mesmo chão dos botões da
+ * navbar. Fixo ao viewport.
+ */
+.bible-chapter-fab.is-prev,
+.bible-chapter-fab.is-next {
+  --bible-skip-half-w: var(--mode-tabs-hub-size, 50px);
+  position: fixed;
+  top: auto;
+  left: auto;
+  bottom: var(--bible-audio-float-bottom, 22px);
+  width: var(--bible-skip-half-w);
+  transform: none;
 }
 
 .bible-chapter-fab.is-next {
-  right: max(var(--bible-chrome-inset-x), env(safe-area-inset-right, 0px));
+  right: var(
+    --bible-bottom-right-x,
+    max(var(--bible-chrome-inset-x), env(safe-area-inset-right, 0px))
+  );
+  border-radius: 0 999px 999px 0;
+}
+
+.bible-chapter-fab.is-prev {
+  right: calc(
+    var(
+        --bible-bottom-right-x,
+        max(var(--bible-chrome-inset-x), env(safe-area-inset-right, 0px))
+      ) + var(--bible-skip-half-w)
+  );
+  border-radius: 999px 0 0 999px;
 }
 
 .bible-chapter-fab:hover:not(:disabled),
@@ -17493,13 +17553,19 @@ html[data-theme="dark"] .chapter-header {
   background: var(--yv-chrome-hover, color-mix(in srgb, var(--surface) 92%, var(--text) 8%));
 }
 
+/* Metade do pill: sem scale (desalinharia as metades); o realce de pressão
+ * vem do fundo. */
 .bible-chapter-fab:active:not(:disabled) {
-  transform: translateY(-50%) scale(0.94);
+  --glass-fill: color-mix(in srgb, var(--glass-base) 80%, var(--text) 20%);
 }
 
+/* Sem capítulo: só o ícone esbate — o pill continua inteiro. */
 .bible-chapter-fab:disabled {
-  opacity: 0.3;
   cursor: default;
+}
+
+.bible-chapter-fab:disabled .bible-chapter-fab-icon {
+  opacity: 0.3;
 }
 
 .bible-chapter-fab.is-hidden,
@@ -17514,10 +17580,11 @@ html[data-reader-fullscreen="true"] .bible-chapter-fab {
   color: var(--accent, #3b82f6);
 }
 
+/* Ícone 24px = play e tela cheia. */
 .bible-chapter-fab-icon {
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
 }
 
 /*
@@ -18576,15 +18643,15 @@ html[data-reader-fullscreen="true"]
     color 0.22s ease;
 }
 
-/* Mesmo padrão do leitor: dimming em massa sem interpolar N itens. */
+/*
+ * Mesmo padrão do leitor: dimming em massa sem interpolar N itens.
+ * Aqui o utilizador escolhe versículos: os outros têm de continuar legíveis
+ * (texto a 0.62 ≈ 5:1 no claro); o escolhido destaca-se pelo sublinhado + nº.
+ */
 .bible-verse-select-list.is-dimming .bible-verse-select-item:not(.is-on) {
   transition: none;
-  opacity: 0.36;
-  color: color-mix(
-    in srgb,
-    var(--yv-text, var(--text)) 68%,
-    var(--yv-muted, var(--muted))
-  );
+  opacity: 0.62;
+  color: var(--yv-text, var(--text));
 }
 
 .bible-verse-select-list.is-dimming .bible-verse-select-item.is-on {
@@ -22729,13 +22796,15 @@ button.bible-study-ref-modal-title.is-jump:focus-visible {
  * ========================================================================== */
 
 /*
- * Aviso de tela cheia junto ao botão a que se refere (⤡, em baixo à direita):
- * centrado logo acima da linha do botão, em vez de tapar o título no topo.
+ * Aviso de tela cheia junto ao botão a que se refere (⤡, coluna direita):
+ * centrado logo acima do botão — que fica uma linha acima da navbar —, com o
+ * mesmo gap de 14px, em vez de tapar o título no topo.
  */
 .reader-fs-hint {
   top: auto;
   bottom: calc(
-    var(--reader-fs-btn-gap, 22px) + var(--mode-tabs-hub-size, 50px) + 14px +
+    var(--reader-fs-btn-gap, 22px) +
+      2 * (var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px)) +
       env(safe-area-inset-bottom, 0px)
   );
   transform: translate3d(-50%, 12px, 0);
@@ -22788,5 +22857,349 @@ button.bible-study-ref-modal-title.is-jump:focus-visible {
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+}
+
+/* ==========================================================================
+ * Chrome do leitor:
+ *   topbar  → [pill passagem] …… (▶) (≡)
+ *   flutua  →                       (⛶)   acima da navbar, coluna direita
+ *   navbar  → [pill Bible]  …… [‹ | ›]
+ * Margens = colunas do leitor; espaçamento único de 14px.
+ * ========================================================================== */
+.app.is-bible-mode {
+  /* Borda direita da coluna do leitor (= `right` do ≡ e da tela cheia). */
+  --bible-bottom-right-x: calc(
+    50vw - min(100vw, var(--bible-reader-max-w)) / 2 +
+      max(var(--bible-chrome-inset-x), env(safe-area-inset-right, 0px))
+  );
+  /* Espaçamento único = margem lateral do leitor (14px). */
+  --bible-bottom-gap: var(--bible-chrome-inset-x, 14px);
+  /* Topo dos botões da topbar (mesmo padding-top da .bible-yv-top). */
+  --bible-top-btn-top: max(6px, env(safe-area-inset-top, 0px));
+  /* Play na topbar, à esquerda do ≡ (botões de 44px). */
+  --bible-play-right-x: calc(
+    var(--bible-bottom-right-x) + var(--bible-chrome-btn-size, 44px) +
+      var(--bible-bottom-gap)
+  );
+}
+
+/* Pill: contentor a toda a largura, pill encostado à margem esquerda da coluna
+ * em todas as telas (Bíblia, Plan, Profil).
+ * `50%` resolve contra a área interna da nav (como o `right` da tela cheia),
+ * por isso o padding da nav anula-se e o pill alinha com o pill da topbar. */
+.mode-tabs.is-hub-pill .mode-tabs-chrome.is-hub-only {
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: 0;
+  justify-content: flex-start;
+  padding-inline-start: calc(
+    50% - min(100vw, var(--bible-reader-max-w)) / 2 +
+      max(var(--bible-chrome-inset-x), env(safe-area-inset-left, 0px))
+  );
+}
+
+/* Play: na topbar, à esquerda do ≡, com o tamanho dos botões da topbar
+ * (44px, ícone 20px). Expande para a esquerda (por cima do pill da passagem
+ * enquanto toca). */
+.app.is-bible-mode.is-narrow .bible-yv-dock.is-floating:not(.is-plan),
+.app.is-bible-mode .bible-yv-dock.is-play-only:not(.is-plan),
+.app.is-bible-mode .bible-yv-dock.is-play-only.is-plan-progress:not(.is-plan) {
+  --bible-audio-play-size: var(--bible-chrome-btn-size, 44px);
+  position: fixed;
+  top: var(--bible-top-btn-top);
+  bottom: auto;
+  left: auto;
+  right: var(--bible-play-right-x);
+  justify-content: flex-end;
+}
+
+/* Ancorado à direita: play fica fixo e a faixa (tempo / progresso) cresce
+ * para a esquerda ao expandir. */
+.app.is-bible-mode .bible-yv-dock.is-play-only:not(.is-plan) .bible-yv-audio-player {
+  flex-direction: row-reverse;
+}
+
+/* Ícone = ícone do ≡ (20px). */
+.app.is-bible-mode .bible-yv-dock.is-play-only:not(.is-plan) .bible-yv-dock-play .bible-yv-dock-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.app.is-bible-mode.is-narrow:has(.bible-reader--yv.is-audio-playing),
+.app.is-bible-mode.is-narrow:has(.bible-yv-audio-player.is-expanded) {
+  --bible-audio-expanded-max: calc(
+    100vw - var(--bible-play-right-x) - var(--bible-audio-float-inset-x, 12px)
+  );
+}
+
+/* Tela cheia: o play sai para cima, com a topbar (antes descia com a navbar). */
+html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-only {
+  transform: translate3d(0, -16px, 0) !important;
+}
+
+/* O play já não ocupa a linha de baixo: a navbar fica visível enquanto toca. */
+.app.is-bible-mode.is-narrow:has(.bible-reader--yv.is-audio-playing) .mode-tabs,
+.app.is-bible-mode.is-narrow:has(.bible-yv-audio-player.is-expanded) .mode-tabs {
+  opacity: 1 !important;
+  visibility: visible;
+  pointer-events: none !important;
+  transform: none;
+}
+
+/* Tela cheia: flutua acima da navbar, na coluna direita — mesma posição
+ * com o modo tela cheia ligado ou desligado (o botão não salta). */
+.app.is-bible-mode .mode-tabs .mode-tabs-fullscreen {
+  bottom: calc(var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px));
+}
+
+/* Pill « Chapitre suivant » (fim do capítulo em tela cheia): na mesma linha
+ * do botão de tela cheia — sobe o mesmo que ele (linha da navbar + gap). */
+.app.is-bible-mode .bible-chapter-end-next-wrap {
+  --reader-fs-row-bottom: calc(
+    var(--reader-fs-btn-gap, 22px) + env(safe-area-inset-bottom, 0px) +
+      var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px)
+  );
+  bottom: var(--reader-fs-row-bottom);
+  margin-bottom: var(--reader-fs-row-bottom);
+}
+
+/* ==========================================================================
+ * Micro-interações (barra inferior, skips, menu do pill) — tokens únicos.
+ * Pressão rápida e a desacelerar; soltar mais lento com leve ressalto, como
+ * um objeto elástico a assentar. Usa a propriedade `scale` (independente de
+ * `transform`) para não colidir com animações existentes; os antigos
+ * `transform: scale(.96)` de :active ficam neutralizados.
+ * ========================================================================== */
+:root {
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ui-press-ms: 90ms;
+  --ui-release-ms: 320ms;
+  --ui-color-ms: 160ms;
+  /* Botões redondos encolhem mais; superfícies largas, menos. */
+  --ui-press-scale: 0.92;
+  --ui-press-scale-wide: 0.97;
+}
+
+/* --- Botões redondos e pill da navbar: soltar (estado base) --- */
+.mode-tabs .mode-tabs-hub {
+  transition:
+    background var(--ui-color-ms) ease,
+    outline-color var(--ui-color-ms) ease,
+    box-shadow var(--ui-color-ms) ease,
+    height var(--mode-tabs-open-ms) var(--ui-ease-out),
+    border-radius var(--mode-tabs-open-ms) var(--ui-ease-out),
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+}
+
+.mode-tabs .mode-tabs-fullscreen {
+  transition:
+    background var(--ui-color-ms) ease,
+    opacity var(--ui-color-ms) ease,
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+}
+
+.app .bible-yv-dock .bible-yv-dock-play {
+  transition:
+    background var(--ui-color-ms) ease,
+    color var(--ui-color-ms) ease,
+    opacity var(--ui-color-ms) ease,
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+}
+
+/* --- Pressão --- */
+.mode-tabs .mode-tabs-hub:active,
+.mode-tabs .mode-tabs-fullscreen:active,
+.app .bible-yv-dock .bible-yv-dock-play:active:not(:disabled) {
+  transform: none !important;
+  scale: var(--ui-press-scale);
+  transition:
+    background var(--ui-press-ms) ease-out,
+    scale var(--ui-press-ms) var(--ui-ease-out);
+}
+
+/* O pill da navbar é largo: encolhe menos. */
+.mode-tabs .mode-tabs-hub.mode-tabs-hub-pill:active {
+  scale: var(--ui-press-scale-wide);
+}
+
+/* --- Skips [‹ | ›]: o pill fica inteiro; o ícone encolhe e empurra na
+ * direção da seta. --- */
+.bible-chapter-fab-icon {
+  transition:
+    scale var(--ui-release-ms) var(--ui-ease-spring),
+    translate var(--ui-release-ms) var(--ui-ease-spring),
+    opacity var(--ui-color-ms) ease;
+}
+
+.bible-chapter-fab:active:not(:disabled) .bible-chapter-fab-icon {
+  scale: 0.82;
+  transition:
+    scale var(--ui-press-ms) var(--ui-ease-out),
+    translate var(--ui-press-ms) var(--ui-ease-out);
+}
+
+.bible-chapter-fab.is-prev:active:not(:disabled) .bible-chapter-fab-icon {
+  translate: -3px 0;
+}
+
+.bible-chapter-fab.is-next:active:not(:disabled) .bible-chapter-fab-icon {
+  translate: 3px 0;
+}
+
+.bible-chapter-fab {
+  transition:
+    opacity 220ms ease,
+    visibility 220ms ease,
+    background var(--ui-color-ms) ease;
+}
+
+/* --- Menu do pill: cresce a partir do canto do pill (esquerda) --- */
+.mode-tabs .mode-tabs-stage {
+  transform-origin: left bottom;
+}
+
+.mode-tabs.is-open .mode-tabs-stage {
+  animation: mode-tabs-stage-pop 260ms var(--ui-ease-spring) both;
+}
+
+.mode-tabs.is-open .mode-tabs-item.mode-tabs-stack-item {
+  transition:
+    background var(--ui-color-ms) ease,
+    transform var(--mode-tabs-open-ms) var(--ui-ease-out),
+    opacity calc(var(--mode-tabs-open-ms) * 0.85) linear,
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+  transition-delay:
+    0ms,
+    calc(var(--stack-i) * var(--mode-tabs-stagger-ms)),
+    calc(var(--stack-i) * var(--mode-tabs-stagger-ms)),
+    0ms;
+}
+
+.mode-tabs.is-open .mode-tabs-item.mode-tabs-stack-item:active {
+  transform: translateY(0);
+  scale: var(--ui-press-scale-wide);
+  transition:
+    background var(--ui-press-ms) ease-out,
+    scale var(--ui-press-ms) var(--ui-ease-out);
+  transition-delay: 0ms;
+}
+
+/* --- Menos movimento: sem escala nem ressalto, só cor. --- */
+@media (prefers-reduced-motion: reduce) {
+  .mode-tabs .mode-tabs-hub:active,
+  .mode-tabs .mode-tabs-fullscreen:active,
+  .app .bible-yv-dock .bible-yv-dock-play:active:not(:disabled),
+  .mode-tabs .mode-tabs-hub.mode-tabs-hub-pill:active,
+  .mode-tabs.is-open .mode-tabs-item.mode-tabs-stack-item:active,
+  .bible-chapter-fab:active:not(:disabled) .bible-chapter-fab-icon {
+    scale: none;
+    translate: none;
+  }
+
+  .mode-tabs.is-open .mode-tabs-stage {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+ * TESTE — Full-Bleed Hero Image no topo do capítulo, só em leitura em tela
+ * cheia (HERO_TEST no BibleReaderView). Imagem de ponta a ponta, a dissolver
+ * no fundo de leitura; o título do capítulo sobe para o degradê.
+ * ========================================================================== */
+.bible-reader--yv .bible-passage-hero {
+  position: relative;
+  /* Anula o padding da superfície de leitura (topo + laterais). */
+  margin: -52px calc(-1 * var(--top-sheet-inset-x-end, 14px)) 0
+    calc(-1 * var(--top-sheet-inset-x, 14px));
+  height: clamp(240px, 46vh, 420px);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.app.is-bible-mode.is-narrow .bible-reader--yv .bible-passage-hero {
+  margin-top: calc(-1 * (var(--bible-top-chrome, 59px) + 12px));
+}
+
+.bible-passage-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: bible-hero-in 700ms var(--ui-ease-out, ease-out) both;
+}
+
+/* Topo levemente velado (só tela cheia: sem topbar por cima) + base a
+ * dissolver no fundo da página (claro ou escuro). */
+.bible-passage-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--yv-bg, var(--bg)) 18%, transparent) 0%,
+    transparent 20%,
+    transparent 52%,
+    color-mix(in srgb, var(--yv-bg, var(--bg)) 70%, transparent) 82%,
+    var(--yv-bg, var(--bg)) 100%
+  );
+}
+
+/* No capítulo do hero o scroll é compensado à mão ao entrar/sair da tela
+ * cheia; a ancoragem do browser (inconsistente durante a animação) somava-se. */
+.bible-passage.is-hero-chapter {
+  overflow-anchor: none;
+}
+
+/* Título do capítulo sobre o degradê. */
+.bible-passage-hero + .bible-passage-head {
+  position: relative;
+  z-index: 1;
+  margin-top: -76px;
+}
+
+/* Saída da tela cheia com o hero à vista: recolhe (imagem e margens a 0) e o
+ * título volta ao lugar. No fim ocupa 0px — removê-lo não mexe no texto. */
+.bible-reader--yv .bible-passage-hero.is-leaving {
+  animation: bible-hero-out 360ms var(--ui-ease-out, ease-out) forwards;
+}
+
+.bible-passage-hero.is-leaving + .bible-passage-head {
+  animation: bible-hero-head-out 360ms var(--ui-ease-out, ease-out) forwards;
+}
+
+@keyframes bible-hero-out {
+  to {
+    height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes bible-hero-head-out {
+  to {
+    margin-top: 0;
+  }
+}
+
+@keyframes bible-hero-in {
+  from {
+    opacity: 0;
+    scale: 1.04;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bible-passage-hero img,
+  .bible-reader--yv .bible-passage-hero.is-leaving,
+  .bible-passage-hero.is-leaving + .bible-passage-head {
+    animation: none;
   }
 }

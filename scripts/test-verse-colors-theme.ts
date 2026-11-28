@@ -4,7 +4,11 @@
  */
 import assert from "node:assert/strict";
 import {
+  VERSE_COLORS,
+  contrastRatio,
   hexToHsv,
+  verseActionTone,
+  verseSwatchCheckInk,
   resolveVerseMarkColor,
   themeMaxSaturation,
   themeTargetValue,
@@ -50,5 +54,17 @@ const EPS = 0.02;
   const once = resolveVerseMarkColor("#2563eb", "light");
   assert.equal(resolveVerseMarkColor(once, "light"), once);
 }
+
+// CTA « Marquer » / ✓ du swatch : encre lisible (WCAG AA 4.5:1) pour toute couleur.
+for (const theme of ["light", "dark"] as const) {
+  for (const hex of [...VERSE_COLORS.map((c) => c.hex), "#4066b8", "#90a6d6", "#d1007f", "#2563eb", "#ffd400"]) {
+    const tone = verseActionTone(hex, theme);
+    const r = contrastRatio(tone.fill, tone.ink);
+    assert.ok(r >= 4.5, `${theme} ${hex}: CTA ${tone.ink} sur ${tone.fill} = ${r.toFixed(2)}:1`);
+  }
+}
+assert.equal(verseActionTone("#4066b8", "light").ink, "#1c1c1c", "bleu moyen → encre sombre (avant : blanc à 2.5:1)");
+assert.equal(verseSwatchCheckInk("#0d1117"), "#ffffff");
+assert.equal(verseSwatchCheckInk("#ffd400"), "#0d1117");
 
 console.log("test-verse-colors-theme: ok");

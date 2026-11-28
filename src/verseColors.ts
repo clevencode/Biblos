@@ -73,9 +73,25 @@ export function formatVerseColorHex(hex: string): string {
   return normalizeVerseColor(hex);
 }
 
+/** Rapport de contraste WCAG 2.x entre deux couleurs (1–21). */
+export function contrastRatio(a: string, b: string): number {
+  const la = verseColorLuminance(a);
+  const lb = verseColorLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * Encre lisible sur un fond : celle (sombre ou blanche) qui donne le meilleur
+ * contraste WCAG. Un seuil fixe de luminance (ex. 0.55) met du blanc sur des
+ * fonds moyens (#90a6d6 → 2.5:1) ; l'égalité réelle est vers L ≈ 0.18.
+ */
+export function readableInkOn(bg: string, dark = "#0d1117"): string {
+  return contrastRatio(bg, dark) >= contrastRatio(bg, "#ffffff") ? dark : "#ffffff";
+}
+
 /** Encre du ✓ sur swatch (contraste vs fond). */
 export function verseSwatchCheckInk(hex: string): string {
-  return verseColorLuminance(hex) >= 0.55 ? "#0d1117" : "#ffffff";
+  return readableInkOn(hex);
 }
 
 /** Nom approximatif FR pour a11y (ne repose pas sur la seule couleur). */
@@ -266,11 +282,10 @@ export function verseActionTone(
   } else {
     fill = mixHex(tint, "#ffffff", 0.42);
   }
-  const fillLum = verseColorLuminance(fill);
   return {
     tint,
     fill,
-    ink: fillLum >= 0.58 ? "#1c1c1c" : "#ffffff",
+    ink: readableInkOn(fill, "#1c1c1c"),
   };
 }
 
