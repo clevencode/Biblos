@@ -1,8 +1,8 @@
 type ChapterHeaderProps = {
   /** Título principal — ex.: "Actes 1". */
   titulo: string;
-  /** Rótulo do capítulo — ex.: "Chapitre 1"; caixa alta via CSS. */
-  subtitulo: string;
+  /** Rótulo do capítulo — ex.: "Chapitre 1"; caixa alta via CSS. Sem ele, só o título. */
+  subtitulo?: string;
   /** Tempo estimado — ex.: "4 min de lecture" (capitalização normal). */
   tempoLeitura?: string;
   className?: string;
@@ -23,17 +23,19 @@ export function ChapterHeader({
   return (
     <header className={`chapter-header${className ? ` ${className}` : ""}`}>
       <h1 className="chapter-header-title">{titulo}</h1>
-      <p className="chapter-header-meta">
-        <span className="chapter-header-kicker">{subtitulo}</span>
-        {tempoLeitura ? (
-          <>
-            <span className="chapter-header-dot" aria-hidden>
-              •
-            </span>
-            <span className="chapter-header-time">{tempoLeitura}</span>
-          </>
-        ) : null}
-      </p>
+      {subtitulo ? (
+        <p className="chapter-header-meta">
+          <span className="chapter-header-kicker">{subtitulo}</span>
+          {tempoLeitura ? (
+            <>
+              <span className="chapter-header-dot" aria-hidden>
+                •
+              </span>
+              <span className="chapter-header-time">{tempoLeitura}</span>
+            </>
+          ) : null}
+        </p>
+      ) : null}
     </header>
   );
 }
