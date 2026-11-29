@@ -286,14 +286,11 @@ export function BibleShareSheet({
         aria-modal="false"
         aria-labelledby={titleId}
       >
-        <header className="bible-share-sheet-head">
-          <p id={titleId} className="bible-share-sheet-ref">
-            {displayLabel}
-          </p>
-          {isPlan ? (
-            <p className="bible-share-sheet-hint">Partager le plan</p>
-          ) : null}
-        </header>
+        <p id={titleId} className="sr-only">
+          {isPlan ? "Partager le plan" : "Partager"}
+          {displayLabel ? ` · ${displayLabel}` : ""}
+        </p>
+        {isPlan ? <p className="bible-share-sheet-hint">Partager le plan</p> : null}
 
       <div className="bible-share-sheet-preview" aria-busy={previewBusy || undefined}>
         {previewBusy ? (

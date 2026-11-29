@@ -26,7 +26,7 @@ tudo vem das preferências atuais do utilizador (partilha rápida).
 | Formato | **Automático**: o mais pequeno em que o texto cabe ao tamanho base — `1:1` (1080×1080) → `4:5` (1080×1350) → `9:16` (1080×1920). O **story é o máximo**. |
 | Texto que não cabe | No story a letra encolhe até ao mínimo; se ainda não couber, ficam **só versículos inteiros** (nunca cortados a meio, **sem esbatido nem sobreposição**). O título descreve os versículos mostrados e o rodapé diz o resto: `+ 7 versets (7-13) · suite dans Biblos`. |
 | Marca | `BIBLOS` em maiúsculas, **Unbounded 900** (tipografia oficial da marca), no rodapé à direita. |
-| Fontes de leitura | As 5 atuais + **Newsreader** (alternativa gratuita, OFL, ao Azurio — o Azurio da Narrow Type é pago: licenças App + Web; desconto para sem fins lucrativos). |
+| Fontes de leitura | As 5 atuais + **Azurio** (Narrow Type; cortes de teste Regular–Bold em `src/typography/azurio/`). |
 
 ## 3. Especificação visual (pixels a 1080 de largura)
 

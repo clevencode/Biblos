@@ -245,8 +245,8 @@ export type UiCopyKey =
   | "bible.font.fraunces.desc"
   | "bible.font.playfair.label"
   | "bible.font.playfair.desc"
-  | "bible.font.newsreader.label"
-  | "bible.font.newsreader.desc"
+  | "bible.font.azurio.label"
+  | "bible.font.azurio.desc"
   | "bible.planProgress"
   | "bible.planPrev"
   | "bible.planNext"
@@ -315,7 +315,6 @@ export type UiCopyKey =
   | "verse.actions"
   | "verse.passageOptions"
   | "verse.hint"
-  | "verse.hintMulti"
   | "verse.selectTitle"
   | "verse.tabVerse"
   | "verse.tabRefs"
@@ -617,8 +616,8 @@ const FR: Dict = {
   "bible.font.fraunces.desc": "Accueillante",
   "bible.font.playfair.label": "Playfair",
   "bible.font.playfair.desc": "Éditoriale",
-  "bible.font.newsreader.label": "Newsreader",
-  "bible.font.newsreader.desc": "Contemporaine",
+  "bible.font.azurio.label": "Azurio",
+  "bible.font.azurio.desc": "Contemporaine",
   "bible.planProgress": "Progression du plan",
   "bible.planPrev": "Passage précédent du plan",
   "bible.planNext": "Passage suivant du plan",
@@ -696,7 +695,6 @@ const FR: Dict = {
   "verse.actions": "Actions du verset",
   "verse.passageOptions": "Options",
   "verse.hint": "Tape d’autres versets pour compléter la sélection",
-  "verse.hintMulti": "{n} versets · tape pour ajouter ou retirer",
   "verse.selectTitle": "Versets",
   "verse.tabVerse": "Verset",
   "verse.tabRefs": "Référence",
@@ -999,8 +997,8 @@ const HT: Dict = {
   "bible.font.fraunces.desc": "Akèyisan",
   "bible.font.playfair.label": "Playfair",
   "bible.font.playfair.desc": "Editoryal",
-  "bible.font.newsreader.label": "Newsreader",
-  "bible.font.newsreader.desc": "Kontanporen",
+  "bible.font.azurio.label": "Azurio",
+  "bible.font.azurio.desc": "Kontanporen",
   "bible.planProgress": "Pwogrè plan an",
   "bible.planPrev": "Pasaj anvan nan plan an",
   "bible.planNext": "Pasaj apre nan plan an",
@@ -1078,7 +1076,6 @@ const HT: Dict = {
   "verse.actions": "Aksyon vèsè",
   "verse.passageOptions": "Options",
   "verse.hint": "Touche lòt vèsè pou ajoute yo nan seleksyon an",
-  "verse.hintMulti": "{n} vèsè · touche yon vèsè pou ajoute l oswa retire l",
   "verse.selectTitle": "Vèsè",
   "verse.tabVerse": "Vèsè",
   "verse.tabRefs": "Referans",

@@ -1,0 +1,32 @@
+/* Azurio (Narrow Type) — cortes de teste já instalados nesta máquina. */
+@font-face {
+  font-family: Azurio;
+  src: url("./Azurio-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Azurio;
+  src: url("./Azurio-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Azurio;
+  src: url("./Azurio-Semibold.otf") format("opentype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Azurio;
+  src: url("./Azurio-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

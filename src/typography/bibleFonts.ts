@@ -9,7 +9,7 @@ export type BibleFontId =
   | "crimson"
   | "fraunces"
   | "playfair"
-  | "newsreader";
+  | "azurio";
 
 export type BibleFontOption = {
   id: BibleFontId;
@@ -60,12 +60,11 @@ export const BIBLE_FONT_OPTIONS: readonly BibleFontOption[] = [
     descKey: "bible.font.playfair.desc",
   },
   {
-    // Serifa contemporânea de ecrã (OFL) — alternativa gratuita ao Azurio.
-    id: "newsreader",
-    cssFamily: '"Newsreader Variable", Newsreader, Georgia, serif',
+    id: "azurio",
+    cssFamily: "Azurio, Georgia, serif",
     lineHeight: 1.65,
-    labelKey: "bible.font.newsreader.label",
-    descKey: "bible.font.newsreader.desc",
+    labelKey: "bible.font.azurio.label",
+    descKey: "bible.font.azurio.desc",
   },
 ] as const;
 
@@ -100,7 +99,7 @@ const LOADERS: Record<BibleFontId, () => Promise<unknown>> = {
       import("@fontsource-variable/playfair-display"),
       import("@fontsource-variable/playfair-display/wght-italic.css"),
     ]),
-  newsreader: () => import("@fontsource-variable/newsreader"),
+  azurio: () => import("./azurio/azurio.css"),
 };
 
 export function isBibleFontId(value: unknown): value is BibleFontId {
@@ -111,6 +110,7 @@ export function parseBibleFontId(
   value: unknown,
   fallback: BibleFontId = DEFAULT_BIBLE_FONT_ID,
 ): BibleFontId {
+  if (value === "newsreader") return "azurio";
   return isBibleFontId(value) ? value : fallback;
 }
 

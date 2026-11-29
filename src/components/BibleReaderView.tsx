@@ -3929,11 +3929,7 @@ export function BibleReaderView({
                 </span>
               ) : null}
             </p>
-            {selectedVerses.length > 1 ? (
-              <p className="bible-verse-actions-hint">
-                {t("verse.hintMulti", { n: selectedVerses.length })}
-              </p>
-            ) : (
+            {selectedVerses.length > 1 ? null : (
               <p className="bible-verse-actions-hint">{t("verse.hint")}</p>
             )}
           </div>
@@ -4952,7 +4948,7 @@ export function BibleReaderView({
             : undefined
         }
       >
-        {!menuJourneyOpen && !showCreateCard ? (
+        {!menuJourneyOpen && !showCreateCard && !shareSheetOpen ? (
           discoverySplitSearch ? (
             <div className="bible-yv-passage-chrome-cluster">
               {onBack && !planReading ? (

@@ -16390,12 +16390,15 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 .bible-reader--yv.is-menu-journey-open .bible-yv-top,
 .bible-reader--yv.is-menu-journey-open .bible-yv-top.is-free,
 .bible-reader--yv.has-verse-actions .bible-yv-top.is-top-sheet-open,
-.bible-reader--yv.has-verse-actions .bible-yv-top {
+.bible-reader--yv.has-verse-actions .bible-yv-top,
+.bible-reader--yv.is-share-open .bible-yv-top.is-top-sheet-open,
+.bible-reader--yv.is-share-open .bible-yv-top {
   justify-content: flex-start;
 }
 
 .bible-reader--yv.is-menu-journey-open .bible-yv-top-tools,
-.bible-reader--yv.has-verse-actions .bible-yv-top-tools {
+.bible-reader--yv.has-verse-actions .bible-yv-top-tools,
+.bible-reader--yv.is-share-open .bible-yv-top-tools {
   flex: 1 1 auto;
   width: 100%;
   max-width: none;
@@ -16971,6 +16974,10 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 
 .bible-yv-typeface-chip[data-font="playfair"] {
   font-family: "Playfair Display Variable", "Playfair Display", Georgia, serif;
+}
+
+.bible-yv-typeface-chip[data-font="azurio"] {
+  font-family: Azurio, Georgia, serif;
 }
 
 .bible-yv-typeface-chip:hover {
@@ -20319,12 +20326,12 @@ html[data-reader-fullscreen="true"]
 .bible-share-sheet-preview {
   flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  overflow: auto;
-  padding: 8px 0 12px;
-  -webkit-overflow-scrolling: touch;
+  height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px 0 8px;
 }
 
 .bible-share-sheet-preview-status {
@@ -20337,9 +20344,10 @@ html[data-reader-fullscreen="true"]
 
 .bible-share-sheet-card {
   display: block;
-  width: min(100%, 18rem);
-  max-height: 100%;
+  width: auto;
   height: auto;
+  max-width: min(100%, 22rem);
+  max-height: 100%;
   object-fit: contain;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--yv-text, var(--text)) 10%, transparent);
@@ -20351,9 +20359,11 @@ html[data-reader-fullscreen="true"]
   display: grid;
   justify-items: center;
   gap: 8px;
+  padding-top: 4px;
   padding-bottom: calc(
     var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px)
   );
+  background: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
 }
 
 .bible-share-sheet-actions {
