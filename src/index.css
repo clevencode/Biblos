@@ -17808,23 +17808,6 @@ html[data-reader-fullscreen="true"]
 }
 
 
-@keyframes bible-verse-select-marked-in {
-  from {
-    background-color: color-mix(
-      in srgb,
-      var(--verse-mark, var(--accent)) 88%,
-      transparent
-    );
-  }
-  to {
-    background-color: color-mix(
-      in srgb,
-      var(--verse-mark, var(--accent)) 78%,
-      transparent
-    );
-  }
-}
-
 /*
  * Contrato de marcação (canónico, zero legado em bloco):
  * - Tinta só em `.bible-verse-ink` (inline + box-decoration-break: clone).
@@ -17899,10 +17882,6 @@ html[data-reader-fullscreen="true"]
   background: transparent;
 }
 
-.bible-reader--yv .bible-verse.is-marked:active:not(:disabled) .bible-verse-ink {
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 82%, transparent);
-}
-
 .bible-reader--yv .bible-verses.is-dimming .bible-verse:not(.is-selected):not(.is-focus) {
   opacity: 0.34;
   color: color-mix(in srgb, var(--yv-text) 72%, var(--yv-muted));
@@ -17921,13 +17900,6 @@ html[data-reader-fullscreen="true"]
   color: var(--yv-text);
   background: transparent;
   box-shadow: none;
-}
-
-.bible-reader--yv.has-verse-actions
-  .bible-verses.is-dimming
-  .bible-verse.is-marked:not(.is-selected)
-  .bible-verse-ink {
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 64%, transparent);
 }
 
 .bible-reader--yv.has-verse-actions .bible-verses.is-dimming .bible-verse.is-selected {
@@ -17995,11 +17967,7 @@ html[data-reader-fullscreen="true"]
 
 .bible-reader--yv .bible-verse.is-selected.is-marked .bible-verse-text,
 .bible-verse-select-item.is-on.is-marked .bible-verse-select-text {
-  text-decoration-color: color-mix(
-    in srgb,
-    var(--verse-mark, var(--accent)) 65%,
-    var(--yv-text, var(--text))
-  );
+  text-decoration-color: var(--verse-mark-ink, var(--yv-text));
 }
 
 .bible-reader--yv .bible-verse.is-selected.is-sel-single:not(.is-marked),
@@ -18041,21 +18009,26 @@ html[data-reader-fullscreen="true"]
   border-radius: 0;
 }
 
-.bible-reader--yv .bible-verse.is-marked .bible-verse-ink {
-  /* Cor = seletor circular (adaptVerseColorForTheme → --verse-mark). */
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 72%, transparent);
+/*
+ * Marcador = tom único (verseMarkTone: fundo pastel opaco + tinta legível),
+ * igual no leitor, na lista do painel e no pill Marquer, em qualquer estado
+ * (a seleção vê-se pelo sublinhado). Sem variações por estado nem animação.
+ */
+.bible-reader--yv .bible-verse.is-marked .bible-verse-ink,
+.bible-verse-select-item.is-marked .bible-verse-select-ink {
+  background: var(--verse-mark, var(--accent));
+  color: var(--verse-mark-ink, var(--yv-text));
   box-shadow: none;
+}
+
+.bible-reader--yv .bible-verse.is-marked .bible-verse-num,
+.bible-verse-select-item.is-marked .bible-verse-select-num {
+  color: color-mix(in srgb, var(--verse-mark-ink, var(--yv-text)) 62%, transparent);
 }
 
 .bible-reader--yv .bible-verse.is-marked.is-selected {
   background: transparent;
   box-shadow: none;
-}
-
-.bible-reader--yv .bible-verse.is-marked.is-selected .bible-verse-ink {
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 78%, transparent);
-  animation: bible-verse-select-marked-in var(--bible-press-ms, 160ms)
-    var(--mode-tabs-open-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 /* Runs contíguas: fundir cantos no ink (paragraphs + verses). */
@@ -18131,7 +18104,7 @@ html[data-reader-fullscreen="true"]
 .bible-reader--yv .bible-verse-actions-card-icon {
   display: inline-flex;
   flex: none;
-  color: color-mix(in srgb, var(--verse-action-fill, var(--accent)) 70%, var(--yv-muted));
+  color: color-mix(in srgb, var(--accent) 70%, var(--yv-muted));
   line-height: 0;
   opacity: 0.9;
 }
@@ -18401,11 +18374,6 @@ html[data-reader-fullscreen="true"]
   border-radius: 0;
 }
 
-.bible-verse-select-item.is-marked .bible-verse-select-ink {
-  /* Cor = seletor circular (adaptVerseColorForTheme → --verse-mark). */
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 72%, transparent);
-}
-
 .bible-verse-select-item.is-marked.is-mark-run-start:not(.is-mark-run-end)
   .bible-verse-select-ink {
   border-radius: 0.15em 0.15em 0 0;
@@ -18433,10 +18401,6 @@ html[data-reader-fullscreen="true"]
   background: transparent;
 }
 
-.bible-verse-select-item.is-marked:hover .bible-verse-select-ink {
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 78%, transparent);
-}
-
 .bible-verse-select-item.is-on {
   opacity: 1;
   color: var(--yv-text, var(--text));
@@ -18446,11 +18410,6 @@ html[data-reader-fullscreen="true"]
 .bible-verse-select-item.is-on.is-marked {
   background: transparent;
   box-shadow: none;
-}
-
-.bible-verse-select-item.is-on.is-marked .bible-verse-select-ink {
-  /* Mesma lógica do swatch circular (--verse-mark = adaptVerseColorForTheme). */
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 78%, transparent);
 }
 
 .bible-verse-select-item:focus-visible {
@@ -22606,9 +22565,12 @@ html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-ver
   translate: none;
 }
 
-/* Seleção marcada: o marcador mostra a cor da marcação. */
+/* Seleção marcada: metade do pill no tom do CTA (verseActionTone — fundo da
+ * cor da marca adaptada ao tema + tinta com contraste ≥ 4.5:1). */
 .bible-chapter-fab.is-verse-action.is-marked {
-  color: var(--swatch, var(--yv-text));
+  --glass-base: var(--verse-action-fill);
+  --glass-fill: var(--verse-action-fill);
+  color: var(--verse-action-ink);
 }
 
 /* Navbar do shell escondida pelo painel do versículo: nenhum filho apanha toques

@@ -177,6 +177,7 @@ import {
   normalizeVerseColor,
   savePreferredVerseColor,
   verseActionTone,
+  verseMarkVars,
 } from "../verseColors";
 import { resolveTheme, type ResolvedTheme, type ThemePref } from "../theme";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
@@ -421,6 +422,10 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
   );
   /* Seleccionado: tinta = swatch circular; senão: cor da marca guardada. */
   const inkColor = selected && pickColor ? pickColor : markDisplay;
+  const markStyle = useMemo(
+    () => verseMarkVars(inkColor, uiTheme) as CSSProperties | undefined,
+    [inkColor, uiTheme],
+  );
   const runClass = markRunEdgeClass(markRunEdge);
   return (
     <button
@@ -436,11 +441,7 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
       ]
         .filter(Boolean)
         .join(" ")}
-      style={
-        inkColor
-          ? ({ ["--verse-mark" as string]: inkColor } as CSSProperties)
-          : undefined
-      }
+      style={markStyle}
       onClick={() => onSelect(verseNumber)}
     >
       <span className="bible-verse-select-ink">
@@ -517,11 +518,8 @@ const BibleVerseButton = memo(function BibleVerseButton({
     [verse.number, verse.text, titleLike],
   );
   const markStyle = useMemo(
-    () =>
-      markDisplay
-        ? ({ ["--verse-mark" as string]: markDisplay } as CSSProperties)
-        : undefined,
-    [markDisplay],
+    () => verseMarkVars(markDisplay, uiTheme) as CSSProperties | undefined,
+    [markDisplay, uiTheme],
   );
 
   return (
@@ -2156,7 +2154,14 @@ export function BibleReaderView({
           key="mark"
           type="button"
           className={`bible-chapter-fab is-prev is-verse-action${selectionHasMark ? " is-marked" : ""}`}
-          style={{ ["--swatch" as string]: pickerColor } as CSSProperties}
+          style={
+            selectionHasMark
+              ? ({
+                  ["--verse-action-fill" as string]: actionTone.fill,
+                  ["--verse-action-ink" as string]: actionTone.ink,
+                } as CSSProperties)
+              : undefined
+          }
           aria-pressed={selectionHasMark}
           aria-haspopup={selectionHasMark ? undefined : "dialog"}
           aria-label={markLabel}
@@ -3136,7 +3141,7 @@ export function BibleReaderView({
         : null,
     [selectionMarkRaw, uiTheme],
   );
-  /* Tom do CTA Marquer = cor seleccionada (swatch / marca; light + dark). */
+  /* Tom do CTA Marquer = cor da marca / preferida, já adaptada ao tema (light + dark). */
   const pickerColor = selectionMarkColor ?? activeVerseColor;
   const actionTone = useMemo(
     () => verseActionTone(pickerColor, uiTheme),
@@ -3922,13 +3927,6 @@ export function BibleReaderView({
         role="dialog"
         aria-modal="true"
         aria-label={t("verse.actions")}
-        style={
-          {
-            ["--verse-tint" as string]: actionTone.tint,
-            ["--verse-action-fill" as string]: actionTone.fill,
-            ["--verse-action-ink" as string]: actionTone.ink,
-          } as CSSProperties
-        }
       >
         <div className="bible-verse-actions-body">
           {cardMsg ? (
@@ -5257,11 +5255,6 @@ export function BibleReaderView({
         aria-busy={presentation.ariaBusy || undefined}
         aria-hidden={surfaceChrome.passageInputBlocked || undefined}
         inert={surfaceChrome.passageInputBlocked || undefined}
-        style={
-          {
-            ["--verse-tint" as string]: actionTone.tint,
-          } as CSSProperties
-        }
         onClick={() => {
           if (takeOverlayDismissSwallow()) return;
           if (surfaceChrome.passageInputBlocked) return;

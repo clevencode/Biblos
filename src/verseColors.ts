@@ -1,21 +1,28 @@
-/** Surligneurs style YouVersion — défaut bleu + couleur libre. */
+/**
+ * Cores de marcação (surligneur). Lógica por tema:
+ * - Guarda-se a cor escolhida; ao mostrar, `adaptVerseColorForTheme` mantém a
+ *   matiz, fixa a luminosidade do tema (claro → pastel V 0.72; escuro → tons
+ *   claros V 0.9) e aplica a saturação RELATIVA ao máximo do tema. Uma cor já
+ *   adaptada (V do claro ou do escuro) revela o tema de origem, por isso a ida
+ *   e volta entre temas não perde saturação. Idempotente por tema.
+ * - Tom de marcador único (`verseMarkTone` = `verseActionTone` da cor
+ *   adaptada): fundo pastel opaco + tinta com contraste WCAG ≥ 4.5:1. O mesmo
+ *   no leitor, na lista do painel e no pill Marquer, em qualquer estado.
+ */
 export type VerseColor = {
   id: string;
   hex: string;
-  label: string;
 };
 
+/** Ids aceites por `parseVerseHex` (cores nomeadas) — a 1.ª é a predefinida. */
 export const VERSE_COLORS: readonly VerseColor[] = [
-  { id: "blue", hex: "#2563eb", label: "Bleu" },
-  { id: "yellow", hex: "#e8b923", label: "Jaune" },
-  { id: "green", hex: "#22a06b", label: "Vert" },
-  { id: "orange", hex: "#e56910", label: "Orange" },
-  { id: "pink", hex: "#e65caa", label: "Rose" },
-  { id: "purple", hex: "#8270db", label: "Violet" },
+  { id: "blue", hex: "#2563eb" },
+  { id: "yellow", hex: "#e8b923" },
+  { id: "green", hex: "#22a06b" },
+  { id: "orange", hex: "#e56910" },
+  { id: "pink", hex: "#e65caa" },
+  { id: "purple", hex: "#8270db" },
 ] as const;
-
-/** Trois préréglages rapides dans le sélecteur Marquer. */
-export const VERSE_COLOR_PRESETS: readonly VerseColor[] = VERSE_COLORS.slice(0, 3);
 
 export const DEFAULT_VERSE_COLOR = VERSE_COLORS[0]!.hex;
 
@@ -89,15 +96,24 @@ export function readableInkOn(bg: string, dark = "#0d1117"): string {
   return contrastRatio(bg, dark) >= contrastRatio(bg, "#ffffff") ? dark : "#ffffff";
 }
 
-/** Encre du ✓ sur swatch (contraste vs fond). */
-export function verseSwatchCheckInk(hex: string): string {
-  return readableInkOn(hex);
-}
+/** Família de cor (a11y: o nome não depende só da cor) — traduzida via i18n `color.hue.*`. */
+export type VerseColorHue =
+  | "white"
+  | "lightGray"
+  | "gray"
+  | "black"
+  | "pink"
+  | "red"
+  | "orange"
+  | "yellow"
+  | "green"
+  | "cyan"
+  | "blue"
+  | "purple";
 
-/** Nom approximatif FR pour a11y (ne repose pas sur la seule couleur). */
-export function verseColorHueLabel(hex: string): string {
+export function verseColorHue(hex: string): VerseColorHue {
   const rgb = parseHex(normalizeVerseColor(hex));
-  if (!rgb) return "Couleur";
+  if (!rgb) return "blue";
   const { r, g, b } = rgb;
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -106,10 +122,10 @@ export function verseColorHueLabel(hex: string): string {
   const sat = delta === 0 ? 0 : delta / (255 - Math.abs(2 * light * 255 - 255));
 
   if (sat < 0.12) {
-    if (light > 0.85) return "Blanc";
-    if (light > 0.55) return "Gris clair";
-    if (light > 0.25) return "Gris";
-    return "Noir";
+    if (light > 0.85) return "white";
+    if (light > 0.55) return "lightGray";
+    if (light > 0.25) return "gray";
+    return "black";
   }
 
   let hue = 0;
@@ -121,14 +137,14 @@ export function verseColorHueLabel(hex: string): string {
     if (hue < 0) hue += 360;
   }
 
-  if (hue < 15 || hue >= 345) return light > 0.55 ? "Rose" : "Rouge";
-  if (hue < 40) return "Orange";
-  if (hue < 65) return "Jaune";
-  if (hue < 150) return "Vert";
-  if (hue < 200) return "Cyan";
-  if (hue < 255) return "Bleu";
-  if (hue < 290) return "Violet";
-  return "Rose";
+  if (hue < 15 || hue >= 345) return light > 0.55 ? "pink" : "red";
+  if (hue < 40) return "orange";
+  if (hue < 65) return "yellow";
+  if (hue < 150) return "green";
+  if (hue < 200) return "cyan";
+  if (hue < 255) return "blue";
+  if (hue < 290) return "purple";
+  return "pink";
 }
 
 export type HsvColor = { h: number; s: number; v: number };
@@ -141,11 +157,6 @@ export function themeTargetValue(theme: "light" | "dark"): number {
   return theme === "dark" ? 0.9 : 0.72;
 }
 
-/** @deprecated Preferir themeTargetValue */
-export function themeDefaultValue(theme: "light" | "dark"): number {
-  return themeTargetValue(theme);
-}
-
 /**
  * Saturation max pour marks pastel (évite #d1007f saturé sur fond sombre).
  * dark → pastel plus doux ; light → un peu plus de chroma.
@@ -154,17 +165,38 @@ export function themeMaxSaturation(theme: "light" | "dark"): number {
   return theme === "dark" ? 0.55 : 0.65;
 }
 
+/** Tolerância de V para reconhecer uma cor já adaptada (quantização 8 bits ≈ 0.002). */
+const THEME_V_EPS = 0.004;
+
+/**
+ * Saturação relativa (0–1) ao máximo do tema de origem, quando a cor já vem
+ * adaptada (V = alvo do claro/escuro) ou da roda (V = 1, S já relativa).
+ * Cor livre (outro V, ex. #2563eb) → null: não se sabe a origem.
+ */
+function relativeSaturation(s: number, v: number): number | null {
+  if (Math.abs(v - 1) <= THEME_V_EPS) return s;
+  for (const theme of ["light", "dark"] as const) {
+    if (Math.abs(v - themeTargetValue(theme)) <= THEME_V_EPS) {
+      return Math.min(1, s / themeMaxSaturation(theme));
+    }
+  }
+  return null;
+}
+
 /**
  * Résolution déterministique d’une couleur de marquage pour le thème :
- * H préservé, S plafonnée, V forcé à la cible thème.
+ * H préservé, V forcé à la cible thème, S = saturation relative × max du
+ * thème (cor livre: S plafonnée ao max).
  */
 export function resolveVerseMarkColor(
   hex: string,
   theme: "light" | "dark",
 ): string {
-  const { h, s } = hexToHsv(normalizeVerseColor(hex));
-  const cappedS = Math.min(s, themeMaxSaturation(theme));
-  return hsvToHex(h, cappedS, themeTargetValue(theme));
+  const { h, s, v } = hexToHsv(normalizeVerseColor(hex));
+  const maxS = themeMaxSaturation(theme);
+  const rel = relativeSaturation(s, v);
+  const outS = rel != null ? rel * maxS : Math.min(s, maxS);
+  return hsvToHex(h, outS, themeTargetValue(theme));
 }
 
 /** Alias : adapte toute couleur libre au thème (marks / preferências / editor). */
@@ -173,22 +205,6 @@ export function adaptVerseColorForTheme(
   theme: "light" | "dark",
 ): string {
   return resolveVerseMarkColor(hex, theme);
-}
-
-/** Clé teinte+saturation pour reconnaître la même couleur sous deux luminosités. */
-export function verseColorFamilyKey(hex: string): string {
-  const { h, s, v } = hexToHsv(hex);
-  if (s < 0.12) return `g:${Math.round(v * 5)}`;
-  return `${Math.round(h / 12) * 12}:${Math.round(s * 8)}`;
-}
-
-export function sameVerseColorFamily(a: string, b: string): boolean {
-  return verseColorFamilyKey(a) === verseColorFamilyKey(b);
-}
-
-export function isPresetVerseColor(hex: string): boolean {
-  const n = normalizeVerseColor(hex);
-  return VERSE_COLOR_PRESETS.some((c) => sameVerseColorFamily(c.hex, n));
 }
 
 export function hexToHsv(hex: string): HsvColor {
@@ -287,6 +303,21 @@ export function verseActionTone(
     fill,
     ink: readableInkOn(fill, "#1c1c1c"),
   };
+}
+
+/** Tom do marcador de uma cor guardada, no tema actual (fundo + tinta). */
+export function verseMarkTone(hex: string, theme: "light" | "dark"): VerseActionTone {
+  return verseActionTone(adaptVerseColorForTheme(hex, theme), theme);
+}
+
+/** Variáveis CSS do marcador (`--verse-mark` fundo, `--verse-mark-ink` texto). */
+export function verseMarkVars(
+  hex: string | null | undefined,
+  theme: "light" | "dark",
+): Record<"--verse-mark" | "--verse-mark-ink", string> | undefined {
+  if (!hex) return undefined;
+  const tone = verseMarkTone(hex, theme);
+  return { "--verse-mark": tone.fill, "--verse-mark-ink": tone.ink };
 }
 
 export function loadPreferredVerseColor(): string {
