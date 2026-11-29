@@ -18445,16 +18445,16 @@ html[data-reader-fullscreen="true"]
 
 /*
  * Lupa ao arrastar na roda: zona à volta do polegar ampliada (canvas), borda na
- * cor escolhida, anel no centro = ponto escolhido. Por cima do dedo (ou por
- * baixo perto do topo). Sem animação.
+ * cor escolhida, anel no centro = ponto escolhido. Por cima do ponto; perto do
+ * bordo, para fora da roda (nunca por baixo do dedo). Dentro da folha. Sem animação.
  */
 .circular-color-loupe {
   position: absolute;
   z-index: 2;
   width: var(--loupe-size, 64px);
   height: var(--loupe-size, 64px);
-  margin-left: calc(var(--loupe-size, 64px) / -2);
-  transform: translateY(calc(-100% - var(--loupe-gap, 22px)));
+  /* left/top = centro (calculado: acima, ou para fora no bordo da roda). */
+  transform: translate(-50%, -50%);
   box-sizing: border-box;
   border: 3px solid var(--loupe-ring, var(--text));
   border-radius: 50%;
@@ -18464,10 +18464,6 @@ html[data-reader-fullscreen="true"]
     0 0 0 1px color-mix(in srgb, #000 30%, transparent),
     0 6px 16px color-mix(in srgb, #000 24%, transparent);
   pointer-events: none;
-}
-
-.circular-color-loupe.is-below {
-  transform: translateY(var(--loupe-gap, 22px));
 }
 
 .circular-color-loupe-canvas {

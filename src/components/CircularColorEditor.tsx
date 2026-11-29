@@ -38,8 +38,19 @@ const LOUPE_ZOOM = 3;
 /** Distância ao ponto tocado: o dedo tapa mais do que o rato / caneta. */
 const LOUPE_GAP_TOUCH_PX = 44;
 const LOUPE_GAP_POINTER_PX = 22;
-/** Polegar acima desta fração da altura → lupa por baixo (não sai da janela). */
-const LOUPE_FLIP_Y = 0.4;
+/**
+ * Perto do bordo (saturação relativa ≥ isto) a lupa vai para FORA da roda, na
+ * direção do bordo (topo → acima, lados → ao lado). Com o dedo, nunca por baixo
+ * (a mão tapava-a): aí fica por cima.
+ */
+const LOUPE_EDGE_S = 0.75;
+/** Folga da lupa às margens da folha (não é cortada). */
+const LOUPE_SAFE_PX = 6;
+/** Raio do polegar (CSS .circular-color-thumb). */
+const THUMB_RADIUS_PX = 11;
+
+/** Moldura medida ao premir: roda e área visível da folha (px de ecrã). */
+type LoupeFrame = { left: number; top: number; width: number; bounds: DOMRect };
 
 export type CircularColorEditorProps = {
   open: boolean;
@@ -138,6 +149,7 @@ export function CircularColorEditor({
   const [dragging, setDragging] = useState(false);
   /** Toque (dedo) → lupa mais afastada do ponto. */
   const [touchDrag, setTouchDrag] = useState(false);
+  const [loupeFrame, setLoupeFrame] = useState<LoupeFrame | null>(null);
   const targetV = themeTargetValue(theme);
   const maxS = themeMaxSaturation(theme);
 
@@ -275,6 +287,37 @@ export function CircularColorEditor({
     );
   }, [dragging, thumb.x, thumb.y]);
 
+  /** Centro da lupa (px, relativo à roda): acima, ou para fora no bordo; dentro da folha. */
+  const loupeCenter = (() => {
+    if (!loupeFrame) return null;
+    const scale = loupeFrame.width / WHEEL_SIZE;
+    const tx = thumb.x * scale;
+    const ty = thumb.y * scale;
+    const half = LOUPE_PX / 2;
+    const gap = touchDrag ? LOUPE_GAP_TOUCH_PX : LOUPE_GAP_POINTER_PX;
+    let dx = 0;
+    let dy = -1;
+    if (clamp01(sNorm) >= LOUPE_EDGE_S) {
+      const rad = (h * Math.PI) / 180;
+      dx = Math.cos(rad);
+      dy = Math.sin(rad);
+      if (touchDrag && dy > 0.5) {
+        dx = 0;
+        dy = -1;
+      }
+    }
+    const reach = THUMB_RADIUS_PX + gap + half;
+    const b = loupeFrame.bounds;
+    const minX = b.left - loupeFrame.left + half + LOUPE_SAFE_PX;
+    const maxX = b.right - loupeFrame.left - half - LOUPE_SAFE_PX;
+    const minY = b.top - loupeFrame.top + half + LOUPE_SAFE_PX;
+    const maxY = b.bottom - loupeFrame.top - half - LOUPE_SAFE_PX;
+    return {
+      x: Math.min(maxX, Math.max(minX, tx + dx * reach)),
+      y: Math.min(maxY, Math.max(minY, ty + dy * reach)),
+    };
+  })();
+
   function pickAtClient(clientX: number, clientY: number) {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -346,6 +389,14 @@ export function CircularColorEditor({
     if (event.button !== 0) return;
     event.preventDefault();
     setTouchDrag(event.pointerType === "touch");
+    const wrap = event.currentTarget.getBoundingClientRect();
+    const sheet = event.currentTarget.closest(".top-floating-sheet");
+    setLoupeFrame({
+      left: wrap.left,
+      top: wrap.top,
+      width: wrap.width,
+      bounds: (sheet ?? document.body).getBoundingClientRect(),
+    });
     setDragging(true);
     pickAtClient(event.clientX, event.clientY);
     /* A captura pode falhar (ponteiro já inativo): a escolha não depende dela. */
@@ -419,20 +470,14 @@ export function CircularColorEditor({
             }}
             aria-hidden
           />
-          {dragging ? (
+          {dragging && loupeCenter ? (
             <span
-              className={`circular-color-loupe${
-                thumb.y / WHEEL_SIZE < LOUPE_FLIP_Y ? " is-below" : ""
-              }`}
+              className="circular-color-loupe"
               style={
                 {
-                  /* Presa aos lados da roda (não é cortada nas bordas). */
-                  left: `clamp(${LOUPE_PX / 2}px, ${thumb.left}, calc(100% - ${LOUPE_PX / 2}px))`,
-                  top: thumb.top,
+                  left: `${loupeCenter.x}px`,
+                  top: `${loupeCenter.y}px`,
                   ["--loupe-size" as string]: `${LOUPE_PX}px`,
-                  ["--loupe-gap" as string]: `${
-                    touchDrag ? LOUPE_GAP_TOUCH_PX : LOUPE_GAP_POINTER_PX
-                  }px`,
                   ["--loupe-ring" as string]: hex,
                 } as CSSProperties
               }
