@@ -122,11 +122,23 @@ const PASSAGES: readonly Passage[] = [
   },
 ];
 
-const FORMATS: Record<Format, { label: string; w: number; h: number; base: number }> = {
-  portrait: { label: "4:5 · post", w: 1080, h: 1350, base: 21 },
-  square: { label: "1:1", w: 1080, h: 1080, base: 19 },
-  story: { label: "9:16 · story", w: 1080, h: 1920, base: 23 },
+/** Largura do cartão no ecrã (CSS px); a exportação seria ×(1080/CARD_W). */
+const CARD_W = 360;
+
+const FORMATS: Record<Format, { label: string; w: number; h: number }> = {
+  square: { label: "1:1", w: 1080, h: 1080 },
+  portrait: { label: "4:5 · post", w: 1080, h: 1350 },
+  story: { label: "9:16 · story", w: 1080, h: 1920 },
 };
+
+/**
+ * Formato automático: o mais pequeno em que a seleção cabe ao tamanho base;
+ * o story (9:16) é o máximo — só lá a letra encolhe e, no limite, corta.
+ */
+const FORMAT_ORDER: readonly Format[] = ["square", "portrait", "story"];
+/** Tamanho do texto no cartão (≈ 63 px a 1080), igual em todos os formatos. */
+const BASE_FONT_PX = 21;
+const cardHeightFor = (f: Format) => Math.round((CARD_W * FORMATS[f].h) / FORMATS[f].w);
 
 /**
  * Fonte da marca « BIBLOS » no rodapé: grotescas Black gratuitas próximas da
@@ -158,8 +170,7 @@ const AZURIO_LIKE = [
 type ReadingFontId = BibleFontId | (typeof AZURIO_LIKE)[number]["id"];
 type BrandFontId = (typeof BRAND_FONTS)[number]["id"];
 
-/** Largura do cartão no ecrã (CSS px); a exportação seria ×(1080/CARD_W). */
-const CARD_W = 360;
+
 /** Abaixo disto o texto deixa de ser confortável num telemóvel (≈ 40 px a 1080). */
 const MIN_FONT_PX = 13;
 
@@ -189,7 +200,8 @@ function Lab() {
   const [brandFontId, setBrandFontId] = useState<BrandFontId>("archivoX");
   const brandFont = BRAND_FONTS.find((f) => f.id === brandFontId) ?? BRAND_FONTS[0];
   const [colorHex, setColorHex] = useState<string>(VERSE_COLORS[1]!.hex);
-  const [format, setFormat] = useState<Format>("portrait");
+  /** Escolhido pelo ajuste (não pelo utilizador). */
+  const [format, setFormat] = useState<Format>("square");
   const [passageId, setPassageId] = useState(PASSAGES[0]!.id);
   const passage = PASSAGES.find((p) => p.id === passageId) ?? PASSAGES[0]!;
   const [count, setCount] = useState(3);
@@ -208,15 +220,16 @@ function Lab() {
     : bibleFontOption(fontId as BibleFontId);
   const markInk = useMemo(() => adaptVerseColorForTheme(colorHex, theme), [colorHex, theme]);
   const fmt = FORMATS[format];
-  const cardH = Math.round((CARD_W * fmt.h) / fmt.w);
+  const cardH = cardHeightFor(format);
 
-  // Ajuste ao cartão: maior tamanho (≤ base) que cabe; abaixo do mínimo, corta.
+  // Ajuste: formato mais pequeno em que cabe a BASE_FONT_PX; no story (máximo)
+  // a letra encolhe até MIN_FONT_PX; se ainda não couber, ficam só os
+  // versículos inteiros que cabem (nada cortado a meio, sem esbatido).
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLParagraphElement | null>(null);
-  const [fit, setFit] = useState<{ size: number; hidden: number; clipped: boolean }>({
-    size: fmt.base,
-    hidden: 0,
-    clipped: false,
+  const [fit, setFit] = useState<{ size: number; shown: number }>({
+    size: BASE_FONT_PX,
+    shown: Number.POSITIVE_INFINITY,
   });
   useLayoutEffect(() => {
     const body = bodyRef.current;
@@ -225,35 +238,57 @@ function Lab() {
     let cancelled = false;
     const measure = () => {
       if (cancelled) return;
-      // Espaço útil = altura da área menos o padding (clientHeight inclui-o).
+      const card = body.closest<HTMLElement>(".scl-card")!;
       const pad = getComputedStyle(body);
-      const room = body.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
-      let size = fmt.base;
-      text.style.fontSize = `${size}px`;
-      while (size > MIN_FONT_PX && text.scrollHeight > room) {
-        size -= 0.5;
-        text.style.fontSize = `${size}px`;
+      const padY = parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom);
+      // Cabeçalho + rodapé + margens: o mesmo em todos os formatos (a largura é fixa).
+      const chrome = card.offsetHeight - (body.clientHeight - padY);
+      const roomFor = (f: Format) => cardHeightFor(f) - chrome;
+
+      // Mede numa cópia invisível com todos os versículos (o ecrã não muda).
+      const probe = text.cloneNode(true) as HTMLElement;
+      for (const el of probe.querySelectorAll<HTMLElement>("[data-verse]")) el.hidden = false;
+      Object.assign(probe.style, { position: "absolute", visibility: "hidden", left: "0", right: "0", top: "0" });
+      body.appendChild(probe);
+      const heightAt = (px: number) => {
+        probe.style.fontSize = `${px}px`;
+        return probe.scrollHeight;
+      };
+
+      const chosen = FORMAT_ORDER.find((f) => heightAt(BASE_FONT_PX) <= roomFor(f)) ?? "story";
+      const room = roomFor(chosen);
+      let size = BASE_FONT_PX;
+      while (size > MIN_FONT_PX && heightAt(size) > room) size -= 0.5;
+      heightAt(size);
+
+      // Ainda não cabe: os versículos inteiros cujo fim fica dentro da área.
+      let shown = Number.POSITIVE_INFINITY;
+      if (probe.scrollHeight > room) {
+        const top = probe.getBoundingClientRect().top;
+        const verses = [...probe.querySelectorAll<HTMLElement>("[data-verse]")];
+        shown = verses.findIndex((el) => {
+          const rects = el.getClientRects();
+          const bottom = rects.length ? rects[rects.length - 1]!.bottom : el.getBoundingClientRect().bottom;
+          return bottom - top > room;
+        });
+        shown = Math.max(1, shown < 0 ? verses.length : shown);
       }
-      // Versículos que ficam (mesmo que em parte) abaixo da área visível.
-      let hidden = 0;
-      const clipped = text.scrollHeight > room;
-      if (clipped) {
-        const limit = body.getBoundingClientRect().top + parseFloat(pad.paddingTop) + room;
-        for (const el of text.querySelectorAll<HTMLElement>("[data-verse]")) {
-          if (el.getBoundingClientRect().top > limit - size * 1.2) hidden++;
-        }
-      }
-      setFit({ size, hidden, clipped });
+      probe.remove();
+      setFormat(chosen);
+      setFit({ size, shown });
     };
     measure();
     void document.fonts.ready.then(measure);
     return () => {
       cancelled = true;
     };
-  }, [fmt.base, cardH, fontId, passageId, count, style, align, display]);
+    // O formato é resultado do ajuste: não entra nas dependências.
+  }, [fontId, passageId, count, style, align, display]);
 
-  const title = selectionTitle(passage, selected.map(([n]) => n));
-  const clipped = fit.clipped;
+  const visibleCount = Math.min(fit.shown, selected.length);
+  const hiddenCount = selected.length - visibleCount;
+  // O título descreve o que o cartão mostra; o rodapé diz o que ficou de fora.
+  const title = selectionTitle(passage, selected.slice(0, visibleCount).map(([n]) => n));
 
   return (
     <main className="scl">
@@ -383,18 +418,22 @@ function Lab() {
         >
           BIBLOS
         </p>
-        <Field label="Format">
-          {(Object.keys(FORMATS) as Format[]).map((f) => (
-            <Chip key={f} on={format === f} onClick={() => setFormat(f)}>
+        <Field label="Format (automatique : selon la place des versets)">
+          {FORMAT_ORDER.map((f) => (
+            <span
+              key={f}
+              className={`scl-chip is-readonly${format === f ? " is-on" : ""}`}
+              aria-current={format === f ? "true" : undefined}
+            >
               {FORMATS[f].label}
-            </Chip>
+            </span>
           ))}
         </Field>
       </section>
 
       <section className="scl-stage" aria-label="Aperçu">
         <article
-          className={`scl-card scl-card--${format}${clipped ? " is-clipped" : ""}`}
+          className={`scl-card scl-card--${format}`}
           data-bible-align={align}
           data-bible-display={display}
           style={
@@ -410,9 +449,13 @@ function Lab() {
         >
           <ChapterHeader titulo={title} />
           <div className="scl-body" ref={bodyRef}>
-            <p className={`scl-verse is-${style}`} ref={textRef}>
+            <p
+              className={`scl-verse is-${style}`}
+              ref={textRef}
+              style={{ fontSize: `${fit.size}px` }}
+            >
               {selected.map(([n, text], i) => (
-                <span key={n} data-verse={n}>
+                <span key={n} data-verse={n} hidden={i >= fit.shown}>
                   {i > 0 ? " " : null}
                   <sup className="scl-verse-num">{n}</sup>
                   <span className="scl-verse-ink">
@@ -423,11 +466,11 @@ function Lab() {
             </p>
           </div>
           <footer className="scl-card-foot">
-            {clipped ? (
+            {hiddenCount > 0 ? (
               <span className="scl-more">
-                {fit.hidden > 0
-                  ? `+ ${fit.hidden} verset${fit.hidden > 1 ? "s" : ""} · suite dans Biblos`
-                  : "Suite dans Biblos"}
+                + {hiddenCount} verset{hiddenCount > 1 ? "s" : ""} (
+                {selected[visibleCount]![0]}
+                {hiddenCount > 1 ? `-${selected[selected.length - 1]![0]}` : ""}) · suite dans Biblos
               </span>
             ) : null}
             <span
@@ -444,7 +487,7 @@ function Lab() {
         </article>
         <p className="scl-size">
           {fmt.w} × {fmt.h} px · aperçu {CARD_W} × {cardH} · texte {fit.size} px
-          {fit.size < fmt.base ? ` (réduit de ${fmt.base})` : ""}
+          {fit.size < BASE_FONT_PX ? ` (réduit de ${BASE_FONT_PX})` : ""}
         </p>
       </section>
     </main>

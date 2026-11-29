@@ -163,13 +163,7 @@ body {
   text-wrap: pretty;
 }
 
-.scl-card--square .scl-verse {
-  font-size: 19px;
-}
 
-.scl-card--story .scl-verse {
-  font-size: 23px;
-}
 
 .scl-verse-num {
   margin-right: 0.25em;
@@ -225,11 +219,9 @@ body {
   overflow: hidden;
 }
 
-/* Cortado (abaixo do tamanho mínimo): esbatido no fundo da área do texto. */
-.scl-card.is-clipped .scl-body {
-  align-items: flex-start;
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
-  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+/* Medição numa cópia invisível do texto (ver ajuste no laboratório). */
+.scl-body {
+  position: relative;
 }
 
 /* Vários versículos seguidos: o número de cada um no fluxo, como no leitor. */
@@ -281,4 +273,29 @@ body {
   letter-spacing: -0.01em;
   text-transform: uppercase;
   color: var(--text);
+}
+
+/* Espécime grande da marca (comparar com a referência « DISSIP »). */
+.scl-specimen {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #030712;
+  color: #fff;
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* Formato escolhido pelo ajuste: indicador, não botão. */
+.scl-chip.is-readonly {
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+}
+
+/* Versículos que não cabem: fora do cartão (o « display: block » do modo versets não os mostra). */
+.scl-card[data-bible-display] .scl-verse [data-verse][hidden] {
+  display: none;
 }
