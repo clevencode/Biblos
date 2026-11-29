@@ -42,6 +42,8 @@
     "dict:import": "node scripts/import-dicvilsen.mjs",
     "dict:rebuild": "npx --yes tsx scripts/dict-rebuild-from-creo.ts",
     "test:dict-rebuild": "npx --yes tsx scripts/test-dict-rebuild.ts",
+    "henoch:import": "npx --yes tsx scripts/import-henoch.ts",
+    "test:henoch-import": "npx --yes tsx scripts/test-henoch-import.ts",
     "icons:generate": "node scripts/generate-app-icons.mjs"
   },
   "dependencies": {
