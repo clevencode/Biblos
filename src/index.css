@@ -406,7 +406,7 @@ html[data-theme="dark"] .biblos-shell {
     .bible-passage-end-skips *
   ):not(.bible-yv-tools-menu-btn):not(.mode-tabs-hub):not(
     .mode-tabs-item
-  ):not(.mode-tabs-account):not(.bible-verse-actions-nav-pill):not(
+  ):not(.mode-tabs-account):not(
     .bible-share-sheet-actions
   ) {
   box-shadow: none !important;
@@ -2527,8 +2527,6 @@ html[data-keyboard="open"] .panel-nota-body {
   .bible-reader--yv .bible-passage,
   .bible-reader--yv .bible-verse,
   .bible-passage-end-skip,
-  .bible-reader--yv .bible-verse-color-picker,
-  .bible-reader--yv .bible-verse-action-row .bible-verse-color-picker,
   .hdr-icon-idle,
   .hdr-icon-exit,
   html[data-radial-open="true"] .bible-yv-dock.is-play-only,
@@ -2574,9 +2572,7 @@ html[data-keyboard="open"] .panel-nota-body {
 
   .mode-tabs-item:active:not(:disabled),
   .bible-passage-end-skip:active:not(:disabled),
-  .bible-reader--yv .bible-verse:active:not(:disabled),
-  .bible-reader--yv .bible-verse-color-picker:active,
-  .bible-reader--yv .bible-verse-action-row .bible-verse-color-picker:active {
+  .bible-reader--yv .bible-verse:active:not(:disabled) {
     transform: none;
   }
 
@@ -17210,11 +17206,13 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 
 /*
  * Superfície de leitura + vinheta (branco no centro, azul-marinho do tema
- * --ink #0D1117 nas bordas). Camadas de background na própria superfície:
- * ela não rola (só o texto dentro), logo a vinheta fica fixa e sem custo
- * de repaint no scroll; texto e toques ficam por cima, intocados.
+ * --ink #0D1117 nas bordas) — a mesma no leitor e no painel do versículo.
+ * Camadas de background na própria superfície: ela não rola (só o texto
+ * dentro), logo a vinheta fica fixa e sem custo de repaint no scroll; texto e
+ * toques ficam por cima, intocados.
  */
-.bible-yv-read-surface {
+.bible-yv-read-surface,
+.top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open {
   --reader-vignette-glow: color-mix(in srgb, #ffffff 100%, transparent);
   --reader-vignette-edge: color-mix(in srgb, var(--ink, #0d1117) 2.5%, transparent);
   --reader-vignette-base: var(--bible-nav-surface, var(--paper, #ffffff));
@@ -17223,7 +17221,8 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
    * quase todo o raio (brilho até 100%, escurecimento a partir de 20%), com
    * um ponto intermédio para a curva não formar anel.
    */
-  background:
+  /* Fundo da área de leitura — token único (leitor e painel do versículo). */
+  --reader-surface-bg:
     radial-gradient(
       240% 180% at 50% 40%,
       var(--reader-vignette-glow) 0%,
@@ -17237,13 +17236,20 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
       var(--reader-vignette-edge) 100%
     ),
     var(--reader-vignette-base);
+  background: var(--reader-surface-bg);
 }
 
-html[data-theme="dark"] .bible-yv-read-surface {
+html[data-theme="dark"] .bible-yv-read-surface,
+html[data-theme="dark"] .top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open {
   /* Próximo da cor original (#0D1117): desvios mínimos, só profundidade. */
   --reader-vignette-glow: color-mix(in srgb, #ffffff 1.5%, transparent);
   --reader-vignette-edge: color-mix(in srgb, #080b11 30%, transparent);
   --reader-vignette-base: #0d1117;
+}
+
+/* O contrato das top-floating-sheet força --yv-bg; o painel do versículo herda a área de leitura. */
+.top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open {
+  background: var(--reader-surface-bg) !important;
 }
 
 /* Scrim legado sem contextual: hit-target transparente (fallback) */
@@ -18201,239 +18207,9 @@ html[data-reader-fullscreen="true"]
   display: grid;
 }
 
-/*
- * Navbar inferior Options — layout clone de .mode-tabs;
- * superfície herda do shell (--bible-nav-surface / --mode-tabs-* no :root|.app).
- */
-.bible-verse-actions-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: calc(var(--bible-z-top-sheet, 70) + 10);
-  width: 100%;
-  margin: 0;
-  padding: 0 var(--mode-tabs-inset-x, 12px)
-    calc(var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px));
-  border: 0;
-  background: transparent;
-  pointer-events: none;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  box-sizing: border-box;
-  font-family: var(--font-ui);
-  color: var(--yv-text, var(--text));
-}
-
-.bible-verse-actions-nav::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(
-    var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px) + 8px
-  );
-  z-index: 0;
-  pointer-events: none;
-  background: var(--mode-tabs-mat-bg, var(--bible-nav-surface, var(--bg)));
-}
-
-.bible-verse-actions-nav-pill {
-  position: relative;
-  z-index: 1;
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: min(100%, 22rem);
-  height: var(--mode-tabs-pill-h, 56px);
-  min-height: var(--mode-tabs-pill-h, 56px);
-  margin: 0;
-  padding: 6px;
-  box-sizing: border-box;
-  border: 1px solid
-    var(
-      --mode-tabs-outline,
-      var(--yv-outline, color-mix(in srgb, var(--line) 70%, transparent))
-    );
-  border-radius: 999px;
-  background: var(--bible-nav-surface, var(--bg)) !important;
-  color: inherit;
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent),
-    0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-/*
- * Combo Marquer: um segmento limpo
- * [ círculo cor com + centrado | Marquer ] · Partager
- * (anula badge absoluto / pill aninhada dos estilos legado)
- */
-.bible-reader--yv .bible-verse-actions-nav-pill .bible-mark-combo {
-  flex: 1.15 1 0;
-  min-width: 0;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  /* Vars só no <nav> (--verse-action-fill / --swatch via verseActionTone) */
-  background: var(--verse-action-fill, var(--swatch));
-  color: var(--verse-action-ink, #fff);
-  box-sizing: border-box;
-  overflow: hidden;
-  transition:
-    background 140ms ease,
-    color 140ms ease;
-}
-
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-mark-combo
-  .bible-verse-color-picker {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--swatch, #b7d5c4);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 14%, transparent);
-  overflow: hidden;
-}
-
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-mark-combo
-  .bible-verse-color-picker.is-marked {
-  box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, #fff 72%, transparent),
-    0 0 0 1px color-mix(in srgb, #000 16%, transparent);
-}
-
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-mark-combo
-  .bible-verse-color-picker-plus {
-  position: static !important;
-  inset: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  z-index: auto;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 0;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--swatch-check, #0d1117);
-  font-family: var(--font-ui);
-  font-size: 1.4rem;
-  font-weight: 650;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-mark-combo
-  .bible-mark-toggle,
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-mark-combo
-  .bible-mark-toggle.is-marked,
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-mark-combo
-  .bible-yv-chip.bible-mark-toggle {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 40px;
-  min-height: 40px;
-  margin: 0;
-  padding: 0 14px 0 6px;
-  border: 0 !important;
-  border-radius: 999px;
-  background: transparent !important;
-  color: inherit !important;
-  opacity: 1;
-  font-size: 0.88rem;
-  font-weight: 650;
-  white-space: nowrap;
-  box-shadow: none !important;
-  gap: 0;
-}
-
-.bible-reader--yv .bible-verse-actions-nav-pill .bible-share-verse,
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-yv-chip.bible-share-verse {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 12px;
-  border: 0 !important;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 0.88rem;
-  font-weight: 650;
-  white-space: nowrap;
-  box-shadow: none !important;
-  background: color-mix(
-    in srgb,
-    var(--yv-text, var(--text)) 7%,
-    var(--bible-nav-surface, var(--bg))
-  ) !important;
-  color: var(--yv-text, var(--text)) !important;
-}
-
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-share-verse:hover:not(:disabled) {
-  background: color-mix(
-    in srgb,
-    var(--yv-text, var(--text)) 11%,
-    var(--bible-nav-surface, var(--bg))
-  ) !important;
-}
-
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-share-verse:disabled {
-  opacity: 0.45;
-}
-
-.bible-reader--yv
-  .bible-verse-actions-nav-pill
-  .bible-share-verse
-  .bible-verse-cta-icon {
-  color: inherit;
-}
-
-/* Options: topbar + sheet + pill = canvas navbar pai */
+/* Options: topbar = canvas navbar pai (a folha herda a superfície de leitura da Bíblia). */
 .bible-reader--yv.has-verse-actions .bible-yv-top.is-top-sheet-open,
-.bible-reader--yv.has-verse-actions.is-top-sheet-open .bible-yv-top,
-.bible-reader--yv.has-verse-actions .bible-verse-actions.top-floating-sheet.is-open,
-.top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open {
+.bible-reader--yv.has-verse-actions.is-top-sheet-open .bible-yv-top {
   background: var(--bible-nav-surface, var(--yv-bg, var(--bg))) !important;
 }
 
@@ -18751,130 +18527,6 @@ html[data-reader-fullscreen="true"]
   );
 }
 
-/* Linha única: + | Marquer | Partager */
-.bible-reader--yv .bible-verse-action-row {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-verse-color-picker {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--swatch, #b7d5c4);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 12%, transparent);
-  overflow: visible;
-  cursor: pointer;
-  transition: filter 0.12s ease, transform 0.12s ease;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-verse-color-picker:active {
-  transform: scale(0.96);
-  filter: brightness(0.94);
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-verse-color-picker:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-verse-color-picker.is-marked {
-  box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, #fff 75%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--text) 28%, transparent);
-}
-
-/* + centrado no círculo (Options nav) — sem badge canto */
-.bible-reader--yv .bible-verse-action-row .bible-verse-color-picker-plus {
-  position: static;
-  inset: auto;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--swatch-check, #0d1117);
-  font-size: 1.4rem;
-  font-weight: 650;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-mark-toggle,
-.bible-reader--yv .bible-verse-action-row .bible-share-verse {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  white-space: nowrap;
-  gap: 6px;
-  box-shadow: none;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-mark-toggle {
-  border: 0;
-  background: var(--verse-action-fill, color-mix(in srgb, var(--text) 82%, transparent));
-  color: var(--verse-action-ink, var(--surface, #fff));
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-mark-toggle.is-marked {
-  background: var(--verse-action-fill, color-mix(in srgb, var(--text) 82%, transparent));
-  color: var(--verse-action-ink, var(--surface, #fff));
-  opacity: 0.92;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-mark-toggle .bible-verse-cta-icon {
-  color: inherit;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-share-verse {
-  border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
-  background: transparent;
-  color: inherit;
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-share-verse:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-
-.bible-reader--yv .bible-verse-action-row .bible-share-verse:disabled {
-  opacity: 0.45;
-}
-
-@media (max-width: 380px) {
-  .bible-reader--yv .bible-verse-action-row {
-    gap: 8px;
-  }
-
-  .bible-reader--yv .bible-verse-action-row .bible-mark-toggle,
-  .bible-reader--yv .bible-verse-action-row .bible-share-verse {
-    padding: 0 8px;
-    font-size: 0.82rem;
-  }
-}
-
 .bible-reader--yv .bible-verse-actions-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -18889,60 +18541,6 @@ html[data-reader-fullscreen="true"]
   align-items: center;
   gap: 4px;
   padding: 2px 0;
-}
-
-.bible-reader--yv .bible-verse-color-picker {
-  position: relative;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 14%, transparent);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.bible-reader--yv .bible-verse-color-picker:active {
-  transform: scale(0.94);
-}
-
-.bible-reader--yv .bible-verse-color-picker:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.bible-reader--yv .bible-verse-color-picker.is-marked {
-  box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, #fff 80%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--yv-text) 35%, transparent);
-}
-
-/* + no centro do swatch (Options nav — único uso actual) */
-.bible-reader--yv .bible-verse-color-picker-plus {
-  position: static;
-  inset: auto;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--swatch-check, #0d1117);
-  font-family: var(--font-ui);
-  font-size: 1.4rem;
-  font-weight: 650;
-  line-height: 1;
-  box-shadow: none;
-  pointer-events: none;
 }
 
 .bible-reader--yv .bible-verse-color-meta {
@@ -19256,56 +18854,12 @@ html[data-reader-fullscreen="true"]
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-.bible-reader--yv .bible-share-verse {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--bible-word-search-pill-off, color-mix(in srgb, var(--text) 7%, var(--surface)));
-  color: inherit;
-  font-weight: 600;
-  box-shadow: none;
-}
-
-.bible-reader--yv .bible-share-verse:hover {
-  background: color-mix(in srgb, var(--bible-word-search-pill-off, var(--text)) 80%, transparent);
-  color: inherit;
-}
-
-.bible-reader--yv .bible-mark-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--bible-word-search-pill-off, color-mix(in srgb, var(--text) 7%, var(--surface)));
-  color: inherit;
-  font-weight: 600;
-  box-shadow: none;
-}
-
-.bible-reader--yv .bible-mark-toggle.is-marked {
-  background: var(--bible-word-search-pill-on, color-mix(in srgb, var(--text) 82%, transparent));
-  color: var(--surface, #fff);
-}
-
 .bible-reader--yv .bible-verse-cta-icon {
   flex: none;
   width: 20px;
   height: 20px;
   font-size: 20px;
   color: color-mix(in srgb, var(--yv-text) 82%, var(--yv-muted));
-}
-
-.bible-reader--yv .bible-mark-toggle.is-marked .bible-verse-cta-icon {
-  color: var(--yv-text);
 }
 
 .bible-reader--yv .bible-make-card {
@@ -20251,11 +19805,6 @@ html[data-reader-fullscreen="true"]
   gap: 12px;
   background: var(--bible-nav-surface, var(--yv-bg, var(--bg))) !important;
   color: var(--yv-text, var(--text));
-}
-
-.bible-reader--yv.is-share-open .bible-verse-actions-nav {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .bible-share-sheet-head {
@@ -22585,14 +22134,6 @@ button.bible-study-ref-modal-title.is-jump:focus-visible {
   letter-spacing: var(--bible-top-pill-tracking);
 }
 
-/* Options: a referência da seleção (COLOSSIENS 1.2-3) ocupa o pill. */
-.bible-yv-top .bible-yv-section-return.is-verse-ref {
-  width: max-content;
-  min-width: 0;
-  max-width: 100%;
-  justify-content: flex-start;
-}
-
 /* ==========================================================================
  * Puxar para relançar (usePullToRelaunch) — navegador, PWA e APK.
  * O círculo desce com o dedo a partir de cima; ao passar o limiar fica
@@ -23098,6 +22639,11 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
   z-index: calc(var(--bible-z-top-sheet, 70) + 12);
 }
 
+/* Ícones do hub = ModeTabIcon (TAB_ICON_PX em src/icons/config.ts). */
+.mode-tabs.is-verse-tabs .mode-tab-icon {
+  font-size: 22px;
+}
+
 /* Navbar do shell ↔ hub das abas do versículo: troca no lugar, sem deslizar. */
 html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-verse-tabs),
 html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-verse-tabs) * {
@@ -23105,9 +22651,20 @@ html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-ver
   animation: none !important;
 }
 
-/* Painel do versículo: ‹ › da barra da Bíblia por cima da folha, como o pill « Verset ». */
+/* Painel do versículo: o pill dos skips vira [Marquer | Partager], por cima da
+ * folha como o pill « Verset ». */
 .bible-chapter-fabs.is-over-verse-sheet {
   z-index: calc(var(--bible-z-top-sheet, 70) + 12);
+}
+
+/* Ações não são setas: o ícone só encolhe ao premir. */
+.bible-chapter-fab.is-verse-action:active:not(:disabled) .bible-chapter-fab-icon {
+  translate: none;
+}
+
+/* Seleção marcada: o marcador mostra a cor da marcação. */
+.bible-chapter-fab.is-verse-action.is-marked {
+  color: var(--swatch, var(--yv-text));
 }
 
 /* Navbar do shell escondida pelo painel do versículo: nenhum filho apanha toques

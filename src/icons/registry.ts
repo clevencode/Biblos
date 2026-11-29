@@ -43,7 +43,10 @@ import {
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
+  Book as BookFill,
+  Bookmark as BookmarkFill,
   CircleCheck as CircleCheckFill,
+  ListOrdered as ListOrderedFill,
   Pause as PauseFill,
   Play as PlayFill,
 } from "@coolicons/react/fill/round";
@@ -105,8 +108,8 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   chevron_right: { line: ChevronRight },
   keyboard_arrow_down: { line: ChevronDown },
   menu: { line: Menu },
-  menu_book: { line: Book },
-  format_list_numbered: { line: ListOrdered },
+  menu_book: { line: Book, fill: BookFill },
+  format_list_numbered: { line: ListOrdered, fill: ListOrderedFill },
   skip_previous: { line: SkipBack },
   skip_next: { line: SkipForward },
   search: { line: Search },
@@ -117,7 +120,7 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   download: { line: Download },
   history: { line: History },
   style: { line: Highlighter },
-  bookmark: { line: Bookmark },
+  bookmark: { line: Bookmark, fill: BookmarkFill },
   bookmark_remove: { line: BookmarkMinus },
   pause: { line: Pause, fill: PauseFill },
   play_arrow: { line: Play, fill: PlayFill },

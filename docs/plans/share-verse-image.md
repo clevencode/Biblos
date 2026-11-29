@@ -18,8 +18,8 @@ tudo vem das preferências atuais do utilizador (partilha rápida).
 | Tema | Decisão |
 |---|---|
 | Cabeçalho | Só o título da seleção na **fonte de leitura**, a negrito, como `ChapterHeader` (ex.: `Jean 3.16`, `Jean 3.16-18`, `Jean 3.16, 18`). **Sem** legenda « Livro N · versão ». Traço fino por baixo. |
-| Corpo | Versículos na **fonte de leitura** do utilizador, com número em expoente. |
-| Estilo da seleção | Se **todos** os versículos selecionados têm marca (cor) → **realce** com a cor de cada um (tinta a 64 % sobre o fundo, como no leitor). Senão → **sublinhado** do leitor. |
+| Corpo | Versículos na **fonte de leitura** do utilizador, **sem número** do versículo (o título já indica a referência). |
+| Estilo do texto | **Texto simples**: sem sublinhado nem realce da cor de marca. Do leitor só a lógica de fontes (fonte, entrelinha, alinhamento, exibição). |
 | Fundo / cores | Tema atual (claro / escuro). |
 | Alinhamento | O do leitor: `left` ou `justify`. |
 | Exibição | O do leitor: `verses` (um bloco por versículo) ou `paragraphs` (texto corrido). |
@@ -39,7 +39,6 @@ O laboratório media o cartão a 360 px de largura; tudo abaixo é ×3.
 | Traço sob o título / sobre o rodapé | 3 px, cor `rule` do tema |
 | Área do texto | padding vertical 54; texto alinhado ao centro vertical quando sobra espaço |
 | Texto | base **63 px** (21 px no lab), mínimo **39 px** (13 px), `line-height` da fonte (`bibleFontOption(id).lineHeight`) |
-| Número do versículo | 0.62 em, peso 600, cor `meta`, expoente; margem direita 0.25 em |
 | Entre versículos (modo `verses`) | 0.45 em |
 | Realce | retângulo por linha, padding 0.05em × 0.1em, raio 0.15em, cor `mix(cor da marca adaptada ao tema 64 %, transparente)` |
 | Sublinhado | espessura da fonte (≈ 0.06 em), offset 0.2 em, cor `mix(accent 55 %, texto)` |
@@ -60,10 +59,10 @@ Paleta por tema (tokens de `src/index.css`):
 
 1. **Entrada**: `{ title, verses: [{number, text, markHex?}], theme, font:{cssFamily, lineHeight}, align, display, brand }`.
 2. **Fontes**: `ensureBibleFontLoaded(id)` + `document.fonts.load()` da fonte de leitura (400 e 700) e de `Unbounded 900` antes de medir.
-3. **Layout de texto** (próprio, `measureText`): tokens = palavras com estilo do versículo; número do versículo é um token menor. Quebra gulosa por largura. Parágrafo = cada versículo (`verses`) ou o texto todo (`paragraphs`). `justify`: distribui o espaço que sobra pelos espaços da linha, exceto na última linha de cada parágrafo.
+3. **Layout de texto** (próprio, `measureText`): tokens = palavras (sem números de versículo). Quebra gulosa por largura. Parágrafo = cada versículo (`verses`) ou o texto todo (`paragraphs`). `justify`: distribui o espaço que sobra pelos espaços da linha, exceto na última linha de cada parágrafo.
 4. **Formato**: mede a altura do texto ao tamanho base; escolhe o primeiro formato com `altura ≤ espaço útil` (altura do formato − cabeçalho − rodapé − paddings). Se nenhum: story, e reduz o tamanho em passos de 1.5 px até caber ou até ao mínimo.
 5. **Versículos inteiros**: se ao mínimo ainda não cabe, mantém os primeiros versículos cuja última linha termina dentro do espaço (pelo menos 1), refaz o título com esses números e escreve o aviso do rodapé.
-6. **Desenho**: fundo → título → traço → (realces) → texto/números → (sublinhados) → traço → aviso + marca. `toBlob("image/png")`.
+6. **Desenho**: fundo → título → traço → texto → traço → aviso + marca. `toBlob("image/png")`.
 
 ## 5. Ficheiros
 
@@ -93,7 +92,7 @@ Paleta por tema (tokens de `src/index.css`):
 
 - [x] O botão Partager do painel do versículo abre a folha com a imagem (sem opções de estilo). *(código; falta smoke no browser)*
 - [x] A imagem segue tema, fonte, alinhamento e exibição atuais do leitor. *(código; falta smoke no browser)*
-- [x] Versículos todos marcados → realce na cor de cada um; senão sublinhado. *(código; falta smoke no browser)*
+- [x] Versículos em texto simples (sem sublinhado nem cor de marca).
 - [x] 1 versículo curto → 1:1 ou 4:5; muitos → 9:16; nunca maior que 9:16. *(layout testado; falta smoke no browser)*
 - [x] Nada cortado a meio, sem esbatido; título e rodapé coerentes com o que aparece. *(layout testado; falta smoke no browser)*
 - [x] `BIBLOS` em Unbounded 900; Newsreader disponível no menu de fontes. *(código; falta smoke no browser)*

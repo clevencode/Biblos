@@ -173,13 +173,10 @@ import { useBibleCatalog } from "../hooks/useBibleCatalog";
 import { useLocalBundledBible } from "../bibleEngine";
 import {
   adaptVerseColorForTheme,
-  formatVerseColorHex,
   loadPreferredVerseColor,
   normalizeVerseColor,
   savePreferredVerseColor,
   verseActionTone,
-  verseColorHueLabel,
-  verseSwatchCheckInk,
 } from "../verseColors";
 import { resolveTheme, type ResolvedTheme, type ThemePref } from "../theme";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
@@ -208,11 +205,6 @@ const STORAGE_KEY = BIBLE_READER_PREFS_KEY;
  */
 const NO_BOOKS: YouVersionBook[] = [];
 
-/**
- * Marquer / Partager na barra do painel do versículo: desativados por agora
- * (só o hub das abas Verset / Référence). Pôr a true para os reativar.
- */
-const VERSE_NAV_ACTIONS_ENABLED = false;
 
 /**
  * TESTE — Full-Bleed Hero Image só neste capítulo (qualquer versão) e só em
@@ -331,12 +323,15 @@ function formatVerseList(verses: number[]): string {
     .join(" · ");
 }
 
-function formatSelectionFront(bookTitle: string, chapter: string | number, verses: number[]): string {
-  const book = String(bookTitle || "")
-    .trim()
-    .toUpperCase();
+/** Referência da seleção (« Genèse 2.24 ») — mesma capitalização do pill do livro. */
+function formatSelectionRef(bookTitle: string, chapter: string | number, verses: number[]): string {
+  const book = String(bookTitle || "").trim();
   const list = formatVerseList(verses);
   return list ? `${book} ${chapter}.${list}` : book;
+}
+
+function formatSelectionFront(bookTitle: string, chapter: string | number, verses: number[]): string {
+  return formatSelectionRef(bookTitle, chapter, verses).toUpperCase();
 }
 
 /** Rótulo de origem do estudo (barra Retour) — título de leitura, sem ALL CAPS. */
@@ -985,6 +980,8 @@ export function BibleReaderView({
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
   const verseSelectListRef = useRef<HTMLUListElement | null>(null);
   const verseSelectAnchoredRef = useRef(false);
+  /** Altura (no ecrã) do versículo no instante do toque no leitor. */
+  const verseTapTopRef = useRef<{ verse: number; top: number } | null>(null);
   const restoreHistoryFocusRef = useRef(true);
   const historyWasOpenRef = useRef(false);
   const restoreToolsFocusRef = useRef(true);
@@ -1941,6 +1938,14 @@ export function BibleReaderView({
 
   const selectVerse = useCallback((number: number) => {
     if (takeOverlayDismissSwallow()) return;
+    if (!prevShowCreateCardRef.current) {
+      const tapped = passageScrollRef.current?.querySelector(
+        `.bible-verse[data-verse="${number}"]`,
+      ) as HTMLElement | null;
+      verseTapTopRef.current = tapped
+        ? { verse: number, top: tapped.getBoundingClientRect().top }
+        : null;
+    }
     if (
       hasActiveModal &&
       activeOverlay.type !== "verse_actions"
@@ -2138,6 +2143,58 @@ export function BibleReaderView({
       >
         <YvIcon name={iconName} className="bible-chapter-fab-icon" />
       </button>
+    );
+  }
+
+  /**
+   * Painel do versículo: o pill dos skips [‹ | ›] passa a [Marquer | Partager]
+   * (mesma geometria e superfície). Marquer abre a roda de cor e marca com a
+   * cor escolhida; com a seleção já marcada, desmarca.
+   */
+  function renderVerseActionFabs() {
+    const markLabel = selectionHasMark ? t("verse.unmark") : t("verse.mark");
+    return (
+      <>
+        <button
+          key="mark"
+          type="button"
+          className={`bible-chapter-fab is-prev is-verse-action${selectionHasMark ? " is-marked" : ""}`}
+          style={{ ["--swatch" as string]: pickerColor } as CSSProperties}
+          aria-pressed={selectionHasMark}
+          aria-label={markLabel}
+          title={markLabel}
+          onClick={() => {
+            if (selectionHasMark) {
+              clearSelectionMarks();
+              return;
+            }
+            setColorEditorOpen(true);
+          }}
+        >
+          <YvIcon name="bookmark" filled={selectionHasMark} className="bible-chapter-fab-icon" />
+        </button>
+        <button
+          key="share"
+          type="button"
+          className="bible-chapter-fab is-next is-verse-action"
+          disabled={!canShareVerse}
+          aria-label={t("verse.share")}
+          title={t("verse.share")}
+          onClick={() => setShareSheetOpen(true)}
+        >
+          <YvIcon name="ios_share" className="bible-chapter-fab-icon" />
+        </button>
+        <CircularColorEditor
+          open={colorEditorOpen}
+          initialHex={pickerColor}
+          theme={uiTheme}
+          onClose={() => setColorEditorOpen(false)}
+          onConfirm={(hex) => {
+            setColorEditorOpen(false);
+            requestMarkSelection(hex);
+          }}
+        />
+      </>
     );
   }
 
@@ -2915,16 +2972,14 @@ export function BibleReaderView({
     : "";
   const shareVerseText = selectedVerseText;
   /** Imagem de partilha: preferências atuais do leitor, sem opções na folha. */
-  const marksByVerse = useVerseMarksStore((s) => s.byVerse);
   const shareVerseCard = useMemo<VerseShareImageInput | null>(() => {
     if (!selectedVerses.length || !passage?.verses) return null;
-    const marks = marksByVerse;
     return {
       bookTitle: selectedBook?.title ?? bookId,
       chapter: chapterId,
       verses: passage.verses
         .filter((v) => selectedVerses.includes(v.number))
-        .map((v) => ({ number: v.number, text: v.text, markHex: marks[v.number] ?? null })),
+        .map((v) => ({ number: v.number, text: v.text })),
       theme: uiTheme,
       fontFamily: bibleFontMeta.cssFamily,
       lineHeight: bibleFontMeta.lineHeight,
@@ -2936,7 +2991,6 @@ export function BibleReaderView({
     };
   }, [
     selectedVerses,
-    marksByVerse,
     passage?.verses,
     selectedBook?.title,
     bookId,
@@ -2973,25 +3027,6 @@ export function BibleReaderView({
     if (existingVerseCard && selectedVerseCardId && onUpdateVerseCardColor) {
       onUpdateVerseCardColor(selectedVerseCardId, next);
     }
-  }
-
-  function applyPickerColor(hex: string) {
-    const next = adaptVerseColorForTheme(normalizeVerseColor(hex), uiTheme);
-    pickVerseColor(next);
-    if (!selection?.length) return;
-    const byVerse = useVerseMarksStore.getState().byVerse;
-    if (!selectedVerses.some((n) => Boolean(byVerse[n]))) return;
-    /* Tinta imediata; side-effects de actividade em transição. */
-    applyChapterMarks(bookId, chapterId, selection, next);
-    startTransition(() => {
-      onVerseMarked?.({
-        color: next,
-        verses: [...selection],
-        bookId,
-        chapterId,
-        bookTitle: selectedBook?.title ?? bookId,
-      });
-    });
   }
 
   function markSelection(hex: string) {
@@ -3271,6 +3306,16 @@ export function BibleReaderView({
       if (!row) return false;
       const firstPaint = !verseSelectAnchoredRef.current;
       verseSelectAnchoredRef.current = true;
+      if (firstPaint) {
+        /* Sem salto: o versículo tocado fica na mesma altura em que estava no
+         * leitor (o texto não « rola » ao abrir o painel). */
+        const tap = verseTapTopRef.current;
+        const readerTop = tap?.verse === anchor ? tap.top : null;
+        if (readerTop != null && readerTop >= 0 && readerTop < window.innerHeight) {
+          list.scrollTop += row.getBoundingClientRect().top - readerTop;
+          return true;
+        }
+      }
       row.scrollIntoView({
         block: firstPaint ? "center" : "nearest",
         inline: "nearest",
@@ -3849,86 +3894,6 @@ export function BibleReaderView({
     );
   }
 
-  function renderVerseActionsToolbar() {
-    return (
-      <nav
-        className="bible-verse-actions-nav"
-        aria-label={t("verse.actions")}
-        style={
-          {
-            ["--verse-tint" as string]: actionTone.tint,
-            ["--verse-action-fill" as string]: actionTone.fill,
-            ["--verse-action-ink" as string]: actionTone.ink,
-            /* Swatch = cor seleccionada (adaptada ao tema light/dark) */
-            ["--swatch" as string]: pickerColor,
-            ["--swatch-check" as string]: verseSwatchCheckInk(pickerColor),
-          } as CSSProperties
-        }
-      >
-        {verseActionsTab === "verse" ? (
-        <div
-          className="bible-verse-actions-nav-pill bible-verse-action-row"
-          role="group"
-          aria-label={t("verse.actions")}
-        >
-          <div
-            className={`bible-mark-combo${selectionHasMark ? " is-marked" : ""}`}
-          >
-            <button
-              type="button"
-              className={`bible-verse-color-picker${selectionHasMark ? " is-marked" : ""}`}
-              title={t("verse.colorTitle")}
-              aria-label={`${t("verse.colorTitle")} ${verseColorHueLabel(pickerColor)} ${formatVerseColorHex(pickerColor)}`}
-              aria-haspopup="dialog"
-              aria-expanded={colorEditorOpen}
-              onClick={() => setColorEditorOpen(true)}
-            >
-              <span className="bible-verse-color-picker-plus" aria-hidden>
-                +
-              </span>
-            </button>
-            <button
-              type="button"
-              className={`bible-yv-chip bible-mark-toggle${selectionHasMark ? " is-marked" : ""}`}
-              aria-pressed={selectionHasMark}
-              onClick={() => {
-                if (selectionHasMark) {
-                  clearSelectionMarks();
-                  return;
-                }
-                requestMarkSelection(pickerColor);
-              }}
-            >
-              <span>
-                {selectionHasMark ? t("verse.unmark") : t("verse.mark")}
-              </span>
-            </button>
-          </div>
-          <button
-            type="button"
-            className="bible-yv-chip bible-share-verse"
-            disabled={!canShareVerse}
-            onClick={() => setShareSheetOpen(true)}
-          >
-            <YvIcon name="ios_share" className="bible-verse-cta-icon" />
-            <span>{t("verse.share")}</span>
-          </button>
-        </div>
-        ) : null}
-        <CircularColorEditor
-          open={colorEditorOpen}
-          initialHex={pickerColor}
-          theme={uiTheme}
-          onClose={() => setColorEditorOpen(false)}
-          onConfirm={(hex) => {
-            setColorEditorOpen(false);
-            applyPickerColor(hex);
-          }}
-        />
-      </nav>
-    );
-  }
-
   /** Full-bleed na top-sheet-layer — mesmo contrato que search / history / menu. */
   function renderVerseActionsSheet() {
     return (
@@ -4287,13 +4252,11 @@ export function BibleReaderView({
       <>
         <button
           type="button"
-          className={`bible-yv-section-return${
-            verseOptionsOpen ? " is-verse-ref" : ""
-          }`}
+          className="bible-yv-section-return"
           onClick={handleSectionBack}
           aria-label={
             verseOptionsOpen
-              ? `${t("common.back")} — ${formatSelectionFront(bookTitle, chapterId, selectedVerses)}`
+              ? `${t("common.back")} — ${formatSelectionRef(bookTitle, chapterId, selectedVerses)}`
               : `${t("common.back")} — ${sectionPillLabel}`
           }
         >
@@ -4303,7 +4266,7 @@ export function BibleReaderView({
           />
           <span className="bible-yv-section-return-label">
             {verseOptionsOpen
-              ? formatSelectionFront(bookTitle, chapterId, selectedVerses)
+              ? formatSelectionRef(bookTitle, chapterId, selectedVerses)
               : sectionPillLabel}
           </span>
           {verseOptionsOpen && existingVerseCard ? (
@@ -5220,7 +5183,6 @@ export function BibleReaderView({
           closeLabel={t("common.close")}
         />
       ) : null}
-      {showCreateCard && VERSE_NAV_ACTIONS_ENABLED ? renderVerseActionsToolbar() : null}
       {showStudyReturnNav ? renderStudyReturnNav() : null}
       {showPlanReturnNav ? renderPlanReturnNav() : null}
       {showHistoryOrMarksReturnNav ? renderHistoryOrMarksReturnNav() : null}
@@ -5404,8 +5366,14 @@ export function BibleReaderView({
         : null}
 
       <div className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}`}>
-        {renderChapterFab(-1, chapterFabsHidden)}
-        {renderChapterFab(1, chapterFabsHidden)}
+        {showCreateCard ? (
+          renderVerseActionFabs()
+        ) : (
+          <>
+            {renderChapterFab(-1, chapterFabsHidden)}
+            {renderChapterFab(1, chapterFabsHidden)}
+          </>
+        )}
       </div>
 
       {(() => {

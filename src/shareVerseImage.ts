@@ -3,8 +3,8 @@
  * Especificação e decisões: docs/plans/share-verse-image.md.
  *
  *  - Título da seleção na fonte de leitura (sem legenda), traço fino.
- *  - Versículos na fonte de leitura, com o estilo da seleção: realce da cor de
- *    cada versículo (todos marcados) ou sublinhado do leitor.
+ *  - Versículos em texto simples na fonte de leitura (sem números, sublinhado
+ *    nem cor de marca): só a lógica de fontes do leitor.
  *  - Tema, alinhamento e exibição (versets / paragraphes) do leitor.
  *  - Formato automático 1:1 → 4:5 → 9:16 (máximo); no story a letra encolhe e,
  *    no limite, ficam só versículos inteiros (sem esbatido).
@@ -12,7 +12,6 @@
  * As funções de layout são puras (testáveis em Node); o desenho usa canvas.
  */
 import type { BibleDisplayMode, BibleTextAlign } from "./typography/bibleLayout";
-import { adaptVerseColorForTheme } from "./verseColors";
 
 export type ShareCardTheme = "light" | "dark";
 export type ShareCardFormat = "square" | "portrait" | "story";
@@ -20,8 +19,6 @@ export type ShareCardFormat = "square" | "portrait" | "story";
 export type ShareCardVerse = {
   number: number;
   text: string;
-  /** Cor da marca guardada (bruta); sem marca → null. */
-  markHex?: string | null;
 };
 
 export type VerseShareImageInput = {
@@ -67,8 +64,6 @@ const FOOTER_PAD_TOP = 36;
 const BRAND_PX = 45;
 const NOTE_PX = 33;
 const VERSE_GAP_EM = 0.45;
-const NUM_SCALE = 0.62;
-const NUM_GAP_EM = 0.25;
 const UI_FONT = '"Outfit Variable", Outfit, "Segoe UI", system-ui, sans-serif';
 const BRAND_FONT = 'Unbounded, "Archivo Black", "Arial Black", sans-serif';
 
@@ -139,7 +134,7 @@ export function hiddenRange(verses: readonly ShareCardVerse[], shown: number): s
 // Cores do tema (tokens de src/index.css)
 // ---------------------------------------------------------------------------
 
-type Palette = { bg: string; text: string; title: string; meta: string; rule: string; underline: string };
+type Palette = { bg: string; text: string; title: string; meta: string; rule: string };
 
 function parseColor(value: string): [number, number, number] | null {
   const v = value.trim();
@@ -167,26 +162,12 @@ function mix(a: string, b: string, p: number): string {
   return toHex([0, 1, 2].map((i) => ca[i]! * p + cb[i]! * (1 - p)) as [number, number, number]);
 }
 
-/** Cor resolvida de uma variável CSS do tema (ex.: --accent é um color-mix). */
-function resolveCssColor(varName: string, fallback: string): string {
-  if (typeof document === "undefined") return fallback;
-  const probe = document.createElement("span");
-  probe.style.color = `var(${varName}, ${fallback})`;
-  probe.style.display = "none";
-  document.body.appendChild(probe);
-  const resolved = getComputedStyle(probe).color;
-  probe.remove();
-  const rgb = parseColor(resolved);
-  return rgb ? toHex(rgb) : fallback;
-}
-
 function paletteFor(theme: ShareCardTheme): Palette {
   const ink = "#0d1117";
   const paper = "#ffffff";
-  const accent = resolveCssColor("--accent", theme === "dark" ? "#8b949e" : "#57606a");
   if (theme === "dark") {
     const text = "#f0f6fc";
-    return { bg: ink, text, title: "#eaeaea", meta: "#8e929b", rule: "#2a2d35", underline: mix(accent, text, 0.55) };
+    return { bg: ink, text, title: "#eaeaea", meta: "#8e929b", rule: "#2a2d35" };
   }
   return {
     bg: paper,
@@ -194,20 +175,14 @@ function paletteFor(theme: ShareCardTheme): Palette {
     title: ink,
     meta: mix(ink, paper, 0.55),
     rule: mix(ink, paper, 0.14),
-    underline: mix(accent, ink, 0.55),
   };
-}
-
-function rgba(hex: string, alpha: number): string {
-  const c = parseColor(hex) ?? [196, 165, 116];
-  return `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${alpha})`;
 }
 
 // ---------------------------------------------------------------------------
 // Layout de texto (canvas measureText)
 // ---------------------------------------------------------------------------
 
-type Token = { kind: "num" | "word"; text: string; verse: number; width: number };
+type Token = { text: string; width: number };
 type Line = {
   tokens: Token[];
   /** Largura natural (sem justificação). */
@@ -223,11 +198,6 @@ function fontSpec(weight: number, px: number, family: string): string {
 }
 
 /** Espaço antes de `t` na mesma linha. */
-function gapBetween(prev: Token | undefined, t: Token, space: number, numGap: number): number {
-  if (!prev) return 0;
-  if (prev.kind === "num") return numGap;
-  return t.kind === "num" ? space * 1.4 : space;
-}
 
 /** Quebra os versículos em linhas a `px` (parágrafo = versículo ou texto todo). */
 function layoutText(
@@ -236,22 +206,19 @@ function layoutText(
   px: number,
   input: Pick<VerseShareImageInput, "fontFamily" | "display">,
   maxWidth: number,
-): { lines: Line[]; space: number; numGap: number } {
+): { lines: Line[]; space: number } {
   ctx.font = fontSpec(400, px, input.fontFamily);
   const space = ctx.measureText(" ").width;
-  const numGap = px * NUM_GAP_EM;
   const paragraphs: ShareCardVerse[][] =
     input.display === "verses" ? verses.map((v) => [v]) : [verses.slice()];
 
   const lines: Line[] = [];
   paragraphs.forEach((para, pi) => {
     const tokens: Token[] = [];
+    /* Texto corrido, sem número do versículo no corpo. */
     for (const v of para) {
-      ctx.font = fontSpec(600, px * NUM_SCALE, input.fontFamily);
-      tokens.push({ kind: "num", text: String(v.number), verse: v.number, width: ctx.measureText(String(v.number)).width });
-      ctx.font = fontSpec(400, px, input.fontFamily);
       for (const word of v.text.split(/\s+/).filter(Boolean)) {
-        tokens.push({ kind: "word", text: word, verse: v.number, width: ctx.measureText(word).width });
+        tokens.push({ text: word, width: ctx.measureText(word).width });
       }
     }
     let cur: Token[] = [];
@@ -262,24 +229,15 @@ function layoutText(
       width = 0;
     };
     for (const t of tokens) {
-      const gap = gapBetween(cur.at(-1), t, space, numGap);
-      if (cur.length && width + gap + t.width > maxWidth) {
-        // O número do versículo nunca fica sozinho no fim da linha: desce com a palavra.
-        const carry = cur.at(-1)!.kind === "num" && cur.length > 1 ? cur.pop()! : null;
-        if (carry) width -= carry.width + gapBetween(cur.at(-1), carry, space, numGap);
-        push(false);
-        if (carry) {
-          cur = [carry];
-          width = carry.width;
-        }
-      }
-      width += gapBetween(cur.at(-1), t, space, numGap) + t.width;
+      const gap = cur.length ? space : 0;
+      if (cur.length && width + gap + t.width > maxWidth) push(false);
+      width += (cur.length ? space : 0) + t.width;
       cur.push(t);
     }
     push(true);
     if (input.display === "verses" && pi < paragraphs.length - 1) lines.at(-1)!.paraEnd = true;
   });
-  return { lines, space, numGap };
+  return { lines, space };
 }
 
 function textHeight(lines: readonly Line[], px: number, lineHeight: number): number {
@@ -319,23 +277,12 @@ async function ensureShareFonts(fontFamily: string): Promise<void> {
   ]).catch(() => undefined);
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-  ctx.fill();
-}
 
 export async function renderVerseShareImage(input: VerseShareImageInput): Promise<Blob> {
   await ensureShareFonts(input.fontFamily);
   const verses = input.verses.filter((v) => v.text.trim());
   if (!verses.length) throw new Error("Aucun verset à partager");
   const palette = paletteFor(input.theme);
-  const marked = verses.every((v) => v.markHex);
   const W = SHARE_CARD_WIDTH;
   const innerW = W - PAD_X * 2;
 
@@ -399,60 +346,27 @@ export async function renderVerseShareImage(input: VerseShareImageInput): Promis
   // Texto (centrado na vertical quando sobra espaço)
   const px = plan.size;
   const lh = px * input.lineHeight;
-  const { lines, space, numGap } = layoutText(ctx, shownVerses, px, input, innerW);
+  const { lines, space } = layoutText(ctx, shownVerses, px, input, innerW);
   const blockH = textHeight(lines, px, input.lineHeight);
   let lineTop = bodyTop + Math.max(0, (bodyBottom - bodyTop - blockH) / 2);
-  const markOf = new Map(shownVerses.map((v) => [v.number, v.markHex ?? null]));
 
   for (const line of lines) {
     const baseline = lineTop + lh / 2 + px * 0.32;
     // Justificado: distribui o que sobra pelos espaços (não na última linha do parágrafo).
-    const gaps = line.tokens.slice(1).filter((_, i) => line.tokens[i]!.kind !== "num").length;
+    const gaps = line.tokens.length - 1;
     const extra = input.align === "justify" && !line.last && gaps > 0 ? (innerW - line.width) / gaps : 0;
     // Posições
     const xs: number[] = [];
     let x = PAD_X;
     line.tokens.forEach((t, i) => {
-      if (i > 0) {
-        const prev = line.tokens[i - 1]!;
-        x += gapBetween(prev, t, space, numGap) + (prev.kind === "num" ? 0 : extra);
-      }
+      if (i > 0) x += space + extra;
       xs.push(x);
       x += t.width;
     });
-    // Runs de palavras do mesmo versículo nesta linha (realce / sublinhado).
-    const runs: { verse: number; x0: number; x1: number }[] = [];
-    line.tokens.forEach((t, i) => {
-      if (t.kind !== "word") return;
-      const last = runs.at(-1);
-      if (last && last.verse === t.verse && line.tokens[i - 1]?.kind === "word") last.x1 = xs[i]! + t.width;
-      else runs.push({ verse: t.verse, x0: xs[i]!, x1: xs[i]! + t.width });
-    });
-    if (marked) {
-      for (const r of runs) {
-        const hex = markOf.get(r.verse);
-        if (!hex) continue;
-        ctx.fillStyle = rgba(adaptVerseColorForTheme(hex, input.theme), 0.64);
-        roundRect(ctx, r.x0 - px * 0.1, baseline - px * 0.86, r.x1 - r.x0 + px * 0.2, px * 1.16, px * 0.15);
-      }
-    }
-    // Texto e números
-    line.tokens.forEach((t, i) => {
-      if (t.kind === "num") {
-        ctx.font = fontSpec(600, px * NUM_SCALE, input.fontFamily);
-        ctx.fillStyle = palette.meta;
-        ctx.fillText(t.text, xs[i]!, baseline - px * 0.38);
-      } else {
-        ctx.font = fontSpec(400, px, input.fontFamily);
-        ctx.fillStyle = palette.text;
-        ctx.fillText(t.text, xs[i]!, baseline);
-      }
-    });
-    if (!marked) {
-      ctx.fillStyle = palette.underline;
-      const thick = Math.max(2, px * 0.055);
-      for (const r of runs) ctx.fillRect(r.x0, baseline + px * 0.2, r.x1 - r.x0, thick);
-    }
+    // Texto
+    ctx.font = fontSpec(400, px, input.fontFamily);
+    ctx.fillStyle = palette.text;
+    line.tokens.forEach((t, i) => ctx.fillText(t.text, xs[i]!, baseline));
     lineTop += lh + (line.paraEnd ? px * VERSE_GAP_EM : 0);
   }
 

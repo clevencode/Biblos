@@ -80,7 +80,7 @@ export function VerseTabsHub({ active, onSelect, labels, navLabel, closeLabel }:
                       if (!isCurrent) onSelect(tab.id);
                     }}
                   >
-                    <YvIcon name={tab.icon} className={`mode-tab-icon${isCurrent ? " is-active" : ""}`} />
+                    <YvIcon name={tab.icon} filled={isCurrent} className={`mode-tab-icon${isCurrent ? " is-active" : ""}`} />
                     <span className="mode-tab-label">{labels[tab.id]}</span>
                   </button>
                 );
@@ -100,7 +100,7 @@ export function VerseTabsHub({ active, onSelect, labels, navLabel, closeLabel }:
                 <YvIcon name="close" className="mode-tabs-hub-close" />
               ) : (
                 <>
-                  <YvIcon name={activeTab.icon} className="mode-tab-icon is-active" />
+                  <YvIcon name={activeTab.icon} filled className="mode-tab-icon is-active" />
                   <span className="mode-tabs-hub-pill-label">{labels[active]}</span>
                 </>
               )}
