@@ -25,6 +25,7 @@ import {
 import { parseUsfmLocation, type ParsedPassage } from "../youversion/usfm";
 import {
   BIBLE_TEXT_VERSIONS,
+  bibleVersionDef,
   isBibleTextVersionId,
   readBibleTextVersionPref,
   type BibleTextVersionId,
@@ -36,6 +37,7 @@ import {
   versionedBibleId,
 } from "../bible/passageForVersion";
 import { invalidateHt1998CatalogCache } from "../bible/ht1998";
+import type { VerseShareImageInput } from "../shareVerseImage";
 import {
   clearHt1998Offline,
   downloadHt1998Offline,
@@ -128,12 +130,7 @@ import {
   seekNativeBibleAudio,
 } from "../bibleNativeAudio";
 import { verseCardId } from "../verseCard";
-import {
-  buildShareText,
-  buildShareUrl,
-  formatSelectedVersesForShare,
-  sharePlainText,
-} from "../shareVerse";
+import { formatSelectedVersesForShare } from "../shareVerse";
 import {
   clearOfflineBible,
   downloadOfflineBible,
@@ -2905,6 +2902,40 @@ export function BibleReaderView({
     ? selectionUsfm(bookId, chapterId, selectedVerses)
     : "";
   const shareVerseText = selectedVerseText;
+  /** Imagem de partilha: preferências atuais do leitor, sem opções na folha. */
+  const marksByVerse = useVerseMarksStore((s) => s.byVerse);
+  const shareVerseCard = useMemo<VerseShareImageInput | null>(() => {
+    if (!selectedVerses.length || !passage?.verses) return null;
+    const marks = marksByVerse;
+    return {
+      bookTitle: selectedBook?.title ?? bookId,
+      chapter: chapterId,
+      verses: passage.verses
+        .filter((v) => selectedVerses.includes(v.number))
+        .map((v) => ({ number: v.number, text: v.text, markHex: marks[v.number] ?? null })),
+      theme: uiTheme,
+      fontFamily: bibleFontMeta.cssFamily,
+      lineHeight: bibleFontMeta.lineHeight,
+      align: textAlign,
+      display: displayMode,
+      lang: bibleVersionDef(textVersion).languageCode,
+      moreLabel: (n, range) =>
+        t(n > 1 ? "share.cardMore" : "share.cardMoreOne", { n, range }),
+    };
+  }, [
+    selectedVerses,
+    marksByVerse,
+    passage?.verses,
+    selectedBook?.title,
+    bookId,
+    chapterId,
+    uiTheme,
+    bibleFontMeta,
+    textAlign,
+    displayMode,
+    textVersion,
+    t,
+  ]);
   const canShareVerse = Boolean(shareUsfm && shareVerseText);
   const selectedVerseCardId = useMemo(() => {
     if (!selection?.length) return null;
@@ -3847,32 +3878,7 @@ export function BibleReaderView({
             type="button"
             className="bible-yv-chip bible-share-verse"
             disabled={!canShareVerse}
-            onClick={() => {
-              void (async () => {
-                const shareUrl = buildShareUrl(shareUsfm);
-                const text = buildShareText(
-                  shareRefLabel,
-                  shareVerseText,
-                  shareUrl,
-                );
-                const result = await sharePlainText({
-                  title: shareRefLabel || "Biblos",
-                  text,
-                  url: shareUrl,
-                });
-                if (result.ok) {
-                  setCardMsg(
-                    result.method === "clipboard"
-                      ? t("verse.shareCopied")
-                      : null,
-                  );
-                  return;
-                }
-                if (!result.cancelled) {
-                  setCardMsg(result.error || t("verse.shareFailed"));
-                }
-              })();
-            }}
+            onClick={() => setShareSheetOpen(true)}
           >
             <YvIcon name="ios_share" className="bible-verse-cta-icon" />
             <span>{t("verse.share")}</span>
@@ -5365,6 +5371,7 @@ export function BibleReaderView({
         verseText={shareVerseText}
         usfm={shareUsfm}
         accentHex={shareAccentHex}
+        verseCard={shareVerseCard}
         planTitle={
           planReading?.planShareTitle?.trim() ||
           planReading?.planName?.trim() ||

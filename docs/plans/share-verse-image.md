@@ -111,9 +111,15 @@ Branch `feat/share-verse-image`. `npx tsc --noEmit` limpo.
 - [x] Cartão antigo removido de `src/shareVerseCard.ts` (só fica `renderPlanShareCard`) e `shareVerseDirect` removido de `src/shareVerse.ts` (não tinha uso).
 - [x] `src/components/BibleShareSheet.tsx`: nova prop `verseCard?: VerseShareImageInput | null`; no modo `verse` a pré-visualização usa `renderVerseShareImage(verseCard)`.
 
+**Atualização:** os passos 1 (ligação no leitor: `shareVerseCard` + botão
+Partager → `setShareSheetOpen(true)`) e as chaves i18n `share.cardMore` /
+`share.cardMoreOne` (FR/HT) **já estão feitos**; `tsc` limpo. Continuar no
+passo 2 (teste). As chaves `verse.shareCopied` / `verse.shareFailed` ficaram
+sem uso no leitor — remover se a folha não as usar.
+
 **Falta**
 
-1. **Ligar no leitor** (`src/components/BibleReaderView.tsx`):
+1. ~~**Ligar no leitor**~~ (feito) (`src/components/BibleReaderView.tsx`):
    - Hoje nada abre a folha (`setShareSheetOpen(true)` não existe) e o botão **Partager** do painel do versículo (`renderVerseActionsToolbar`, botão `bible-share-verse`) chama `sharePlainText`. Trocar o `onClick` por `setShareSheetOpen(true)` (a folha já tem « Partager » com PNG + legenda e « Copier »).
    - Montar o input e passá-lo ao `<BibleShareSheet … verseCard={shareVerseCard} />` (o componente está perto do fim do JSX, com `mode={shareMode}`):
 

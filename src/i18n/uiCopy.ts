@@ -327,6 +327,8 @@ export type UiCopyKey =
   | "verse.share"
   | "verse.shareCopied"
   | "verse.shareFailed"
+  | "share.cardMore"
+  | "share.cardMoreOne"
   | "verse.colorTitle"
   | "word.placeholder"
   | "word.aria"
@@ -708,6 +710,8 @@ const FR: Dict = {
   "verse.share": "Partager",
   "verse.shareCopied": "Texte copié",
   "verse.shareFailed": "Partage impossible",
+  "share.cardMore": "+ {n} versets ({range}) · suite dans Biblos",
+  "share.cardMoreOne": "+ 1 verset ({range}) · suite dans Biblos",
   "verse.colorTitle": "Personnaliser la couleur",
   "word.placeholder": "Mot ou expression…",
   "word.aria": "Rechercher un mot ou une expression dans la Bible",
@@ -1090,6 +1094,8 @@ const HT: Dict = {
   "verse.share": "Pataje",
   "verse.shareCopied": "Tèks kopye",
   "verse.shareFailed": "Pataj pa posib",
+  "share.cardMore": "+ {n} vèsè ({range}) · kontinye nan Biblos",
+  "share.cardMoreOne": "+ 1 vèsè ({range}) · kontinye nan Biblos",
   "verse.colorTitle": "Personnalize koulè a",
   "word.placeholder": "Chèche nan Bib la…",
   "word.aria": "Chèche yon mo oswa yon ekspresyon nan Bib la",
