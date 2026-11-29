@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useRememberedScroll } from "../hooks/useRememberedScroll";
 import type { HistorySelectPayload } from "../bible/readingHistoryRepository";
 import { resolveBookDisplay } from "../bible/bibleCatalogRepository";
 import type { BibleTextVersionId } from "../bible/bibleVersions";
@@ -79,6 +80,9 @@ export function BibleMarksSheet({
   const { t } = useUiLocale();
   const titleId = useId();
   const [marks, setMarks] = useState<SavedVerseMark[]>([]);
+  /* Ao voltar (ex. « Retourner à … » depois de um salto): mesma posição da lista. */
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  useRememberedScroll("marks", open, marks.length > 0, bodyRef);
   const [titles, setTitles] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -127,7 +131,7 @@ export function BibleMarksSheet({
         </div>
       ) : null}
 
-      <div className="bible-yv-history-panel-body">
+      <div ref={bodyRef} className="bible-yv-history-panel-body">
         {marks.length === 0 ? (
           <p className="bible-yv-history-panel-empty">{t("profile.marksEmpty")}</p>
         ) : (

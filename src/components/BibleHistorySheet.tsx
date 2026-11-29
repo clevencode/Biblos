@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useRememberedScroll } from "../hooks/useRememberedScroll";
 import {
   clearBibleReadingHistory,
   formatActivityWhen,
@@ -71,6 +72,9 @@ export function BibleHistorySheet({
   const { t, dateLocale } = useUiLocale();
   const titleId = useId();
   const [rows, setRows] = useState<HistoryRow[]>([]);
+  /* Ao voltar (ex. « Retourner à … » depois de um salto): mesma posição da lista. */
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  useRememberedScroll("history", open, rows.length > 0, bodyRef);
   const [htTitles, setHtTitles] = useState<ReadonlyMap<string, string>>(
     () => new Map(),
   );
@@ -158,7 +162,7 @@ export function BibleHistorySheet({
         </div>
       </header>
 
-      <div className="bible-yv-history-panel-body">
+      <div ref={bodyRef} className="bible-yv-history-panel-body">
         <ul className="bible-yv-history-panel-list" aria-label={t("history.title")}>
           {rows.length === 0 ? (
             <li className="bible-yv-history-panel-empty">{t("history.empty")}</li>

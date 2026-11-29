@@ -12291,12 +12291,10 @@ html[data-theme="dark"] .top-sheet-backdrop {
 }
 
 
+/* Histórico / surlignages: sem animação de entrada (abrem já no sítio). */
 .bible-yv-passage-word-search-panel.top-floating-sheet.is-open.is-menu-enter,
 .top-sheet-layer
-  > .bible-yv-passage-word-search-panel.top-floating-sheet.is-open.is-menu-enter,
-.bible-yv-history-panel.top-floating-sheet.is-open.is-menu-enter,
-.top-sheet-layer
-  > .bible-yv-history-panel.top-floating-sheet.is-open.is-menu-enter {
+  > .bible-yv-passage-word-search-panel.top-floating-sheet.is-open.is-menu-enter {
   transform-origin: top center;
   animation: tools-menu-sheet-in var(--shell-pane-enter-ms, 260ms)
     var(--shell-pane-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)) both !important;
@@ -12354,9 +12352,9 @@ html[data-theme="dark"] .top-sheet-backdrop {
   scroll-padding-bottom: var(--bible-sheet-scroll-pad-bottom);
 }
 
+/* Histórico / surlignages: sem esbatido em baixo (lista nítida até ao fim). */
 .bible-yv-passage-word-search-panel.is-open::after,
 .bible-yv-passage-scroll-panel.is-open::after,
-.bible-yv-history-panel.is-open::after,
 .bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor)::after {
   content: "";
   position: absolute;
