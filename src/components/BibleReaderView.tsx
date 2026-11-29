@@ -205,7 +205,6 @@ const STORAGE_KEY = BIBLE_READER_PREFS_KEY;
  */
 const NO_BOOKS: YouVersionBook[] = [];
 
-
 /**
  * TESTE — Full-Bleed Hero Image só neste capítulo (qualquer versão) e só em
  * leitura em tela cheia. Apagar esta constante (e o bloco
@@ -323,15 +322,14 @@ function formatVerseList(verses: number[]): string {
     .join(" · ");
 }
 
-/** Referência da seleção (« Genèse 2.24 ») — mesma capitalização do pill do livro. */
+/**
+ * Referência da seleção (« Genèse 2.24 ») — formato único: pill do painel,
+ * título e texto da partilha. Mesma capitalização do pill do livro.
+ */
 function formatSelectionRef(bookTitle: string, chapter: string | number, verses: number[]): string {
   const book = String(bookTitle || "").trim();
   const list = formatVerseList(verses);
   return list ? `${book} ${chapter}.${list}` : book;
-}
-
-function formatSelectionFront(bookTitle: string, chapter: string | number, verses: number[]): string {
-  return formatSelectionRef(bookTitle, chapter, verses).toUpperCase();
 }
 
 /** Rótulo de origem do estudo (barra Retour) — título de leitura, sem ALL CAPS. */
@@ -1938,7 +1936,9 @@ export function BibleReaderView({
 
   const selectVerse = useCallback((number: number) => {
     if (takeOverlayDismissSwallow()) return;
-    if (!prevShowCreateCardRef.current) {
+    /* Primeiro toque (sem seleção): guarda a altura do versículo no ecrã para a
+     * lista do painel abrir alinhada com ele. */
+    if (!selectionRef.current?.length) {
       const tapped = passageScrollRef.current?.querySelector(
         `.bible-verse[data-verse="${number}"]`,
       ) as HTMLElement | null;
@@ -2158,6 +2158,7 @@ export function BibleReaderView({
           className={`bible-chapter-fab is-prev is-verse-action${selectionHasMark ? " is-marked" : ""}`}
           style={{ ["--swatch" as string]: pickerColor } as CSSProperties}
           aria-pressed={selectionHasMark}
+          aria-haspopup={selectionHasMark ? undefined : "dialog"}
           aria-label={markLabel}
           title={markLabel}
           onClick={() => {
@@ -2962,7 +2963,7 @@ export function BibleReaderView({
       : "";
 
   const shareRefLabel = selectedVerses.length
-    ? formatSelectionFront(selectedBook?.title ?? bookId, chapterId, selectedVerses)
+    ? formatSelectionRef(selectedBook?.title ?? bookId, chapterId, selectedVerses)
     : "";
   const shareUsfm = selectedVerses.length
     ? selectionUsfm(bookId, chapterId, selectedVerses)
@@ -3155,18 +3156,21 @@ export function BibleReaderView({
    * navbar do shell some de imediato e o pill « Verset » ocupa o mesmo lugar;
    * ao fechar, a navbar volta de imediato (classe mantida um instante).
    */
-  const [verseHubSwap, setVerseHubSwap] = useState(false);
-  const prevShowCreateCardRef = useRef(showCreateCard);
-  /* Na própria render em que o painel fecha (o efeito ainda não correu). */
-  const verseHubClosingNow = prevShowCreateCardRef.current && !showCreateCard;
-  useEffect(() => {
-    const was = prevShowCreateCardRef.current;
-    prevShowCreateCardRef.current = showCreateCard;
-    if (!was || showCreateCard) return;
+  /* Percurso do versículo = painel ou partilha (a navbar do shell não anima em nenhum). */
+  const verseJourneyOpen = showCreateCard || shareSheetOpen;
+  const [verseHubSwap, setVerseHubSwap] = useState(verseJourneyOpen);
+  const [prevVerseJourneyOpen, setPrevVerseJourneyOpen] = useState(verseJourneyOpen);
+  /* Ajuste durante a render (padrão React « estado do render anterior »): a
+   * classe já está no DOM no commit em que o percurso abre ou fecha. */
+  if (prevVerseJourneyOpen !== verseJourneyOpen) {
+    setPrevVerseJourneyOpen(verseJourneyOpen);
     setVerseHubSwap(true);
+  }
+  useEffect(() => {
+    if (!verseHubSwap || verseJourneyOpen) return;
     const id = window.setTimeout(() => setVerseHubSwap(false), 400);
     return () => window.clearTimeout(id);
-  }, [showCreateCard]);
+  }, [verseHubSwap, verseJourneyOpen]);
   const showStudyReturnNav = Boolean(
     studyJumpDepth > 0 && !showCreateCard && !pendingStudyReturn,
   );
@@ -3291,6 +3295,7 @@ export function BibleReaderView({
     const panelOpen = showCreateCard && verseActionsTab === "verse";
     if (!panelOpen) {
       verseSelectAnchoredRef.current = false;
+      verseSelectListRef.current?.style.removeProperty("padding-top");
       return;
     }
     const anchor = highlightVerse;
@@ -3309,9 +3314,14 @@ export function BibleReaderView({
         /* Sem salto: o versículo tocado fica na mesma altura em que estava no
          * leitor (o texto não « rola » ao abrir o painel). */
         const tap = verseTapTopRef.current;
+        verseTapTopRef.current = null;
         const readerTop = tap?.verse === anchor ? tap.top : null;
         if (readerTop != null && readerTop >= 0 && readerTop < window.innerHeight) {
-          list.scrollTop += row.getBoundingClientRect().top - readerTop;
+          const target = list.scrollTop + row.getBoundingClientRect().top - readerTop;
+          /* Início do capítulo: no leitor há o cabeçalho por cima do v. 1; a
+           * lista ganha o mesmo espaço inicial em vez de « subir » o versículo. */
+          if (target < 0) list.style.paddingTop = `${-target}px`;
+          list.scrollTop = Math.max(0, target);
           return true;
         }
       }
@@ -3918,7 +3928,7 @@ export function BibleReaderView({
           <div className="bible-verse-actions-panels">
             <div
               id="verse-actions-panel-verse"
-              role="tabpanel"
+              role="region"
               aria-label={t("verse.tabVerse")}
               hidden={verseActionsTab !== "verse"}
               className={`bible-verse-actions-panel${
@@ -3963,7 +3973,7 @@ export function BibleReaderView({
 
             <div
               id="verse-actions-panel-refs"
-              role="tabpanel"
+              role="region"
               aria-label={t("verse.tabRefs")}
               hidden={verseActionsTab !== "refs"}
               className={`bible-verse-actions-panel${
@@ -4792,17 +4802,15 @@ export function BibleReaderView({
     !showOfflineChapterGateUi &&
     !passageLoadError;
   /**
-   * FABs de skip: fora quando há picker/modal por cima do texto — exceto o
-   * painel do versículo, que usa a barra da Bíblia inteira (pill « Verset » à
-   * esquerda + ‹ › à direita), sem esconder nada ao tocar no texto.
+   * FABs de skip: fora quando há picker/modal por cima do texto. Com o painel
+   * do versículo, o mesmo pill mostra Marquer / Partager (renderVerseActionFabs).
    */
-  const chapterFabsHidden =
-    pickerOpen || (hasActiveModal && !showCreateCard) || coldOpenEmpty;
+  const chapterFabsHidden = pickerOpen || hasActiveModal || coldOpenEmpty;
 
   return (
     <section
       ref={readerRef}
-      className={`bible-reader bible-reader--yv${hideChrome ? " is-chrome-hidden" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${showCreateCard || verseHubSwap || verseHubClosingNow ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
+      className={`bible-reader bible-reader--yv${hideChrome ? " is-chrome-hidden" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
       data-bible-font={bibleFont}
       data-bible-align={textAlign}
       data-bible-display={displayMode}

@@ -137,23 +137,17 @@ export function hiddenRange(verses: readonly ShareCardVerse[], shown: number): s
 }
 
 // ---------------------------------------------------------------------------
-// Cores do tema (tokens de src/index.css)
+// Cores do tema (paleta fixa, alinhada com os tokens de src/index.css)
 // ---------------------------------------------------------------------------
 
 type Palette = { bg: string; text: string; title: string; meta: string; rule: string };
 
+/** Cores da paleta (hex #rrggbb) → [r, g, b]. */
 function parseColor(value: string): [number, number, number] | null {
-  const v = value.trim();
-  let m = v.match(/^#([0-9a-f]{6})$/i);
-  if (m) {
-    const n = parseInt(m[1]!, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  m = v.match(/^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i);
-  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
-  m = v.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/i);
-  if (m) return [Number(m[1]) * 255, Number(m[2]) * 255, Number(m[3]) * 255];
-  return null;
+  const m = value.trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return null;
+  const n = parseInt(m[1]!, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 function toHex([r, g, b]: [number, number, number]): string {
