@@ -7,7 +7,9 @@
  *    « Jean 3.16-18 ») na fonte de leitura, sem legenda;
  *  - corpo = versículos na fonte de leitura escolhida, com o estilo com que
  *    foram selecionados (sublinhado) ou marcados (tinta da cor);
- *  - fundo = tema atual (claro / escuro).
+ *  - fundo = tema atual (claro / escuro);
+ *  - alinhamento e exibição = os escolhidos no leitor (à esquerda / justificado;
+ *    um versículo por linha / parágrafo corrido).
  * Muitos versículos: o texto encolhe até um mínimo legível; abaixo disso o
  * cartão corta com esbatido e indica quantos versículos ficaram de fora.
  */
@@ -25,6 +27,12 @@ import {
   type BibleFontId,
 } from "../typography/bibleFonts";
 import { VERSE_COLORS, adaptVerseColorForTheme } from "../verseColors";
+import {
+  DEFAULT_BIBLE_DISPLAY_MODE,
+  DEFAULT_BIBLE_TEXT_ALIGN,
+  type BibleDisplayMode,
+  type BibleTextAlign,
+} from "../typography/bibleLayout";
 
 type Theme = "light" | "dark";
 type VerseStyle = "selected" | "marked";
@@ -120,6 +128,20 @@ const FORMATS: Record<Format, { label: string; w: number; h: number; base: numbe
   story: { label: "9:16 · story", w: 1080, h: 1920, base: 23 },
 };
 
+/**
+ * Fonte da marca « BIBLOS » no rodapé: grotescas Black gratuitas próximas da
+ * Helvetica / Akzidenz-Grotesk Black (referência « DISSIP »). Carregadas só no
+ * laboratório (Google Fonts); a escolhida entra depois na app via Fontsource.
+ */
+const BRAND_FONTS = [
+  { id: "archivo", label: "Archivo Black", css: '"Archivo Black", sans-serif', weight: 400 },
+  { id: "inter", label: "Inter Tight 900", css: '"Inter Tight", sans-serif', weight: 900 },
+  { id: "schibsted", label: "Schibsted 900", css: '"Schibsted Grotesk", sans-serif', weight: 900 },
+  { id: "hanken", label: "Hanken 900", css: '"Hanken Grotesk", sans-serif', weight: 900 },
+  { id: "ui", label: "Outfit (actuel)", css: "var(--font-ui)", weight: 650 },
+] as const;
+type BrandFontId = (typeof BRAND_FONTS)[number]["id"];
+
 /** Largura do cartão no ecrã (CSS px); a exportação seria ×(1080/CARD_W). */
 const CARD_W = 360;
 /** Abaixo disto o texto deixa de ser confortável num telemóvel (≈ 40 px a 1080). */
@@ -144,6 +166,12 @@ function Lab() {
   );
   const [fontId, setFontId] = useState<BibleFontId>("fraunces");
   const [style, setStyle] = useState<VerseStyle>("marked");
+  /** Alinhamento escolhido no leitor (menu Texte): o cartão herda-o. */
+  const [align, setAlign] = useState<BibleTextAlign>(DEFAULT_BIBLE_TEXT_ALIGN);
+  /** Exibição escolhida no leitor: um versículo por linha ou parágrafo corrido. */
+  const [display, setDisplay] = useState<BibleDisplayMode>(DEFAULT_BIBLE_DISPLAY_MODE);
+  const [brandFontId, setBrandFontId] = useState<BrandFontId>("archivo");
+  const brandFont = BRAND_FONTS.find((f) => f.id === brandFontId) ?? BRAND_FONTS[0];
   const [colorHex, setColorHex] = useState<string>(VERSE_COLORS[1]!.hex);
   const [format, setFormat] = useState<Format>("portrait");
   const [passageId, setPassageId] = useState(PASSAGES[0]!.id);
@@ -166,7 +194,11 @@ function Lab() {
   // Ajuste ao cartão: maior tamanho (≤ base) que cabe; abaixo do mínimo, corta.
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLParagraphElement | null>(null);
-  const [fit, setFit] = useState<{ size: number; hidden: number }>({ size: fmt.base, hidden: 0 });
+  const [fit, setFit] = useState<{ size: number; hidden: number; clipped: boolean }>({
+    size: fmt.base,
+    hidden: 0,
+    clipped: false,
+  });
   useLayoutEffect(() => {
     const body = bodyRef.current;
     const text = textRef.current;
@@ -174,7 +206,9 @@ function Lab() {
     let cancelled = false;
     const measure = () => {
       if (cancelled) return;
-      const room = body.clientHeight;
+      // Espaço útil = altura da área menos o padding (clientHeight inclui-o).
+      const pad = getComputedStyle(body);
+      const room = body.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
       let size = fmt.base;
       text.style.fontSize = `${size}px`;
       while (size > MIN_FONT_PX && text.scrollHeight > room) {
@@ -183,23 +217,24 @@ function Lab() {
       }
       // Versículos que ficam (mesmo que em parte) abaixo da área visível.
       let hidden = 0;
-      if (text.scrollHeight > room) {
-        const limit = body.getBoundingClientRect().top + room;
+      const clipped = text.scrollHeight > room;
+      if (clipped) {
+        const limit = body.getBoundingClientRect().top + parseFloat(pad.paddingTop) + room;
         for (const el of text.querySelectorAll<HTMLElement>("[data-verse]")) {
           if (el.getBoundingClientRect().top > limit - size * 1.2) hidden++;
         }
       }
-      setFit({ size, hidden });
+      setFit({ size, hidden, clipped });
     };
     measure();
     void document.fonts.ready.then(measure);
     return () => {
       cancelled = true;
     };
-  }, [fmt.base, cardH, fontId, passageId, count, style]);
+  }, [fmt.base, cardH, fontId, passageId, count, style, align, display]);
 
   const title = selectionTitle(passage, selected.map(([n]) => n));
-  const clipped = fit.hidden > 0;
+  const clipped = fit.clipped;
 
   return (
     <main className="scl">
@@ -257,6 +292,22 @@ function Lab() {
             </Chip>
           ))}
         </Field>
+        <Field label="Alignement">
+          <Chip on={align === "left"} onClick={() => setAlign("left")}>
+            À gauche
+          </Chip>
+          <Chip on={align === "justify"} onClick={() => setAlign("justify")}>
+            Justifié
+          </Chip>
+        </Field>
+        <Field label="Affichage">
+          <Chip on={display === "verses"} onClick={() => setDisplay("verses")}>
+            Versets
+          </Chip>
+          <Chip on={display === "paragraphs"} onClick={() => setDisplay("paragraphs")}>
+            Paragraphes
+          </Chip>
+        </Field>
         <Field label="Style du verset">
           <Chip on={style === "selected"} onClick={() => setStyle("selected")}>
             Sélectionné
@@ -280,6 +331,18 @@ function Lab() {
             ))}
           </Field>
         ) : null}
+        <Field label="Marque (style « DISSIP »)">
+          {BRAND_FONTS.map((f) => (
+            <Chip
+              key={f.id}
+              on={brandFontId === f.id}
+              onClick={() => setBrandFontId(f.id)}
+              style={{ fontFamily: f.css, fontWeight: f.weight }}
+            >
+              {f.label}
+            </Chip>
+          ))}
+        </Field>
         <Field label="Format">
           {(Object.keys(FORMATS) as Format[]).map((f) => (
             <Chip key={f} on={format === f} onClick={() => setFormat(f)}>
@@ -292,6 +355,8 @@ function Lab() {
       <section className="scl-stage" aria-label="Aperçu">
         <article
           className={`scl-card scl-card--${format}${clipped ? " is-clipped" : ""}`}
+          data-bible-align={align}
+          data-bible-display={display}
           style={
             {
               width: CARD_W,
@@ -320,10 +385,17 @@ function Lab() {
           <footer className="scl-card-foot">
             {clipped ? (
               <span className="scl-more">
-                + {fit.hidden} verset{fit.hidden > 1 ? "s" : ""} · suite dans Biblos
+                {fit.hidden > 0
+                  ? `+ ${fit.hidden} verset${fit.hidden > 1 ? "s" : ""} · suite dans Biblos`
+                  : "Suite dans Biblos"}
               </span>
             ) : null}
-            <span className="scl-brand">Biblos</span>
+            <span
+              className={`scl-brand${brandFontId === "ui" ? "" : " is-heavy"}`}
+              style={{ fontFamily: brandFont.css, fontWeight: brandFont.weight }}
+            >
+              Biblos
+            </span>
           </footer>
         </article>
         <p className="scl-size">
