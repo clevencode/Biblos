@@ -1,8 +1,8 @@
 {
  "file": "eno-martin1906.json",
- "sha256": "48515d278f79edab87b7e7789acf18843028ed6aa6165941105f851072c69f88",
+ "sha256": "ad3eeb6250f5570bc2e6d8564a92598fd4c1a0a2b959f4c861b4584cdf50aa55",
  "chapters": 108,
- "verses": 1062,
+ "verses": 1063,
  "versesPerChapter": {
   "1": 9,
   "2": 3,
@@ -101,7 +101,7 @@
   "95": 7,
   "96": 8,
   "97": 10,
-  "98": 15,
+  "98": 16,
   "99": 16,
   "100": 13,
   "101": 9,
@@ -132,10 +132,5 @@
   "high": 205,
   "mid": 10,
   "low": 18
- },
- "reviewedExceptions": {
-  "74:15": "« 14b. » — versículo deslocado por Martin (marca do livro)",
-  "84:2": "« ta puissance 2. » — chamada de nota nas duas leituras",
-  "93:5": "« justice 10 » — chamada de nota nas duas leituras"
  }
 }

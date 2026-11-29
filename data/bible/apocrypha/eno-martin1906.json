@@ -4,41 +4,10 @@
  "usfm": "ENO",
  "title": "Hénoch",
  "language": "fr",
- "source": "Le Livre d'Hénoch, traduit sur le texte éthiopien par F. Martin, L. Delaporte, J. Françon, R. Legris, J. Pressoir (Paris, Letouzey et Ané, 1906). Texte : Wikisource (fr), Michel Martin - Livre Henoch ethiopien, Letouzey, 1906.djvu, révisions fixées le 2026-11-29 ; contrôlé contre l'OCR archive.org (lelivredhnoch00mart).",
- "sections": [
-  {
-   "title": "Introduction",
-   "startChapter": 1
-  },
-  {
-   "title": "IRE PARTIE — CHUTE DES ANGES ET ASSOMPTION D’HÉNOCH",
-   "startChapter": 6
-  },
-  {
-   "title": "IIE PARTIE — LIVRE DES PARABOLES",
-   "startChapter": 37
-  },
-  {
-   "title": "IIIE PARTIE — LIVRE DU CHANGEMENT DES LUMINAIRES DU CIEL",
-   "startChapter": 72
-  },
-  {
-   "title": "IVE PARTIE — LIVRE DES SONGES",
-   "startChapter": 83
-  },
-  {
-   "title": "VE PARTIE — LIVRE DE L’EXHORTATION ET DE LA MALÉDICTION",
-   "startChapter": 91
-  },
-  {
-   "title": "Appendice",
-   "startChapter": 106
-  }
- ],
+ "source": "Le Livre d'Hénoch, traduit sur le texte éthiopien par F. Martin, L. Delaporte, J. Françon, R. Legris, J. Pressoir (Paris, Letouzey et Ané, 1906). Texte numérique (OCR).",
  "chapters": [
   {
    "chapter": 1,
-   "heading": "Prédiction du Jugement dernier.",
    "verses": [
     {
      "number": 1,
@@ -66,7 +35,7 @@
     },
     {
      "number": 7,
-     "text": "Et la terre se déchirera, et tout ce qui est sur la terre périra, et alors aura lieu un jugement sur toutes choses [et sur tous les justes]."
+     "text": "Et la terre se déchirera, et tout ce qui est sur la terre périra, et alors aura lieu un jugement sur toutes choses et sur tous les justes."
     },
     {
      "number": 8,
@@ -80,7 +49,6 @@
   },
   {
    "chapter": 2,
-   "heading": "L’ordre dans la création.",
    "verses": [
     {
      "number": 1,
@@ -98,17 +66,15 @@
   },
   {
    "chapter": 3,
-   "heading": "Les diverses sortes d’arbres.",
    "verses": [
     {
      "number": 1,
-     "text": "Considérez et voyez tous les arbres comment ils apparaissent ; comment se dessèche et tombe tout leur feuillage , sauf pour quatorze qui ne se dépouillent pas, mais attendent avec leur vieux feuillage jusqu’à ce que vienne le nouveau après deux et trois hivers."
+     "text": "Considérez et voyez tous les arbres comment ils apparaissent ; comment se dessèche et tombe tout leur feuillage, sauf pour quatorze qui ne se dépouillent pas, mais attendent avec leur vieux feuillage jusqu’à ce que vienne le nouveau après deux et trois hivers."
     }
    ]
   },
   {
    "chapter": 4,
-   "heading": "La chaleur.",
    "verses": [
     {
      "number": 1,
@@ -118,7 +84,6 @@
   },
   {
    "chapter": 5,
-   "heading": "Désordre et châtiment des pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -126,7 +91,7 @@
     },
     {
      "number": 2,
-     "text": "et comment son œuvre est devant lui pour chaque année à venir ; et toutes ses œuvres lui obéissent et ne varient pas ; mais tout se passe comme Dieu l’a statué."
+     "text": "Et comment son œuvre est devant lui pour chaque année à venir ; et toutes ses œuvres lui obéissent et ne varient pas ; mais tout se passe comme Dieu l’a statué."
     },
     {
      "number": 3,
@@ -160,7 +125,6 @@
   },
   {
    "chapter": 6,
-   "heading": "L’union des anges avec les filles des hommes.",
    "verses": [
     {
      "number": 1,
@@ -168,7 +132,7 @@
     },
     {
      "number": 2,
-     "text": "et les anges, fils des cieux, les virent, et ils les désirèrent , et ils se dirent entre eux : « Allons, choisissons-nous des femmes parmi les enfants des hommes et engendrons-nous des enfants. »"
+     "text": "Et les anges, fils des cieux, les virent, et ils les désirèrent, et ils se dirent entre eux : « Allons, choisissons-nous des femmes parmi les enfants des hommes et engendrons-nous des enfants. »"
     },
     {
      "number": 3,
@@ -176,7 +140,7 @@
     },
     {
      "number": 4,
-     "text": "Mais tous lui répondirent : « Faisons tous un serment, et promettons-nous tous les uns aux autres avec anathème de ne pas changer de dessein, mais d’exécuter réellement [ce dessein]. »"
+     "text": "Mais tous lui répondirent : « Faisons tous un serment, et promettons-nous tous les uns aux autres avec anathème de ne pas changer de dessein, mais d’exécuter réellement ce dessein. »"
     },
     {
      "number": 5,
@@ -198,7 +162,6 @@
   },
   {
    "chapter": 7,
-   "heading": "Naissance et méfaits des géants.",
    "verses": [
     {
      "number": 1,
@@ -228,7 +191,6 @@
   },
   {
    "chapter": 8,
-   "heading": "Ce que les mauvais anges ont appris aux hommes.",
    "verses": [
     {
      "number": 1,
@@ -250,7 +212,6 @@
   },
   {
    "chapter": 9,
-   "heading": "Intervention des bons anges.",
    "verses": [
     {
      "number": 1,
@@ -266,11 +227,11 @@
     },
     {
      "number": 4,
-     "text": "Et ils (les saints du ciel) dirent au Seigneur des rois : Tu es le Seigneur des seigneurs, le Dieu des dieux et le Roi des rois, et le trône de ta gloire demeure à travers toutes les générations du monde, et ton nom est saint et béni , et glorieux pour toute l’éternité [et il est béni et glorieux]."
+     "text": "Et ils (les saints du ciel) dirent au Seigneur des rois : Tu es le Seigneur des seigneurs, le Dieu des dieux et le Roi des rois, et le trône de ta gloire demeure à travers toutes les générations du monde, et ton nom est saint et béni, et glorieux pour toute l’éternité et il est béni et glorieux."
     },
     {
      "number": 5,
-     "text": "C’est toi qui as tout fait , et en toi réside le pouvoir sur toutes choses ; tout est découvert et à nu devant toi ; toi, tu vois tout, et il n’est rien qui puisse se dérober à toi."
+     "text": "C’est toi qui as tout fait, et en toi réside le pouvoir sur toutes choses ; tout est découvert et à nu devant toi ; toi, tu vois tout, et il n’est rien qui puisse se dérober à toi."
     },
     {
      "number": 6,
@@ -278,7 +239,7 @@
     },
     {
      "number": 7,
-     "text": "et de quelle manière Semyaza, auquel tu avais donné le pouvoir de dominer sur ses compagnons, a instruit les hommes."
+     "text": "Et de quelle manière Semyaza, auquel tu avais donné le pouvoir de dominer sur ses compagnons, a instruit les hommes."
     },
     {
      "number": 8,
@@ -300,11 +261,10 @@
   },
   {
    "chapter": 10,
-   "heading": "Dieu ordonne le déluge et le châtiment des mauvais anges par le feu éternel ; il prédit le bonheur des Justes.",
    "verses": [
     {
      "number": 1,
-     "text": "[Alors le Très-Haut» dit, le Grand et le Saint parla, et il envoya Asaryalyor au fils de Lamech :"
+     "text": "Alors le Très-Haut dit, le Grand et le Saint parla, et il envoya Asaryalyor au fils de Lamech :"
     },
     {
      "number": 2,
@@ -312,11 +272,11 @@
     },
     {
      "number": 3,
-     "text": "Et maintenant instruis-le afin qu’il échappe et que sa postérité demeure pour toutes les générations.]"
+     "text": "Et maintenant instruis-le afin qu’il échappe et que sa postérité demeure pour toutes les générations."
     },
     {
      "number": 4,
-     "text": "Le Seigneur dit encore à Raphaël : Enchaîne Azaryalyor , pieds et mains, et jette-le dans les ténèbres ; et ouvre le désert qui est en Dudaêl, et jette-le là."
+     "text": "Le Seigneur dit encore à Raphaël : Enchaîne Azaryalyor, pieds et mains, et jette-le dans les ténèbres ; et ouvre le désert qui est en Dudaêl, et jette-le là."
     },
     {
      "number": 5,
@@ -336,7 +296,7 @@
     },
     {
      "number": 9,
-     "text": "Et le Seigneur dit à Gabriel : Va vers les bâtards et les réprouvés et vers les fils de courtisanes, et fais disparaître [les fils de courtisanes et] les enfants des veilleurs d’entre les hommes ; chasse-les et renvoie-les ; ils se détruiront les uns les autres par le meurtre, car il n’y aura pas pour eux de longs jours."
+     "text": "Et le Seigneur dit à Gabriel : Va vers les bâtards et les réprouvés et vers les fils de courtisanes, et fais disparaître les fils de courtisanes et les enfants des veilleurs d’entre les hommes ; chasse-les et renvoie-les ; ils se détruiront les uns les autres par le meurtre, car il n’y aura pas pour eux de longs jours."
     },
     {
      "number": 10,
@@ -394,7 +354,6 @@
   },
   {
    "chapter": 11,
-   "heading": "Bénédictions divines.",
    "verses": [
     {
      "number": 1,
@@ -408,7 +367,6 @@
   },
   {
    "chapter": 12,
-   "heading": "Assomption et mission d’Hénoch auprès des mauvais anges.",
    "verses": [
     {
      "number": 1,
@@ -438,7 +396,6 @@
   },
   {
    "chapter": 13,
-   "heading": "Les anges déchus demandent à Hénoch d’intercéder pour eux.",
    "verses": [
     {
      "number": 1,
@@ -484,7 +441,6 @@
   },
   {
    "chapter": 14,
-   "heading": "Vision d’Hénoch : le châtiment des mauvais anges ; la demeure et le trône de Dieu.",
    "verses": [
     {
      "number": 1,
@@ -516,7 +472,7 @@
     },
     {
      "number": 8,
-     "text": "Or la vision m’apparut ainsi : voici que des nuages m’appelèrent dans la vision, et une nuée m’appela ; et le cours des étoiles et les éclairs me firent hâter et me désirèrent ; et les vents, dans la vision, me firent voler, [et me firent hâter ;] ils m’emportèrent en haut et me firent entrer dans les cieux."
+     "text": "Or la vision m’apparut ainsi : voici que des nuages m’appelèrent dans la vision, et une nuée m’appela ; et le cours des étoiles et les éclairs me firent hâter et me désirèrent ; et les vents, dans la vision, me firent voler, et me firent hâter ; ils m’emportèrent en haut et me firent entrer dans les cieux."
     },
     {
      "number": 9,
@@ -548,7 +504,7 @@
     },
     {
      "number": 16,
-     "text": "et en tout si excellente, en magnificence, en splendeur et en grandeur, que je ne puis vous le dire à cause de sa magnificence et de sa grandeur."
+     "text": "Et en tout si excellente, en magnificence, en splendeur et en grandeur, que je ne puis vous le dire à cause de sa magnificence et de sa grandeur."
     },
     {
      "number": 17,
@@ -580,7 +536,7 @@
     },
     {
      "number": 24,
-     "text": "Et moi, jusqu’à ce moment, j’étais sur ma face voilée, tremblant, et le Seigneur, de sa propre bouche, m’appela et me dit : Viens ici , Hénoch , et écoute ma parole [sainte]."
+     "text": "Et moi, jusqu’à ce moment, j’étais sur ma face voilée, tremblant, et le Seigneur, de sa propre bouche, m’appela et me dit : Viens ici, Hénoch, et écoute ma parole sainte."
     },
     {
      "number": 25,
@@ -590,11 +546,10 @@
   },
   {
    "chapter": 15,
-   "heading": "Dieu charge Hénoch de représenter aux mauvais anges l’énormité de leur faute.",
    "verses": [
     {
      "number": 1,
-     "text": "m’adressa la parole et me dit, et j’entendis sa voix : « Ne crains point, Hénoch, homme juste, scribe de justice ; approche ici, et écoute ma voix."
+     "text": "M’adressa la parole et me dit, et j’entendis sa voix : « Ne crains point, Hénoch, homme juste, scribe de justice ; approche ici, et écoute ma voix."
     },
     {
      "number": 2,
@@ -630,25 +585,24 @@
     },
     {
      "number": 10,
-     "text": "[Les esprits du ciel ont leur demeure dans le ciel ; et les esprits de la terre, qui ont été engendrés sur la terre, ont leur demeure sur la terre."
+     "text": "Les esprits du ciel ont leur demeure dans le ciel ; et les esprits de la terre, qui ont été engendrés sur la terre, ont leur demeure sur la terre."
     },
     {
      "number": 11,
-     "text": "Et] les esprits des géants, des Nephilim, qui oppriment, détruisent, font irruption, combattent, brisent sur la terre et y font le deuil, ne mangent aucune nourriture et n’ont point soif, et sont inconnaissables,"
+     "text": "Et les esprits des géants, des Nephilim, qui oppriment, détruisent, font irruption, combattent, brisent sur la terre et y font le deuil, ne mangent aucune nourriture et n’ont point soif, et sont inconnaissables,"
     },
     {
      "number": 12,
-     "text": "ces esprits s’élèveront contre les enfants des hommes et contre les femmes, car ils sont sortis d'eux."
+     "text": "Ces esprits s’élèveront contre les enfants des hommes et contre les femmes, car ils sont sortis d'eux."
     }
    ]
   },
   {
    "chapter": 16,
-   "heading": "Les veilleurs seront punis pour avoir communiqué aux hommes un secret funeste.",
    "verses": [
     {
      "number": 1,
-     "text": "Depuis les jours du meurtre, de la destruction et de la mort des géants, — (jours) où les esprits sont sortis des âmes de leur chair, — que soient sans jugement, ceux qui perdront ; ils perdront ainsi jusqu’au jour de l’accomplissement du grand jugement, où le grand temps prendra fin, [à cause des veilleurs et des impies]."
+     "text": "Depuis les jours du meurtre, de la destruction et de la mort des géants, — (jours) où les esprits sont sortis des âmes de leur chair, — que soient sans jugement, ceux qui perdront ; ils perdront ainsi jusqu’au jour de l’accomplissement du grand jugement, où le grand temps prendra fin, à cause des veilleurs et des impies."
     },
     {
      "number": 2,
@@ -666,7 +620,6 @@
   },
   {
    "chapter": 17,
-   "heading": "Hénoch est emporté au séjour de la tempête, de la lumière, du tonnerre, etc.",
    "verses": [
     {
      "number": 1,
@@ -682,7 +635,7 @@
     },
     {
      "number": 4,
-     "text": "Puis on m*emmena jusqu’aux eaux de vie [qui sont (ainsi) nommées], et jusqu’au feu du couchant ; c*est lui qui saisit tous les couchers du soleil."
+     "text": "Puis on m*emmena jusqu’aux eaux de vie qui sont (ainsi) nommées, et jusqu’au feu du couchant ; c*est lui qui saisit tous les couchers du soleil."
     },
     {
      "number": 5,
@@ -694,7 +647,7 @@
     },
     {
      "number": 7,
-     "text": "je vis les montagnes des ténèbres de l’hiver, et l’endroit où se déversent les eaux de tout l’abîme."
+     "text": "Je vis les montagnes des ténèbres de l’hiver, et l’endroit où se déversent les eaux de tout l’abîme."
     },
     {
      "number": 8,
@@ -704,7 +657,6 @@
   },
   {
    "chapter": 18,
-   "heading": "Vision des vents, de sept montagnes de pierres précieuses, d’un abîme de feu et de sept étoiles enchaînées aux extrémités du ciel et de la terre.",
    "verses": [
     {
      "number": 1,
@@ -744,7 +696,7 @@
     },
     {
      "number": 10,
-     "text": "[je vis là] un lieu, au delà de la grande terre, où se rejoignent les cieux."
+     "text": "Je vis là un lieu, au delà de la grande terre, où se rejoignent les cieux."
     },
     {
      "number": 11,
@@ -760,7 +712,7 @@
     },
     {
      "number": 14,
-     "text": "l’ange me dit : « Ce lieu est la fin du ciel et de la terre ; c*est la prison des étoiles et des puissances du ciel."
+     "text": "L’ange me dit : « Ce lieu est la fin du ciel et de la terre ; c*est la prison des étoiles et des puissances du ciel."
     },
     {
      "number": 15,
@@ -774,7 +726,6 @@
   },
   {
    "chapter": 19,
-   "heading": "Le sort des mauvais anges et de leurs femmes.",
    "verses": [
     {
      "number": 1,
@@ -792,7 +743,6 @@
   },
   {
    "chapter": 20,
-   "heading": "Les noms et les rôles des saints anges.",
    "verses": [
     {
      "number": 1,
@@ -830,7 +780,6 @@
   },
   {
    "chapter": 21,
-   "heading": "La faute des sept étoiles. — L’abîme de feu, prison des mauvais anges.",
    "verses": [
     {
      "number": 1,
@@ -876,7 +825,6 @@
   },
   {
    "chapter": 22,
-   "heading": "Le séjour des âmes des morts avant le jugement.",
    "verses": [
     {
      "number": 1,
@@ -908,7 +856,7 @@
     },
     {
      "number": 8,
-     "text": "À ce moment j’interrogeai [à son sujet et] au sujet de toutes les (autres) cavités : « Pourquoi sont-elles séparées l’une de l’autre ? »"
+     "text": "À ce moment j’interrogeai à son sujet et au sujet de toutes les (autres) cavités : « Pourquoi sont-elles séparées l’une de l’autre ? »"
     },
     {
      "number": 9,
@@ -928,7 +876,7 @@
     },
     {
      "number": 13,
-     "text": "Et celle-ci a été créée pour les âmes des hommes, de tous ceux qui ne seront pas purs, mais pécheurs, impies, et (qui) auront part avec les sans-loi. Mais leurs esprits [parce que ceux qui ont été opprimés ici-(bas) sont moins châtiés] ne seront pas punis au jour du jugement et ne seront pas ressuscités d’ici. »"
+     "text": "Et celle-ci a été créée pour les âmes des hommes, de tous ceux qui ne seront pas purs, mais pécheurs, impies, et (qui) auront part avec les sans-loi. Mais leurs esprits parce que ceux qui ont été opprimés ici-(bas) sont moins châtiés ne seront pas punis au jour du jugement et ne seront pas ressuscités d’ici. »"
     },
     {
      "number": 14,
@@ -938,7 +886,6 @@
   },
   {
    "chapter": 23,
-   "heading": "Le feu qui poursuit les lumières du ciel.",
    "verses": [
     {
      "number": 1,
@@ -946,7 +893,7 @@
     },
     {
      "number": 2,
-     "text": "Et je vis un feu ardent qui courait sans se reposer et sans interrompre sa course ni jour ni nuit , tout en demeurant le même."
+     "text": "Et je vis un feu ardent qui courait sans se reposer et sans interrompre sa course ni jour ni nuit, tout en demeurant le même."
     },
     {
      "number": 3,
@@ -960,7 +907,6 @@
   },
   {
    "chapter": 24,
-   "heading": "Hénoch voit sept montagnes splendides et un arbre merveilleux.",
    "verses": [
     {
      "number": 1,
@@ -990,7 +936,6 @@
   },
   {
    "chapter": 25,
-   "heading": "Michaël explique à Hénoch la vision des sept montagnes et de l’arbre merveilleux.",
    "verses": [
     {
      "number": 1,
@@ -1002,11 +947,11 @@
     },
     {
      "number": 3,
-     "text": "Et il répondit en disant : « Cette haute montagne que tu as vue, dont le sommet ressemble au trône du Seigneur, c’est (précisément) son trône, sur lequel siégera le Saint et le grand Seigneur de gloire, le Roi éternel , lorsqu’il descendra visiter la terre, pour le bien."
+     "text": "Et il répondit en disant : « Cette haute montagne que tu as vue, dont le sommet ressemble au trône du Seigneur, c’est (précisément) son trône, sur lequel siégera le Saint et le grand Seigneur de gloire, le Roi éternel, lorsqu’il descendra visiter la terre, pour le bien."
     },
     {
      "number": 4,
-     "text": "Cet arbre odoriférant, aucun être de chair n’a le pouvoir y toucher jusqu’au grand jugement , lorsque (Dieu) tirera vengeance de tout et consommera (tout) pour l’éternité ; mais (alors) cet arbre sera donné aux justes et aux humbles."
+     "text": "Cet arbre odoriférant, aucun être de chair n’a le pouvoir y toucher jusqu’au grand jugement, lorsque (Dieu) tirera vengeance de tout et consommera (tout) pour l’éternité ; mais (alors) cet arbre sera donné aux justes et aux humbles."
     },
     {
      "number": 5,
@@ -1024,7 +969,6 @@
   },
   {
    "chapter": 26,
-   "heading": "Hénoch voit d’autres montagnes séparées par des vallées profondes.",
    "verses": [
     {
      "number": 1,
@@ -1054,7 +998,6 @@
   },
   {
    "chapter": 27,
-   "heading": "Uriel explique à Hénoch que la vallée maudite (la Géhenne) est destinée aux maudits.",
    "verses": [
     {
      "number": 1,
@@ -1080,7 +1023,6 @@
   },
   {
    "chapter": 28,
-   "heading": "Hénoch voit un cours d’eau.",
    "verses": [
     {
      "number": 1,
@@ -1092,13 +1034,12 @@
     },
     {
      "number": 3,
-     "text": "elle paraissait comme un cours d’eau abondant qui se déversait vers le nord-ouest ; et de partout montaient l’eau et la rosée."
+     "text": "Elle paraissait comme un cours d’eau abondant qui se déversait vers le nord-ouest ; et de partout montaient l’eau et la rosée."
     }
    ]
   },
   {
    "chapter": 29,
-   "heading": "Les arbres du jugement.",
    "verses": [
     {
      "number": 1,
@@ -1112,7 +1053,6 @@
   },
   {
    "chapter": 30,
-   "heading": "Nouveaux arbres odoriférants.",
    "verses": [
     {
      "number": 1,
@@ -1130,7 +1070,6 @@
   },
   {
    "chapter": 31,
-   "heading": "Le nectar; le fruit de l’aloès.",
    "verses": [
     {
      "number": 1,
@@ -1148,7 +1087,6 @@
   },
   {
    "chapter": 32,
-   "heading": "Le paradis terrestre et l’arbre de la science.",
    "verses": [
     {
      "number": 1,
@@ -1168,7 +1106,7 @@
     },
     {
      "number": 5,
-     "text": "Et je dis : « Comme cet arbre est beau, et comme son aspect est [beau et] agréable ! »"
+     "text": "Et je dis : « Comme cet arbre est beau, et comme son aspect est beau et agréable ! »"
     },
     {
      "number": 6,
@@ -1178,7 +1116,6 @@
   },
   {
    "chapter": 33,
-   "heading": "Les extrémités de la terre et les portes par où se lèvent les astres.",
    "verses": [
     {
      "number": 1,
@@ -1200,7 +1137,6 @@
   },
   {
    "chapter": 34,
-   "heading": "Les portes et les vents du nord.",
    "verses": [
     {
      "number": 1,
@@ -1218,7 +1154,6 @@
   },
   {
    "chapter": 35,
-   "heading": "Les portes et les issues de l’ouest.",
    "verses": [
     {
      "number": 1,
@@ -1228,11 +1163,10 @@
   },
   {
    "chapter": 36,
-   "heading": "Les portes du midi et de l’orient.",
    "verses": [
     {
      "number": 1,
-     "text": "De là j’allai vers le sud aux extrémités de la terre, et là je vis trois portes du ciel ouvertes, d’où sortent le vent du sud, la rosée, la pluie [et le vent]."
+     "text": "De là j’allai vers le sud aux extrémités de la terre, et là je vis trois portes du ciel ouvertes, d’où sortent le vent du sud, la rosée, la pluie et le vent."
     },
     {
      "number": 2,
@@ -1250,7 +1184,6 @@
   },
   {
    "chapter": 37,
-   "heading": "Seconde vision d’Hénoch : trois paraboles lui sont révélées.",
    "verses": [
     {
      "number": 1,
@@ -1276,7 +1209,6 @@
   },
   {
    "chapter": 38,
-   "heading": "Première parabole : sort funeste des pécheurs au jour du jugement.",
    "verses": [
     {
      "number": 1,
@@ -1284,7 +1216,7 @@
     },
     {
      "number": 2,
-     "text": "et lorsque la justice se manifestera à la face des justes élus, dont l’œuvre est en dépendance du Seigneur des esprits ; et lorsque apparaîtra la lumière aux justes et aux élus qui habitent sur l’aride, où sera l’habitation des pécheurs, où sera le lieu de repos de ceux qui ont renié le Seigneur des esprits ? Il eût mieux valu pour eux qu’ils ne fussent pas nés."
+     "text": "Et lorsque la justice se manifestera à la face des justes élus, dont l’œuvre est en dépendance du Seigneur des esprits ; et lorsque apparaîtra la lumière aux justes et aux élus qui habitent sur l’aride, où sera l’habitation des pécheurs, où sera le lieu de repos de ceux qui ont renié le Seigneur des esprits ? Il eût mieux valu pour eux qu’ils ne fussent pas nés."
     },
     {
      "number": 3,
@@ -1306,15 +1238,14 @@
   },
   {
    "chapter": 39,
-   "heading": "Le séjour des justes et de l’Élu de justice.",
    "verses": [
     {
      "number": 1,
-     "text": "[En ces jours, les enfants des élus et des saints descendront du haut du ciel, et une sera leur race avec les enfants des hommes."
+     "text": "En ces jours, les enfants des élus et des saints descendront du haut du ciel, et une sera leur race avec les enfants des hommes."
     },
     {
      "number": 2,
-     "text": "Et dans ces jours, Hénoch reçut des livres d’indignation et de colère, et des livres de tremblement et de commotion.] Et il n’y aura pas de miséricorde pour eux, dit le Seigneur des esprits."
+     "text": "Et dans ces jours, Hénoch reçut des livres d’indignation et de colère, et des livres de tremblement et de commotion. Et il n’y aura pas de miséricorde pour eux, dit le Seigneur des esprits."
     },
     {
      "number": 3,
@@ -1342,7 +1273,7 @@
     },
     {
      "number": 9,
-     "text": "En ces jours, j’ai loué et j’ai exalté le nom du Seigneur des esprits, avec bénédiction et louange , car il m’a confirmé en bénédiction et en gloire, selon le bon plaisir du Seigneur des esprits."
+     "text": "En ces jours, j’ai loué et j’ai exalté le nom du Seigneur des esprits, avec bénédiction et louange, car il m’a confirmé en bénédiction et en gloire, selon le bon plaisir du Seigneur des esprits."
     },
     {
      "number": 10,
@@ -1368,7 +1299,6 @@
   },
   {
    "chapter": 40,
-   "heading": "Les quatre archanges : Michaël, Raphaël, Gabriel et Phanuel.",
    "verses": [
     {
      "number": 1,
@@ -1414,7 +1344,6 @@
   },
   {
    "chapter": 41,
-   "heading": "Le séjour des élus. — Les secrets des éléments, du soleil et de la lune.",
    "verses": [
     {
      "number": 1,
@@ -1426,7 +1355,7 @@
     },
     {
      "number": 3,
-     "text": "[Et là mes yeux virent les secrets des éclairs et du tonnerre, et les secrets des vents, — comment ils sont distribués pour souffler sur la terre, — et les secrets des nuages et de la rosée ; et là je vis d’où ils sortent, en ce lieu même, et d’où est saturée (d’humidité) la poussière de la terre."
+     "text": "Et là mes yeux virent les secrets des éclairs et du tonnerre, et les secrets des vents, — comment ils sont distribués pour souffler sur la terre, — et les secrets des nuages et de la rosée ; et là je vis d’où ils sortent, en ce lieu même, et d’où est saturée (d’humidité) la poussière de la terre."
     },
     {
      "number": 4,
@@ -1446,17 +1375,16 @@
     },
     {
      "number": 8,
-     "text": "Le soleil accomplit en effet de nombreuses révolutions, soit pour bénir, soit pour maudire ; et le parcours du chemin de la lune est lumière pour les justes, et ténèbres pour les pécheurs, au nom du Seigneur qui a séparé la lumière des ténèbres, qui a partagé les esprits des hommes, et a affermi les esprits des justes au nom de sa justice.]"
+     "text": "Le soleil accomplit en effet de nombreuses révolutions, soit pour bénir, soit pour maudire ; et le parcours du chemin de la lune est lumière pour les justes, et ténèbres pour les pécheurs, au nom du Seigneur qui a séparé la lumière des ténèbres, qui a partagé les esprits des hommes, et a affermi les esprits des justes au nom de sa justice."
     },
     {
      "number": 9,
-     "text": "Car aucun ange ne les arrête (les pécheurs du v.) ; et (aucune) puissance ne les peut retenir, car le juge les voit tous, et il les juge tous devant lui (Dieu)."
+     "text": "Car aucun ange ne les arrête ; et (aucune) puissance ne les peut retenir, car le juge les voit tous, et il les juge tous devant lui (Dieu)."
     }
    ]
   },
   {
    "chapter": 42,
-   "heading": "Le séjour de la sagesse et celui de l’injustice.",
    "verses": [
     {
      "number": 1,
@@ -1474,11 +1402,10 @@
   },
   {
    "chapter": 43,
-   "heading": "Les révolutions des étoiles ; leur signification symbolique.",
    "verses": [
     {
      "number": 1,
-     "text": "[Puis je vis d’autres éclairs et les étoiles du ciel, et je vis comment il les appelle par leurs noms ; et (comment) elles l’écoutent."
+     "text": "Puis je vis d’autres éclairs et les étoiles du ciel, et je vis comment il les appelle par leurs noms ; et (comment) elles l’écoutent."
     },
     {
      "number": 2,
@@ -1496,17 +1423,15 @@
   },
   {
    "chapter": 44,
-   "heading": "Les étoiles qui se transforment en éclairs.",
    "verses": [
     {
      "number": 1,
-     "text": "Je vis encore d’autres choses au sujet des éclairs, comment certaines étoiles surgissent, deviennent des éclairs et ne peuvent plus abandonner leur (nouvelle) forme.]"
+     "text": "Je vis encore d’autres choses au sujet des éclairs, comment certaines étoiles surgissent, deviennent des éclairs et ne peuvent plus abandonner leur (nouvelle) forme."
     }
    ]
   },
   {
    "chapter": 45,
-   "heading": "Seconde parabole : le sort des renégats ; la transformation des cieux et de la terre.",
    "verses": [
     {
      "number": 1,
@@ -1536,7 +1461,6 @@
   },
   {
    "chapter": 46,
-   "heading": "La « Tête des jours » et le Fils de l’homme.",
    "verses": [
     {
      "number": 1,
@@ -1548,7 +1472,7 @@
     },
     {
      "number": 3,
-     "text": "« Il me répondit et me dit : « C’est le Fils de l’homme, qui possède la justice et avec lequel la justice habite, qui révélera tous les trésors des secrets, parce que le Seigneur des esprits l’a choisi , et son sort a vaincu par le droit devant le Seigneur des esprits pour l’éternité."
+     "text": "« Il me répondit et me dit : « C’est le Fils de l’homme, qui possède la justice et avec lequel la justice habite, qui révélera tous les trésors des secrets, parce que le Seigneur des esprits l’a choisi, et son sort a vaincu par le droit devant le Seigneur des esprits pour l’éternité."
     },
     {
      "number": 4,
@@ -1556,7 +1480,7 @@
     },
     {
      "number": 5,
-     "text": "et il renversera les rois de leurs trônes et de leur pouvoir, parce qu’ils ne l’ont pas exalté et qu’ils ne l’ont pas glorifié et qu’ils n’ont pas confessé humblement d’où leur avait été donnée la royauté."
+     "text": "Et il renversera les rois de leurs trônes et de leur pouvoir, parce qu’ils ne l’ont pas exalté et qu’ils ne l’ont pas glorifié et qu’ils n’ont pas confessé humblement d’où leur avait été donnée la royauté."
     },
     {
      "number": 6,
@@ -1564,17 +1488,16 @@
     },
     {
      "number": 7,
-     "text": "Ce sont ceux qui jugent les étoiles du ciel et qui lèvent leurs mains contre le Très-Haut, qui foulent l’aride et habitent sur elle, et dont toutes les œuvres manifestent l’injustice [et toutes leurs œuvres sont injustice] ; leur puissance réside dans leur richesse, et leur confiance (va) aux dieux qu’ils ont faits de leurs mains ; ils renient le nom du Seigneur des esprits ;"
+     "text": "Ce sont ceux qui jugent les étoiles du ciel et qui lèvent leurs mains contre le Très-Haut, qui foulent l’aride et habitent sur elle, et dont toutes les œuvres manifestent l’injustice et toutes leurs œuvres sont injustice ; leur puissance réside dans leur richesse, et leur confiance (va) aux dieux qu’ils ont faits de leurs mains ; ils renient le nom du Seigneur des esprits ;"
     },
     {
      "number": 8,
-     "text": "et ils persécutent ses assemblées, et les fidèles qui sont attachés au nom du Seigneur des esprits. »"
+     "text": "Et ils persécutent ses assemblées, et les fidèles qui sont attachés au nom du Seigneur des esprits. »"
     }
    ]
   },
   {
    "chapter": 47,
-   "heading": "Le sang des justes crie vengeance. Joie des saints à l’approche de cette vengeance.",
    "verses": [
     {
      "number": 1,
@@ -1596,7 +1519,6 @@
   },
   {
    "chapter": 48,
-   "heading": "La source de justice. — Le Fils de l’homme lumière et espoir des peuples. — Châtiment des rois et des puissants.",
    "verses": [
     {
      "number": 1,
@@ -1620,7 +1542,7 @@
     },
     {
      "number": 6,
-     "text": "Et c’est pour cela qu’il a été élu et caché devant lui (le Seigneur) avant la création du monde, et pour l’éternité ..."
+     "text": "Et c’est pour cela qu’il a été élu et caché devant lui (le Seigneur) avant la création du monde, et pour l’éternité..."
     },
     {
      "number": 7,
@@ -1642,7 +1564,6 @@
   },
   {
    "chapter": 49,
-   "heading": "Puissance et sagesse de l’Élu.",
    "verses": [
     {
      "number": 1,
@@ -1664,7 +1585,6 @@
   },
   {
    "chapter": 50,
-   "heading": "Gloire des Justes et malheur des pécheurs au jour de l’Élu.",
    "verses": [
     {
      "number": 1,
@@ -1690,7 +1610,6 @@
   },
   {
    "chapter": 51,
-   "heading": "L’Élu choisira les justes parmi les morts que la terre et le scheol rendront. Ces justes habiteront sur la terre.",
    "verses": [
     {
      "number": 1,
@@ -1716,7 +1635,6 @@
   },
   {
    "chapter": 52,
-   "heading": "Les montagnes de métaux fondront devant l’Élu.",
    "verses": [
     {
      "number": 1,
@@ -1724,7 +1642,7 @@
     },
     {
      "number": 2,
-     "text": "là même mes yeux virent tous les secrets des cieux, qui doivent arriver, une montagne de fer, une montagne de cuivre, une montagne d’argent, une montagne d’or, une montagne d*étain et une montagne de plomb."
+     "text": "Là même mes yeux virent tous les secrets des cieux, qui doivent arriver, une montagne de fer, une montagne de cuivre, une montagne d’argent, une montagne d’or, une montagne d*étain et une montagne de plomb."
     },
     {
      "number": 3,
@@ -1758,7 +1676,6 @@
   },
   {
    "chapter": 53,
-   "heading": "La vallée sans fond. — Les anges du châtiment préparent les instruments de Satan. — La maison de rassemblée de l’Élu.",
    "verses": [
     {
      "number": 1,
@@ -1792,7 +1709,6 @@
   },
   {
    "chapter": 54,
-   "heading": "La vallée de feu. — Les instruments du supplice des mauvais anges. — Le fléau de Dieu (déluge).",
    "verses": [
     {
      "number": 1,
@@ -1820,7 +1736,7 @@
     },
     {
      "number": 7,
-     "text": "« Dans ces jours, viendra le fléau du Seigneur des esprits, et (ce fléau) ouvrira tous les réservoirs des eaux qui sont au-dessus des cieux, et des fontaines qui sont [sous les cieux et] sous la terre."
+     "text": "« Dans ces jours, viendra le fléau du Seigneur des esprits, et (ce fléau) ouvrira tous les réservoirs des eaux qui sont au-dessus des cieux, et des fontaines qui sont sous les cieux et sous la terre."
     },
     {
      "number": 8,
@@ -1838,7 +1754,6 @@
   },
   {
    "chapter": 55,
-   "heading": "Serment de la « Tête des jours ». — L’arc-en-ciel placé comme un signe dans les cieux.",
    "verses": [
     {
      "number": 1,
@@ -1846,7 +1761,7 @@
     },
     {
      "number": 2,
-     "text": "Et il jura par son grand nom : « Désormais je n’agirai plus ainsi à l’égard de tous ceux qui habitent sur l’aride ; je placerai un signe dans les cieux, et il sera un gage de fidélité entre moi et eux pour toujours, aussi longtemps que le ciel sera au-dessus de la terre.]"
+     "text": "Et il jura par son grand nom : « Désormais je n’agirai plus ainsi à l’égard de tous ceux qui habitent sur l’aride ; je placerai un signe dans les cieux, et il sera un gage de fidélité entre moi et eux pour toujours, aussi longtemps que le ciel sera au-dessus de la terre."
     },
     {
      "number": 3,
@@ -1860,7 +1775,6 @@
   },
   {
    "chapter": 56,
-   "heading": "Les anges du châtiment jetteront leurs élus dans la crevasse de la vallée. — Marche des rois des Parthes et des Mèdes contre la terre des élus de Dieu. — Leur anéantissement dans le scheol.",
    "verses": [
     {
      "number": 1,
@@ -1880,7 +1794,7 @@
     },
     {
      "number": 5,
-     "text": "« En ces jours, les anges reviendront et se jetteront vers l’orient , chez les Parthes et les Mèdes ; ils secoueront les rois, et un esprit de trouble les envahira (les rois) ; et ils les renverseront de leurs trônes et (ces rois) s’enfuiront comme des lions de leurs tanières et des hyènes affamées au milieu de leurs troupeaux."
+     "text": "« En ces jours, les anges reviendront et se jetteront vers l’orient, chez les Parthes et les Mèdes ; ils secoueront les rois, et un esprit de trouble les envahira (les rois) ; et ils les renverseront de leurs trônes et (ces rois) s’enfuiront comme des lions de leurs tanières et des hyènes affamées au milieu de leurs troupeaux."
     },
     {
      "number": 6,
@@ -1898,7 +1812,6 @@
   },
   {
    "chapter": 57,
-   "heading": "Des chars montés par des hommes et portés sur les vents traversent le ciel.",
    "verses": [
     {
      "number": 1,
@@ -1916,7 +1829,6 @@
   },
   {
    "chapter": 58,
-   "heading": "Troisième parabole sur le bonheur des saints.",
    "verses": [
     {
      "number": 1,
@@ -1946,29 +1858,27 @@
   },
   {
    "chapter": 59,
-   "heading": "Les éclairs, les luminaires et le tonnerre.",
    "verses": [
     {
      "number": 1,
-     "text": "[En ce temps-là, mes yeux virent les secrets des éclairs et des luminaires, et leur jugement (le jugement qu’ils exécutent) : ils éclairent pour bénir ou pour maudire selon le bon plaisir du Seigneur des esprits."
+     "text": "En ce temps-là, mes yeux virent les secrets des éclairs et des luminaires, et leur jugement (le jugement qu’ils exécutent) : ils éclairent pour bénir ou pour maudire selon le bon plaisir du Seigneur des esprits."
     },
     {
      "number": 2,
-     "text": "Là je vis les secrets du tonnerre, lorsqu’il foudroie au haut du ciel et que sa voix se fait entendre, [et il me fit voir les habitations de l’aride,] et la voix du tonnerre est (une voix) de paix et de bénédiction ou de malédiction, selon l’ordre du Seigneur des esprits."
+     "text": "Là je vis les secrets du tonnerre, lorsqu’il foudroie au haut du ciel et que sa voix se fait entendre, et il me fit voir les habitations de l’aride, et la voix du tonnerre est (une voix) de paix et de bénédiction ou de malédiction, selon l’ordre du Seigneur des esprits."
     },
     {
      "number": 3,
-     "text": "Et après cela, tous les secrets des luminaires et des éclairs me furent montrés ; ils éclairent pour bénir et pour rassasier.]"
+     "text": "Et après cela, tous les secrets des luminaires et des éclairs me furent montrés ; ils éclairent pour bénir et pour rassasier."
     }
    ]
   },
   {
    "chapter": 60,
-   "heading": "L’agitation du ciel. — Béhémoth et Léviathan. Les éléments",
    "verses": [
     {
      "number": 1,
-     "text": "[En l’année cinq cent, dans le septième mois, le quatorze du mois, dans la vie de Noé, dans cette parabole, je vis que le ciel des cieux était secoué une grande secousse, et l’armée du Très-Haut, et les anges, par milliers de mille et myriades de myriades, étaient agités d’une grande agitation."
+     "text": "En l’année cinq cent, dans le septième mois, le quatorze du mois, dans la vie de Noé, dans cette parabole, je vis que le ciel des cieux était secoué une grande secousse, et l’armée du Très-Haut, et les anges, par milliers de mille et myriades de myriades, étaient agités d’une grande agitation."
     },
     {
      "number": 2,
@@ -1996,7 +1906,7 @@
     },
     {
      "number": 8,
-     "text": "et un mâle du nom de Behémoth, qui occupe avec sa poitrine le désert immense du nom de Dendaïn, à l’orient du jardin où demeurent les élus et les justes, où il (Dieu) reçut mon grand-père, le septième depuis Adam, le premier homme qu’a fait le Seigneur des esprits."
+     "text": "Et un mâle du nom de Behémoth, qui occupe avec sa poitrine le désert immense du nom de Dendaïn, à l’orient du jardin où demeurent les élus et les justes, où il (Dieu) reçut mon grand-père, le septième depuis Adam, le premier homme qu’a fait le Seigneur des esprits."
     },
     {
      "number": 9,
@@ -2004,7 +1914,7 @@
     },
     {
      "number": 10,
-     "text": "Il me dit : « Toi, fils de l’homme, ici tu venu connaître ce qui est secret. . . »"
+     "text": "Il me dit : « Toi, fils de l’homme, ici tu venu connaître ce qui est secret... »"
     },
     {
      "number": 11,
@@ -2012,11 +1922,11 @@
     },
     {
      "number": 12,
-     "text": "et les réservoirs des vents, comment les vents sont divisés, comment ils sont pesés, et comment sont divisées et comptées les sources des vents selon la force du vent; et la puissance de la lumière de la lune, et comment elle est une puissance de justice; et les divisions des étoiles selon leur nom, et toute division qui est faite (parmi les étoiles) ;"
+     "text": "Et les réservoirs des vents, comment les vents sont divisés, comment ils sont pesés, et comment sont divisées et comptées les sources des vents selon la force du vent; et la puissance de la lumière de la lune, et comment elle est une puissance de justice; et les divisions des étoiles selon leur nom, et toute division qui est faite (parmi les étoiles) ;"
     },
     {
      "number": 13,
-     "text": "et le tonnerre dans les lieux où il tombe, et toute division qui est faite dans les éclairs, pour qu’ils luisent, et (dans ?) leur armée, pour qu’ils obéissent promptement."
+     "text": "Et le tonnerre dans les lieux où il tombe, et toute division qui est faite dans les éclairs, pour qu’ils luisent, et (dans ?) leur armée, pour qu’ils obéissent promptement."
     },
     {
      "number": 14,
@@ -2048,7 +1958,7 @@
     },
     {
      "number": 21,
-     "text": "Quand l’esprit de la pluie se meut hors de son réservoir, les anges viennent, ouvrent le réservoir et la font sortir ; et quand elle se répand sur toute l’aride, elle s’unit à l’eau qui est sur l’aride, [et quand... elle s’unit en tout temps à l’eau qui est sur l’aride.]"
+     "text": "Quand l’esprit de la pluie se meut hors de son réservoir, les anges viennent, ouvrent le réservoir et la font sortir ; et quand elle se répand sur toute l’aride, elle s’unit à l’eau qui est sur l’aride, et quand... elle s’unit en tout temps à l’eau qui est sur l’aride."
     },
     {
      "number": 22,
@@ -2060,17 +1970,16 @@
     },
     {
      "number": 24,
-     "text": "Et l’ange de paix qui était avec moi me dit : « Ces deux monstres, qui conviennent à la grandeur du Seigneur de l’Univers, sont nourris afin [que ... ne vienne pas en vain le châtiment du Seigneur des esprits], et il (le châtiment) tuera les petits avec leur mère et les enfants avec leur père."
+     "text": "Et l’ange de paix qui était avec moi me dit : « Ces deux monstres, qui conviennent à la grandeur du Seigneur de l’Univers, sont nourris afin que... ne vienne pas en vain le châtiment du Seigneur des esprits, et il (le châtiment) tuera les petits avec leur mère et les enfants avec leur père."
     },
     {
      "number": 25,
-     "text": "Lorsque le châtiment du Seigneur des esprits s’appesantira sur eux, il s’appesantira pour que le châtiment du Seigneur des esprits ne vienne pas en vain sur ceux-là. Ensuite aura lieu le jugement dans sa miséricorde et dans sa patience. »]"
+     "text": "Lorsque le châtiment du Seigneur des esprits s’appesantira sur eux, il s’appesantira pour que le châtiment du Seigneur des esprits ne vienne pas en vain sur ceux-là. Ensuite aura lieu le jugement dans sa miséricorde et dans sa patience. »"
     }
    ]
   },
   {
    "chapter": 61,
-   "heading": "Les anges vont mesurer le séjour des justes. Jugement des saints par l’Élu.",
    "verses": [
     {
      "number": 1,
@@ -2128,7 +2037,6 @@
   },
   {
    "chapter": 62,
-   "heading": "Jugement des rois et des puissants — Bonheur des Justes.",
    "verses": [
     {
      "number": 1,
@@ -2176,7 +2084,7 @@
     },
     {
      "number": 12,
-     "text": "Et ils seront en spectacle aux justes et à ses élus ; ils se réjouiront à leur sujet, parce que la colère du Seigneur des esprits s’appesantit sur eux, et que son glaive s’enivre d’eux (c’est-à-dire de leur sang)."
+     "text": "Et ils seront en spectacle aux justes et à ses élus ; ils se réjouiront à leur sujet, parce que la colère du Seigneur des esprits s’appesantit sur eux, et que son glaive s’enivre d’eux."
     },
     {
      "number": 13,
@@ -2198,7 +2106,6 @@
   },
   {
    "chapter": 63,
-   "heading": "Les rois et les puissants supplient inutilement leur juge.",
    "verses": [
     {
      "number": 1,
@@ -2252,7 +2159,6 @@
   },
   {
    "chapter": 64,
-   "heading": "Lieu du châtiment des mauvais anges.",
    "verses": [
     {
      "number": 1,
@@ -2266,11 +2172,10 @@
   },
   {
    "chapter": 65,
-   "heading": "Hénoch prédit à Noé le châtiment des autres hommes et sa préservation.",
    "verses": [
     {
      "number": 1,
-     "text": "[En ces jours, Noé vit que la terre chancelait et que sa destruction était proche."
+     "text": "En ces jours, Noé vit que la terre chancelait et que sa destruction était proche."
     },
     {
      "number": 2,
@@ -2290,11 +2195,11 @@
     },
     {
      "number": 6,
-     "text": "Puis un ordre sortit de devant la face du Seigneur au sujet de ceux qui habitent l’aride, afin que s’accomplisse leur ruine, car ils ont connu tous les secrets des anges, et toute la violence des satans, et tous leurs pouvoirs secrets, et tous les pouvoirs de ceux qui font des maléfices , et le pouvoir des sortilèges, et le pouvoir de ceux qui fondent les ouvrages en métal de toute la terre,"
+     "text": "Puis un ordre sortit de devant la face du Seigneur au sujet de ceux qui habitent l’aride, afin que s’accomplisse leur ruine, car ils ont connu tous les secrets des anges, et toute la violence des satans, et tous leurs pouvoirs secrets, et tous les pouvoirs de ceux qui font des maléfices, et le pouvoir des sortilèges, et le pouvoir de ceux qui fondent les ouvrages en métal de toute la terre,"
     },
     {
      "number": 7,
-     "text": "et comment l’argent est produit par la poussière de la terre, et comment se fait le métal fondu sur la terre."
+     "text": "Et comment l’argent est produit par la poussière de la terre, et comment se fait le métal fondu sur la terre."
     },
     {
      "number": 8,
@@ -2320,7 +2225,6 @@
   },
   {
    "chapter": 66,
-   "heading": "Les anges du châtiment se préparent à délier les puissances de l’eau.",
    "verses": [
     {
      "number": 1,
@@ -2338,11 +2242,10 @@
   },
   {
    "chapter": 67,
-   "heading": "Promesses de Dieu à Noé. — Les fleuves de feu où sont châtiés les mauvais anges et où seront punis un jour les rois et les puissants.",
    "verses": [
     {
      "number": 1,
-     "text": "En ces jours, la parole du Seigneur de l’Univers me fut (adressée), et il me dit : « Noé, ton sort est monté près de moi, un sort dans lequel il n’y a pas de reproche , un sort d’amour et d’équité."
+     "text": "En ces jours, la parole du Seigneur de l’Univers me fut (adressée), et il me dit : « Noé, ton sort est monté près de moi, un sort dans lequel il n’y a pas de reproche, un sort d’amour et d’équité."
     },
     {
      "number": 2,
@@ -2374,7 +2277,7 @@
     },
     {
      "number": 9,
-     "text": "Plus leur chair est brûlée avec intensité, plus il se produit de changement dans (leur) esprit pour les siècles des siècles, [car il n’y a personne devant le Seigneur des esprits qui profère une parole vaine.]"
+     "text": "Plus leur chair est brûlée avec intensité, plus il se produit de changement dans (leur) esprit pour les siècles des siècles, car il n’y a personne devant le Seigneur des esprits qui profère une parole vaine."
     },
     {
      "number": 10,
@@ -2396,7 +2299,6 @@
   },
   {
    "chapter": 68,
-   "heading": "Michaël et Raphaél s’étonnent de la sévérité du châtiment des anges.",
    "verses": [
     {
      "number": 1,
@@ -2422,7 +2324,6 @@
   },
   {
    "chapter": 69,
-   "heading": "Les noms et les rôles des mauvais anges. — Le serment mystérieux qu’ils ont révélé.",
    "verses": [
     {
      "number": 1,
@@ -2442,7 +2343,7 @@
     },
     {
      "number": 5,
-     "text": "Le nom du second est Asbeel : celui-ci donna un mauvais conseil aux fils des anges [saints] : il les entraîna à souiller leur chair avec les filles des hommes."
+     "text": "Le nom du second est Asbeel : celui-ci donna un mauvais conseil aux fils des anges saints : il les entraîna à souiller leur chair avec les filles des hommes."
     },
     {
      "number": 6,
@@ -2486,7 +2387,7 @@
     },
     {
      "number": 16,
-     "text": "Et voici les secrets de ce serment ... et il est fort dans son serment. Et par lui le ciel fut suspendu avant que le monde fût créé, et jusqu’à l’éternité."
+     "text": "Et voici les secrets de ce serment... et il est fort dans son serment. Et par lui le ciel fut suspendu avant que le monde fût créé, et jusqu’à l’éternité."
     },
     {
      "number": 17,
@@ -2514,7 +2415,7 @@
     },
     {
      "number": 23,
-     "text": "[Et là sont gardées la voix du tonnerre et la lumière de l’éclair, et là sont gardés les réservoirs de la grêle, et les réservoirs de la gelée, et les réservoirs du brouillard, et les réservoirs de la pluie et de la rosée.]"
+     "text": "Et là sont gardées la voix du tonnerre et la lumière de l’éclair, et là sont gardés les réservoirs de la grêle, et les réservoirs de la gelée, et les réservoirs du brouillard, et les réservoirs de la pluie et de la rosée."
     },
     {
      "number": 24,
@@ -2522,7 +2423,7 @@
     },
     {
      "number": 25,
-     "text": "Sur eux (les esprits) est affermi ce serment, ils sont gardés par lui ; leurs chemins sont gardés, et leurs voies ne se corrompront pas.]"
+     "text": "Sur eux (les esprits) est affermi ce serment, ils sont gardés par lui ; leurs chemins sont gardés, et leurs voies ne se corrompront pas."
     },
     {
      "number": 26,
@@ -2544,11 +2445,10 @@
   },
   {
    "chapter": 70,
-   "heading": "Assomption d’Hénoch.",
    "verses": [
     {
      "number": 1,
-     "text": "[Il arriva ensuite que son nom (d’Hénoch) fut élevé, de son vivant, auprès de ce Fils de l’homme et auprès du Seigneur des esprits, loin de ceux qui habitent sur l’aride."
+     "text": "Il arriva ensuite que son nom (d’Hénoch) fut élevé, de son vivant, auprès de ce Fils de l’homme et auprès du Seigneur des esprits, loin de ceux qui habitent sur l’aride."
     },
     {
      "number": 2,
@@ -2560,17 +2460,16 @@
     },
     {
      "number": 4,
-     "text": "Et là je vis les premiers pères et les saints qui depuis l’éternité demeurent en ce lieu.]"
+     "text": "Et là je vis les premiers pères et les saints qui depuis l’éternité demeurent en ce lieu."
     }
    ]
   },
   {
    "chapter": 71,
-   "heading": "Hénoch est admis à contempler les secrets et les splendeurs des cieux. — Promesses de la Tête des Jours.",
    "verses": [
     {
      "number": 1,
-     "text": "[1 . Il arriva ensuite que mon âme fut cachée, et elle monta dans les cieux, et je vis les fils des anges saints marcher sur des flammes de feu ; leurs vêtements étaient blancs ainsi que leur tunique, et leur face resplendissante comme du cristal."
+     "text": "Il arriva ensuite que mon âme fut cachée, et elle monta dans les cieux, et je vis les fils des anges saints marcher sur des flammes de feu ; leurs vêtements étaient blancs ainsi que leur tunique, et leur face resplendissante comme du cristal."
     },
     {
      "number": 2,
@@ -2582,7 +2481,7 @@
     },
     {
      "number": 4,
-     "text": "et il me montra tous les secrets des extrémités du ciel, et tous les réservoirs des étoiles et de toutes les lumières, d’où elles se lèvent en présence des saints."
+     "text": "Et il me montra tous les secrets des extrémités du ciel, et tous les réservoirs des étoiles et de toutes les lumières, d’où elles se lèvent en présence des saints."
     },
     {
      "number": 5,
@@ -2634,13 +2533,12 @@
     },
     {
      "number": 17,
-     "text": "Et il se passera ainsi de longs jours avec ce Fils de l’homme, et la paix sera aux justes, et la voie droite aux justes, au nom du Seigneur des esprits pour les siècles des siècles. »]"
+     "text": "Et il se passera ainsi de longs jours avec ce Fils de l’homme, et la paix sera aux justes, et la voie droite aux justes, au nom du Seigneur des esprits pour les siècles des siècles. »"
     }
    ]
   },
   {
    "chapter": 72,
-   "heading": "La loi du soleil.",
    "verses": [
     {
      "number": 1,
@@ -2680,7 +2578,7 @@
     },
     {
      "number": 10,
-     "text": "En ce temps, il est plus long que la nuit de 2/9 de jour ; et le jour est exactement de dix parties (= neuvièmes), et la nuit est exactement de huit parties."
+     "text": "En ce temps, il est plus long que la nuit de 2/9 de jour ; et le jour est exactement de dix parties, et la nuit est exactement de huit parties."
     },
     {
      "number": 11,
@@ -2752,7 +2650,7 @@
     },
     {
      "number": 28,
-     "text": "Et à cette époque la nuit diminue dans sa longueur un neuvième, [c’est-à-dire d’une partie,] et la nuit est de onze parties et le jour de sept parties."
+     "text": "Et à cette époque la nuit diminue dans sa longueur un neuvième, c’est-à-dire d’une partie, et la nuit est de onze parties et le jour de sept parties."
     },
     {
      "number": 29,
@@ -2772,7 +2670,7 @@
     },
     {
      "number": 33,
-     "text": "La longueur du jour et de la nuit et la brièveté du jour et de la nuit sont différenciées (litt. : séparées) par la course du soleil."
+     "text": "La longueur du jour et de la nuit et la brièveté du jour et de la nuit sont différenciées par la course du soleil."
     },
     {
      "number": 34,
@@ -2794,7 +2692,6 @@
   },
   {
    "chapter": 73,
-   "heading": "Première loi de la lune : ses phases.",
    "verses": [
     {
      "number": 1,
@@ -2806,7 +2703,7 @@
     },
     {
      "number": 3,
-     "text": "Et pendant tout le mois son lever et son coucher changent, et ses jours sont comme les jours du soleil, et lorsque sa lumière devient égale (c’est-à-dire complète), elle est la septième partie de la lumière du soleil."
+     "text": "Et pendant tout le mois son lever et son coucher changent, et ses jours sont comme les jours du soleil, et lorsque sa lumière devient égale, elle est la septième partie de la lumière du soleil."
     },
     {
      "number": 4,
@@ -2832,7 +2729,6 @@
   },
   {
    "chapter": 74,
-   "heading": "Seconde loi de la lune : l’année lunaire.",
    "verses": [
     {
      "number": 1,
@@ -2888,15 +2784,15 @@
     },
     {
      "number": 14,
-     "text": "Pour la lune seule, ses jours arrivent en trois années (lunaires) à mille soixante-deux jours, et en cinq ans elle est moindre de cinquante jours."
+     "text": "Pour la lune seule, ses jours arrivent en trois années (lunaires) à mille soixante-deux jours, et en cinq ans elle est moindre de cinquante jours. Car à sa sortie on ajoute mille soixante-deux jours."
     },
     {
      "number": 15,
-     "text": "Et elle est pour cinq ans de dix-sept cent soixante-dix jours, de sorte qu’il a pour la lune pendant huit ans deux mille huit cent trente-deux jours. 14b. [Car à sa sortie (= au total des jours de cinq ans) on ajoute mille soixante-deux jours.]"
+     "text": "Et elle est pour cinq ans de dix-sept cent soixante-dix jours, de sorte qu’il a pour la lune pendant huit ans deux mille huit cent trente-deux jours."
     },
     {
      "number": 16,
-     "text": "[Car il manque pour huit ans quatre-vingts jours ; ] tous les jours qui manquent pour huit ans sont quatre-vingts."
+     "text": "Car il manque pour huit ans quatre-vingts jours ; tous les jours qui manquent pour huit ans sont quatre-vingts."
     },
     {
      "number": 17,
@@ -2906,7 +2802,6 @@
   },
   {
    "chapter": 75,
-   "heading": "Les jours intercalaires. — L’ange Uriel préposé aux astres. Les portes du soleil.",
    "verses": [
     {
      "number": 1,
@@ -2926,7 +2821,7 @@
     },
     {
      "number": 5,
-     "text": "[Et (elles, servent aussi) aux vents et à l’esprit de la rosée, quand elles sont ouvertes, ouvertes dans les cieux, aux extrémités.]"
+     "text": "Et (elles, servent aussi) aux vents et à l’esprit de la rosée, quand elles sont ouvertes, ouvertes dans les cieux, aux extrémités."
     },
     {
      "number": 6,
@@ -2948,7 +2843,6 @@
   },
   {
    "chapter": 76,
-   "heading": "Les douze vents et leurs portes.",
    "verses": [
     {
      "number": 1,
@@ -2988,15 +2882,15 @@
     },
     {
      "number": 10,
-     "text": "Et après ceux-ci, (viennent) les vents du côté du nord, [dont le nom est mer, et celui qui sort] par la septième porte qui est à l’orient, [qui s’incline au midi ;] par elle viennent la rosée et la pluie, les sauterelles et la ruine."
+     "text": "Et après ceux-ci, (viennent) les vents du côté du nord, dont le nom est mer, et celui qui sort par la septième porte qui est à l’orient, qui s’incline au midi ; par elle viennent la rosée et la pluie, les sauterelles et la ruine."
     },
     {
      "number": 11,
-     "text": "Et de la porte droite du milieu sortent la vie, et la pluie, et la rosée, et le salut. Et par la troisième porte qui est à l’occident, [qui s’incline au nord J par elle sortent la nuée, et le givre, et la neige, et la pluie, et la rosée, et les sauterelles."
+     "text": "Et de la porte droite du milieu sortent la vie, et la pluie, et la rosée, et le salut. Et par la troisième porte qui est à l’occident, qui s’incline au nord J par elle sortent la nuée, et le givre, et la neige, et la pluie, et la rosée, et les sauterelles."
     },
     {
      "number": 12,
-     "text": "Après ceux-ci (viennent) les [quatre] vents qui sont à l’occident. Par la première porte qui est du côté du nord sortent la rosée, et la neige, et le froid, et le givre, et la fraîcheur."
+     "text": "Après ceux-ci (viennent) les quatre vents qui sont à l’occident. Par la première porte qui est du côté du nord sortent la rosée, et la neige, et le froid, et le givre, et la fraîcheur."
     },
     {
      "number": 13,
@@ -3010,11 +2904,10 @@
   },
   {
    "chapter": 77,
-   "heading": "Les quatre régions de l’univers. — Les sept montagnes. Les sept fleuves. Les sept îles.",
    "verses": [
     {
      "number": 1,
-     "text": "[On appelle la première région l’orientale, car elle est la première. On appelle la deuxième le midi, car le Très-Haut descend là, et l’éternellement béni descend surtout là."
+     "text": "On appelle la première région l’orientale, car elle est la première. On appelle la deuxième le midi, car le Très-Haut descend là, et l’éternellement béni descend surtout là."
     },
     {
      "number": 2,
@@ -3038,17 +2931,16 @@
     },
     {
      "number": 7,
-     "text": "Et les quatre autres sortent du côté du nord jusqu’à leur mer : deux jusqu’à la mer Érythrée et deux dans la grande mer ; ils se déversent là — [d’aucuns disent : dans le désert]."
+     "text": "Et les quatre autres sortent du côté du nord jusqu’à leur mer : deux jusqu’à la mer Érythrée et deux dans la grande mer ; ils se déversent là — d’aucuns disent : dans le désert."
     },
     {
      "number": 8,
-     "text": "Sept grandes îles j’ai vues dans la mer et près de la terre ; deux près de la terre et cinq dans la grande mer.]"
+     "text": "Sept grandes îles j’ai vues dans la mer et près de la terre ; deux près de la terre et cinq dans la grande mer."
     }
    ]
   },
   {
    "chapter": 78,
-   "heading": "Le soleil et la lune.",
    "verses": [
     {
      "number": 1,
@@ -3076,11 +2968,11 @@
     },
     {
      "number": 7,
-     "text": "Et quinze parties de lumière sont mises en elle : en quinze jours, sa lumière s’accomplit selon le signe de l’année, et elle est de quinze parties, et la lune croit (litt. : se fait) par demi-septième."
+     "text": "Et quinze parties de lumière sont mises en elle : en quinze jours, sa lumière s’accomplit selon le signe de l’année, et elle est de quinze parties, et la lune croit par demi-septième."
     },
     {
      "number": 8,
-     "text": "Et dans sa décroissance, le premier jour elle décroît à quatorze parties de sa lumière ; et le deuxième, elle décroît à treize parties ; et le troisième, elle décroît à douze parties ; et le quatrième, elle décroît à onze parties ; et le cinquième, elle décroît à dix parties ; et le sixième, elle décroît à neuf parties ; et le septième, elle décroît à huit parties ; et le huitième , elle décroît à sept parties ; et le neuvième , elle décroît à six parties ; et le dixième, elle décroît à cinq parties ; et le onzième , elle décroit à quatre parties ; et le douzième, elle décroît à trois parties ; et le treizième, elle décroît à deux parties ; et le quatorzième, elle décroît au demi du septième de toute sa lumière ; et le quinzième est consommé ce qui restait du tout."
+     "text": "Et dans sa décroissance, le premier jour elle décroît à quatorze parties de sa lumière ; et le deuxième, elle décroît à treize parties ; et le troisième, elle décroît à douze parties ; et le quatrième, elle décroît à onze parties ; et le cinquième, elle décroît à dix parties ; et le sixième, elle décroît à neuf parties ; et le septième, elle décroît à huit parties ; et le huitième, elle décroît à sept parties ; et le neuvième, elle décroît à six parties ; et le dixième, elle décroît à cinq parties ; et le onzième, elle décroit à quatre parties ; et le douzième, elle décroît à trois parties ; et le treizième, elle décroît à deux parties ; et le quatorzième, elle décroît au demi du septième de toute sa lumière ; et le quinzième est consommé ce qui restait du tout."
     },
     {
      "number": 9,
@@ -3104,7 +2996,7 @@
     },
     {
      "number": 14,
-     "text": "Par où commence (litt. : sort) la lumière de la lune, par là elle décroît de nouveau jusqu’à ce que toute sa lumière soit consumée et que les jours du mois passent et que son disque soit vide, sans lumière."
+     "text": "Par où commence la lumière de la lune, par là elle décroît de nouveau jusqu’à ce que toute sa lumière soit consumée et que les jours du mois passent et que son disque soit vide, sans lumière."
     },
     {
      "number": 15,
@@ -3122,7 +3014,6 @@
   },
   {
    "chapter": 79,
-   "heading": "Résumé des lois des astres.",
    "verses": [
     {
      "number": 1,
@@ -3134,15 +3025,15 @@
     },
     {
      "number": 3,
-     "text": "et la décroissance de la lune qui se fait par la sixième porte, car par cette sixième porte sa lumière se parfait, et par elle a lieu le commencement de la décroissance ;"
+     "text": "Et la décroissance de la lune qui se fait par la sixième porte, car par cette sixième porte sa lumière se parfait, et par elle a lieu le commencement de la décroissance ;"
     },
     {
      "number": 4,
-     "text": "et la décroissance qui se fait par la première porte en son temps, jusqu’à ce que s’accomplissent cent soixante-dix-sept jours, ou, selon la loi de la semaine, vingt-cinq (semaines) et deux jours ;"
+     "text": "Et la décroissance qui se fait par la première porte en son temps, jusqu’à ce que s’accomplissent cent soixante-dix-sept jours, ou, selon la loi de la semaine, vingt-cinq (semaines) et deux jours ;"
     },
     {
      "number": 5,
-     "text": "et (il m’a montré) que (la lune) retarde sur le soleil et selon la loi des étoiles de cinq jours en un temps exactement, et (il m’a montré) quand est parfait ce lieu que tu vois."
+     "text": "Et (il m’a montré) que (la lune) retarde sur le soleil et selon la loi des étoiles de cinq jours en un temps exactement, et (il m’a montré) quand est parfait ce lieu que tu vois."
     },
     {
      "number": 6,
@@ -3152,7 +3043,6 @@
   },
   {
    "chapter": 80,
-   "heading": "Prodiges des derniers jours. Châtiment des pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -3172,7 +3062,7 @@
     },
     {
      "number": 5,
-     "text": "Et en ces jours apparaîtra dans le ciel et arrivera la stérilité sur le haut (litt. : à l’extrémité) d’un grand char à l'occident, et elle brillera extraordinairement, plus que (ne le veut) la loi de la lumière."
+     "text": "Et en ces jours apparaîtra dans le ciel et arrivera la stérilité sur le haut d’un grand char à l'occident, et elle brillera extraordinairement, plus que (ne le veut) la loi de la lumière."
     },
     {
      "number": 6,
@@ -3190,11 +3080,10 @@
   },
   {
    "chapter": 81,
-   "heading": "Les tablettes du ciel. — Mission d’Hénoch",
    "verses": [
     {
      "number": 1,
-     "text": "[Et il me dit : « Regarde, Hénoch, les tablettes du ciel, et lis ce qui y est écrit et comprends tout distinctement"
+     "text": "Et il me dit : « Regarde, Hénoch, les tablettes du ciel, et lis ce qui y est écrit et comprends tout distinctement"
     },
     {
      "number": 2,
@@ -3230,13 +3119,12 @@
     },
     {
      "number": 10,
-     "text": "Et en ces jours ils cessèrent de s’entretenir avec moi et j’entrai chez les miens en bénissant le Seigneur du monde.]"
+     "text": "Et en ces jours ils cessèrent de s’entretenir avec moi et j’entrai chez les miens en bénissant le Seigneur du monde."
     }
    ]
   },
   {
    "chapter": 82,
-   "heading": "Recommandations à Mathusala. — Les jours intercalaires. Les astres et leurs guides.",
    "verses": [
     {
      "number": 1,
@@ -3244,7 +3132,7 @@
     },
     {
      "number": 2,
-     "text": "Je t’ai donné la sagesse, à toi et à tes enfants et aux enfants que tu auras, pour qu’ils donnent à leurs enfants des générations (= à venir) cette sagesse au-dessus de leurs pensées."
+     "text": "Je t’ai donné la sagesse, à toi et à tes enfants et aux enfants que tu auras, pour qu’ils donnent à leurs enfants des générations cette sagesse au-dessus de leurs pensées."
     },
     {
      "number": 3,
@@ -3308,7 +3196,7 @@
     },
     {
      "number": 18,
-     "text": "L’autre guide qui vient après lui est Elimelek qu’on appelle « soleil brillant » , et tous les jours de sa lumière sont (au nombre de) quatre-vingt-onze jours."
+     "text": "L’autre guide qui vient après lui est Elimelek qu’on appelle « soleil brillant », et tous les jours de sa lumière sont (au nombre de) quatre-vingt-onze jours."
     },
     {
      "number": 19,
@@ -3322,7 +3210,6 @@
   },
   {
    "chapter": 83,
-   "heading": "Premier songe d’Hénoch. Son grand-père Malaleel le lui explique.",
    "verses": [
     {
      "number": 1,
@@ -3372,7 +3259,6 @@
   },
   {
    "chapter": 84,
-   "heading": "Hénoch demande à Dieu de ne pas anéantir sa postérité.",
    "verses": [
     {
      "number": 1,
@@ -3380,7 +3266,7 @@
     },
     {
      "number": 2,
-     "text": "« Béni sois-tu, ô Seigneur, roi grand et fort dans ta grandeur. Seigneur de toute créature céleste, Roi des rois, et Dieu de tout l’Univers. Ton empire et ta royauté et ta grandeur demeurent à jamais et dans les siècles des siècles, et dans toutes les générations des générations ta puissance 2. Tous les cieux sont ton trône pour l’éternité, et la terre entière est l’escabeau de tes pieds à jamais et pour les siècles des siècles."
+     "text": "« Béni sois-tu, ô Seigneur, roi grand et fort dans ta grandeur. Seigneur de toute créature céleste, Roi des rois, et Dieu de tout l’Univers. Ton empire et ta royauté et ta grandeur demeurent à jamais et dans les siècles des siècles, et dans toutes les générations des générations ta puissance. Tous les cieux sont ton trône pour l’éternité, et la terre entière est l’escabeau de tes pieds à jamais et pour les siècles des siècles."
     },
     {
      "number": 3,
@@ -3402,7 +3288,6 @@
   },
   {
    "chapter": 85,
-   "heading": "Deuxième songe d’Hénoch. — Histoire du monde.",
    "verses": [
     {
      "number": 1,
@@ -3448,7 +3333,6 @@
   },
   {
    "chapter": 86,
-   "heading": "Suite de l’histoire du monde. — Les étoiles et les taureaux.",
    "verses": [
     {
      "number": 1,
@@ -3478,7 +3362,6 @@
   },
   {
    "chapter": 87,
-   "heading": "Apparition de sept hommes blancs (les anges).",
    "verses": [
     {
      "number": 1,
@@ -3500,7 +3383,6 @@
   },
   {
    "chapter": 88,
-   "heading": "Les bons anges châtient les anges déchus.",
    "verses": [
     {
      "number": 1,
@@ -3518,7 +3400,6 @@
   },
   {
    "chapter": 89,
-   "heading": "Histoire du monde depuis Noé. — Les soixante-dix pasteurs d’Israël.",
    "verses": [
     {
      "number": 1,
@@ -3542,7 +3423,7 @@
     },
     {
      "number": 6,
-     "text": "Et la barque flottait sur l’eau ; mais tous les taureaux et les éléphants et les chameaux et les ânes furent engloutis dans la terre avec tous les quadrupèdes , et je ne pus plus les voir ; et ils ne purent sortir, et ils furent détruits et submergés dans l’abîme."
+     "text": "Et la barque flottait sur l’eau ; mais tous les taureaux et les éléphants et les chameaux et les ânes furent engloutis dans la terre avec tous les quadrupèdes, et je ne pus plus les voir ; et ils ne purent sortir, et ils furent détruits et submergés dans l’abîme."
     },
     {
      "number": 7,
@@ -3642,7 +3523,7 @@
     },
     {
      "number": 31,
-     "text": "Et toutes craignirent et tremblèrent devant lui, et elles crièrent à cette brebis (qui était) avec elles, [la seconde brebis qui était au milieu d’elles] : « Nous ne pouvons nous tenir devant notre Seigneur, ni le regarder. »"
+     "text": "Et toutes craignirent et tremblèrent devant lui, et elles crièrent à cette brebis (qui était) avec elles, la seconde brebis qui était au milieu d’elles : « Nous ne pouvons nous tenir devant notre Seigneur, ni le regarder. »"
     },
     {
      "number": 32,
@@ -3686,7 +3567,7 @@
     },
     {
      "number": 42,
-     "text": "Or les chiens, les renards et les porcs sauvages se mirent à dévorer ces brebis jusqu’à ce que le Seigneur des brebis suscita [une autre brebis], un bélier d’entre elles qui les guida."
+     "text": "Or les chiens, les renards et les porcs sauvages se mirent à dévorer ces brebis jusqu’à ce que le Seigneur des brebis suscita une autre brebis, un bélier d’entre elles qui les guida."
     },
     {
      "number": 43,
@@ -3710,7 +3591,7 @@
     },
     {
      "number": 48,
-     "text": "Puis ce second bélier se leva et conduisit les [petites] brebis, et ce bélier engendra de nombreuses brebis, puis il s’endormit. Et une petite brebis devint bélier à sa place, et elle fut le juge et le conducteur des brebis."
+     "text": "Puis ce second bélier se leva et conduisit les petites brebis, et ce bélier engendra de nombreuses brebis, puis il s’endormit. Et une petite brebis devint bélier à sa place, et elle fut le juge et le conducteur des brebis."
     },
     {
      "number": 49,
@@ -3742,7 +3623,7 @@
     },
     {
      "number": 56,
-     "text": "Puis je le vis abandonner leur maison et leur tour et les livrer toutes (les brebis) aux lions, afin qu’il les déchirent et les dévorent, — [à toutes les bêtes.]"
+     "text": "Puis je le vis abandonner leur maison et leur tour et les livrer toutes (les brebis) aux lions, afin qu’il les déchirent et les dévorent, — à toutes les bêtes."
     },
     {
      "number": 57,
@@ -3832,7 +3713,6 @@
   },
   {
    "chapter": 90,
-   "heading": "Suite de l’histoire des soixante-dix pasteurs et des derniers temps d’Israël. — Les temps messianiques et le jugement final.",
    "verses": [
     {
      "number": 1,
@@ -3916,7 +3796,7 @@
     },
     {
      "number": 21,
-     "text": "Et le Seigneur appela ces sept premiers hommes blancs, et il commanda d’amener devant lui, en commençant par la première étoile qui (les) précédait, ces étoiles dont le membre sexuel était comme le membre sexuel des chevaux [et la première étoile qui tomba d’abord]. Et ils les amenèrent toutes devant lui."
+     "text": "Et le Seigneur appela ces sept premiers hommes blancs, et il commanda d’amener devant lui, en commençant par la première étoile qui (les) précédait, ces étoiles dont le membre sexuel était comme le membre sexuel des chevaux et la première étoile qui tomba d’abord. Et ils les amenèrent toutes devant lui."
     },
     {
      "number": 22,
@@ -3984,7 +3864,7 @@
     },
     {
      "number": 38,
-     "text": "Et je vis jusqu’à ce que furent changées toutes leurs espèces, et ils devinrent tous des taureaux blancs, et le premier au milieu d’eux devint un buffle [et ce buffle était un grand animal], et il avait sur sa tête de grandes cornes noires, et le Seigneur des brebis se réjouit sur lui et sur tous les taureaux."
+     "text": "Et je vis jusqu’à ce que furent changées toutes leurs espèces, et ils devinrent tous des taureaux blancs, et le premier au milieu d’eux devint un buffle et ce buffle était un grand animal, et il avait sur sa tête de grandes cornes noires, et le Seigneur des brebis se réjouit sur lui et sur tous les taureaux."
     },
     {
      "number": 39,
@@ -4006,7 +3886,6 @@
   },
   {
    "chapter": 91,
-   "heading": "Exhortations d’Hénoch à ses enfants. — Prédictions sur le châtiment des pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -4022,7 +3901,7 @@
     },
     {
      "number": 4,
-     "text": "Et n’approchez pas de la vérité avec un cœur double , ne vous associez pas avec ceux qui ont un cœur double, mais marchez dans la justice, ô mes enfants : elle-même vous conduira dans les bonnes voies et la justice sera votre compagne."
+     "text": "Et n’approchez pas de la vérité avec un cœur double, ne vous associez pas avec ceux qui ont un cœur double, mais marchez dans la justice, ô mes enfants : elle-même vous conduira dans les bonnes voies et la justice sera votre compagne."
     },
     {
      "number": 5,
@@ -4050,7 +3929,7 @@
     },
     {
      "number": 11,
-     "text": "[Alors, les racines de l’injustice seront coupées et les pécheurs périront par l’épée ; les impies seront retranchés en tout lieu, et ceux qui méditent la violence et ceux qui commettent le blasphème périront par l’épée.]"
+     "text": "Alors, les racines de l’injustice seront coupées et les pécheurs périront par l’épée ; les impies seront retranchés en tout lieu, et ceux qui méditent la violence et ceux qui commettent le blasphème périront par l’épée."
     },
     {
      "number": 12,
@@ -4074,7 +3953,7 @@
     },
     {
      "number": 17,
-     "text": "Et après cela (viendront) des semaines nombreuses qui s’écouleront innombrables, éternelles, dans la bonté et dans la justice, et dès lors le péché ne sera plus nommé jusqu’à l’éternité.]"
+     "text": "Et après cela (viendront) des semaines nombreuses qui s’écouleront innombrables, éternelles, dans la bonté et dans la justice, et dès lors le péché ne sera plus nommé jusqu’à l’éternité."
     },
     {
      "number": 18,
@@ -4088,7 +3967,6 @@
   },
   {
    "chapter": 92,
-   "heading": "Récompense des justes. Destruction des pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -4114,11 +3992,10 @@
   },
   {
    "chapter": 93,
-   "heading": "Apocalypse des semaines. Prédictions d’Hénoch sur les dix semaines qui s’écouleront depuis sa naissance jusqu’à la fin des temps.",
    "verses": [
     {
      "number": 1,
-     "text": "[Ensuite Hénoch enseigna et il se mit à parler d’après les livres."
+     "text": "Ensuite Hénoch enseigna et il se mit à parler d’après les livres."
     },
     {
      "number": 2,
@@ -4134,7 +4011,7 @@
     },
     {
      "number": 5,
-     "text": "Et ensuite, dans la troisième semaine, vers sa fin, un homme sera élu comme plante de juste jugement, et après cela il croîtra en plante de justice 10 pour l’éternité ."
+     "text": "Et ensuite, dans la troisième semaine, vers sa fin, un homme sera élu comme plante de juste jugement, et après cela il croîtra en plante de justice pour l’éternité."
     },
     {
      "number": 6,
@@ -4158,7 +4035,7 @@
     },
     {
      "number": 11,
-     "text": "[Car quel est l’enfant des hommes qui peut entendre la voix du Saint sans en être troublé, et qui peut penser sa pensée, et qui peut contempler toutes les œuvres du ciel ?"
+     "text": "Car quel est l’enfant des hommes qui peut entendre la voix du Saint sans en être troublé, et qui peut penser sa pensée, et qui peut contempler toutes les œuvres du ciel ?"
     },
     {
      "number": 12,
@@ -4170,13 +4047,12 @@
     },
     {
      "number": 14,
-     "text": "Ou bien existe-t-i un homme qui puisse connaître la longueur du ciel ainsi que sa hauteur, sur quelle (base) il est affermi, combien est grand le nombre des étoiles, et où reposent toutes les lumières ? ]"
+     "text": "Ou bien existe-t-i un homme qui puisse connaître la longueur du ciel ainsi que sa hauteur, sur quelle (base) il est affermi, combien est grand le nombre des étoiles, et où reposent toutes les lumières ?"
     }
    ]
   },
   {
    "chapter": 94,
-   "heading": "Exhortations aux justes. Malédictions contre les impies.",
    "verses": [
     {
      "number": 1,
@@ -4200,7 +4076,7 @@
     },
     {
      "number": 6,
-     "text": "Malheur à ceux qui édifient l’iniquité et l’oppression et fondent sur la fraude , car ils seront renversés soudain et il n’y aura pas pour eux de paix."
+     "text": "Malheur à ceux qui édifient l’iniquité et l’oppression et fondent sur la fraude, car ils seront renversés soudain et il n’y aura pas pour eux de paix."
     },
     {
      "number": 7,
@@ -4212,7 +4088,7 @@
     },
     {
      "number": 9,
-     "text": "Vous avez commis le blasphème et l’iniquité , vous êtes mûrs pour le jour de l’effusion du sang, pour le jour de ténèbres et pour le jour du grand jugement."
+     "text": "Vous avez commis le blasphème et l’iniquité, vous êtes mûrs pour le jour de l’effusion du sang, pour le jour de ténèbres et pour le jour du grand jugement."
     },
     {
      "number": 10,
@@ -4226,7 +4102,6 @@
   },
   {
    "chapter": 95,
-   "heading": "Tristesse d’Hénoch. — Nouvelles malédictions.",
    "verses": [
     {
      "number": 1,
@@ -4260,7 +4135,6 @@
   },
   {
    "chapter": 96,
-   "heading": "Motifs d’espérance pour les justes, de crainte pour les pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -4298,7 +4172,6 @@
   },
   {
    "chapter": 97,
-   "heading": "Malheur à ceux qui commettent l’injustice et qui possèdent des richesses mal acquises.",
    "verses": [
     {
      "number": 1,
@@ -4344,7 +4217,6 @@
   },
   {
    "chapter": 98,
-   "heading": "Les mauvaises actions sont connues de Dieu : malheur aux insensés et aux pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -4404,13 +4276,16 @@
     },
     {
      "number": 15,
-     "text": "Malheur à vous qui écrivez des paroles de mensonge et des paroles d’impies, car ils écrivent leurs mensonges pour qu’on (les) écoute et qu’on oublie le reste : ils n’auront point de paix, mais ils mourront d’une mort soudaine."
+     "text": "Malheur à vous qui écrivez des paroles de mensonge et des paroles d’impies, car ils écrivent leurs mensonges pour qu’on (les) écoute et qu’on oublie le reste."
+    },
+    {
+     "number": 16,
+     "text": "Ils n’auront point de paix, mais ils mourront d’une mort soudaine."
     }
    ]
   },
   {
    "chapter": 99,
-   "heading": "Malheur aux impies, aux transgresseurs de la loi, aux idolâtres, etc. Bonheur de ceux qui marchent dans la voie de la justice.",
    "verses": [
     {
      "number": 1,
@@ -4480,7 +4355,6 @@
   },
   {
    "chapter": 100,
-   "heading": "Les pécheurs s’extermineront les uns les antres. An jour du grand jugement, les anges veilleront sur les justes, tandis que les pécheurs iront brûler dans une fournaise de feu.",
    "verses": [
     {
      "number": 1,
@@ -4538,7 +4412,6 @@
   },
   {
    "chapter": 101,
-   "heading": "Exhortation à la crainte du Tout-Puissant : toute la nature tremble devant lui, à l’exception des pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -4580,7 +4453,6 @@
   },
   {
    "chapter": 102,
-   "heading": "Terreur des derniers jours. Malheur apparent des justes.",
    "verses": [
     {
      "number": 1,
@@ -4630,7 +4502,6 @@
   },
   {
    "chapter": 103,
-   "heading": "Solution de l’énigme apparente qu’est la vie des justes. Nouvelles objections des pécheurs.",
    "verses": [
     {
      "number": 1,
@@ -4642,7 +4513,7 @@
     },
     {
      "number": 3,
-     "text": "que tout bien et joie et honneur a été préparé et écrit pour les âmes de ceux qui sont morts dans la justice, et que de nombreux biens vous seront donnés en récompense de vos travaux, et que votre sort sera meilleur que celui des vivants."
+     "text": "Que tout bien et joie et honneur a été préparé et écrit pour les âmes de ceux qui sont morts dans la justice, et que de nombreux biens vous seront donnés en récompense de vos travaux, et que votre sort sera meilleur que celui des vivants."
     },
     {
      "number": 4,
@@ -4696,7 +4567,6 @@
   },
   {
    "chapter": 104,
-   "heading": "Assurances données aux justes. Apostrophe aux pécheurs et aux falsificateurs de la parole de vérité.",
    "verses": [
     {
      "number": 1,
@@ -4744,7 +4614,7 @@
     },
     {
      "number": 12,
-     "text": "je sais un autre mystère : les livres seront donnés aux justes et aux sages pour (leur communiquer) la joie et la vérité et une grande sagesse."
+     "text": "Je sais un autre mystère : les livres seront donnés aux justes et aux sages pour (leur communiquer) la joie et la vérité et une grande sagesse."
     },
     {
      "number": 13,
@@ -4754,7 +4624,6 @@
   },
   {
    "chapter": 105,
-   "heading": "Dieu ordonne aux justes de publier la sagesse des écrits d’Hénoch.",
    "verses": [
     {
      "number": 1,
@@ -4762,13 +4631,12 @@
     },
     {
      "number": 2,
-     "text": "[Car moi et mon fils nous leur serons unis éternellement dans les voies de la vérité pendant leur vie], et vous aurez la paix. Réjouissez-vous, enfants de la vérité ! Amen. »"
+     "text": "Car moi et mon fils nous leur serons unis éternellement dans les voies de la vérité pendant leur vie, et vous aurez la paix. Réjouissez-vous, enfants de la vérité ! Amen. »"
     }
    ]
   },
   {
    "chapter": 106,
-   "heading": "Fragment noachique.",
    "verses": [
     {
      "number": 1,
@@ -4850,7 +4718,6 @@
   },
   {
    "chapter": 107,
-   "heading": "Prédiction des crimes des générations futures jusqu’à l’avènement des temps messianiques.",
    "verses": [
     {
      "number": 1,
@@ -4868,7 +4735,6 @@
   },
   {
    "chapter": 108,
-   "heading": "Dernières exhortations : assurances sur le châtiment des pécheurs et la récompense des justes.",
    "verses": [
     {
      "number": 1,
@@ -4900,11 +4766,11 @@
     },
     {
      "number": 8,
-     "text": "de ceux qui ont aimé Dieu et n’ont aimé ni l’or, ni l’argent, ni aucun des biens qui sont dans le monde, mais (qui) ont livré leur chair aux tourments,"
+     "text": "De ceux qui ont aimé Dieu et n’ont aimé ni l’or, ni l’argent, ni aucun des biens qui sont dans le monde, mais (qui) ont livré leur chair aux tourments,"
     },
     {
      "number": 9,
-     "text": "et de ceux qui depuis qu’ils existent n’ont pas désiré la nourriture terrestre, mais se sont regardés comme un souffle qui passe et ont mis en pratique cette (conviction). Le Seigneur les a fort éprouvés et leurs âmes ont été trouvées (assez) pures pour bénir son nom."
+     "text": "Et de ceux qui depuis qu’ils existent n’ont pas désiré la nourriture terrestre, mais se sont regardés comme un souffle qui passe et ont mis en pratique cette (conviction). Le Seigneur les a fort éprouvés et leurs âmes ont été trouvées (assez) pures pour bénir son nom."
     },
     {
      "number": 10,

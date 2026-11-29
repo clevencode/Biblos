@@ -1,6 +1,6 @@
 # Livre d'Hénoch — importação (Wikisource × OCR)
 
-Capítulos: 108 · versículos: 1062 · páginas Wikisource: 287 (nível de revisão: 1→286, 3→1) · revisões 6225707–15912329 (2026-11-29)
+Capítulos: 108 · versículos: 1063 · páginas Wikisource: 287 (nível de revisão: 1→286, 3→1) · revisões 6225707–15912329 (2026-11-29)
 
 Nível 1 = « non corrigé » (OCR do Wikisource), 3 = relido. O texto é o do Wikisource; o OCR do archive.org é a segunda leitura independente.
 
@@ -288,8 +288,23 @@ Formato: palavra do Wikisource ≠ palavra do OCR. « + » só no Wikisource, «
 - 108:10: +béné ; diction ≠ bénédiction ; -qu ; quhls ≠ ils
 - 108:13: -l ; tbabitation ≠ habitation
 
-## Excepções revistas
+## Texto de leitura (só o conteúdo de Enoque)
 
-- 74:15: « 14b. » — versículo deslocado por Martin (marca do livro)
-- 84:2: « ta puissance 2. » — chamada de nota nas duas leituras
-- 93:5: « justice 10 » — chamada de nota nas duas leituras
+Sem títulos de capítulo nem divisões de Martin, sem glosas do tradutor e sem as marcas [ ]; numeração de Charles.
+
+- 10:1: « ] » lido como « » »
+- 74:15: Martin imprime o fim do v. 14 depois do v. 15 (« 14b. »): volta ao v. 14
+- 84:2: chamada de nota « 2 »
+- 93:5: chamada de nota « 10 »
+- 98:15: numeração de Charles: 98:16 começa em « ils n’auront point de paix »
+- 41:9: glosa retirada « (les pécheurs du v.) »
+- 62:12: glosa retirada « (c’est-à-dire de leur sang) »
+- 71:1: número do versículo repetido no texto
+- 72:10: glosa retirada « (= neuvièmes) »
+- 72:33: glosa retirada « (litt. : séparées) »
+- 73:3: glosa retirada « (c’est-à-dire complète) »
+- 74:14: glosa retirada « (= au total des jours de cinq ans) »
+- 78:7: glosa retirada « (litt. : se fait) »
+- 78:14: glosa retirada « (litt. : sort) »
+- 80:5: glosa retirada « (litt. : à l’extrémité) »
+- 82:2: glosa retirada « (= à venir) »

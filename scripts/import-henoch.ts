@@ -26,6 +26,7 @@ import {
   type WikisourceSnapshot,
 } from "./henoch/wikisource.ts";
 import { compareBooks, repairMissingVerses } from "./henoch/crosscheck.ts";
+import { toReadingBook } from "./henoch/readingText.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "data/bible/apocrypha/eno-martin1906.json");
@@ -545,13 +546,6 @@ function arg(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-/** Excepções revistas à mão (algarismos que as duas leituras mantêm). */
-export const REVIEWED_EXCEPTIONS: Readonly<Record<string, string>> = {
-  "74:15": "« 14b. » — versículo deslocado por Martin (marca do livro)",
-  "84:2": "« ta puissance 2. » — chamada de nota nas duas leituras",
-  "93:5": "« justice 10 » — chamada de nota nas duas leituras",
-};
-
 function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
@@ -574,6 +568,8 @@ async function importFromWikisource() {
   const reference = JSON.parse(readFileSync(OCR_REFERENCE, "utf8")) as HenochBook;
   repairMissingVerses(book, reference, issues);
   const agreement = compareBooks(book, reference);
+  const readingLog: string[] = [];
+  const reading = toReadingBook(book, readingLog);
 
   const revids = Object.values(snapshot.pages).map((p) => p.revid);
   const quality: Record<string, number> = {};
@@ -583,7 +579,7 @@ async function importFromWikisource() {
     `Texte : Wikisource (fr), ${snapshot.index}, révisions fixées le ${snapshot.fetchedAt.slice(0, 10)} ; ` +
     "contrôlé contre l'OCR archive.org (lelivredhnoch00mart).";
 
-  const verseCount = book.chapters.reduce((n, c) => n + c.verses.length, 0);
+  const verseCount = reading.chapters.reduce((n, c) => n + c.verses.length, 0);
   const buckets = { exact: 0, high: 0, mid: 0, low: 0 };
   for (const a of agreement) {
     if (a.agreement === 1) buckets.exact++;
@@ -595,7 +591,7 @@ async function importFromWikisource() {
   // Relatório de revisão.
   const md: string[] = ["# Livre d'Hénoch — importação (Wikisource × OCR)", ""];
   md.push(
-    `Capítulos: ${book.chapters.length} · versículos: ${verseCount} · ` +
+    `Capítulos: ${reading.chapters.length} · versículos: ${verseCount} · ` +
       `páginas Wikisource: ${Object.keys(snapshot.pages).length} (nível de revisão: ${Object.entries(quality).map(([q, n]) => `${q}→${n}`).join(", ")}) · ` +
       `revisões ${Math.min(...revids)}–${Math.max(...revids)} (${snapshot.fetchedAt.slice(0, 10)})`,
     "",
@@ -620,20 +616,21 @@ async function importFromWikisource() {
   for (const a of agreement.filter((x) => x.agreement >= 0.9 && x.agreement < 1)) {
     md.push(`- ${a.ref}: ${a.changes.join(" ; ")}`);
   }
-  md.push("", "## Excepções revistas", "");
-  for (const [ref, why] of Object.entries(REVIEWED_EXCEPTIONS)) md.push(`- ${ref}: ${why}`);
+  md.push("", "## Texto de leitura (só o conteúdo de Enoque)", "");
+  md.push("Sem títulos de capítulo nem divisões de Martin, sem glosas do tradutor e sem as marcas [ ]; numeração de Charles.", "");
+  for (const l of readingLog) md.push(`- ${l}`);
   mkdirSync(dirname(REPORT), { recursive: true });
   writeFileSync(REPORT, md.join("\n") + "\n", "utf8");
 
   if (process.argv.includes("--write")) {
-    const json = JSON.stringify(book, null, 1) + "\n";
+    const json = JSON.stringify(reading, null, 1) + "\n";
     writeFileSync(OUT, json, "utf8");
     const manifest = {
       file: "eno-martin1906.json",
       sha256: sha256(json),
-      chapters: book.chapters.length,
+      chapters: reading.chapters.length,
       verses: verseCount,
-      versesPerChapter: Object.fromEntries(book.chapters.map((c) => [c.chapter, c.verses.length])),
+      versesPerChapter: Object.fromEntries(reading.chapters.map((c) => [c.chapter, c.verses.length])),
       source: {
         wikisource: snapshot.index,
         snapshot: "sources/henoch-wikisource.json",
@@ -643,11 +640,10 @@ async function importFromWikisource() {
       },
       reference: "sources/henoch-ocr-archive.json",
       agreement: buckets,
-      reviewedExceptions: REVIEWED_EXCEPTIONS,
     };
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1) + "\n", "utf8");
   }
-  console.log(JSON.stringify({ chapters: book.chapters.length, verses: verseCount, agreement: buckets, issues: issues.length, written: process.argv.includes("--write") }));
+  console.log(JSON.stringify({ chapters: reading.chapters.length, verses: verseCount, readingEdits: readingLog.length, agreement: buckets, issues: issues.length, written: process.argv.includes("--write") }));
 }
 
 /** Referência OCR (archive.org): só para regenerar `sources/henoch-ocr-archive.json`. */

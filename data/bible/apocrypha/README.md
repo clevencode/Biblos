@@ -7,8 +7,8 @@
 
 | Ficheiro | Conteúdo |
 |----------|----------|
-| `eno-martin1906.json` | Livro de Enoque (1 Enoque), 108 capítulos, 1062 versículos, em francês |
-| `eno-martin1906.manifest.json` | sha256 do JSON, versículos por capítulo, revisões da fonte, excepções revistas |
+| `eno-martin1906.json` | Livro de Enoque (1 Enoque), 108 capítulos, 1063 versículos (numeração de Charles), em francês |
+| `eno-martin1906.manifest.json` | sha256 do JSON, versículos por capítulo, revisões da fonte |
 | `sources/henoch-wikisource.json` | Instantâneo do Wikisource (wikitext + revisão de cada página) |
 | `sources/henoch-ocr-archive.json` | Segunda leitura independente (OCR archive.org), só para validação |
 
@@ -35,8 +35,8 @@ J. Françon, R. Legris, J. Pressoir (Paris, Letouzey et Ané, 1906), na série
    diferente vão para `docs/review/henoch-import-report.md` para revisão contra o scan.
 4. **Selo** — o manifesto guarda o sha256 do JSON; `npm run test:henoch-integrity` falha se o
    ficheiro for editado à mão, se a numeração tiver falhas ou se o texto tiver restos de
-   aparato, marcação wiki, latim, títulos, letras ou algarismos soltos (salvo as excepções
-   revistas no manifesto).
+   aparato, marcação wiki, latim, títulos, glosas do tradutor, marcas [ ], letras ou
+   algarismos soltos.
 
 Limite: 286 das 287 páginas estão no nível 1 do Wikisource (« non corrigé »). Erros de letras
 em que as duas leituras concordam não são detectáveis automaticamente; os que divergem estão
@@ -44,17 +44,24 @@ listados no relatório.
 
 ## Formato
 
-O dos livros do Biblos (`{ usfm, title, chapters: [{ chapter, verses: [{ number, text }] }] }`),
-com dois campos a mais:
+O dos livros do Biblos (`{ usfm, title, chapters: [{ chapter, verses: [{ number, text }] }] }`).
 
-- `chapters[].heading` — título que Martin dá a cada capítulo (não faz parte do texto);
-- `sections[]` — partes do livro (`Introduction`, `Ire partie`… `Appendice`) e o capítulo
-  onde cada uma começa.
+**Só o conteúdo de Enoque** (`scripts/henoch/readingText.ts`):
 
-Só o texto da tradução: sem cabeçalhos de página, sem aparato crítico (variantes etíopes
-e gregas), sem comentário e, no apêndice (CVI), sem a coluna latina paralela. Os sinais
-`< >` (restituições) saem; ficam `[ ]` (interpolações) e `( )` (palavras dos tradutores).
-Onde Martin imprime duas colunas (cap. XXII), fica a da esquerda (tradução do etíope). O bloco XCI, 12–17, que Martin imprime depois de XCIII, volta ao capítulo XCI.
+- numeração internacional (Charles / Dillmann): 108 capítulos; os capítulos 3, 4, 35 e 44
+  têm um só versículo também em Charles. 98:16 é separado de 98:15, como em Charles
+  (Martin junta-os);
+- sem os títulos de capítulo e as divisões em partes de Martin (são resumos do tradutor);
+- sem cabeçalhos de página, aparato crítico, comentário e, no apêndice (CVI), sem a coluna
+  latina paralela;
+- sem glosas do tradutor (« litt. : … », « c’est-à-dire … », « = … »); sem as marcas `< >` e
+  `[ ]` (o texto que marcam fica: está no etíope);
+- ficam os `( )` com palavras que o tradutor acrescenta para a frase ler bem, como em Charles;
+- onde Martin imprime duas colunas (cap. XXII), fica a da esquerda (tradução do etíope);
+  o bloco XCI, 12–17, que Martin imprime depois de XCIII, volta ao capítulo XCI; o « 14b »
+  que imprime depois de LXXIV, 15 volta ao v. 14.
+
+Cada alteração fica listada no relatório.
 
 ## Regenerar
 
