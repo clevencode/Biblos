@@ -5,8 +5,6 @@
  */
 export type BibleFontId =
   | "literata"
-  | "spectral"
-  | "crimson"
   | "fraunces"
   | "playfair"
   | "azurio";
@@ -30,20 +28,6 @@ export const BIBLE_FONT_OPTIONS: readonly BibleFontOption[] = [
     lineHeight: 1.75,
     labelKey: "bible.font.literata.label",
     descKey: "bible.font.literata.desc",
-  },
-  {
-    id: "spectral",
-    cssFamily: "Spectral, Georgia, serif",
-    lineHeight: 1.75,
-    labelKey: "bible.font.spectral.label",
-    descKey: "bible.font.spectral.desc",
-  },
-  {
-    id: "crimson",
-    cssFamily: '"Crimson Text", Georgia, serif',
-    lineHeight: 1.7,
-    labelKey: "bible.font.crimson.label",
-    descKey: "bible.font.crimson.desc",
   },
   {
     id: "fraunces",
@@ -81,18 +65,6 @@ const LOADERS: Record<BibleFontId, () => Promise<unknown>> = {
       import("@fontsource-variable/literata"),
       import("@fontsource-variable/literata/wght-italic.css"),
     ]),
-  spectral: () =>
-    Promise.all([
-      import("@fontsource/spectral/400.css"),
-      import("@fontsource/spectral/400-italic.css"),
-      import("@fontsource/spectral/600.css"),
-    ]),
-  crimson: () =>
-    Promise.all([
-      import("@fontsource/crimson-text/400.css"),
-      import("@fontsource/crimson-text/400-italic.css"),
-      import("@fontsource/crimson-text/600.css"),
-    ]),
   fraunces: () => import("@fontsource-variable/fraunces"),
   playfair: () =>
     Promise.all([
@@ -111,6 +83,7 @@ export function parseBibleFontId(
   fallback: BibleFontId = DEFAULT_BIBLE_FONT_ID,
 ): BibleFontId {
   if (value === "newsreader") return "azurio";
+  /* Fontes retiradas (spectral, crimson…) caem na predefinida. */
   return isBibleFontId(value) ? value : fallback;
 }
 

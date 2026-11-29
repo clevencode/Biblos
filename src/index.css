@@ -16923,14 +16923,6 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   font-family: "Literata Variable", Literata, Georgia, serif;
 }
 
-.bible-yv-typeface-chip[data-font="spectral"] {
-  font-family: Spectral, Georgia, serif;
-}
-
-.bible-yv-typeface-chip[data-font="crimson"] {
-  font-family: "Crimson Text", Georgia, serif;
-}
-
 .bible-yv-typeface-chip[data-font="fraunces"] {
   font-family: "Fraunces Variable", Fraunces, Georgia, serif;
 }

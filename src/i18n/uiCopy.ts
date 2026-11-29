@@ -237,10 +237,6 @@ export type UiCopyKey =
   | "bible.displayVerses"
   | "bible.font.literata.label"
   | "bible.font.literata.desc"
-  | "bible.font.spectral.label"
-  | "bible.font.spectral.desc"
-  | "bible.font.crimson.label"
-  | "bible.font.crimson.desc"
   | "bible.font.fraunces.label"
   | "bible.font.fraunces.desc"
   | "bible.font.playfair.label"
@@ -335,6 +331,18 @@ export type UiCopyKey =
   | "color.slotEmpty"
   | "color.toneDark"
   | "color.toneLight"
+  | "color.hue.white"
+  | "color.hue.lightGray"
+  | "color.hue.gray"
+  | "color.hue.black"
+  | "color.hue.pink"
+  | "color.hue.red"
+  | "color.hue.orange"
+  | "color.hue.yellow"
+  | "color.hue.green"
+  | "color.hue.cyan"
+  | "color.hue.blue"
+  | "color.hue.purple"
   | "word.placeholder"
   | "word.aria"
   | "word.panel"
@@ -616,10 +624,6 @@ const FR: Dict = {
   "bible.displayVerses": "Versets",
   "bible.font.literata.label": "Literata",
   "bible.font.literata.desc": "Lecture numérique",
-  "bible.font.spectral.label": "Spectral",
-  "bible.font.spectral.desc": "Sophistiquée",
-  "bible.font.crimson.label": "Crimson",
-  "bible.font.crimson.desc": "Classique",
   "bible.font.fraunces.label": "Fraunces",
   "bible.font.fraunces.desc": "Accueillante",
   "bible.font.playfair.label": "Playfair",
@@ -723,6 +727,18 @@ const FR: Dict = {
   "color.slotEmpty": "Couleur rapide {n} · vide",
   "color.toneDark": "Tons clairs · thème sombre",
   "color.toneLight": "Tons foncés · thème clair",
+  "color.hue.white": "Blanc",
+  "color.hue.lightGray": "Gris clair",
+  "color.hue.gray": "Gris",
+  "color.hue.black": "Noir",
+  "color.hue.pink": "Rose",
+  "color.hue.red": "Rouge",
+  "color.hue.orange": "Orange",
+  "color.hue.yellow": "Jaune",
+  "color.hue.green": "Vert",
+  "color.hue.cyan": "Cyan",
+  "color.hue.blue": "Bleu",
+  "color.hue.purple": "Violet",
   "word.placeholder": "Mot ou expression…",
   "word.aria": "Rechercher un mot ou une expression dans la Bible",
   "word.panel": "Recherche dans la Bible",
@@ -1005,10 +1021,6 @@ const HT: Dict = {
   "bible.displayVerses": "Vèsè",
   "bible.font.literata.label": "Literata",
   "bible.font.literata.desc": "Lekti dijital",
-  "bible.font.spectral.label": "Spectral",
-  "bible.font.spectral.desc": "Sofistike",
-  "bible.font.crimson.label": "Crimson",
-  "bible.font.crimson.desc": "Klasik",
   "bible.font.fraunces.label": "Fraunces",
   "bible.font.fraunces.desc": "Akèyisan",
   "bible.font.playfair.label": "Playfair",
@@ -1112,6 +1124,18 @@ const HT: Dict = {
   "color.slotEmpty": "Koulè rapid {n} · vid",
   "color.toneDark": "Ton klè · tèm fonse",
   "color.toneLight": "Ton fonse · tèm klè",
+  "color.hue.white": "Blan",
+  "color.hue.lightGray": "Gri klè",
+  "color.hue.gray": "Gri",
+  "color.hue.black": "Nwa",
+  "color.hue.pink": "Woz",
+  "color.hue.red": "Wouj",
+  "color.hue.orange": "Zoranj",
+  "color.hue.yellow": "Jòn",
+  "color.hue.green": "Vèt",
+  "color.hue.cyan": "Syan",
+  "color.hue.blue": "Ble",
+  "color.hue.purple": "Vyolèt",
   "word.placeholder": "Chèche nan Bib la…",
   "word.aria": "Chèche yon mo oswa yon ekspresyon nan Bib la",
   "word.panel": "Rechèch nan Bib la",

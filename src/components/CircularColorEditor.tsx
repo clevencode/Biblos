@@ -20,7 +20,7 @@ import {
   resolveVerseMarkColor,
   themeMaxSaturation,
   themeTargetValue,
-  verseColorHueLabel,
+  verseColorHue,
 } from "../verseColors";
 import type { ResolvedTheme } from "../theme";
 
@@ -330,7 +330,7 @@ export function CircularColorEditor({
           aria-valuemax={359}
           aria-valuenow={Math.round(h)}
           aria-valuetext={t("color.wheelValue", {
-            hue: verseColorHueLabel(hex),
+            hue: t(`color.hue.${verseColorHue(hex)}`),
             hex: formatVerseColorHex(hex),
           })}
           onKeyDown={onWheelKey}
@@ -389,7 +389,7 @@ export function CircularColorEditor({
                     swatch
                       ? t("color.slot", {
                           n: index + 1,
-                          color: `${verseColorHueLabel(swatch)} · ${formatVerseColorHex(swatch)}`,
+                          color: `${t(`color.hue.${verseColorHue(swatch)}`)} · ${formatVerseColorHex(swatch)}`,
                         })
                       : t("color.slotEmpty", { n: index + 1 })
                   }

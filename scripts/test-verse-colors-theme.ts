@@ -7,8 +7,9 @@ import {
   VERSE_COLORS,
   contrastRatio,
   hexToHsv,
+  readableInkOn,
   verseActionTone,
-  verseSwatchCheckInk,
+  verseColorHue,
   resolveVerseMarkColor,
   themeMaxSaturation,
   themeTargetValue,
@@ -55,6 +56,26 @@ const EPS = 0.02;
   assert.equal(resolveVerseMarkColor(once, "light"), once);
 }
 
+// Ida e volta entre temas: a saturação relativa não se perde (marca feita no
+// escuro e vista no claro recupera a saturação do claro, e vice-versa).
+for (const hex of ["#d1007f", "#2563eb", "#4066b8", "#90a6d6", "#e8b923"]) {
+  const dark = resolveVerseMarkColor(hex, "dark");
+  const light = resolveVerseMarkColor(dark, "light");
+  const back = resolveVerseMarkColor(light, "dark");
+  const rel = (c: string, t: "light" | "dark") => hexToHsv(c).s / themeMaxSaturation(t);
+  assert.ok(Math.abs(rel(dark, "dark") - rel(light, "light")) < EPS, `${hex}: relativa escuro → claro`);
+  assert.ok(Math.abs(hexToHsv(back).s - hexToHsv(dark).s) < EPS, `${hex}: escuro → claro → escuro`);
+  assert.ok(Math.abs(hexToHsv(back).h - hexToHsv(dark).h) < 1.5, `${hex}: matiz preservada`);
+}
+
+// Roda (V = 1, S relativa): o bordo dá o máximo do tema; o meio, metade.
+for (const theme of ["light", "dark"] as const) {
+  const edge = hexToHsv(resolveVerseMarkColor("#ff0000", theme)).s;
+  const mid = hexToHsv(resolveVerseMarkColor("#ff8080", theme)).s;
+  assert.ok(Math.abs(edge - themeMaxSaturation(theme)) < EPS, `${theme}: bordo da roda`);
+  assert.ok(Math.abs(mid - themeMaxSaturation(theme) * 0.498) < EPS, `${theme}: meio da roda`);
+}
+
 // CTA « Marquer » / ✓ du swatch : encre lisible (WCAG AA 4.5:1) pour toute couleur.
 for (const theme of ["light", "dark"] as const) {
   for (const hex of [...VERSE_COLORS.map((c) => c.hex), "#4066b8", "#90a6d6", "#d1007f", "#2563eb", "#ffd400"]) {
@@ -64,7 +85,13 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 assert.equal(verseActionTone("#4066b8", "light").ink, "#1c1c1c", "bleu moyen → encre sombre (avant : blanc à 2.5:1)");
-assert.equal(verseSwatchCheckInk("#0d1117"), "#ffffff");
-assert.equal(verseSwatchCheckInk("#ffd400"), "#0d1117");
+assert.equal(readableInkOn("#0d1117"), "#ffffff");
+assert.equal(readableInkOn("#ffd400"), "#0d1117");
+
+// Nome da família (a11y): estável entre temas — a matiz é preservada.
+for (const theme of ["light", "dark"] as const) {
+  assert.equal(verseColorHue(resolveVerseMarkColor("#2563eb", theme)), "blue", `${theme} azul`);
+  assert.equal(verseColorHue(resolveVerseMarkColor("#2e9e3a", theme)), "green", `${theme} verde`);
+}
 
 console.log("test-verse-colors-theme: ok");
