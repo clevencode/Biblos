@@ -314,7 +314,7 @@ export function BibleShareSheet({
         </p>
       ) : null}
 
-      <div className="bible-share-sheet-footer">
+      <div className="bible-sheet-band">
         <div className="bible-share-sheet-actions">
           <button
             type="button"

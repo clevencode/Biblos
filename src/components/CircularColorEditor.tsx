@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,9 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import { useUiLocale } from "../i18n/UiLocaleContext";
-import { YvIcon } from "./YvIcon";
 import {
   formatVerseColorHex,
   hexToHsv,
@@ -42,7 +39,6 @@ export type CircularColorEditorProps = {
   open: boolean;
   initialHex: string;
   theme: ResolvedTheme;
-  onClose: () => void;
   onConfirm: (hex: string) => void;
 };
 
@@ -109,20 +105,19 @@ function drawWheel(
 /**
  * Éditeur circulaire HSV (teinte × saturation).
  * Sem barra de luminosidade: V automático (claro no dark, pastel no light).
- * Diálogo modal: o foco entra na roda ao abrir e volta ao botão de origem ao
- * fechar. Escape / voltar (Android, browser) chegam pela pilha de voltar da
- * shell (o leitor fecha só esta camada). A roda é um slider (setas ← → matiz,
- * ↑ ↓ saturação, Enter aplica).
+ * Folha do percurso do versículo (= partilha): título « Couleur » no pill de
+ * retorno da topbar, roda ao centro, cores rápidas + Appliquer na faixa da
+ * barra da Bíblia. O foco entra na roda ao abrir e volta ao botão de origem.
+ * ‹ / Escape / voltar fecham só esta folha (pilha de voltar do leitor). A roda
+ * é um slider (setas ← → matiz, ↑ ↓ saturação, Enter aplica).
  */
 export function CircularColorEditor({
   open,
   initialHex,
   theme,
-  onClose,
   onConfirm,
 }: CircularColorEditorProps) {
   const { t } = useUiLocale();
-  const titleId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wheelRef = useRef<HTMLDivElement | null>(null);
   const loupeRef = useRef<HTMLCanvasElement | null>(null);
@@ -189,7 +184,8 @@ export function CircularColorEditor({
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
-    wheelRef.current?.focus({ preventScroll: true });
+    /* Sem anel de foco ao abrir por toque (só com teclado). */
+    wheelRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     return () => opener?.focus?.({ preventScroll: true });
   }, [open]);
 
@@ -335,33 +331,14 @@ export function CircularColorEditor({
 
   if (!open) return null;
 
-
-  /* Portal no body: o sheet de verso tem overflow + transform (animation)
-     e cortava a roda / z-index abaixo do chrome. */
-  return createPortal(
-    <div className="circular-color-editor-root" role="presentation">
-      {/* Fundo: só rato/toque (o fecho acessível é o ✕ e o Escape). */}
-      <div className="circular-color-editor-backdrop" aria-hidden onClick={onClose} />
-      <div
-        className="circular-color-editor"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <div className="circular-color-editor-head">
-          <h2 id={titleId} className="circular-color-editor-title">
-            {t("color.title")}
-          </h2>
-          <button
-            type="button"
-            className="circular-color-editor-close"
-            onClick={onClose}
-            aria-label={t("common.close")}
-          >
-            <YvIcon name="close" />
-          </button>
-        </div>
-
+  return (
+    <section
+      className="bible-color-sheet top-floating-sheet is-open"
+      role="dialog"
+      aria-modal="false"
+      aria-label={t("color.title")}
+    >
+      <div className="bible-color-sheet-body">
         <div
           ref={wheelRef}
           className="circular-color-wheel-wrap"
@@ -416,57 +393,56 @@ export function CircularColorEditor({
             </span>
           ) : null}
         </div>
-
-        <div className="circular-color-footer">
-          <div
-            className="circular-color-slots"
-            role="radiogroup"
-            aria-label={t("color.slots")}
-            onKeyDown={onSlotsKey}
-          >
-            {slots.map((slotColor, index) => {
-              const active = index === activeSlot;
-              /* Slot activo pré-visualiza a cor da roda (gravada ao aplicar). */
-              const swatch = active
-                ? hex
-                : slotColor
-                  ? wheelHex(slotColor)
-                  : null;
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  tabIndex={active || (activeSlot == null && index === 0) ? 0 : -1}
-                  className={`circular-color-slot${active ? " is-active" : ""}${
-                    swatch ? "" : " is-empty"
-                  }`}
-                  style={swatch ? { background: swatch } : undefined}
-                  aria-label={
-                    swatch
-                      ? t("color.slot", {
-                          n: index + 1,
-                          color: `${t(`color.hue.${verseColorHue(swatch)}`)} · ${formatVerseColorHex(swatch)}`,
-                        })
-                      : t("color.slotEmpty", { n: index + 1 })
-                  }
-                  title={swatch ? formatVerseColorHex(swatch) : undefined}
-                  onClick={() => selectSlot(index)}
-                />
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            className="circular-color-apply"
-            onClick={apply}
-          >
-            {t("color.apply")}
-          </button>
-        </div>
       </div>
-    </div>,
-    document.body,
+
+      <div className="bible-sheet-band circular-color-band">
+        <div
+          className="circular-color-slots"
+          role="radiogroup"
+          aria-label={t("color.slots")}
+          onKeyDown={onSlotsKey}
+        >
+          {slots.map((slotColor, index) => {
+            const active = index === activeSlot;
+            /* Slot activo pré-visualiza a cor da roda (gravada ao aplicar). */
+            const swatch = active
+              ? hex
+              : slotColor
+                ? wheelHex(slotColor)
+                : null;
+            return (
+              <button
+                key={index}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                tabIndex={active || (activeSlot == null && index === 0) ? 0 : -1}
+                className={`circular-color-slot${active ? " is-active" : ""}${
+                  swatch ? "" : " is-empty"
+                }`}
+                style={swatch ? { background: swatch } : undefined}
+                aria-label={
+                  swatch
+                    ? t("color.slot", {
+                        n: index + 1,
+                        color: `${t(`color.hue.${verseColorHue(swatch)}`)} · ${formatVerseColorHex(swatch)}`,
+                      })
+                    : t("color.slotEmpty", { n: index + 1 })
+                }
+                title={swatch ? formatVerseColorHex(swatch) : undefined}
+                onClick={() => selectSlot(index)}
+              />
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className="circular-color-apply"
+          onClick={apply}
+        >
+          {t("color.apply")}
+        </button>
+      </div>
+    </section>
   );
 }

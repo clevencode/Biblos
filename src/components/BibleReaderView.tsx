@@ -2199,16 +2199,6 @@ export function BibleReaderView({
         >
           <YvIcon name="ios_share" className="bible-chapter-fab-icon" />
         </button>
-        <CircularColorEditor
-          open={colorEditorOpen}
-          initialHex={pickerColor}
-          theme={uiTheme}
-          onClose={() => setColorEditorOpen(false)}
-          onConfirm={(hex) => {
-            setColorEditorOpen(false);
-            requestMarkSelection(hex);
-          }}
-        />
       </>
     );
   }
@@ -4225,7 +4215,11 @@ export function BibleReaderView({
      * pill à esquerda (voltar) · ✕ à direita (saída total).
      */
     const showRightClose = Boolean(menuSheetOpen);
-    const sectionPillLabel = shareSheetOpen
+    /* Folha da roda de cor (por cima do painel): « ‹ Couleur ». */
+    const colorSheetOpen = verseOptionsOpen && colorEditorOpen;
+    const sectionPillLabel = colorSheetOpen
+      ? t("color.title")
+      : shareSheetOpen
       ? t("verse.share")
       : verseOptionsOpen
         ? t("verse.passageOptions")
@@ -4239,6 +4233,10 @@ export function BibleReaderView({
 
     /** Pill: retorno (submenu → menu; menu/options → fechar). */
     function handleSectionBack() {
+      if (colorSheetOpen) {
+        setColorEditorOpen(false);
+        return;
+      }
       if (shareSheetOpen) {
         setShareSheetOpen(false);
         return;
@@ -4306,7 +4304,7 @@ export function BibleReaderView({
           className="bible-yv-section-return"
           onClick={handleSectionBack}
           aria-label={
-            verseOptionsOpen
+            verseOptionsOpen && !colorSheetOpen
               ? `${t("common.back")} — ${formatSelectionRef(bookTitle, chapterId, selectedVerses)}`
               : `${t("common.back")} — ${sectionPillLabel}`
           }
@@ -4316,11 +4314,11 @@ export function BibleReaderView({
             className="bible-yv-section-return-icon"
           />
           <span className="bible-yv-section-return-label">
-            {verseOptionsOpen
+            {verseOptionsOpen && !colorSheetOpen
               ? formatSelectionRef(bookTitle, chapterId, selectedVerses)
               : sectionPillLabel}
           </span>
-          {verseOptionsOpen && existingVerseCard ? (
+          {verseOptionsOpen && !colorSheetOpen && existingVerseCard ? (
             <span className="bible-verse-actions-card-icon" aria-hidden="true">
               <YvIcon name="style" />
             </span>
@@ -5204,6 +5202,16 @@ export function BibleReaderView({
           ? renderToolsPopover(false)
           : null}
         {showCreateCard ? renderVerseActionsSheet() : null}
+        {/* Roda de cor: folha por cima do painel (título na topbar, ações na faixa). */}
+        <CircularColorEditor
+          open={showCreateCard && colorEditorOpen}
+          initialHex={pickerColor}
+          theme={uiTheme}
+          onConfirm={(hex) => {
+            setColorEditorOpen(false);
+            requestMarkSelection(hex);
+          }}
+        />
         <BibleShareSheet
           open={shareSheetOpen}
           layoutRootRef={readerRef}
@@ -5224,7 +5232,7 @@ export function BibleReaderView({
           planId={planReading?.planShareId ?? null}
         />
       </div>
-      {showCreateCard ? (
+      {showCreateCard && !colorEditorOpen ? (
         <VerseTabsHub
           open={verseHubOpen}
           onOpenChange={setVerseHubOpen}
@@ -5406,7 +5414,7 @@ export function BibleReaderView({
 
       <div className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}`}>
         {showCreateCard ? (
-          renderVerseActionFabs()
+          colorEditorOpen ? null : renderVerseActionFabs()
         ) : (
           <>
             {renderChapterFab(-1, chapterFabsHidden)}

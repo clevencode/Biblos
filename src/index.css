@@ -2543,7 +2543,6 @@ html[data-keyboard="open"] .panel-nota-body {
     transform: none;
   }
 
-  .circular-color-editor,
   .bible-study-ref-modal-card {
     animation: none !important;
   }
@@ -11522,7 +11521,6 @@ ul.plan-yv-day-note-ref {
   --bible-press-ms: 160ms;
   --bible-dim-ms: 220ms;
   /* Acima do sheet + roleta aberta (popover+20) */
-  --bible-z-color-editor: calc(var(--bible-z-popover) + 30);
   /*
    * Superfície navbar — herdada do .biblos-shell (paper/ink).
    * Play + skip + top bar usam isto, não o --surface cinza do leitor.
@@ -12148,18 +12146,18 @@ html[data-theme="dark"] .top-sheet-backdrop {
   }
 }
 
-/* Cards flutuantes — full-bleed (search / book / history / menu / verse) ficam de fora. */
+/* Cards flutuantes — full-bleed (search / book / history / menu / verse / partilha / cor) ficam de fora. */
 .top-floating-sheet:not(.is-float-anchor):not(.bible-yv-passage-word-search-panel):not(
     .bible-yv-passage-scroll-panel
   ):not(.bible-yv-history-panel):not(.bible-yv-tools-popover):not(.bible-verse-actions):not(
     .bible-share-sheet
-  ),
+  ):not(.bible-color-sheet),
 .top-sheet-layer
   > .top-floating-sheet:not(.bible-yv-passage-word-search-panel):not(
     .bible-yv-passage-scroll-panel
   ):not(.bible-yv-history-panel):not(.bible-yv-tools-popover):not(.bible-verse-actions):not(
     .bible-share-sheet
-  ) {
+  ):not(.bible-color-sheet) {
   position: fixed !important;
   top: var(--top-sheet-top) !important;
   left: var(--top-sheet-inset-x) !important;
@@ -12214,7 +12212,9 @@ html[data-theme="dark"] .top-sheet-backdrop {
 .bible-verse-actions.top-floating-sheet.is-open,
 .top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open,
 .bible-share-sheet.top-floating-sheet.is-open,
-.top-sheet-layer > .bible-share-sheet.top-floating-sheet.is-open {
+.top-sheet-layer > .bible-share-sheet.top-floating-sheet.is-open,
+.bible-color-sheet.top-floating-sheet.is-open,
+.top-sheet-layer > .bible-color-sheet.top-floating-sheet.is-open {
   position: fixed !important;
   /* -1px evita hairline entre topbar e sheet */
   top: calc(
@@ -12419,6 +12419,8 @@ html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs
 .app:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
 html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
 .app:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
 html:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 .app:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
@@ -18403,116 +18405,9 @@ html[data-reader-fullscreen="true"]
 }
 
 /* —— Éditeur circulaire HSV — cartão suspenso (centro), sem ancorar na barra —— */
-.circular-color-editor-root {
-  position: fixed;
-  inset: 0;
-  z-index: var(--bible-z-color-editor, 70);
-  display: grid;
-  place-items: center;
-  padding:
-    max(16px, env(safe-area-inset-top, 0px))
-    16px
-    max(16px, env(safe-area-inset-bottom, 0px));
-  pointer-events: none;
-}
-
-.app.is-bible-mode.is-narrow .circular-color-editor-root {
-  padding:
-    max(12px, env(safe-area-inset-top, 0px))
-    12px
-    max(12px, env(safe-area-inset-bottom, 0px));
-}
-
-.circular-color-editor-backdrop {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: color-mix(in srgb, #000 45%, transparent);
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.circular-color-editor {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 20.5rem);
-  max-height: min(72dvh, 34rem);
-  margin: 0;
-  padding: 14px 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--elevated);
-  color: var(--text);
-  box-shadow: var(--menu-shadow);
-  display: grid;
-  gap: 12px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  pointer-events: auto;
-  animation: circular-color-editor-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.app.is-bible-mode.is-narrow .circular-color-editor {
-  width: min(100%, 18rem);
-  max-height: min(58dvh, 28rem);
-  padding: 12px 12px 14px;
-  border-radius: 18px;
-  gap: 8px;
-}
-
-@keyframes circular-color-editor-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.circular-color-editor-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.circular-color-editor-title {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--type-title-size);
-  font-weight: var(--type-title-weight);
-  letter-spacing: var(--type-title-tracking);
-  line-height: var(--type-title-lh);
-}
-
-.circular-color-editor-close {
-  width: 36px;
-  height: 36px;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.circular-color-editor-close:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
 .circular-color-wheel-wrap {
   position: relative;
-  width: min(100%, 220px);
+  width: min(100%, 280px);
   aspect-ratio: 1;
   margin: 0 auto;
   touch-action: none;
@@ -18525,16 +18420,6 @@ html[data-reader-fullscreen="true"]
   outline: 2px solid var(--text);
   outline-offset: 3px;
   border-radius: 50%;
-}
-
-.circular-color-editor-close .yv-icon {
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
-}
-
-.app.is-bible-mode.is-narrow .circular-color-wheel-wrap {
-  width: min(100%, 156px);
 }
 
 /*
@@ -18583,12 +18468,6 @@ html[data-reader-fullscreen="true"]
   box-shadow: 0 0 0 1px color-mix(in srgb, #000 40%, transparent);
 }
 
-.app.is-bible-mode.is-narrow .circular-color-thumb {
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-}
-
 /* Cores rápidas no rodapé: 3 slots independentes (o activo recebe a cor ao aplicar) */
 .circular-color-slots {
   display: flex;
@@ -18632,15 +18511,6 @@ html[data-reader-fullscreen="true"]
     0 0 0 4px var(--text);
 }
 
-.app.is-bible-mode.is-narrow .circular-color-footer {
-  gap: 8px;
-}
-
-.app.is-bible-mode.is-narrow .circular-color-apply {
-  min-height: 34px;
-  padding: 0 12px;
-}
-
 .circular-color-wheel {
   display: block;
   width: 100%;
@@ -18661,17 +18531,29 @@ html[data-reader-fullscreen="true"]
   pointer-events: none;
 }
 
-.circular-color-footer {
+/* Roda ao centro da folha. */
+.bible-color-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
+  place-items: center;
+}
+
+/* Faixa: cores rápidas à esquerda, Appliquer à direita (altura dos pills). */
+.circular-color-band {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.circular-color-band .circular-color-slots {
+  height: var(--mode-tabs-hub-size, 50px);
 }
 
 .circular-color-apply {
+  flex: none;
   margin: 0;
-  min-height: 36px;
-  padding: 0 14px;
+  height: var(--mode-tabs-hub-size, 50px);
+  padding: 0 20px;
   border: 0;
   border-radius: 999px;
   /* Primário do percurso do versículo (= Partager na folha de partilha). */
@@ -19692,7 +19574,9 @@ html[data-reader-fullscreen="true"]
 }
 
 .bible-share-sheet.top-floating-sheet.is-open,
-.top-sheet-layer > .bible-share-sheet.top-floating-sheet.is-open {
+.top-sheet-layer > .bible-share-sheet.top-floating-sheet.is-open,
+.bible-color-sheet.top-floating-sheet.is-open,
+.top-sheet-layer > .bible-color-sheet.top-floating-sheet.is-open {
   gap: 12px;
   background: var(--bible-nav-surface, var(--yv-bg, var(--bg))) !important;
   color: var(--yv-text, var(--text));
@@ -19757,11 +19641,12 @@ html[data-reader-fullscreen="true"]
 }
 
 /*
- * Rodapé da partilha = a MESMA faixa da barra da Bíblia (.bible-reader--yv::after):
- * altura, superfície e separador; os botões assentam como os pills da barra
- * (altura do hub, mesmo chão). Sem pill próprio (borda / sombra).
+ * Faixa de ações das folhas do percurso do versículo (partilha, roda de cor) =
+ * a MESMA faixa da barra da Bíblia (.bible-reader--yv::after): altura,
+ * superfície e separador; os botões assentam como os pills da barra (altura do
+ * hub, mesmo chão). Sem pill próprio (borda / sombra).
  */
-.bible-share-sheet-footer {
+.bible-sheet-band {
   flex: none;
   box-sizing: border-box;
   display: flex;
