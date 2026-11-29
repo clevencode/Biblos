@@ -422,7 +422,7 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
       version: "martin1906",
       book: "Eno",
       usfm: "ENO",
-      title: "Livre d'Hénoch",
+      title: "Hénoch",
       language: "fr",
       source:
         "Le Livre d'Hénoch, traduit sur le texte éthiopien par F. Martin, L. Delaporte, J. Françon, R. Legris, J. Pressoir (Paris, Letouzey et Ané, 1906). Texte numérique (OCR).",
