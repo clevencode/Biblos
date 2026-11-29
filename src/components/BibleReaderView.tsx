@@ -3528,14 +3528,17 @@ export function BibleReaderView({
         setShareSheetOpen(false);
         return true;
       }
-      if (
-        pickerOpen ||
-        wordSearchOpen ||
-        bookSearchOpen ||
-        toolsMenuOpen ||
-        historyOpen ||
-        marksOpen
-      ) {
+      /* Submenus do menu: voltar = ‹ da topbar (regressa ao menu, um nível). */
+      if (historyOpen || marksOpen) {
+        leaveHistoryOrMarks("back");
+        return true;
+      }
+      if (wordSearchOpen) {
+        restoreHistoryFocusRef.current = false;
+        openOverlay({ type: "reader_settings" });
+        return true;
+      }
+      if (pickerOpen || bookSearchOpen || toolsMenuOpen) {
         dismissPassageSurfaceOverlay();
         return true;
       }
@@ -5141,9 +5144,6 @@ export function BibleReaderView({
         {ACTIVITY_UI_ENABLED ? (
           <BibleHistorySheet
             open={historyOpen}
-            onClose={() => {
-              leaveHistoryOrMarks("dismiss");
-            }}
             onSelect={({ versionId, bookId: destBookId, chapterId: destChapterId, verse }) => {
               /* Mantém libraryOverlayOriginRef — Retour após o salto volta à origem. */
               restoreHistoryFocusRef.current = false;
@@ -5172,10 +5172,6 @@ export function BibleReaderView({
           open={marksOpen}
           resolveBookTitle={resolveBookTitleActive}
           uiTheme={uiTheme}
-          onClose={() => {
-            /* Escape / fecho do sheet = dismiss (✕), não ← back. */
-            leaveHistoryOrMarks("dismiss");
-          }}
           onSelect={({ versionId, bookId: destBookId, chapterId: destChapterId, verse }) => {
             /* Mantém libraryOverlayOriginRef — Retour após o salto volta à origem. */
             closeOverlay();
@@ -5215,7 +5211,6 @@ export function BibleReaderView({
         <BibleShareSheet
           open={shareSheetOpen}
           layoutRootRef={readerRef}
-          onClose={() => setShareSheetOpen(false)}
           mode={shareMode}
           refLabel={shareRefLabel}
           verseText={shareVerseText}

@@ -12,7 +12,6 @@ import { renderVerseShareImage, type VerseShareImageInput } from "../shareVerseI
 
 export type BibleShareSheetProps = {
   open: boolean;
-  onClose: () => void;
   /** Racine lecture : synchronise la réserve de scroll du passage avec la hauteur du sheet. */
   layoutRootRef?: RefObject<HTMLElement | null>;
   /** `plan` = cartão + texte du plan entier ; `verse` = verset sélectionné. */
@@ -35,7 +34,6 @@ export type BibleShareSheetProps = {
 
 export function BibleShareSheet({
   open,
-  onClose,
   mode = "verse",
   refLabel,
   verseText,
@@ -86,14 +84,7 @@ export function BibleShareSheet({
     };
   }, [open, layoutRootRef, previewUrl, previewBusy, previewError, msg, isPlan]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  /* Escape / voltar: pilha de voltar do leitor (subscribeReaderShellBack). */
 
   useEffect(() => {
     if (!open) {

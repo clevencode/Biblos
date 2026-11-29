@@ -28,6 +28,7 @@ import { ensureVerseIndex } from "../bible/verseIndexCache";
 import { parseUsfmLocation } from "../youversion/usfm";
 import { useUiLocale } from "../i18n/UiLocaleContext";
 import type { YouVersionBook } from "../youversion/client";
+import { useBackLayer } from "../hooks/useBackLayer";
 
 /** Scroll da lista Référence por verso — sobrevive à troca de tab Verset/Référence. */
 const refsListScrollByKey = new Map<string, number>();
@@ -154,17 +155,8 @@ function RefTextModal({
   const [text, setText] = useState(card.preview);
   const [busy, setBusy] = useState(!card.preview.trim());
 
-  useEffect(() => {
-    /* Capture: fecha só este modal; Options / Escape pai não engolem. */
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  /* Escape / voltar (Android, navegador) fecham só este modal (camada de cima). */
+  useBackLayer(true, onClose);
 
   useEffect(() => {
     if (card.preview.trim()) {

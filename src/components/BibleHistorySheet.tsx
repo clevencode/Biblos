@@ -20,7 +20,6 @@ export type BibleHistorySelect = HistorySelectPayload;
 
 export type BibleHistorySheetProps = {
   open: boolean;
-  onClose: () => void;
   onSelect: (ref: BibleHistorySelect) => void;
   onHistoryChange?: () => void;
 };
@@ -123,7 +122,6 @@ async function loadHistoryVerseTexts(
 
 export function BibleHistorySheet({
   open,
-  onClose,
   onSelect,
   onHistoryChange,
 }: BibleHistorySheetProps) {
@@ -186,17 +184,7 @@ export function BibleHistorySheet({
     };
   }, [open, rows]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  /* Escape / voltar: pilha de voltar do leitor (subscribeReaderShellBack). */
 
   function clearAll() {
     if (rows.length === 0) return;

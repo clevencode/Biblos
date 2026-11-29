@@ -14,7 +14,6 @@ export type BibleMarksSelect = HistorySelectPayload;
 
 export type BibleMarksSheetProps = {
   open: boolean;
-  onClose: () => void;
   onSelect: (ref: BibleMarksSelect) => void;
   /** Título localizado do livro (ex. Jean) — evita USFM na lista. */
   resolveBookTitle?: (bookId: string) => string;
@@ -78,7 +77,6 @@ async function loadMarkVerseTexts(
 /** Full-bleed surlignages — mesmo contrato visual que search/history. */
 export function BibleMarksSheet({
   open,
-  onClose,
   onSelect,
   resolveBookTitle,
   uiTheme,
@@ -119,17 +117,7 @@ export function BibleMarksSheet({
     };
   }, [open, marks]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  /* Escape / voltar: pilha de voltar do leitor (subscribeReaderShellBack). */
 
   if (!open) return null;
 

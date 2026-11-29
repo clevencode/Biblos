@@ -10,6 +10,7 @@ import type { BibleTextVersionId } from "../bible/bibleVersions";
 import type { YouVersionBook } from "../youversion/client";
 import { versionBadgeFor } from "../bible/readingScope";
 import { useUiLocale } from "../i18n/UiLocaleContext";
+import { useBackLayer } from "../hooks/useBackLayer";
 
 export type SearchBooksPick = {
   usfm: string;
@@ -48,20 +49,9 @@ export function SearchBooksModal({
     setSelected(null);
   }, [open, versionId]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (selected) {
-          setSelected(null);
-          return;
-        }
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose, selected]);
+  /* Livro escolhido (capítulos): Escape / voltar regressa à lista de livros.
+   * Fechar o modal fica com a pilha de voltar do leitor (bookSearch). */
+  useBackLayer(open && Boolean(selected), () => setSelected(null));
 
   const filtered = useMemo(() => {
     const q = normalizeQuery(query);
