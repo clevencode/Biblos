@@ -2,11 +2,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
-import {
-  plainShareText,
-  renderPlanShareCard,
-  renderVerseShareCard,
-} from "./shareVerseCard";
+import { plainShareText, renderPlanShareCard } from "./shareVerseCard";
 
 export const SHARE_ORIGIN = "https://www.biblo.digital";
 
@@ -218,35 +214,6 @@ export async function renderPlanShareBlob(
       url,
     }),
   };
-}
-
-export type ShareVerseDirectInput = {
-  refLabel: string;
-  verseText: string;
-  usfm: string;
-  accentHex?: string | null;
-};
-
-/**
- * Génère le cartão PNG et ouvre le partage système
- * (caption = ref + verset + URL).
- */
-export async function shareVerseDirect(
-  input: ShareVerseDirectInput,
-): Promise<ShareVerseResult> {
-  const shareUrl = buildShareUrl(input.usfm);
-  const blob = await renderVerseShareCard({
-    refLabel: input.refLabel,
-    verseText: input.verseText,
-    accentHex: input.accentHex,
-    shareUrl,
-  });
-  return shareVersePayload({
-    title: input.refLabel.trim() || "Biblos",
-    text: buildShareText(input.refLabel, input.verseText, shareUrl),
-    url: shareUrl,
-    file: blob,
-  });
 }
 
 function copyTextWithExecCommand(text: string): boolean {

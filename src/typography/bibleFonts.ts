@@ -8,7 +8,8 @@ export type BibleFontId =
   | "spectral"
   | "crimson"
   | "fraunces"
-  | "playfair";
+  | "playfair"
+  | "newsreader";
 
 export type BibleFontOption = {
   id: BibleFontId;
@@ -58,6 +59,14 @@ export const BIBLE_FONT_OPTIONS: readonly BibleFontOption[] = [
     labelKey: "bible.font.playfair.label",
     descKey: "bible.font.playfair.desc",
   },
+  {
+    // Serifa contemporânea de ecrã (OFL) — alternativa gratuita ao Azurio.
+    id: "newsreader",
+    cssFamily: '"Newsreader Variable", Newsreader, Georgia, serif',
+    lineHeight: 1.65,
+    labelKey: "bible.font.newsreader.label",
+    descKey: "bible.font.newsreader.desc",
+  },
 ] as const;
 
 const BY_ID = Object.fromEntries(
@@ -91,6 +100,7 @@ const LOADERS: Record<BibleFontId, () => Promise<unknown>> = {
       import("@fontsource-variable/playfair-display"),
       import("@fontsource-variable/playfair-display/wght-italic.css"),
     ]),
+  newsreader: () => import("@fontsource-variable/newsreader"),
 };
 
 export function isBibleFontId(value: unknown): value is BibleFontId {
@@ -120,7 +130,7 @@ export function ensureBibleFontLoaded(id: BibleFontId): Promise<void> {
     });
 }
 
-/** Pré-aquece as 5 famílias quando o menu Aa abre (idle). */
+/** Pré-aquece as famílias quando o menu Aa abre (idle). */
 export function preloadBibleFonts(): void {
   if (preloadStarted) return;
   preloadStarted = true;

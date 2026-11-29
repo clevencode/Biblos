@@ -8,7 +8,7 @@ import {
   renderPlanShareBlob,
   shareVersePayload,
 } from "../shareVerse";
-import { renderVerseShareCard } from "../shareVerseCard";
+import { renderVerseShareImage, type VerseShareImageInput } from "../shareVerseImage";
 
 export type BibleShareSheetProps = {
   open: boolean;
@@ -21,6 +21,11 @@ export type BibleShareSheetProps = {
   verseText: string;
   usfm: string;
   accentHex?: string | null;
+  /**
+   * Modo `verse`: imagem gerada com as preferências atuais do leitor (tema,
+   * fonte, alinhamento, exibição, marcas) — sem opções de estilo na folha.
+   */
+  verseCard?: VerseShareImageInput | null;
   planTitle?: string;
   planDescription?: string;
   planMeta?: string;
@@ -36,6 +41,7 @@ export function BibleShareSheet({
   verseText,
   usfm,
   accentHex,
+  verseCard = null,
   planTitle = "",
   planDescription = "",
   planMeta = "",
@@ -127,13 +133,8 @@ export function BibleShareSheet({
           planTextRef.current = result.text;
           planUrlRef.current = result.url;
         } else {
-          const shareUrl = buildShareUrl(usfm);
-          blob = await renderVerseShareCard({
-            refLabel,
-            verseText,
-            accentHex,
-            shareUrl,
-          });
+          if (!verseCard) throw new Error("Aucun verset");
+          blob = await renderVerseShareImage(verseCard);
           planTextRef.current = "";
           planUrlRef.current = "";
         }
@@ -164,6 +165,7 @@ export function BibleShareSheet({
     verseText,
     usfm,
     accentHex,
+    verseCard,
     planTitle,
     planDescription,
     planMeta,

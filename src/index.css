@@ -87,7 +87,7 @@
   /*
    * Tipografia (OFL via Fontsource)
    * UI → Outfit Variable — traços arredondados, par com coolicons line/round
-   * Leitura / Bible → --font-bible (Literata…Playfair; override no leitor)
+   * Leitura / Bible → --font-bible (Literata…Newsreader; override no leitor)
    * Código → JetBrains Mono Variable
    */
   /* Fallbacks com métricas próximas — reduz FOUT/CLS tipográfico no cold start. */
