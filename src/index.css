@@ -18076,7 +18076,9 @@ html[data-reader-fullscreen="true"]
   border-radius: 0.15em;
 }
 
-.bible-reader--yv .bible-verse-num {
+/* O número na lista do painel do versículo é o mesmo do leitor (o texto não se desloca ao tocar). */
+.bible-reader--yv .bible-verse-num,
+.bible-verse-select-num {
   display: inline;
   margin-right: 0.28em;
   min-width: 0;
@@ -18491,24 +18493,6 @@ html[data-reader-fullscreen="true"]
 .bible-verse-select-item:focus-visible {
   outline: 2px solid var(--accent, #5b7cfa);
   outline-offset: 1px;
-}
-
-.bible-verse-select-num {
-  display: inline-block;
-  margin-right: 0.4em;
-  min-width: 1.1em;
-  font-family: inherit;
-  font-size: 0.68em;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent, #5b7cfa);
-  vertical-align: super;
-  line-height: 1;
-  user-select: none;
-}
-
-.bible-verse-select-item.is-on .bible-verse-select-num {
-  color: var(--accent, #5b7cfa);
 }
 
 .bible-verse-select-text {
