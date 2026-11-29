@@ -18323,6 +18323,14 @@ html[data-reader-fullscreen="true"]
   padding: 0;
 }
 
+/* Cabeçalho do capítulo no topo da lista (= leitor): no leitor não há o gap
+ * da lista entre o cabeçalho e o v. 1, por isso anula-se aqui. */
+.bible-verse-select-head {
+  margin: 0 0 -0.2em;
+  padding: 0;
+  list-style: none;
+}
+
 /* Herda tipografia / underline do `.bible-verse` pai (sem esbatido nos outros). */
 .bible-verse-select-item {
   width: 100%;

@@ -422,6 +422,14 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
   );
   /* Seleccionado: tinta = swatch circular; senão: cor da marca guardada. */
   const inkColor = selected && pickColor ? pickColor : markDisplay;
+  /* V. 1 = capitular, como no leitor (sem número). */
+  const dropCap = useMemo(
+    () =>
+      verseNumber === 1 && !isLikelyVerseTitle(preview, verseNumber)
+        ? splitDropCap(preview)
+        : null,
+    [verseNumber, preview],
+  );
   const markStyle = useMemo(
     () => verseMarkVars(inkColor, uiTheme) as CSSProperties | undefined,
     [inkColor, uiTheme],
@@ -445,12 +453,21 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
       onClick={() => onSelect(verseNumber)}
     >
       <span className="bible-verse-select-ink">
-        <span className="bible-verse-select-num" aria-hidden>
-          {verseNumber}
-        </span>
-        <span className="bible-verse-select-text">
-          {preview || `v. ${verseNumber}`}
-        </span>
+        {dropCap ? null : (
+          <span className="bible-verse-select-num" aria-hidden>
+            {verseNumber}
+          </span>
+        )}
+        {dropCap ? (
+          <span className="bible-verse-select-text">
+            <span className="bible-verse-dropcap">{dropCap.initial}</span>
+            {dropCap.rest}
+          </span>
+        ) : (
+          <span className="bible-verse-select-text">
+            {preview || `v. ${verseNumber}`}
+          </span>
+        )}
       </span>
     </button>
   );
@@ -3327,8 +3344,8 @@ export function BibleReaderView({
         const readerTop = tap?.verse === anchor ? tap.top : null;
         if (readerTop != null && readerTop >= 0 && readerTop < window.innerHeight) {
           const target = list.scrollTop + row.getBoundingClientRect().top - readerTop;
-          /* Início do capítulo: no leitor há o cabeçalho por cima do v. 1; a
-           * lista ganha o mesmo espaço inicial em vez de « subir » o versículo. */
+          /* Início do capítulo: completa a diferença de topo entre o leitor e a
+           * lista (o cabeçalho já é o mesmo) em vez de « subir » o versículo. */
           if (target < 0) list.style.paddingTop = `${-target}px`;
           list.scrollTop = Math.max(0, target);
           return true;
@@ -3918,6 +3935,21 @@ export function BibleReaderView({
     );
   }
 
+  /** Cabeçalho do capítulo — o mesmo no leitor e no topo da lista do painel. */
+  function renderChapterHeader() {
+    return (
+      <ChapterHeader
+        className="bible-passage-head"
+        titulo={`${bookTitle} ${chapterId}`}
+        tempoLeitura={
+          readingMinutes != null
+            ? t("bible.readingMinutes", { n: readingMinutes })
+            : undefined
+        }
+      />
+    );
+  }
+
   /** Full-bleed na top-sheet-layer — mesmo contrato que search / history / menu. */
   function renderVerseActionsSheet() {
     return (
@@ -3955,6 +3987,10 @@ export function BibleReaderView({
                     aria-multiselectable="true"
                     aria-label={t("verse.selectTitle")}
                   >
+                    {/* Mesmo cabeçalho do leitor: o texto não muda de sítio ao abrir. */}
+                    <li className="bible-verse-select-head" role="presentation" aria-hidden="true">
+                      {renderChapterHeader()}
+                    </li>
                     {passage.verses.map((verse) => {
                       const on = selectedVerseSet.has(verse.number);
                       const preview = String(verse.text || "").trim();
@@ -5278,15 +5314,7 @@ export function BibleReaderView({
           </figure>
         ) : null}
 
-        <ChapterHeader
-          className="bible-passage-head"
-          titulo={`${bookTitle} ${chapterId}`}
-          tempoLeitura={
-            readingMinutes != null
-              ? t("bible.readingMinutes", { n: readingMinutes })
-              : undefined
-          }
-        />
+        {renderChapterHeader()}
 
         {showOfflineChapterGateUi ? (
           <BibleOfflineChapterGate
