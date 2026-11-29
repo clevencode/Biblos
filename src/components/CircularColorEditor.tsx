@@ -73,25 +73,32 @@ function hsvToRgbBytes(h: number, s: number, v: number): [number, number, number
   ];
 }
 
-/** Roda com S efetiva = (dist/R) * maxS e V = target do tema. */
+/**
+ * Roda com S efetiva = (dist/R) * maxS e V = target do tema.
+ * `size` = pixels reais do canvas (tamanho mostrado × devicePixelRatio): a roda
+ * fica nítida e o bordo tem anti-aliasing (cobertura parcial no último pixel).
+ * As coordenadas da lógica continuam em WHEEL_SIZE (ver `scale`).
+ */
 function drawWheel(
   ctx: CanvasRenderingContext2D,
   size: number,
   value: number,
   maxS: number,
 ) {
-  const cx = size / 2;
-  const cy = size / 2;
-  const radius = size / 2 - WHEEL_PAD;
+  const scale = size / WHEEL_SIZE;
+  const center = size / 2;
+  const radius = (WHEEL_SIZE / 2 - WHEEL_PAD) * scale;
   const image = ctx.createImageData(size, size);
   const data = image.data;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const dx = x - cx;
-      const dy = y - cy;
+      /* Centro do pixel: bordo simétrico. */
+      const dx = x + 0.5 - center;
+      const dy = y + 0.5 - center;
       const dist = Math.sqrt(dx * dx + dy * dy);
       const i = (y * size + x) * 4;
-      if (dist > radius) {
+      const coverage = clamp01(radius + 0.5 - dist);
+      if (coverage <= 0) {
         data[i + 3] = 0;
         continue;
       }
@@ -102,7 +109,7 @@ function drawWheel(
       data[i] = r;
       data[i + 1] = g;
       data[i + 2] = b;
-      data[i + 3] = 255;
+      data[i + 3] = Math.round(coverage * 255);
     }
   }
   ctx.putImageData(image, 0, 0);
@@ -179,13 +186,29 @@ export function CircularColorEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers dependem só de theme/maxS
   }, [open, initialHex, theme, maxS]);
 
+  /* Roda à resolução do ecrã (tamanho mostrado × dpr); redesenha se mudar. */
   useEffect(() => {
     if (!open) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    drawWheel(ctx, WHEEL_SIZE, targetV, maxS);
+    const paint = () => {
+      const shown = canvas.getBoundingClientRect().width || WHEEL_SIZE;
+      const px = Math.max(1, Math.round(shown * (window.devicePixelRatio || 1)));
+      if (canvas.width !== px) {
+        canvas.width = px;
+        canvas.height = px;
+      } else if (canvas.dataset.painted === `${targetV}:${maxS}`) {
+        return;
+      }
+      canvas.dataset.painted = `${targetV}:${maxS}`;
+      drawWheel(ctx, px, targetV, maxS);
+    };
+    paint();
+    const observer = new ResizeObserver(paint);
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, [open, targetV, maxS]);
 
   /* Foco: entra na roda ao abrir; volta ao elemento de origem ao fechar. */
@@ -235,12 +258,14 @@ export function CircularColorEditor({
     }
     const ctx = dst.getContext("2d");
     if (!ctx) return;
-    const srcSize = LOUPE_PX / (LOUPE_ZOOM * shown);
+    /* Canvas da roda está à resolução do ecrã: converte de WHEEL_SIZE. */
+    const k = src.width / WHEEL_SIZE;
+    const srcSize = (LOUPE_PX / (LOUPE_ZOOM * shown)) * k;
     ctx.clearRect(0, 0, px, px);
     ctx.drawImage(
       src,
-      thumb.x - srcSize / 2,
-      thumb.y - srcSize / 2,
+      thumb.x * k - srcSize / 2,
+      thumb.y * k - srcSize / 2,
       srcSize,
       srcSize,
       0,
@@ -383,8 +408,6 @@ export function CircularColorEditor({
           <canvas
             ref={canvasRef}
             className="circular-color-wheel"
-            width={WHEEL_SIZE}
-            height={WHEEL_SIZE}
             aria-hidden
           />
           <span
