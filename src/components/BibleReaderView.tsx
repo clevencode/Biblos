@@ -180,7 +180,7 @@ import {
   verseColorHueLabel,
   verseSwatchCheckInk,
 } from "../verseColors";
-import { resolveTheme, type ResolvedTheme } from "../theme";
+import { resolveTheme, type ResolvedTheme, type ThemePref } from "../theme";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
 import {
   useVerseMarkNeighbors,
@@ -600,6 +600,9 @@ type ReaderPrefs = {
 type BibleReaderViewProps = {
   /** Référence initiale (ex. Jean 3.16). */
   initialRef?: string;
+  /** Tema (mesma preferência do Profil) — secção « Thème » do Menu. */
+  themePref?: ThemePref;
+  onSetTheme?: (pref: ThemePref) => void;
   /** Navigation externe (rappel → Lecture). */
   focusRef?: string | null;
   /** Força a versão ativa antes de aplicar `focusRef` (histórico isolado). */
@@ -796,6 +799,8 @@ function alignVerseInScroller(
 
 export function BibleReaderView({
   initialRef = "Jean 3.16",
+  themePref,
+  onSetTheme,
   focusRef = null,
   focusVersionId = null,
   focusSeq = 0,
@@ -4145,6 +4150,44 @@ export function BibleReaderView({
             </p>
           ) : null}
         </div>
+        {onSetTheme ? (
+          <div
+            className="bible-yv-tools-versions bible-yv-tools-theme"
+            role="group"
+            aria-label={t("profile.theme")}
+          >
+            <span className="bible-yv-layout-col-label">
+              {t("profile.theme")}
+            </span>
+            <div className="bible-yv-tools-theme-options">
+              {(
+                [
+                  ["light", "light_mode", "profile.themeLight"],
+                  ["dark", "dark_mode", "profile.themeDark"],
+                  ["system", "routine", "profile.themeSystem"],
+                ] as const
+              ).map(([pref, icon, labelKey]) => {
+                const on = themePref === pref;
+                return (
+                  <button
+                    key={pref}
+                    type="button"
+                    className={`bible-yv-layout-option bible-yv-tools-theme-option${
+                      on ? " is-active" : ""
+                    }`}
+                    aria-pressed={on}
+                    onClick={() => {
+                      if (!on) onSetTheme(pref);
+                    }}
+                  >
+                    <YvIcon name={icon} className="bible-yv-layout-icon" />
+                    <span>{t(labelKey)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
         <BibleFontSizeSlider
           value={fontSize}
           onChange={(size) => setFontSize(clampFontSize(size))}
