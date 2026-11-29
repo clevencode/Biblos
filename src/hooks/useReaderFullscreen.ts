@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { setSystemBarsHidden } from "../native/immersiveMode";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
 
@@ -17,10 +17,13 @@ const HINT_MS = 2800;
  * nativo). Esc e « voltar » saem via `useShellBackHandler` (1.ª prioridade).
  *
  * Montar uma única vez (AppShellNav) — é dono dos atributos no `<html>`.
+ * Suspensa (`fullscreenSuspended`, percurso do versículo): o atributo sai sem
+ * animação e o chrome é o do modo normal; ao fechar, a tela cheia volta.
  */
 export function useReaderFullscreen(enabled: boolean) {
   const active = useReaderChromeStore((s) => s.fullscreen);
   const setActive = useReaderChromeStore((s) => s.setFullscreen);
+  const suspended = useReaderChromeStore((s) => s.fullscreenSuspended);
   const [hintVisible, setHintVisible] = useState(false);
   const animTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,7 +63,8 @@ export function useReaderFullscreen(enabled: boolean) {
   const exit = useCallback(() => setActive(false), [setActive]);
 
   const wasActive = useRef(active);
-  useEffect(() => {
+  /* Layout: o atributo muda no mesmo frame do painel (sem frame com chrome oculto). */
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (wasActive.current !== active) {
       wasActive.current = active;
@@ -70,9 +74,9 @@ export function useReaderFullscreen(enabled: boolean) {
       if (active) showHint();
       else hideHint();
     }
-    if (active) root.dataset.readerFullscreen = "true";
+    if (active && !suspended) root.dataset.readerFullscreen = "true";
     else delete root.dataset.readerFullscreen;
-  }, [active, hideHint, pulseChromeAnim, showHint]);
+  }, [active, suspended, hideHint, pulseChromeAnim, showHint]);
 
   /* Fora do leitor (outra aba / overlay): não fica preso em tela cheia. */
   useEffect(() => {

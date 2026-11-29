@@ -12,6 +12,12 @@ type ReaderChromeState = {
   /** Tela cheia: topbar, navbar e play ocultos; só o botão de sair fica. */
   fullscreen: boolean;
   setFullscreen: (fullscreen: boolean) => void;
+  /**
+   * Percurso do versículo aberto (painel / partilha): a tela cheia fica
+   * suspensa visualmente (chrome igual ao modo normal) e volta ao fechar.
+   */
+  fullscreenSuspended: boolean;
+  setFullscreenSuspended: (suspended: boolean) => void;
 };
 
 export const useReaderChromeStore = create<ReaderChromeState>((set) => ({
@@ -19,4 +25,6 @@ export const useReaderChromeStore = create<ReaderChromeState>((set) => ({
   setChromeHidden: (chromeHidden) => set({ chromeHidden }),
   fullscreen: false,
   setFullscreen: (fullscreen) => set({ fullscreen }),
+  fullscreenSuspended: false,
+  setFullscreenSuspended: (fullscreenSuspended) => set({ fullscreenSuspended }),
 }));

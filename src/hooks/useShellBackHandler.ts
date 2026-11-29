@@ -45,7 +45,7 @@ function pushBackGuard(): void {
 
 /**
  * « Voltar » único para app e navegador. Prioridade:
- * tela cheia → radial → overlays leitor → admin → conta → leitura plano →
+ * tela cheia (se não suspensa) → radial → overlays leitor → admin → conta → leitura plano →
  * workspace. Sem nada para fechar: APK sai da app; navegador recua no
  * histórico (sai da página) — como qualquer site.
  *
@@ -61,7 +61,8 @@ export function useShellBackHandler(options: ShellBackHandlerOptions): void {
     function handleBack(): boolean {
       const o = optionsRef.current;
       const chrome = useReaderChromeStore.getState();
-      if (chrome.fullscreen) {
+      /* Tela cheia suspensa (painel do versículo por cima): fecha-se primeiro o painel. */
+      if (chrome.fullscreen && !chrome.fullscreenSuspended) {
         chrome.setFullscreen(false);
         return true;
       }

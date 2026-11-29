@@ -3188,6 +3188,12 @@ export function BibleReaderView({
     setPrevVerseJourneyOpen(verseJourneyOpen);
     setVerseHubSwap(true);
   }
+  /* Tela cheia: o percurso do versículo usa o chrome normal (suspende a imersão). */
+  const setFullscreenSuspended = useReaderChromeStore((s) => s.setFullscreenSuspended);
+  useLayoutEffect(() => {
+    setFullscreenSuspended(verseJourneyOpen);
+  }, [verseJourneyOpen, setFullscreenSuspended]);
+  useEffect(() => () => setFullscreenSuspended(false), [setFullscreenSuspended]);
   /* A roda de cor só existe com o painel: fecha com ele (por qualquer via). */
   useEffect(() => {
     if (!showCreateCard) setColorEditorOpen(false);
