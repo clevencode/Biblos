@@ -17,8 +17,9 @@ const HINT_MS = 2800;
  * nativo). Esc e « voltar » saem via `useShellBackHandler` (1.ª prioridade).
  *
  * Montar uma única vez (AppShellNav) — é dono dos atributos no `<html>`.
- * Suspensa (`fullscreenSuspended`, percurso do versículo): o atributo sai sem
- * animação e o chrome é o do modo normal; ao fechar, a tela cheia volta.
+ * Suspensa (`fullscreenSuspended`, percurso do versículo): o chrome é o do modo
+ * normal e aparece com a mesma animação de sair da tela cheia; ao fechar, a
+ * tela cheia volta com a animação de entrar.
  */
 export function useReaderFullscreen(enabled: boolean) {
   const active = useReaderChromeStore((s) => s.fullscreen);
@@ -63,9 +64,16 @@ export function useReaderFullscreen(enabled: boolean) {
   const exit = useCallback(() => setActive(false), [setActive]);
 
   const wasActive = useRef(active);
+  const wasSuspended = useRef(suspended);
   /* Layout: o atributo muda no mesmo frame do painel (sem frame com chrome oculto). */
   useLayoutEffect(() => {
     const root = document.documentElement;
+    /* Suspender / retomar (painel do versículo) herda a animação de entrar /
+     * sair da tela cheia: o chrome aparece e some com a mesma transição. */
+    if (wasSuspended.current !== suspended) {
+      wasSuspended.current = suspended;
+      if (active) pulseChromeAnim();
+    }
     if (wasActive.current !== active) {
       wasActive.current = active;
       pulseChromeAnim();
