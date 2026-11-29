@@ -308,6 +308,12 @@ export function BibleShareSheet({
         ) : null}
       </div>
 
+      {msg ? (
+        <p className="bible-share-sheet-msg" role="status">
+          {msg}
+        </p>
+      ) : null}
+
       <div className="bible-share-sheet-footer">
         <div className="bible-share-sheet-actions">
           <button
@@ -341,7 +347,6 @@ export function BibleShareSheet({
             )}
           </button>
         </div>
-        {msg ? <p className="bible-share-sheet-msg">{msg}</p> : null}
       </div>
       </div>
   );

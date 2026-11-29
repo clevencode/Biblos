@@ -19767,15 +19767,22 @@ html[data-reader-fullscreen="true"]
   box-shadow: 0 10px 28px color-mix(in srgb, #000 16%, transparent);
 }
 
+/*
+ * Rodapé da partilha = a MESMA faixa da barra da Bíblia (.bible-reader--yv::after):
+ * altura, superfície e separador; os botões assentam como os pills da barra
+ * (altura do hub, mesmo chão). Sem pill próprio (borda / sombra).
+ */
 .bible-share-sheet-footer {
   flex: none;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding-top: 4px;
-  padding-bottom: calc(
-    var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px)
-  );
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  height: calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px));
+  /* Faixa de ponta a ponta: anula o padding lateral da folha. */
+  margin: 0 calc(-1 * var(--bible-chrome-inset-x, 14px));
+  padding: 0 var(--bible-chrome-inset-x, 14px)
+    calc(var(--bible-audio-float-bottom, 22px) + env(safe-area-inset-bottom, 0px));
+  border-top: var(--yv-separator);
   background: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
 }
 
@@ -19783,22 +19790,9 @@ html[data-reader-fullscreen="true"]
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(100%, 22rem);
-  height: var(--mode-tabs-pill-h, 56px);
-  min-height: var(--mode-tabs-pill-h, 56px);
+  width: 100%;
   margin: 0;
-  padding: 6px;
-  box-sizing: border-box;
-  border: 1px solid
-    var(
-      --mode-tabs-outline,
-      var(--yv-outline, color-mix(in srgb, var(--line) 70%, transparent))
-    );
-  border-radius: 999px;
-  background: var(--bible-nav-surface, var(--bg));
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent),
-    0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+  padding: 0;
 }
 
 .bible-share-sheet-copy,
@@ -19809,7 +19803,8 @@ html[data-reader-fullscreen="true"]
   justify-content: center;
   gap: 7px;
   min-width: 0;
-  height: 44px;
+  /* Altura dos pills da barra da Bíblia (hub « Verset », skips). */
+  height: var(--mode-tabs-hub-size, 50px);
   margin: 0;
   padding: 0 12px;
   border: 0;
@@ -19843,8 +19838,10 @@ html[data-reader-fullscreen="true"]
   color: inherit;
 }
 
+/* Estado (ex. « Image copiée »): por cima da faixa, sem lhe mudar a altura. */
 .bible-share-sheet-msg {
-  margin: 0;
+  flex: none;
+  margin: 0 0 8px;
   text-align: center;
   font-size: 0.85rem;
   color: var(--yv-muted, var(--muted));
