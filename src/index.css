@@ -18033,16 +18033,6 @@ html[data-reader-fullscreen="true"]
   gap: 8px;
 }
 
-.bible-reader--yv .bible-verse-actions-hint {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-caption-weight);
-  line-height: 1.35;
-  letter-spacing: var(--type-caption-tracking);
-  color: color-mix(in srgb, var(--yv-muted) 94%, var(--yv-text));
-}
-
 .bible-reader--yv .bible-verse-actions-body {
   display: grid;
   gap: 16px;
@@ -18498,12 +18488,6 @@ html[data-reader-fullscreen="true"]
   font-size: 0.92rem;
   font-weight: 650;
   letter-spacing: 0.01em;
-}
-
-.bible-verse-actions.top-floating-sheet.is-open .bible-verse-actions-hint {
-  margin-top: 2px;
-  font-size: 0.78rem;
-  line-height: 1.35;
 }
 
 /* Tabs Verset | Référence — segmento ink/paper (par navbar / pills) */
@@ -22621,6 +22605,14 @@ button.bible-study-ref-modal-title.is-jump:focus-visible {
   font-size: var(--bible-top-pill-font-size);
   font-weight: var(--bible-top-pill-font-weight);
   letter-spacing: var(--bible-top-pill-tracking);
+}
+
+/* Options: a referência da seleção (COLOSSIENS 1.2-3) ocupa o pill. */
+.bible-yv-top .bible-yv-section-return.is-verse-ref {
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-start;
 }
 
 /* ==========================================================================

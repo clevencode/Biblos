@@ -314,7 +314,6 @@ export type UiCopyKey =
   | "study.dismissStudyJump"
   | "verse.actions"
   | "verse.passageOptions"
-  | "verse.hint"
   | "verse.selectTitle"
   | "verse.tabVerse"
   | "verse.tabRefs"
@@ -694,7 +693,6 @@ const FR: Dict = {
   "study.dismissStudyJump": "Quitter la chaîne d’étude",
   "verse.actions": "Actions du verset",
   "verse.passageOptions": "Options",
-  "verse.hint": "Tape d’autres versets pour compléter la sélection",
   "verse.selectTitle": "Versets",
   "verse.tabVerse": "Verset",
   "verse.tabRefs": "Référence",
@@ -1075,7 +1073,6 @@ const HT: Dict = {
   "study.dismissStudyJump": "Kite chèn etid la",
   "verse.actions": "Aksyon vèsè",
   "verse.passageOptions": "Options",
-  "verse.hint": "Touche lòt vèsè pou ajoute yo nan seleksyon an",
   "verse.selectTitle": "Vèsè",
   "verse.tabVerse": "Vèsè",
   "verse.tabRefs": "Referans",

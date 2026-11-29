@@ -3917,24 +3917,6 @@ export function BibleReaderView({
           } as CSSProperties
         }
       >
-        <div className="bible-verse-actions-head is-actions-only">
-          <div className="bible-verse-actions-title">
-            <p className="bible-verse-actions-ref">
-              {selectedVerses.length
-                ? formatSelectionFront(bookTitle, chapterId, selectedVerses)
-                : ""}
-              {existingVerseCard ? (
-                <span className="bible-verse-actions-card-icon" aria-hidden="true">
-                  <YvIcon name="style" />
-                </span>
-              ) : null}
-            </p>
-            {selectedVerses.length > 1 ? null : (
-              <p className="bible-verse-actions-hint">{t("verse.hint")}</p>
-            )}
-          </div>
-        </div>
-
         <div className="bible-verse-actions-body">
           {cardMsg ? (
             <p className="bible-verse-actions-msg">{cardMsg}</p>
@@ -4271,17 +4253,30 @@ export function BibleReaderView({
       <>
         <button
           type="button"
-          className="bible-yv-section-return"
+          className={`bible-yv-section-return${
+            verseOptionsOpen ? " is-verse-ref" : ""
+          }`}
           onClick={handleSectionBack}
-          aria-label={`${t("common.back")} — ${sectionPillLabel}`}
+          aria-label={
+            verseOptionsOpen
+              ? `${t("common.back")} — ${formatSelectionFront(bookTitle, chapterId, selectedVerses)}`
+              : `${t("common.back")} — ${sectionPillLabel}`
+          }
         >
           <YvIcon
             name="chevron_left"
             className="bible-yv-section-return-icon"
           />
           <span className="bible-yv-section-return-label">
-            {sectionPillLabel}
+            {verseOptionsOpen
+              ? formatSelectionFront(bookTitle, chapterId, selectedVerses)
+              : sectionPillLabel}
           </span>
+          {verseOptionsOpen && existingVerseCard ? (
+            <span className="bible-verse-actions-card-icon" aria-hidden="true">
+              <YvIcon name="style" />
+            </span>
+          ) : null}
         </button>
         <button
           type="button"
