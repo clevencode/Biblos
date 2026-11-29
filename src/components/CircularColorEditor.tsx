@@ -29,9 +29,15 @@ const RADIUS = WHEEL_SIZE / 2 - WHEEL_PAD;
 /** Teclado na roda: passo de matiz (graus) e de saturação (0–1); Shift = ×3. */
 const HUE_STEP = 5;
 const SAT_STEP = 0.05;
-/** Lupa ao arrastar: diâmetro (px CSS) e ampliação da roda. */
+/**
+ * Lupa ao arrastar: diâmetro (px CSS) e ampliação da roda. O pixel ao centro
+ * é a cor aplicada (a roda já desenha as cores adaptadas ao tema).
+ */
 const LOUPE_PX = 64;
 const LOUPE_ZOOM = 3;
+/** Distância ao ponto tocado: o dedo tapa mais do que o rato / caneta. */
+const LOUPE_GAP_TOUCH_PX = 44;
+const LOUPE_GAP_POINTER_PX = 22;
 /** Polegar acima desta fração da altura → lupa por baixo (não sai da janela). */
 const LOUPE_FLIP_Y = 0.4;
 
@@ -123,6 +129,8 @@ export function CircularColorEditor({
   const loupeRef = useRef<HTMLCanvasElement | null>(null);
   /** A arrastar na roda (pointer): mostra a lupa. */
   const [dragging, setDragging] = useState(false);
+  /** Toque (dedo) → lupa mais afastada do ponto. */
+  const [touchDrag, setTouchDrag] = useState(false);
   const targetV = themeTargetValue(theme);
   const maxS = themeMaxSaturation(theme);
 
@@ -309,15 +317,28 @@ export function CircularColorEditor({
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    /* Só o botão principal (rato) / dedo / caneta. */
+    if (event.button !== 0) return;
     event.preventDefault();
+    setTouchDrag(event.pointerType === "touch");
     setDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
     pickAtClient(event.clientX, event.clientY);
+    /* A captura pode falhar (ponteiro já inativo): a escolha não depende dela. */
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (!dragging) return;
     pickAtClient(event.clientX, event.clientY);
+  }
+
+  /* Captura perdida (gesto do sistema, alerta…): a lupa não fica presa. */
+  function onLostPointerCapture() {
+    setDragging(false);
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
@@ -357,6 +378,7 @@ export function CircularColorEditor({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onLostPointerCapture={onLostPointerCapture}
         >
           <canvas
             ref={canvasRef}
@@ -381,9 +403,13 @@ export function CircularColorEditor({
               }`}
               style={
                 {
-                  left: thumb.left,
+                  /* Presa aos lados da roda (não é cortada nas bordas). */
+                  left: `clamp(${LOUPE_PX / 2}px, ${thumb.left}, calc(100% - ${LOUPE_PX / 2}px))`,
                   top: thumb.top,
                   ["--loupe-size" as string]: `${LOUPE_PX}px`,
+                  ["--loupe-gap" as string]: `${
+                    touchDrag ? LOUPE_GAP_TOUCH_PX : LOUPE_GAP_POINTER_PX
+                  }px`,
                   ["--loupe-ring" as string]: hex,
                 } as CSSProperties
               }

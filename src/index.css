@@ -18440,7 +18440,7 @@ html[data-reader-fullscreen="true"]
   width: var(--loupe-size, 64px);
   height: var(--loupe-size, 64px);
   margin-left: calc(var(--loupe-size, 64px) / -2);
-  transform: translateY(calc(-100% - 22px));
+  transform: translateY(calc(-100% - var(--loupe-gap, 22px)));
   box-sizing: border-box;
   border: 3px solid var(--loupe-ring, var(--text));
   border-radius: 50%;
@@ -18453,7 +18453,7 @@ html[data-reader-fullscreen="true"]
 }
 
 .circular-color-loupe.is-below {
-  transform: translateY(22px);
+  transform: translateY(var(--loupe-gap, 22px));
 }
 
 .circular-color-loupe-canvas {
