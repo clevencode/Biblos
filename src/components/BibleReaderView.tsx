@@ -3932,9 +3932,7 @@ export function BibleReaderView({
                 >
                   <ul
                     ref={verseSelectListRef}
-                    className={`bible-verse-select-list${
-                      selectedVerses.length ? " is-dimming" : ""
-                    }`}
+                    className="bible-verse-select-list"
                     role="listbox"
                     aria-multiselectable="true"
                     aria-label={t("verse.selectTitle")}

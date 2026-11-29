@@ -18339,7 +18339,8 @@ html[data-reader-fullscreen="true"]
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  /* = .bible-reader--yv .bible-verses: os versículos ficam onde estavam no leitor. */
+  gap: 0.2em;
   scrollbar-width: none;
   contain: content;
 }
@@ -18354,7 +18355,7 @@ html[data-reader-fullscreen="true"]
   padding: 0;
 }
 
-/* Herda tipografia / dim / underline do `.bible-verse` pai */
+/* Herda tipografia / underline do `.bible-verse` pai (sem esbatido nos outros). */
 .bible-verse-select-item {
   width: 100%;
   margin: 0;
@@ -18377,26 +18378,6 @@ html[data-reader-fullscreen="true"]
   color: var(--yv-text, var(--text));
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    opacity 0.22s ease,
-    color 0.22s ease;
-}
-
-/*
- * Mesmo padrão do leitor: dimming em massa sem interpolar N itens.
- * Aqui o utilizador escolhe versículos: os outros têm de continuar legíveis
- * (texto a 0.62 ≈ 5:1 no claro); o escolhido destaca-se pelo sublinhado + nº.
- */
-.bible-verse-select-list.is-dimming .bible-verse-select-item:not(.is-on) {
-  transition: none;
-  opacity: 0.62;
-  color: var(--yv-text, var(--text));
-}
-
-.bible-verse-select-list.is-dimming .bible-verse-select-item.is-on {
-  transition:
-    opacity 0.22s ease,
-    color 0.22s ease;
 }
 
 /* Tinta no ink (como o leitor) — shell sem caixa cinzenta. */
@@ -18439,19 +18420,6 @@ html[data-reader-fullscreen="true"]
 .bible-verse-select-item.is-marked.is-mark-run-start.is-mark-run-end
   .bible-verse-select-ink {
   border-radius: 0.15em;
-}
-
-.bible-verse-select-list.is-dimming
-  .bible-verse-select-item.is-marked:not(.is-on) {
-  opacity: 1;
-  color: var(--yv-text, var(--text));
-  background: transparent;
-}
-
-.bible-verse-select-list.is-dimming
-  .bible-verse-select-item.is-marked:not(.is-on)
-  .bible-verse-select-ink {
-  background: color-mix(in srgb, var(--verse-mark, var(--accent)) 64%, transparent);
 }
 
 .bible-verse-select-item:hover {
