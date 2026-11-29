@@ -39,6 +39,7 @@ import {
 import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub } from "./VerseTabsHub";
+import { apocryphaBooks } from "../bible/apocrypha";
 import {
   clearHt1998Offline,
   downloadHt1998Offline,
@@ -205,6 +206,14 @@ const STORAGE_KEY = BIBLE_READER_PREFS_KEY;
  * cujo subscribe faz setState → ciclo "Maximum update depth" e leitor preso.
  */
 const NO_BOOKS: YouVersionBook[] = [];
+
+/** Destino de um salto (marca, histórico, link) — aberto tal e qual. */
+type VersionJump = {
+  bookId: string;
+  chapterId: string;
+  verse: number | null;
+  verseEnd?: number | null;
+};
 
 /**
  * TESTE — Full-Bleed Hero Image só neste capítulo (qualquer versão) e só em
@@ -887,9 +896,11 @@ export function BibleReaderView({
     to: BibleTextVersionId;
     passage: VersionPassage;
     sourceBookOrder: string[];
+    /** Salto (marca, histórico, link): abre este destino tal e qual, sem mapear. */
+    jump?: VersionJump;
   } | null>(null);
   const switchTextVersionRef = useRef<
-    (next: BibleTextVersionId) => Promise<void>
+    (next: BibleTextVersionId, jump?: VersionJump) => Promise<void>
   >(async () => {});
   const booksForVersion = (version: BibleTextVersionId): YouVersionBook[] =>
     version === "s21" ? catalogBooks : (localBooks[version] ?? NO_BOOKS);
@@ -1885,18 +1896,43 @@ export function BibleReaderView({
               return match ? Number(match[2]) : null;
             })()
           : null;
-    void (async () => {
-      if (
-        focusVersionId &&
-        isBibleTextVersionId(focusVersionId) &&
-        focusVersionId !== textVersionRef.current
-      ) {
-        await switchTextVersion(focusVersionId);
-      }
-      void loadChapter(parts.bookId, parts.chapterId, start, end);
-    })();
+    const linkVersion =
+      focusVersionId && isBibleTextVersionId(focusVersionId)
+        ? focusVersionId
+        : textVersionRef.current;
+    void jumpToReference(linkVersion, {
+      bookId: parts.bookId,
+      chapterId: parts.chapterId,
+      verse: start,
+      verseEnd: end,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusSeq, focusRef, focusVersionId, active]);
+
+  /**
+   * Salto para uma referência (marca, histórico, link) na versão indicada:
+   * mesma versão → abre já; outra → troca de versão e abre o destino exato.
+   */
+  async function jumpToReference(versionId: BibleTextVersionId, jump: VersionJump) {
+    if (versionId !== textVersionRef.current) {
+      await switchTextVersion(versionId, jump);
+      return;
+    }
+    void loadChapter(jump.bookId, jump.chapterId, jump.verse, jump.verseEnd ?? null);
+  }
+
+  /**
+   * Versão para abrir uma marca (guardadas por livro, sem versão): a actual se
+   * tiver o livro (HT98 / S21 partilham os ids); senão Apócrifos se o livro for
+   * de lá (ex.: Hénoch); senão S21.
+   */
+  async function versionForMarkedBook(bookId: string): Promise<BibleTextVersionId> {
+    const id = bookId.toUpperCase();
+    if (books.some((b) => b.id.toUpperCase() === id)) return textVersionRef.current;
+    const apoc = await apocryphaBooks().catch(() => [] as YouVersionBook[]);
+    if (apoc.some((b) => b.id.toUpperCase() === id)) return "apoc";
+    return "s21";
+  }
 
   function loadChapter(
     nextBook: string,
@@ -3635,7 +3671,12 @@ export function BibleReaderView({
     return null;
   }
 
-  async function switchTextVersion(next: BibleTextVersionId) {
+  /**
+   * Troca de versão. Com `jump` (salto para uma referência noutra versão), o
+   * capítulo que abre é esse destino — não a posição actual mapeada, que se
+   * sobreporia ao salto (o capítulo só carrega depois de a versão mudar).
+   */
+  async function switchTextVersion(next: BibleTextVersionId, jump?: VersionJump) {
     if (next === textVersionRef.current) return;
     const from = textVersionRef.current;
     /* Ref já na nova versão ANTES de notifyUiLocale: o próprio leitor ouve o
@@ -3657,6 +3698,7 @@ export function BibleReaderView({
         verse: firstVisibleVerse(),
       },
       sourceBookOrder: books.map((b) => b.id),
+      jump,
     };
     stopBibleAudio();
     setTextVersion(next);
@@ -3709,6 +3751,11 @@ export function BibleReaderView({
     /* O efeito « passagem que não existe » corre a seguir nesta mesma render,
      * ainda com o livro antigo: não pode sobrepor-se a este carregamento. */
     versionSwitchAppliedRef.current = true;
+    if (pending.jump) {
+      const { bookId: jumpBook, chapterId: jumpChapter, verse, verseEnd } = pending.jump;
+      loadChapter(jumpBook, jumpChapter, verse, verseEnd ?? null);
+      return;
+    }
     const mapped = mapPassageBetweenVersions({
       from: pending.from,
       to: pending.to,
@@ -5156,14 +5203,13 @@ export function BibleReaderView({
                   verse: verse ?? null,
                 },
               });
-              void (async () => {
-                if (versionId !== textVersionRef.current) {
-                  await switchTextVersion(versionId);
-                }
-                preferJumpFocusRef.current = verse != null;
-                if (verse != null) setFocusDim(true);
-                void loadChapter(destBookId, destChapterId, verse);
-              })();
+              preferJumpFocusRef.current = verse != null;
+              if (verse != null) setFocusDim(true);
+              void jumpToReference(versionId, {
+                bookId: destBookId,
+                chapterId: destChapterId,
+                verse: verse ?? null,
+              });
             }}
             onHistoryChange={onReadingHistoryChange}
           />
@@ -5172,7 +5218,7 @@ export function BibleReaderView({
           open={marksOpen}
           resolveBookTitle={resolveBookTitleActive}
           uiTheme={uiTheme}
-          onSelect={({ versionId, bookId: destBookId, chapterId: destChapterId, verse }) => {
+          onSelect={({ bookId: destBookId, chapterId: destChapterId, verse }) => {
             /* Mantém libraryOverlayOriginRef — Retour após o salto volta à origem. */
             closeOverlay();
             pushStudyOriginFromCurrent({
@@ -5184,12 +5230,15 @@ export function BibleReaderView({
               },
             });
             void (async () => {
-              if (versionId !== textVersionRef.current) {
-                await switchTextVersion(versionId);
-              }
+              /* A marca não guarda a versão: decide aqui (HT98 / Apócrifos / S21). */
+              const markVersion = await versionForMarkedBook(destBookId);
               preferJumpFocusRef.current = verse != null;
               if (verse != null) setFocusDim(true);
-              void loadChapter(destBookId, destChapterId, verse);
+              await jumpToReference(markVersion, {
+                bookId: destBookId,
+                chapterId: destChapterId,
+                verse: verse ?? null,
+              });
             })();
           }}
         />

@@ -10,7 +10,8 @@ import { useUiLocale } from "../i18n/UiLocaleContext";
 import type { ResolvedTheme } from "../theme";
 import { verseMarkTone } from "../verseColors";
 
-export type BibleMarksSelect = HistorySelectPayload;
+/** As marcas não guardam a versão: o leitor escolhe-a (HT98 / Apócrifos / S21). */
+export type BibleMarksSelect = Omit<HistorySelectPayload, "versionId">;
 
 export type BibleMarksSheetProps = {
   open: boolean;
@@ -23,7 +24,6 @@ export type BibleMarksSheetProps = {
 
 function markToSelect(mark: SavedVerseMark): BibleMarksSelect {
   return {
-    versionId: "s21",
     bookId: mark.bookId,
     chapterId: mark.chapterId,
     verse: mark.verse,
