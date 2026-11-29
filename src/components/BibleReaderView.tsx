@@ -4835,8 +4835,13 @@ export function BibleReaderView({
     !passage?.content &&
     !showOfflineChapterGateUi &&
     !passageLoadError;
-  /** FABs de skip: fora quando há picker/modal por cima do texto. */
-  const chapterFabsHidden = pickerOpen || hasActiveModal || coldOpenEmpty;
+  /**
+   * FABs de skip: fora quando há picker/modal por cima do texto — exceto o
+   * painel do versículo, que usa a barra da Bíblia inteira (pill « Verset » à
+   * esquerda + ‹ › à direita), sem esconder nada ao tocar no texto.
+   */
+  const chapterFabsHidden =
+    pickerOpen || (hasActiveModal && !showCreateCard) || coldOpenEmpty;
 
   return (
     <section
@@ -5398,7 +5403,7 @@ export function BibleReaderView({
         ? renderTopToolsMenu("float")
         : null}
 
-      <div className="bible-chapter-fabs">
+      <div className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}`}>
         {renderChapterFab(-1, chapterFabsHidden)}
         {renderChapterFab(1, chapterFabsHidden)}
       </div>

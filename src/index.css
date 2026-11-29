@@ -23104,3 +23104,14 @@ html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-ver
   transition: none !important;
   animation: none !important;
 }
+
+/* Painel do versículo: ‹ › da barra da Bíblia por cima da folha, como o pill « Verset ». */
+.bible-chapter-fabs.is-over-verse-sheet {
+  z-index: calc(var(--bible-z-top-sheet, 70) + 12);
+}
+
+/* Navbar do shell escondida pelo painel do versículo: nenhum filho apanha toques
+ * (o botão de ecrã inteiro ficava por cima do › da barra). */
+html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) * {
+  pointer-events: none !important;
+}

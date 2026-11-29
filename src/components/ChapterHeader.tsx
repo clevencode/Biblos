@@ -23,17 +23,15 @@ export function ChapterHeader({
   return (
     <header className={`chapter-header${className ? ` ${className}` : ""}`}>
       <h1 className="chapter-header-title">{titulo}</h1>
-      {subtitulo ? (
+      {subtitulo || tempoLeitura ? (
         <p className="chapter-header-meta">
-          <span className="chapter-header-kicker">{subtitulo}</span>
-          {tempoLeitura ? (
-            <>
-              <span className="chapter-header-dot" aria-hidden>
-                •
-              </span>
-              <span className="chapter-header-time">{tempoLeitura}</span>
-            </>
+          {subtitulo ? <span className="chapter-header-kicker">{subtitulo}</span> : null}
+          {subtitulo && tempoLeitura ? (
+            <span className="chapter-header-dot" aria-hidden>
+              •
+            </span>
           ) : null}
+          {tempoLeitura ? <span className="chapter-header-kicker">{tempoLeitura}</span> : null}
         </p>
       ) : null}
     </header>
