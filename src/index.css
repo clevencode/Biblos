@@ -17394,17 +17394,17 @@ html[data-theme="dark"] .top-sheet-layer > .bible-verse-actions.top-floating-she
   }
 }
 
-/* Cabeçalho editorial compacto do capítulo (ChapterHeader) — linha única */
+/* Cabeçalho editorial do capítulo (ChapterHeader): título e, por baixo, o tempo
+ * de leitura — o mesmo em todas as versões e no painel do versículo. */
 .chapter-header {
   --chapter-header-bg: transparent;
   --chapter-header-meta: color-mix(in srgb, var(--ink) 55%, var(--paper));
   --chapter-header-title: var(--ink);
   --chapter-header-rule: color-mix(in srgb, var(--ink) 14%, var(--paper));
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   width: 100%;
   box-sizing: border-box;
   margin: 0 0 16px;

@@ -7,9 +7,8 @@ type ChapterHeaderProps = {
 };
 
 /**
- * Cabeçalho editorial compacto do capítulo (linha única):
- * título serifado à esquerda · "4 min de lecture" à direita.
- * Em ecrã estreito quebra para título em cima e metadados por baixo.
+ * Cabeçalho editorial do capítulo: título serifado e, por baixo,
+ * "4 min de lecture" — igual em todas as versões e no painel do versículo.
  * Estilos em `.chapter-header*` (index.css).
  */
 export function ChapterHeader({
