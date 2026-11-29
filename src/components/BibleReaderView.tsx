@@ -3166,6 +3166,10 @@ export function BibleReaderView({
     setPrevVerseJourneyOpen(verseJourneyOpen);
     setVerseHubSwap(true);
   }
+  /* A roda de cor só existe com o painel: fecha com ele (por qualquer via). */
+  useEffect(() => {
+    if (!showCreateCard) setColorEditorOpen(false);
+  }, [showCreateCard]);
   useEffect(() => {
     if (!verseHubSwap || verseJourneyOpen) return;
     const id = window.setTimeout(() => setVerseHubSwap(false), 400);
@@ -3488,10 +3492,15 @@ export function BibleReaderView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setReadingChrome is a render-local helper
   }, [closeAll, closeOverlay]);
 
-  /** Back / Esc da shell: day-note → overlays → study pop → plan back. */
+  /** Back / Esc da shell: roda de cor → day-note → overlays → study pop → plan back. */
   useEffect(() => {
     if (!active) return undefined;
     return subscribeReaderShellBack(() => {
+      /* Camada de cima (por cima do painel do versículo): fecha só a roda. */
+      if (colorEditorOpen) {
+        setColorEditorOpen(false);
+        return true;
+      }
       if (dayNoteOpen) {
         finishPlanDayNote();
         return true;
@@ -3533,6 +3542,7 @@ export function BibleReaderView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers locais do render
   }, [
     active,
+    colorEditorOpen,
     dayNoteOpen,
     shareSheetOpen,
     pickerOpen,

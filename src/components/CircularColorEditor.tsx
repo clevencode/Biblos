@@ -4,9 +4,12 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { useUiLocale } from "../i18n/UiLocaleContext";
+import { YvIcon } from "./YvIcon";
 import {
   formatVerseColorHex,
   hexToHsv,
@@ -24,6 +27,9 @@ import type { ResolvedTheme } from "../theme";
 const WHEEL_SIZE = 220;
 const WHEEL_PAD = 12;
 const RADIUS = WHEEL_SIZE / 2 - WHEEL_PAD;
+/** Teclado na roda: passo de matiz (graus) e de saturação (0–1); Shift = ×3. */
+const HUE_STEP = 5;
+const SAT_STEP = 0.05;
 
 export type CircularColorEditorProps = {
   open: boolean;
@@ -96,6 +102,10 @@ function drawWheel(
 /**
  * Éditeur circulaire HSV (teinte × saturation).
  * Sem barra de luminosidade: V automático (claro no dark, pastel no light).
+ * Diálogo modal: o foco entra na roda ao abrir e volta ao botão de origem ao
+ * fechar. Escape / voltar (Android, browser) chegam pela pilha de voltar da
+ * shell (o leitor fecha só esta camada). A roda é um slider (setas ← → matiz,
+ * ↑ ↓ saturação, Enter aplica).
  */
 export function CircularColorEditor({
   open,
@@ -104,8 +114,10 @@ export function CircularColorEditor({
   onClose,
   onConfirm,
 }: CircularColorEditorProps) {
+  const { t } = useUiLocale();
   const titleId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wheelRef = useRef<HTMLDivElement | null>(null);
   const dragging = useRef(false);
   const targetV = themeTargetValue(theme);
   const maxS = themeMaxSaturation(theme);
@@ -164,14 +176,13 @@ export function CircularColorEditor({
     drawWheel(ctx, WHEEL_SIZE, targetV, maxS);
   }, [open, targetV, maxS]);
 
+  /* Foco: entra na roda ao abrir; volta ao elemento de origem ao fechar. */
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    const opener = document.activeElement as HTMLElement | null;
+    wheelRef.current?.focus({ preventScroll: true });
+    return () => opener?.focus?.({ preventScroll: true });
+  }, [open]);
 
   const hex = useMemo(
     () => resolveVerseMarkColor(hsvToHex(h, clamp01(sNorm), 1), theme),
@@ -212,6 +223,52 @@ export function CircularColorEditor({
     setSNorm(clamped / RADIUS);
   }
 
+  function apply() {
+    if (activeSlot != null) {
+      setSlots(saveVerseColorSlot(activeSlot, hex));
+    }
+    onConfirm(hex);
+  }
+
+  function onWheelKey(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const k = event.shiftKey ? 3 : 1;
+    switch (event.key) {
+      case "ArrowLeft":
+        setH((v) => (v - HUE_STEP * k + 360) % 360);
+        break;
+      case "ArrowRight":
+        setH((v) => (v + HUE_STEP * k) % 360);
+        break;
+      case "ArrowUp":
+        setSNorm((v) => clamp01(v + SAT_STEP * k));
+        break;
+      case "ArrowDown":
+        setSNorm((v) => clamp01(v - SAT_STEP * k));
+        break;
+      case "Enter":
+        apply();
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+
+  /* Radiogroup: roving tabindex (Tab entra no activo; setas mudam de cor). */
+  function onSlotsKey(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const delta =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (!delta || !slots.length) return;
+    event.preventDefault();
+    const next = ((activeSlot ?? 0) + delta + slots.length) % slots.length;
+    selectSlot(next);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
+  }
+
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     event.preventDefault();
     dragging.current = true;
@@ -235,21 +292,14 @@ export function CircularColorEditor({
 
   if (!open) return null;
 
-  const toneHint =
-    theme === "dark"
-      ? "Tons clairs · thème sombre"
-      : "Tons foncés · thème clair";
+  const toneHint = t(theme === "dark" ? "color.toneDark" : "color.toneLight");
 
   /* Portal no body: o sheet de verso tem overflow + transform (animation)
      e cortava a roda / z-index abaixo do chrome. */
   return createPortal(
     <div className="circular-color-editor-root" role="presentation">
-      <button
-        type="button"
-        className="circular-color-editor-backdrop"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
+      {/* Fundo: só rato/toque (o fecho acessível é o ✕ e o Escape). */}
+      <div className="circular-color-editor-backdrop" aria-hidden onClick={onClose} />
       <div
         className="circular-color-editor"
         role="dialog"
@@ -257,21 +307,33 @@ export function CircularColorEditor({
         aria-labelledby={titleId}
       >
         <div className="circular-color-editor-head">
-          <p id={titleId} className="circular-color-editor-title">
-            Couleur
-          </p>
+          <h2 id={titleId} className="circular-color-editor-title">
+            {t("color.title")}
+          </h2>
           <button
             type="button"
             className="circular-color-editor-close"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t("common.close")}
           >
-            ×
+            <YvIcon name="close" />
           </button>
         </div>
 
         <div
+          ref={wheelRef}
           className="circular-color-wheel-wrap"
+          role="slider"
+          tabIndex={0}
+          aria-label={t("color.wheel")}
+          aria-valuemin={0}
+          aria-valuemax={359}
+          aria-valuenow={Math.round(h)}
+          aria-valuetext={t("color.wheelValue", {
+            hue: verseColorHueLabel(hex),
+            hex: formatVerseColorHex(hex),
+          })}
+          onKeyDown={onWheelKey}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -282,7 +344,7 @@ export function CircularColorEditor({
             className="circular-color-wheel"
             width={WHEEL_SIZE}
             height={WHEEL_SIZE}
-            aria-label="Roue de couleur"
+            aria-hidden
           />
           <span
             className="circular-color-thumb"
@@ -301,7 +363,8 @@ export function CircularColorEditor({
           <div
             className="circular-color-slots"
             role="radiogroup"
-            aria-label="Couleurs rapides"
+            aria-label={t("color.slots")}
+            onKeyDown={onSlotsKey}
           >
             {slots.map((slotColor, index) => {
               const active = index === activeSlot;
@@ -317,14 +380,18 @@ export function CircularColorEditor({
                   type="button"
                   role="radio"
                   aria-checked={active}
+                  tabIndex={active || (activeSlot == null && index === 0) ? 0 : -1}
                   className={`circular-color-slot${active ? " is-active" : ""}${
                     swatch ? "" : " is-empty"
                   }`}
                   style={swatch ? { background: swatch } : undefined}
                   aria-label={
                     swatch
-                      ? `Couleur rapide ${index + 1} · ${verseColorHueLabel(swatch)} · ${formatVerseColorHex(swatch)}`
-                      : `Couleur rapide ${index + 1} · vide`
+                      ? t("color.slot", {
+                          n: index + 1,
+                          color: `${verseColorHueLabel(swatch)} · ${formatVerseColorHex(swatch)}`,
+                        })
+                      : t("color.slotEmpty", { n: index + 1 })
                   }
                   title={swatch ? formatVerseColorHex(swatch) : undefined}
                   onClick={() => selectSlot(index)}
@@ -335,14 +402,9 @@ export function CircularColorEditor({
           <button
             type="button"
             className="circular-color-apply"
-            onClick={() => {
-              if (activeSlot != null) {
-                setSlots(saveVerseColorSlot(activeSlot, hex));
-              }
-              onConfirm(hex);
-            }}
+            onClick={apply}
           >
-            Appliquer
+            {t("color.apply")}
           </button>
         </div>
       </div>

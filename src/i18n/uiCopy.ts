@@ -326,6 +326,15 @@ export type UiCopyKey =
   | "share.cardMore"
   | "share.cardMoreOne"
   | "verse.colorTitle"
+  | "color.title"
+  | "color.apply"
+  | "color.wheel"
+  | "color.wheelValue"
+  | "color.slots"
+  | "color.slot"
+  | "color.slotEmpty"
+  | "color.toneDark"
+  | "color.toneLight"
   | "word.placeholder"
   | "word.aria"
   | "word.panel"
@@ -705,6 +714,15 @@ const FR: Dict = {
   "share.cardMore": "+ {n} versets ({range}) · suite dans Biblos",
   "share.cardMoreOne": "+ 1 verset ({range}) · suite dans Biblos",
   "verse.colorTitle": "Personnaliser la couleur",
+  "color.title": "Couleur",
+  "color.apply": "Appliquer",
+  "color.wheel": "Roue de couleur",
+  "color.wheelValue": "{hue} · {hex}",
+  "color.slots": "Couleurs rapides",
+  "color.slot": "Couleur rapide {n} · {color}",
+  "color.slotEmpty": "Couleur rapide {n} · vide",
+  "color.toneDark": "Tons clairs · thème sombre",
+  "color.toneLight": "Tons foncés · thème clair",
   "word.placeholder": "Mot ou expression…",
   "word.aria": "Rechercher un mot ou une expression dans la Bible",
   "word.panel": "Recherche dans la Bible",
@@ -1085,6 +1103,15 @@ const HT: Dict = {
   "share.cardMore": "+ {n} vèsè ({range}) · kontinye nan Biblos",
   "share.cardMoreOne": "+ 1 vèsè ({range}) · kontinye nan Biblos",
   "verse.colorTitle": "Personnalize koulè a",
+  "color.title": "Koulè",
+  "color.apply": "Aplike",
+  "color.wheel": "Wou koulè",
+  "color.wheelValue": "{hue} · {hex}",
+  "color.slots": "Koulè rapid",
+  "color.slot": "Koulè rapid {n} · {color}",
+  "color.slotEmpty": "Koulè rapid {n} · vid",
+  "color.toneDark": "Ton klè · tèm fonse",
+  "color.toneLight": "Ton fonse · tèm klè",
   "word.placeholder": "Chèche nan Bib la…",
   "word.aria": "Chèche yon mo oswa yon ekspresyon nan Bib la",
   "word.panel": "Rechèch nan Bib la",

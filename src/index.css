@@ -18608,6 +18608,19 @@ html[data-reader-fullscreen="true"]
   user-select: none;
 }
 
+/* Roda = slider focável: anel de foco redondo (teclado). */
+.circular-color-wheel-wrap:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.circular-color-editor-close .yv-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
 .app.is-bible-mode.is-narrow .circular-color-wheel-wrap {
   width: min(100%, 156px);
 }
