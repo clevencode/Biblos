@@ -12240,36 +12240,7 @@ html[data-theme="dark"] .top-sheet-backdrop {
   transform: none !important;
 }
 
-/* Menu hamburger — mesma microinteração do hub radial */
-@keyframes tools-menu-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes tools-menu-item-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor),
-.top-sheet-layer
-  > .bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor) {
-  transform-origin: top center;
-  animation: tools-menu-sheet-in var(--mode-tabs-open-ms, 180ms)
-    var(--mode-tabs-open-ease, cubic-bezier(0.22, 1, 0.36, 1)) both !important;
-}
+/* Menu: sem animação de entrada nem cascata nos itens (abre já no sítio). */
 
 /*
  * Menu: rola na vertical quando o conteúdo não cabe (ecrã baixo, letra
@@ -12293,38 +12264,6 @@ html[data-theme="dark"] .top-sheet-backdrop {
 
 /* Pesquisa, histórico e surlignages: sem animação de entrada (abrem já no sítio). */
 
-.bible-yv-tools-popover.is-open > .bible-yv-tools-item,
-.bible-yv-tools-popover.is-open > .bible-yv-tools-font,
-.bible-yv-tools-popover.is-open > .bible-yv-tools-typeface,
-.bible-yv-tools-popover.is-open > .bible-yv-tools-layout,
-.bible-yv-tools-popover.is-open > .bible-yv-tools-version,
-.bible-yv-tools-popover.is-open > .bible-yv-tools-versions {
-  animation: tools-menu-item-in var(--mode-tabs-open-ms, 180ms)
-    var(--mode-tabs-open-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
-}
-
-.bible-yv-tools-popover.is-open > *:nth-child(1) {
-  animation-delay: 0ms;
-}
-.bible-yv-tools-popover.is-open > *:nth-child(2) {
-  animation-delay: var(--mode-tabs-stagger-ms, 32ms);
-}
-.bible-yv-tools-popover.is-open > *:nth-child(3) {
-  animation-delay: calc(var(--mode-tabs-stagger-ms, 32ms) * 2);
-}
-.bible-yv-tools-popover.is-open > *:nth-child(4) {
-  animation-delay: calc(var(--mode-tabs-stagger-ms, 32ms) * 3);
-}
-.bible-yv-tools-popover.is-open > *:nth-child(5) {
-  animation-delay: calc(var(--mode-tabs-stagger-ms, 32ms) * 4);
-}
-.bible-yv-tools-popover.is-open > *:nth-child(6) {
-  animation-delay: calc(var(--mode-tabs-stagger-ms, 32ms) * 5);
-}
-.bible-yv-tools-popover.is-open > *:nth-child(7) {
-  animation-delay: calc(var(--mode-tabs-stagger-ms, 32ms) * 6);
-}
-
 .bible-yv-passage-word-search-panel.is-open .bible-yv-pick-grid.is-word-search,
 .bible-yv-passage-word-search-panel.is-open .bible-yv-word-search-book-picker,
 .bible-yv-passage-word-search-panel.is-open .bible-yv-word-search-recents,
@@ -12345,9 +12284,8 @@ html[data-theme="dark"] .top-sheet-backdrop {
   scroll-padding-bottom: var(--bible-sheet-scroll-pad-bottom);
 }
 
-/* Pesquisa / histórico / surlignages: sem esbatido em baixo (lista nítida até ao fim). */
-.bible-yv-passage-scroll-panel.is-open::after,
-.bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor)::after {
+/* Menu / pesquisa / histórico / surlignages: sem esbatido em baixo (lista nítida até ao fim). */
+.bible-yv-passage-scroll-panel.is-open::after {
   content: "";
   position: absolute;
   left: 0;
@@ -12367,20 +12305,11 @@ html[data-theme="dark"] .top-sheet-backdrop {
   );
 }
 
-/*
- * Fade inferior do Menu: em vez de `absolute` (que rolaria com o conteúdo
- * e taparia itens a meio), fica no fluxo depois do último item e `sticky`
- * ao fundo — cobre o fundo do ecrã ao rolar e, no fim, serve de margem.
- */
-.bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor)::after {
-  position: sticky;
-  bottom: 0;
-  flex: none;
-  margin-inline: calc(-1 * var(--top-sheet-inset-x, 14px))
-    calc(-1 * var(--top-sheet-inset-x-end, 14px));
-  margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  box-sizing: content-box;
+/* Menu: margem no fim da lista (em vez do esbatido), acima da área segura. */
+.bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor),
+.top-sheet-layer
+  > .bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor) {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important;
 }
 
 /* Options sheet: sem esbatido — a mesma superfície do leitor e da navbar
