@@ -12457,36 +12457,8 @@ html[data-theme="dark"] .top-sheet-backdrop {
   box-sizing: content-box;
 }
 
-/* Options sheet: um único fade = clearance da nav inferior (canvas shell) */
-.bible-verse-actions.top-floating-sheet.is-open::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  height: calc(
-    var(--shell-tab-clearance, var(--mobile-bottom-chrome, 72px)) + 28px
-  );
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    color-mix(
-        in srgb,
-        var(--bible-nav-surface, var(--yv-bg, var(--bg))) 0%,
-        transparent
-      )
-      0%,
-    color-mix(
-        in srgb,
-        var(--bible-nav-surface, var(--yv-bg, var(--bg))) 55%,
-        transparent
-      )
-      42%,
-    var(--bible-nav-surface, var(--yv-bg, var(--bg))) 78%,
-    var(--bible-nav-surface, var(--yv-bg, var(--bg))) 100%
-  );
-}
+/* Options sheet: sem esbatido — a mesma superfície do leitor e da navbar
+ * (o leitor também não tem fade sob o pill). */
 
 /* Book picker + menu / Options / retorno estudo: shell navbar some */
 html:has(.bible-yv-passage-scroll-panel.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
@@ -23124,4 +23096,11 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
  */
 .mode-tabs.is-verse-tabs {
   z-index: calc(var(--bible-z-top-sheet, 70) + 12);
+}
+
+/* Navbar do shell ↔ hub das abas do versículo: troca no lugar, sem deslizar. */
+html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-verse-tabs) * {
+  transition: none !important;
+  animation: none !important;
 }

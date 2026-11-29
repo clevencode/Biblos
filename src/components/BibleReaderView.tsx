@@ -3116,6 +3116,23 @@ export function BibleReaderView({
       selectedVerseText &&
       !shareSheetOpen,
   );
+  /*
+   * Troca navbar ↔ hub das abas do versículo sem animação: ao abrir o painel a
+   * navbar do shell some de imediato e o pill « Verset » ocupa o mesmo lugar;
+   * ao fechar, a navbar volta de imediato (classe mantida um instante).
+   */
+  const [verseHubSwap, setVerseHubSwap] = useState(false);
+  const prevShowCreateCardRef = useRef(showCreateCard);
+  /* Na própria render em que o painel fecha (o efeito ainda não correu). */
+  const verseHubClosingNow = prevShowCreateCardRef.current && !showCreateCard;
+  useEffect(() => {
+    const was = prevShowCreateCardRef.current;
+    prevShowCreateCardRef.current = showCreateCard;
+    if (!was || showCreateCard) return;
+    setVerseHubSwap(true);
+    const id = window.setTimeout(() => setVerseHubSwap(false), 400);
+    return () => window.clearTimeout(id);
+  }, [showCreateCard]);
   const showStudyReturnNav = Boolean(
     studyJumpDepth > 0 && !showCreateCard && !pendingStudyReturn,
   );
@@ -4824,7 +4841,7 @@ export function BibleReaderView({
   return (
     <section
       ref={readerRef}
-      className={`bible-reader bible-reader--yv${hideChrome ? " is-chrome-hidden" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
+      className={`bible-reader bible-reader--yv${hideChrome ? " is-chrome-hidden" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${showCreateCard || verseHubSwap || verseHubClosingNow ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
       data-bible-font={bibleFont}
       data-bible-align={textAlign}
       data-bible-display={displayMode}
