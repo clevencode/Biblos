@@ -17160,7 +17160,9 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
  * toques ficam por cima, intocados.
  */
 .bible-yv-read-surface,
-.top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open {
+.top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open,
+.top-sheet-layer > .bible-share-sheet.top-floating-sheet.is-open,
+.top-sheet-layer > .bible-color-sheet.top-floating-sheet.is-open {
   --reader-vignette-glow: color-mix(in srgb, #ffffff 100%, transparent);
   --reader-vignette-edge: color-mix(in srgb, var(--ink, #0d1117) 2.5%, transparent);
   --reader-vignette-base: var(--bible-nav-surface, var(--paper, #ffffff));
@@ -17188,15 +17190,20 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 }
 
 html[data-theme="dark"] .bible-yv-read-surface,
-html[data-theme="dark"] .top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open {
+html[data-theme="dark"] .top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open,
+html[data-theme="dark"] .top-sheet-layer > .bible-share-sheet.top-floating-sheet.is-open,
+html[data-theme="dark"] .top-sheet-layer > .bible-color-sheet.top-floating-sheet.is-open {
   /* Próximo da cor original (#0D1117): desvios mínimos, só profundidade. */
   --reader-vignette-glow: color-mix(in srgb, #ffffff 1.5%, transparent);
   --reader-vignette-edge: color-mix(in srgb, #080b11 30%, transparent);
   --reader-vignette-base: #0d1117;
 }
 
-/* O contrato das top-floating-sheet força --yv-bg; o painel do versículo herda a área de leitura. */
-.top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open {
+/* O contrato das top-floating-sheet força --yv-bg; as folhas do percurso do
+ * versículo (painel, partilha, roda de cor) herdam a área de leitura. */
+.top-sheet-layer > .bible-verse-actions.top-floating-sheet.is-open,
+.top-sheet-layer > .bible-share-sheet.top-floating-sheet.is-open,
+.top-sheet-layer > .bible-color-sheet.top-floating-sheet.is-open {
   background: var(--reader-surface-bg) !important;
 }
 
@@ -19578,7 +19585,6 @@ html[data-reader-fullscreen="true"]
 .bible-color-sheet.top-floating-sheet.is-open,
 .top-sheet-layer > .bible-color-sheet.top-floating-sheet.is-open {
   gap: 12px;
-  background: var(--bible-nav-surface, var(--yv-bg, var(--bg))) !important;
   color: var(--yv-text, var(--text));
 }
 
