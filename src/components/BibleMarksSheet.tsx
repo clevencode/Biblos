@@ -1,6 +1,15 @@
 import { useEffect, useId, useState } from "react";
 import type { HistorySelectPayload } from "../bible/readingHistoryRepository";
 import { offlinePassage } from "../bibleOffline";
+import { resolveBookDisplay } from "../bible/bibleCatalogRepository";
+import type { BibleTextVersionId } from "../bible/bibleVersions";
+import { versionForMarkedBook } from "../bible/markVersion";
+import {
+  fetchPassageForVersion,
+  isLocalVersion,
+  localBooksForVersion,
+} from "../bible/passageForVersion";
+import type { YouVersionBook } from "../youversion/client";
 import {
   listAllVerseMarks,
   subscribeVerseMarksRevision,
@@ -16,8 +25,9 @@ export type BibleMarksSelect = Omit<HistorySelectPayload, "versionId">;
 export type BibleMarksSheetProps = {
   open: boolean;
   onSelect: (ref: BibleMarksSelect) => void;
-  /** Título localizado do livro (ex. Jean) — evita USFM na lista. */
-  resolveBookTitle?: (bookId: string) => string;
+  /** Versão aberta e o seu catálogo: decidem a versão (e língua) de cada marca. */
+  textVersion: BibleTextVersionId;
+  currentBooks: readonly YouVersionBook[];
   /** Tema actual: a amostra usa o mesmo tom do marcador do leitor. */
   uiTheme: ResolvedTheme;
 };
@@ -30,32 +40,66 @@ function markToSelect(mark: SavedVerseMark): BibleMarksSelect {
   };
 }
 
-function markDisplayLabel(
-  mark: SavedVerseMark,
-  resolveBookTitle?: (bookId: string) => string,
-): string {
-  const book = resolveBookTitle?.(mark.bookId)?.trim() || mark.bookId;
-  return `${book} ${mark.chapterId}.${mark.verse}`;
-}
+/** Título e texto de uma marca, na versão (e língua) onde abre. */
+type MarkDisplay = { title: string; text: string };
 
-/** Texto dos versículos por chave de mark — um fetch por capítulo. */
-async function loadMarkVerseTexts(
+/**
+ * Por marca: versão (regra de `versionForMarkedBook`), título do livro do
+ * catálogo dessa versão e texto do versículo nessa versão — um pedido por
+ * capítulo e versão.
+ */
+async function loadMarkDisplays(
   marks: SavedVerseMark[],
-): Promise<Record<string, string>> {
-  const byChapter = new Map<string, SavedVerseMark[]>();
-  for (const mark of marks) {
-    const key = `${mark.bookId}.${mark.chapterId}`;
-    const list = byChapter.get(key);
-    if (list) list.push(mark);
-    else byChapter.set(key, [mark]);
+  textVersion: BibleTextVersionId,
+  currentBooks: readonly YouVersionBook[],
+): Promise<Record<string, MarkDisplay>> {
+  const versions = await Promise.all(
+    marks.map((mark) => versionForMarkedBook(mark.bookId, textVersion, currentBooks)),
+  );
+
+  const catalogs = new Map<BibleTextVersionId, readonly YouVersionBook[] | null>();
+  catalogs.set(textVersion, currentBooks);
+  for (const version of new Set(versions)) {
+    if (catalogs.has(version)) continue;
+    catalogs.set(
+      version,
+      isLocalVersion(version)
+        ? await localBooksForVersion(version).catch(() => null)
+        : null /* S21: títulos do cânone (resolveBookDisplay) */,
+    );
   }
 
-  const out: Record<string, string> = {};
+  type ChapterGroup = {
+    version: BibleTextVersionId;
+    chapterKey: string;
+    marks: SavedVerseMark[];
+  };
+  const byChapter = new Map<string, ChapterGroup>();
+  const out: Record<string, MarkDisplay> = {};
+  marks.forEach((mark, i) => {
+    const version = versions[i]!;
+    out[mark.key] = {
+      title: resolveBookDisplay(
+        mark.bookId,
+        catalogs.get(version) as YouVersionBook[] | null,
+      ),
+      text: "",
+    };
+    const chapterKey = `${mark.bookId}.${mark.chapterId}`;
+    const groupKey = `${version}:${chapterKey}`;
+    const group = byChapter.get(groupKey);
+    if (group) group.marks.push(mark);
+    else byChapter.set(groupKey, { version, chapterKey, marks: [mark] });
+  });
+
   await Promise.all(
-    [...byChapter.entries()].map(async ([chapterKey, group]) => {
+    [...byChapter.values()].map(async ({ version, chapterKey, marks: group }) => {
       try {
-        const result = await offlinePassage(chapterKey);
-        if (!result.ok) return;
+        const result =
+          version === "s21"
+            ? await offlinePassage(chapterKey)
+            : await fetchPassageForVersion(version, chapterKey);
+        if (!result.ok || !result.passage) return;
         const byNumber = new Map(
           (result.passage.verses ?? []).map((verse) => [
             verse.number,
@@ -64,7 +108,7 @@ async function loadMarkVerseTexts(
         );
         for (const mark of group) {
           const text = byNumber.get(mark.verse);
-          if (text) out[mark.key] = text;
+          if (text) out[mark.key]!.text = text;
         }
       } catch {
         /* ignore chapter */
@@ -78,13 +122,14 @@ async function loadMarkVerseTexts(
 export function BibleMarksSheet({
   open,
   onSelect,
-  resolveBookTitle,
+  textVersion,
+  currentBooks,
   uiTheme,
 }: BibleMarksSheetProps) {
   const { t } = useUiLocale();
   const titleId = useId();
   const [marks, setMarks] = useState<SavedVerseMark[]>([]);
-  const [verseTexts, setVerseTexts] = useState<Record<string, string>>({});
+  const [displays, setDisplays] = useState<Record<string, MarkDisplay>>({});
   const [textsBusy, setTextsBusy] = useState(false);
 
   useEffect(() => {
@@ -101,21 +146,21 @@ export function BibleMarksSheet({
 
   useEffect(() => {
     if (!open || marks.length === 0) {
-      setVerseTexts({});
+      setDisplays({});
       setTextsBusy(false);
       return;
     }
     let cancelled = false;
     setTextsBusy(true);
-    void loadMarkVerseTexts(marks).then((map) => {
+    void loadMarkDisplays(marks, textVersion, currentBooks).then((map) => {
       if (cancelled) return;
-      setVerseTexts(map);
+      setDisplays(map);
       setTextsBusy(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [open, marks]);
+  }, [open, marks, textVersion, currentBooks]);
 
   /* Escape / voltar: pilha de voltar do leitor (subscribeReaderShellBack). */
 
@@ -146,8 +191,10 @@ export function BibleMarksSheet({
             aria-label={t("profile.marks")}
           >
             {marks.map((mark) => {
-              const refLabel = markDisplayLabel(mark, resolveBookTitle);
-              const text = verseTexts[mark.key];
+              const display = displays[mark.key];
+              /* Título e texto na língua da versão onde a marca abre. */
+              const refLabel = `${display?.title || mark.bookId} ${mark.chapterId}.${mark.verse}`;
+              const text = display?.text;
               return (
                 <li key={mark.key} className="bible-history-row">
                   <button

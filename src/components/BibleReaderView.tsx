@@ -39,7 +39,7 @@ import {
 import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub } from "./VerseTabsHub";
-import { apocryphaBooks } from "../bible/apocrypha";
+import { versionForMarkedBook } from "../bible/markVersion";
 import {
   clearHt1998Offline,
   downloadHt1998Offline,
@@ -1919,19 +1919,6 @@ export function BibleReaderView({
       return;
     }
     void loadChapter(jump.bookId, jump.chapterId, jump.verse, jump.verseEnd ?? null);
-  }
-
-  /**
-   * Versão para abrir uma marca (guardadas por livro, sem versão): a actual se
-   * tiver o livro (HT98 / S21 partilham os ids); senão Apócrifos se o livro for
-   * de lá (ex.: Hénoch); senão S21.
-   */
-  async function versionForMarkedBook(bookId: string): Promise<BibleTextVersionId> {
-    const id = bookId.toUpperCase();
-    if (books.some((b) => b.id.toUpperCase() === id)) return textVersionRef.current;
-    const apoc = await apocryphaBooks().catch(() => [] as YouVersionBook[]);
-    if (apoc.some((b) => b.id.toUpperCase() === id)) return "apoc";
-    return "s21";
   }
 
   function loadChapter(
@@ -5216,7 +5203,8 @@ export function BibleReaderView({
         ) : null}
         <BibleMarksSheet
           open={marksOpen}
-          resolveBookTitle={resolveBookTitleActive}
+          textVersion={textVersion}
+          currentBooks={books}
           uiTheme={uiTheme}
           onSelect={({ bookId: destBookId, chapterId: destChapterId, verse }) => {
             /* Mantém libraryOverlayOriginRef — Retour após o salto volta à origem. */
@@ -5231,7 +5219,11 @@ export function BibleReaderView({
             });
             void (async () => {
               /* A marca não guarda a versão: decide aqui (HT98 / Apócrifos / S21). */
-              const markVersion = await versionForMarkedBook(destBookId);
+              const markVersion = await versionForMarkedBook(
+                destBookId,
+                textVersionRef.current,
+                books,
+              );
               preferJumpFocusRef.current = verse != null;
               if (verse != null) setFocusDim(true);
               await jumpToReference(markVersion, {
