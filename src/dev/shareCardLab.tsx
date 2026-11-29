@@ -134,12 +134,28 @@ const FORMATS: Record<Format, { label: string; w: number; h: number; base: numbe
  * laboratório (Google Fonts); a escolhida entra depois na app via Fontsource.
  */
 const BRAND_FONTS = [
+  // Largas (eixo wdth): mais perto do « DISSIP » (Helvetica / Akzidenz Black alargada).
+  { id: "archivoX", label: "Archivo Expanded 900", css: '"Archivo", sans-serif', weight: 900, stretch: "125%" },
+  // Estilo PP Monument Extended Black (Pangram Pangram, licença App paga): alternativas OFL.
+  { id: "unbounded", label: "Unbounded 900 · type Monument", css: '"Unbounded", sans-serif', weight: 900 },
+  { id: "krona", label: "Krona One · type Monument", css: '"Krona One", sans-serif', weight: 400 },
+  { id: "flex", label: "Roboto Flex largo 1000", css: '"Roboto Flex", sans-serif', weight: 1000, stretch: "151%" },
   { id: "archivo", label: "Archivo Black", css: '"Archivo Black", sans-serif', weight: 400 },
   { id: "inter", label: "Inter Tight 900", css: '"Inter Tight", sans-serif', weight: 900 },
   { id: "schibsted", label: "Schibsted 900", css: '"Schibsted Grotesk", sans-serif', weight: 900 },
   { id: "hanken", label: "Hanken 900", css: '"Hanken Grotesk", sans-serif', weight: 900 },
   { id: "ui", label: "Outfit (actuel)", css: "var(--font-ui)", weight: 650 },
+] as const satisfies readonly { id: string; label: string; css: string; weight: number; stretch?: string }[];
+
+/**
+ * Serifadas gratuitas do género do Azurio (Narrow Type, pago): contemporâneas,
+ * contraste moderado, x-height grande. Só para comparar no laboratório.
+ */
+const AZURIO_LIKE = [
+  { id: "newsreader", label: "Newsreader", css: '"Newsreader", Georgia, serif', lineHeight: 1.65 },
+  { id: "sourceSerif", label: "Source Serif 4", css: '"Source Serif 4", Georgia, serif', lineHeight: 1.65 },
 ] as const;
+type ReadingFontId = BibleFontId | (typeof AZURIO_LIKE)[number]["id"];
 type BrandFontId = (typeof BRAND_FONTS)[number]["id"];
 
 /** Largura do cartão no ecrã (CSS px); a exportação seria ×(1080/CARD_W). */
@@ -164,13 +180,13 @@ function Lab() {
   const [theme, setTheme] = useState<Theme>(
     () => (document.documentElement.dataset.theme === "light" ? "light" : "dark"),
   );
-  const [fontId, setFontId] = useState<BibleFontId>("fraunces");
+  const [fontId, setFontId] = useState<ReadingFontId>("fraunces");
   const [style, setStyle] = useState<VerseStyle>("marked");
   /** Alinhamento escolhido no leitor (menu Texte): o cartão herda-o. */
   const [align, setAlign] = useState<BibleTextAlign>(DEFAULT_BIBLE_TEXT_ALIGN);
   /** Exibição escolhida no leitor: um versículo por linha ou parágrafo corrido. */
   const [display, setDisplay] = useState<BibleDisplayMode>(DEFAULT_BIBLE_DISPLAY_MODE);
-  const [brandFontId, setBrandFontId] = useState<BrandFontId>("archivo");
+  const [brandFontId, setBrandFontId] = useState<BrandFontId>("archivoX");
   const brandFont = BRAND_FONTS.find((f) => f.id === brandFontId) ?? BRAND_FONTS[0];
   const [colorHex, setColorHex] = useState<string>(VERSE_COLORS[1]!.hex);
   const [format, setFormat] = useState<Format>("portrait");
@@ -182,11 +198,14 @@ function Lab() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  const extra = AZURIO_LIKE.find((f) => f.id === fontId);
   useEffect(() => {
-    void ensureBibleFontLoaded(fontId);
-  }, [fontId]);
+    if (!extra) void ensureBibleFontLoaded(fontId as BibleFontId);
+  }, [fontId, extra]);
 
-  const font = bibleFontOption(fontId);
+  const font = extra
+    ? { cssFamily: extra.css, lineHeight: extra.lineHeight }
+    : bibleFontOption(fontId as BibleFontId);
   const markInk = useMemo(() => adaptVerseColorForTheme(colorHex, theme), [colorHex, theme]);
   const fmt = FORMATS[format];
   const cardH = Math.round((CARD_W * fmt.h) / fmt.w);
@@ -291,6 +310,16 @@ function Lab() {
               {opt.id[0]!.toUpperCase() + opt.id.slice(1)}
             </Chip>
           ))}
+          {AZURIO_LIKE.map((opt) => (
+            <Chip
+              key={opt.id}
+              on={fontId === opt.id}
+              onClick={() => setFontId(opt.id)}
+              style={{ fontFamily: opt.css }}
+            >
+              {opt.label} · type Azurio
+            </Chip>
+          ))}
         </Field>
         <Field label="Alignement">
           <Chip on={align === "left"} onClick={() => setAlign("left")}>
@@ -337,12 +366,23 @@ function Lab() {
               key={f.id}
               on={brandFontId === f.id}
               onClick={() => setBrandFontId(f.id)}
-              style={{ fontFamily: f.css, fontWeight: f.weight }}
+              style={{ fontFamily: f.css, fontWeight: f.weight, fontStretch: "stretch" in f ? f.stretch : undefined }}
             >
               {f.label}
             </Chip>
           ))}
         </Field>
+        <p
+          className="scl-specimen"
+          style={{
+            fontFamily: brandFont.css,
+            fontWeight: brandFont.weight,
+            fontStretch: "stretch" in brandFont ? brandFont.stretch : undefined,
+          }}
+          aria-label={`Spécimen ${brandFont.label}`}
+        >
+          BIBLOS
+        </p>
         <Field label="Format">
           {(Object.keys(FORMATS) as Format[]).map((f) => (
             <Chip key={f} on={format === f} onClick={() => setFormat(f)}>
@@ -392,7 +432,11 @@ function Lab() {
             ) : null}
             <span
               className={`scl-brand${brandFontId === "ui" ? "" : " is-heavy"}`}
-              style={{ fontFamily: brandFont.css, fontWeight: brandFont.weight }}
+              style={{
+                fontFamily: brandFont.css,
+                fontWeight: brandFont.weight,
+                fontStretch: "stretch" in brandFont ? brandFont.stretch : undefined,
+              }}
             >
               Biblos
             </span>
