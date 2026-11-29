@@ -325,8 +325,6 @@ export type UiCopyKey =
   | "verse.unmarkDone"
   | "verse.keepOne"
   | "verse.share"
-  | "verse.shareCopied"
-  | "verse.shareFailed"
   | "share.cardMore"
   | "share.cardMoreOne"
   | "verse.colorTitle"
@@ -708,8 +706,6 @@ const FR: Dict = {
   "verse.unmarkDone": "Marquage retiré",
   "verse.keepOne": "Gardez au moins un verset, ou fermez avec Options",
   "verse.share": "Partager",
-  "verse.shareCopied": "Texte copié",
-  "verse.shareFailed": "Partage impossible",
   "share.cardMore": "+ {n} versets ({range}) · suite dans Biblos",
   "share.cardMoreOne": "+ 1 verset ({range}) · suite dans Biblos",
   "verse.colorTitle": "Personnaliser la couleur",
@@ -1092,8 +1088,6 @@ const HT: Dict = {
   "verse.unmarkDone": "Mak retire",
   "verse.keepOne": "Kenbe omwen yon vèsè, oswa fèmen ak Options",
   "verse.share": "Pataje",
-  "verse.shareCopied": "Tèks kopye",
-  "verse.shareFailed": "Pataj pa posib",
   "share.cardMore": "+ {n} vèsè ({range}) · kontinye nan Biblos",
   "share.cardMoreOne": "+ 1 vèsè ({range}) · kontinye nan Biblos",
   "verse.colorTitle": "Personnalize koulè a",

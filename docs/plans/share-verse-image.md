@@ -91,72 +91,38 @@ Paleta por tema (tokens de `src/index.css`):
 
 ## 7. Critérios de aceitação
 
-- [ ] O botão Partager do painel do versículo abre a folha com a imagem (sem opções de estilo).
-- [ ] A imagem segue tema, fonte, alinhamento e exibição atuais do leitor.
-- [ ] Versículos todos marcados → realce na cor de cada um; senão sublinhado.
-- [ ] 1 versículo curto → 1:1 ou 4:5; muitos → 9:16; nunca maior que 9:16.
-- [ ] Nada cortado a meio, sem esbatido; título e rodapé coerentes com o que aparece.
-- [ ] `BIBLOS` em Unbounded 900; Newsreader disponível no menu de fontes.
-- [ ] Build e testes verdes.
+- [x] O botão Partager do painel do versículo abre a folha com a imagem (sem opções de estilo). *(código; falta smoke no browser)*
+- [x] A imagem segue tema, fonte, alinhamento e exibição atuais do leitor. *(código; falta smoke no browser)*
+- [x] Versículos todos marcados → realce na cor de cada um; senão sublinhado. *(código; falta smoke no browser)*
+- [x] 1 versículo curto → 1:1 ou 4:5; muitos → 9:16; nunca maior que 9:16. *(layout testado; falta smoke no browser)*
+- [x] Nada cortado a meio, sem esbatido; título e rodapé coerentes com o que aparece. *(layout testado; falta smoke no browser)*
+- [x] `BIBLOS` em Unbounded 900; Newsreader disponível no menu de fontes. *(código; falta smoke no browser)*
+- [x] Build e testes verdes.
 
 ## 8. Estado atual (onde o trabalho parou)
 
-Branch `feat/share-verse-image`. `npx tsc --noEmit` limpo.
+Branch `feat/share-verse-image`.
 
 **Feito**
 
-- [x] Passo 1 — `@fontsource/unbounded` e `@fontsource-variable/newsreader` instalados (`package.json`).
-- [x] Passo 2 — fonte de leitura `newsreader` em `src/typography/bibleFonts.ts` (opção + loader) e rótulos FR/HT em `src/i18n/uiCopy.ts` (`bible.font.newsreader.*`). Ainda **não verificada no browser**.
-- [x] Passos 3–4 — `src/shareVerseImage.ts` (novo): `renderVerseShareImage(input)` + funções puras `verseRanges`, `shareCardTitle`, `planShareCard`, `hiddenRange`. Carrega Unbounded 900 ao gerar. Ainda **não verificado no browser**.
-- [x] Cartão antigo removido de `src/shareVerseCard.ts` (só fica `renderPlanShareCard`) e `shareVerseDirect` removido de `src/shareVerse.ts` (não tinha uso).
-- [x] `src/components/BibleShareSheet.tsx`: nova prop `verseCard?: VerseShareImageInput | null`; no modo `verse` a pré-visualização usa `renderVerseShareImage(verseCard)`.
+- [x] Passos 1–4 (pacotes, Newsreader, `shareVerseImage.ts`, cartão antigo removido).
+- [x] `BibleShareSheet` com `verseCard` + renderização PNG.
+- [x] Ligação no leitor (`shareVerseCard`, Partager → folha) + i18n `share.cardMore*`.
+- [x] Teste `scripts/test-share-card-layout.ts` + `npm run test:share-card-layout`.
+- [x] Laboratório removido (`share-card-lab.html`, `src/dev/`, entrada `dev-5174`).
+- [x] Chaves órfãs `verse.shareCopied` / `verse.shareFailed` removidas.
 
-**Atualização:** os passos 1 (ligação no leitor: `shareVerseCard` + botão
-Partager → `setShareSheetOpen(true)`) e as chaves i18n `share.cardMore` /
-`share.cardMoreOne` (FR/HT) **já estão feitos**; `tsc` limpo. Continuar no
-passo 2 (teste). As chaves `verse.shareCopied` / `verse.shareFailed` ficaram
-sem uso no leitor — remover se a folha não as usar.
+**Smoke browser (parcial, 2026-11-29):** Partager com Colossiens 1.2–7 abriu a folha;
+PNG 1080×1920 (story) com título dos versículos visíveis, marca `BIBLOS`, botões
+Copier/Partager activos. Falta checklist exaustiva (6 fontes, temas, alinhamentos,
+1/3/13 versículos).
 
 **Falta**
 
-1. ~~**Ligar no leitor**~~ (feito) (`src/components/BibleReaderView.tsx`):
-   - Hoje nada abre a folha (`setShareSheetOpen(true)` não existe) e o botão **Partager** do painel do versículo (`renderVerseActionsToolbar`, botão `bible-share-verse`) chama `sharePlainText`. Trocar o `onClick` por `setShareSheetOpen(true)` (a folha já tem « Partager » com PNG + legenda e « Copier »).
-   - Montar o input e passá-lo ao `<BibleShareSheet … verseCard={shareVerseCard} />` (o componente está perto do fim do JSX, com `mode={shareMode}`):
-
-     ```tsx
-     // imports: bibleFontOption (../typography/bibleFonts), useVerseMarksStore
-     // (../store/useVerseMarksStore), type VerseShareImageInput (../shareVerseImage)
-     const shareVerseCard = useMemo<VerseShareImageInput | null>(() => {
-       if (!selectedVerses.length || !passage?.verses) return null;
-       const marks = useVerseMarksStore.getState().byVerse;
-       const font = bibleFontOption(bibleFont);
-       return {
-         bookTitle: selectedBook?.title ?? bookId,
-         chapter: chapterId,
-         verses: passage.verses
-           .filter((v) => selectedVerses.includes(v.number))
-           .map((v) => ({ number: v.number, text: v.text, markHex: marks[v.number] ?? null })),
-         theme: uiTheme,
-         fontFamily: font.cssFamily,
-         lineHeight: font.lineHeight,
-         align: textAlign,
-         display: displayMode,
-         lang: bibleVersionDef(textVersion).languageCode,
-         moreLabel: (n, range) => t(n > 1 ? "share.cardMore" : "share.cardMoreOne", { n, range }),
-       };
-     }, [selectedVerses, passage?.verses, selectedBook?.title, bookId, chapterId,
-         uiTheme, bibleFont, textAlign, displayMode, textVersion, t]);
-     ```
-   - i18n novo em `src/i18n/uiCopy.ts` (tipo + FR + HT):
-     `share.cardMore` FR « + {n} versets ({range}) · suite dans Biblos » / HT « + {n} vèsè ({range}) · kontinye nan Biblos »;
-     `share.cardMoreOne` FR « + 1 verset ({range}) · suite dans Biblos » / HT « + 1 vèsè ({range}) · kontinye nan Biblos ».
-     (Confirmar os nomes das variáveis no leitor: `uiTheme`, `bibleFont`, `textAlign`, `displayMode`, `selectedBook`, `passage`, `selectedVerses`, `t`.)
-2. **Teste** `scripts/test-share-card-layout.ts` + script `"test:share-card-layout": "npx --yes tsx scripts/test-share-card-layout.ts"` em `package.json`:
-   `verseRanges([16,17,18]) === "16-18"`, `verseRanges([16,18]) === "16, 18"`; `planShareCard` com `heightAt = (px, n) => n * px * 4` e salas fixas → escolhe `square`/`portrait`/`story` corretamente, encolhe até 39 e depois reduz `shown`; `hiddenRange`.
-3. **Verificar no browser** (preview `dev` de `.claude/launch.json`): menu com 6 fontes (Newsreader); selecionar 1, 3 e 13 versículos → Partager → pré-visualização. Conferir escuro/claro, esquerda/justificado, versets/paragraphes, versículos marcados (realce) e não marcados (sublinhado), formato automático, corte por versículos inteiros com rodapé, `BIBLOS` em Unbounded. Sem erros na consola.
-4. **Remover o laboratório**: `share-card-lab.html` e `src/dev/` (e a entrada `dev-5174` de `.claude/launch.json`, se não for precisa).
-5. `npm run build`, `test:version-switch`, `test:study-nav`, `test:passage-viewstate`, `test:share-card-layout`.
-6. Commit manual (bloco PowerShell); **não** fazer merge em `master` sem revisão.
+1. Smoke browser exaustivo (opcional antes do merge): Newsreader no menu; 1 / 3 / 13
+   versículos; escuro/claro; esquerda/justificado; versets/paragraphes; realce vs
+   sublinhado.
+2. Commit manual (bloco PowerShell); **não** fazer merge em `master` sem revisão.
 
 ## 9. Prompt pronto a usar (para outra pessoa / outra IA)
 
