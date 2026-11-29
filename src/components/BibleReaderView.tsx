@@ -5133,6 +5133,7 @@ export function BibleReaderView({
         <BibleMarksSheet
           open={marksOpen}
           resolveBookTitle={resolveBookTitleActive}
+          uiTheme={uiTheme}
           onClose={() => {
             /* Escape / fecho do sheet = dismiss (✕), não ← back. */
             leaveHistoryOrMarks("dismiss");

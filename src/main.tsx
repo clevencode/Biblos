@@ -89,7 +89,7 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
             textAlign: "center",
             fontFamily: 'Outfit, "Avenir Next", "Segoe UI", sans-serif',
             background: dark ? "#0d1117" : "#ffffff",
-            color: dark ? "#ffffff" : "#0d1117",
+            color: dark ? "#f0f6fc" : "#0d1117",
           }}
         >
           <p style={{ margin: 0, fontSize: "1.4rem", fontWeight: 700 }}>
@@ -121,9 +121,10 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
               justifySelf: "center",
               padding: "10px 16px",
               borderRadius: 10,
-              border: dark ? "1px solid #374151" : "1px solid #d1d5db",
-              background: dark ? "#1f2937" : "#fff",
-              color: dark ? "#f9fafb" : "#0d1117",
+              /* Paleta oficial (index.css): border / surface / text. */
+              border: dark ? "1px solid #30363d" : "1px solid #d0d7de",
+              background: dark ? "#161b22" : "#f6f8fa",
+              color: dark ? "#f0f6fc" : "#0d1117",
               font: "inherit",
               fontWeight: 600,
               cursor: "pointer",

@@ -1561,7 +1561,7 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 .plan-workspace-return-nav-main:focus-visible,
 .bible-plan-return-nav-main:focus-visible,
 .bible-history-return-nav-main:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1652,7 +1652,7 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 
 .plan-workspace-return-nav-dismiss:focus-visible,
 .bible-plan-return-nav-dismiss:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -1690,7 +1690,7 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 }
 
 .plan-yv-topbar-close:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -2311,7 +2311,7 @@ html.is-radial-open .bible-yv-tools-menu.is-float-br,
 
 .mode-tabs-hub:focus-visible,
 .mode-tabs-item:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent, #5b7cfa) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
   outline-offset: 3px;
 }
 
@@ -10409,7 +10409,7 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
 }
 
 .plan-yv-stage:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -10525,7 +10525,7 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
 }
 
 .plan-yv-day:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -11002,7 +11002,7 @@ html[data-theme="dark"] .plan-yv-start {
 .plan-yv--workspace .plan-yv-start:focus-visible,
 .plan-yv--workspace .plan-yv-note-btn:focus-visible,
 .plan-yv--workspace .plan-yv-start-secondary:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -12579,7 +12579,7 @@ html:has(.bible-history-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 }
 
 .bible-study-return-nav-main:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -12641,7 +12641,7 @@ html:has(.bible-history-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 }
 
 .bible-study-return-nav-dismiss:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -14017,7 +14017,7 @@ html[data-passage-bar-panel="test"] .bible-yv-pick-search-trigger.is-bare.is-on 
 }
 
 .bible-yv-pick-search-exit:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -14144,7 +14144,7 @@ html[data-passage-bar-panel="test"] .bible-yv-pick-search-trigger.is-bare.is-on 
 
 .bible-yv-top.is-pick-step-open
   .bible-yv-top-passage-arrow.is-pick-dismiss:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -15012,7 +15012,7 @@ html[data-passage-bar-panel="test"]
 }
 
 .bible-yv-pick-book-search-clear:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -15439,7 +15439,7 @@ html[data-passage-bar-panel="test"]
 }
 
 .bible-yv-plan-exit:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -15571,12 +15571,12 @@ html[data-colortest*="BiblePassageChip:red"] .bible-yv-passage-chip.is-ref {
 
 /* Fin d’étape du plan : skip › → ✓ */
 .bible-yv-top-passage-arrow.is-stage-complete {
-  color: var(--accent, #3b82f6);
+  color: var(--accent);
 }
 
 .bible-yv-top-passage-arrow.is-stage-complete:hover:not(:disabled) {
-  color: var(--accent, #3b82f6);
-  background: color-mix(in srgb, var(--accent, #3b82f6) 14%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .bible-yv-passage-chip {
@@ -15938,7 +15938,7 @@ html[data-colortest*="BiblePassageChip:red"] .bible-yv-passage-chip {
 }
 
 .bible-yv-font-btn:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -16818,7 +16818,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 }
 
 .bible-yv-font-slider-track:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -17567,7 +17567,7 @@ html[data-reader-fullscreen="true"] .bible-chapter-fab {
 
 /* Fin d’étape du plan : skip › → ✓ */
 .bible-chapter-fab.is-stage-complete {
-  color: var(--accent, #3b82f6);
+  color: var(--accent);
 }
 
 /* Ícone 24px = play e tela cheia. */
@@ -18264,7 +18264,7 @@ html[data-reader-fullscreen="true"]
 }
 
 .bible-verse-actions-tab:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -18413,7 +18413,7 @@ html[data-reader-fullscreen="true"]
 }
 
 .bible-verse-select-item:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -18686,8 +18686,9 @@ html[data-reader-fullscreen="true"]
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+  /* Primário do percurso do versículo (= Partager na folha de partilha). */
+  background: var(--yv-text, var(--text));
+  color: var(--bible-nav-surface, var(--bg));
   font-family: var(--font-ui);
   font-size: var(--type-label-size);
   font-weight: var(--type-label-weight);
@@ -19059,7 +19060,7 @@ html[data-reader-fullscreen="true"]
 .plan-yv-stage-note-input:focus-visible {
   outline: none;
   box-shadow: none;
-  border-color: color-mix(in srgb, var(--accent, #3b82f6) 55%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .plan-yv-stage-note-actions {
@@ -20854,7 +20855,7 @@ html[data-passage-bar-panel="test"]
 }
 
 .bible-yv-pick-close:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent, #3b82f6) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: 2px;
 }
 
@@ -21495,8 +21496,8 @@ html[data-passage-bar-panel="test"]
   letter-spacing: 0.04em;
   line-height: 1.2;
   vertical-align: middle;
-  color: var(--accent, #2a6f6a);
-  background: color-mix(in srgb, var(--accent, #2a6f6a) 16%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .bible-yv-history-panel-ref,
@@ -21576,8 +21577,8 @@ html[data-passage-bar-panel="test"]
 
 .bible-search-books-chapter:hover,
 .bible-search-books-chapter:focus-visible {
-  border-color: var(--accent, #2a6f6a);
-  background: color-mix(in srgb, var(--accent, #2a6f6a) 12%, transparent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 /* --- VerseStudyPanel na tab Référence (título = tab; scroll no painel) --- */
@@ -21857,7 +21858,7 @@ button.bible-study-ref-modal-title.is-jump:focus-visible {
 }
 
 .bible-study-ref-modal-go:focus-visible {
-  outline: 2px solid var(--accent, #5b7cfa);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

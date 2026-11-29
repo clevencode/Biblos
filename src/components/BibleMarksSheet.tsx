@@ -7,6 +7,8 @@ import {
   type SavedVerseMark,
 } from "../verseMarks";
 import { useUiLocale } from "../i18n/UiLocaleContext";
+import type { ResolvedTheme } from "../theme";
+import { verseMarkTone } from "../verseColors";
 
 export type BibleMarksSelect = HistorySelectPayload;
 
@@ -16,6 +18,8 @@ export type BibleMarksSheetProps = {
   onSelect: (ref: BibleMarksSelect) => void;
   /** Título localizado do livro (ex. Jean) — evita USFM na lista. */
   resolveBookTitle?: (bookId: string) => string;
+  /** Tema actual: a amostra usa o mesmo tom do marcador do leitor. */
+  uiTheme: ResolvedTheme;
 };
 
 function markToSelect(mark: SavedVerseMark): BibleMarksSelect {
@@ -77,6 +81,7 @@ export function BibleMarksSheet({
   onClose,
   onSelect,
   resolveBookTitle,
+  uiTheme,
 }: BibleMarksSheetProps) {
   const { t } = useUiLocale();
   const titleId = useId();
@@ -165,7 +170,7 @@ export function BibleMarksSheet({
                     <span className="bible-yv-history-panel-ref">
                       <span
                         className="bible-history-mark-swatch"
-                        style={{ background: mark.color }}
+                        style={{ background: verseMarkTone(mark.color, uiTheme).fill }}
                         aria-hidden
                       />
                       {refLabel}
