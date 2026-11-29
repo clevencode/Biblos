@@ -3213,19 +3213,15 @@ export function BibleReaderView({
     const id = window.setTimeout(() => setVerseHubSwap(false), 400);
     return () => window.clearTimeout(id);
   }, [verseHubSwap, verseJourneyOpen]);
+  /* Histórico / surlignages abertos: sem barra de retorno em baixo (o ‹ da
+   * topbar já volta ao Menu). */
+  const libraryOpen = historyOpen || marksOpen;
   const showStudyReturnNav = Boolean(
-    studyJumpDepth > 0 && !showCreateCard && !pendingStudyReturn,
+    studyJumpDepth > 0 && !showCreateCard && !pendingStudyReturn && !libraryOpen,
   );
   /** Navbar inferior → ecrã de planos (workspace), não resync de capítulo. */
   const showPlanReturnNav = Boolean(
-    planReading && onBack && !showStudyReturnNav && !showCreateCard,
-  );
-  /** Navbar inferior no histórico / surlignages (volta ao Menu). */
-  const showHistoryOrMarksReturnNav = Boolean(
-    (historyOpen || marksOpen) &&
-      !showStudyReturnNav &&
-      !showPlanReturnNav &&
-      !showCreateCard,
+    planReading && onBack && !showStudyReturnNav && !showCreateCard && !libraryOpen,
   );
   /** Ranges pré-calculados — evita min/max por verso no map. */
   const planVerseRangeFull = Boolean(
@@ -3897,36 +3893,6 @@ export function BibleReaderView({
             aria-label={t("study.dismissStudyJump")}
           >
             <YvIcon name="close" className="bible-study-return-nav-dismiss-icon" />
-          </button>
-        </div>
-      </nav>
-    );
-  }
-
-  function renderHistoryOrMarksReturnNav() {
-    if (!showHistoryOrMarksReturnNav) return null;
-    const sectionLabel = marksOpen
-      ? t("profile.marks")
-      : t("history.title");
-    const actionLabel = t("plan.returnAction");
-    const fullLabel = `${actionLabel} · ${sectionLabel}`;
-    return (
-      <nav className="bible-history-return-nav" aria-label={fullLabel}>
-        <div className="bible-history-return-nav-pill" role="group">
-          <button
-            type="button"
-            className="bible-history-return-nav-main"
-            onClick={() => leaveHistoryOrMarks("back")}
-            aria-label={fullLabel}
-          >
-            <YvIcon
-              name="chevron_left"
-              className="bible-history-return-nav-icon"
-            />
-            <span className="bible-history-return-nav-copy">
-              <span className="bible-history-return-nav-verb">{actionLabel}</span>
-              <span className="bible-history-return-nav-ref">{sectionLabel}</span>
-            </span>
           </button>
         </div>
       </nav>
@@ -5281,7 +5247,6 @@ export function BibleReaderView({
       ) : null}
       {showStudyReturnNav ? renderStudyReturnNav() : null}
       {showPlanReturnNav ? renderPlanReturnNav() : null}
-      {showHistoryOrMarksReturnNav ? renderHistoryOrMarksReturnNav() : null}
       <div id={statusId} className="sr-only" aria-live="polite">
         {passageLiveStatusLabel({ presentation, locationLabel, error })}
       </div>
