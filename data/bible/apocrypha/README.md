@@ -3,7 +3,8 @@
 > **Só na branch `test/livro-enoque`.** O `stage-bible-assets.mjs` copia os `.json`
 > desta pasta para `public/bible/apocrypha/`, e a app mostra a versão **APOC — Apocryphes**
 > no menu (Version), ao lado de S21 e HAT98 (`src/bible/apocrypha.ts`).
-> Sem pesquisa por palavra, sem áudio nem referências cruzadas; o versículo do dia usa a S21.
+> Pesquisa por palavra pelo mesmo motor da S21 e da HAT98 (sem filtros Ancien/Nouveau);
+> sem áudio nem referências cruzadas; o versículo do dia usa a S21.
 
 | Ficheiro | Conteúdo |
 |----------|----------|

@@ -102,42 +102,22 @@ async function loadS21Verses(
   return { verses, revision };
 }
 
-async function loadHt98Verses(): Promise<{
-  verses: IndexedVerse[];
-  revision: string;
-}> {
-  const { loadHt1998Root } = await import("./ht1998");
-  const root = await loadHt1998Root();
+/** Versões num JSON local (HT98, Apocryphes): mesma montagem do índice. */
+async function loadLocalVerses(
+  version: Exclude<BibleTextVersionId, "s21">,
+): Promise<{ verses: IndexedVerse[]; revision: string }> {
+  const root =
+    version === "ht98"
+      ? await (await import("./ht1998")).loadHt1998Root()
+      : await (await import("./apocrypha")).loadApocryphaRoot();
   const verses: IndexedVerse[] = [];
-  root.books.forEach((book, canonIndex) => {
-    const bookId = String(book.usfm || "").toUpperCase();
-    if (!bookId) return;
-    const bookTitle = book.title || bookId;
-    for (const chapter of book.chapters ?? []) {
-      const chapterNum = Number(chapter.chapter);
-      if (!Number.isFinite(chapterNum)) continue;
-      for (const verse of chapter.verses ?? []) {
-        const number = Number(verse.number);
-        const text = String(verse.text || "")
-          .replace(/\s+/g, " ")
-          .trim();
-        if (!Number.isFinite(number) || !text) continue;
-        verses.push(
-          buildIndexedVerse({
-            usfm: `${bookId}.${chapterNum}.${number}`,
-            bookId,
-            bookTitle,
-            chapter: chapterNum,
-            verse: number,
-            raw: text,
-            canonIndex,
-          }),
-        );
-      }
-    }
-  });
-  const revision = `ht98:${verses.length}:${root.books.length}`;
-  return { verses, revision };
+  const order = new Map(
+    root.books.map((book, i) => [String(book.usfm || "").toUpperCase(), i]),
+  );
+  for (const book of root.books) {
+    pushBookVerses(verses, book, order, (raw) => raw.replace(/\s+/g, " ").trim());
+  }
+  return { verses, revision: `${version}:${verses.length}:${root.books.length}` };
 }
 
 async function buildIndexFromSource(
@@ -145,9 +125,9 @@ async function buildIndexFromSource(
   bookOrder?: Map<string, number>,
 ): Promise<{ index: VerseSearchIndex; revision: string }> {
   const loaded =
-    version === "ht98"
-      ? await loadHt98Verses()
-      : await loadS21Verses(bookOrder);
+    version === "s21"
+      ? await loadS21Verses(bookOrder)
+      : await loadLocalVerses(version);
   return { index: buildTokenIndex(loaded.verses), revision: loaded.revision };
 }
 

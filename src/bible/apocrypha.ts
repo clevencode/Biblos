@@ -34,5 +34,6 @@ const apocrypha = createLocalBible({
   },
 });
 
+export const loadApocryphaRoot = apocrypha.loadRoot;
 export const apocryphaBooks = apocrypha.books;
 export const apocryphaPassage = apocrypha.passage;

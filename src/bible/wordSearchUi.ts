@@ -118,9 +118,18 @@ export const WORD_SEARCH_SUGGESTIONS_HT = [
   "Jan 3.16",
 ] as const;
 
+/** Apocryphes (Hénoch): termes du livre, pas ceux de la Bible. */
+export const WORD_SEARCH_SUGGESTIONS_APOC = [
+  "élus",
+  "Fils de l’homme",
+  "anges",
+  "Hénoch 1.9",
+] as const;
+
 export function wordSearchSuggestions(
   versionId: BibleTextVersionId,
 ): readonly string[] {
+  if (versionId === "apoc") return WORD_SEARCH_SUGGESTIONS_APOC;
   return languageForVersion(versionId) === "ht"
     ? WORD_SEARCH_SUGGESTIONS_HT
     : WORD_SEARCH_SUGGESTIONS_FR;

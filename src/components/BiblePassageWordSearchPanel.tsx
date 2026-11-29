@@ -7,7 +7,7 @@ import {
   type MouseEvent,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { BibleTextVersionId } from "../bible/bibleVersions";
+import { bibleVersionDef, type BibleTextVersionId } from "../bible/bibleVersions";
 import {
   isDcBook,
   isNtBook,
@@ -161,7 +161,7 @@ export function BiblePassageWordSearchPanel({
   enterFromMenu = false,
 }: BiblePassageWordSearchPanelProps) {
   const { t } = useUiLocale();
-  const showDcPill = textVersion === "ht98";
+  const searchScopes = bibleVersionDef(textVersion).searchScopes;
   const inputRef = useRef<HTMLInputElement>(null);
   const { chips, isSuggestions, pushRecent, clearRecents } =
     useRecentWordSearches(textVersion);
@@ -577,28 +577,30 @@ export function BiblePassageWordSearchPanel({
         >
           {bookPillLabel}
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={ntActive}
-          aria-expanded={pickerMode === "nt"}
-          className={`bible-yv-word-search-pill bible-yv-word-search-pill--books${
-            ntActive ? " is-on" : ""
-          }`}
-          onClick={() => handleTestamentPillTap("nt")}
-        >
-          <span className="bible-yv-word-search-pill-books-label">
-            {countLabel("nt")}
-          </span>
-          <span
-            className="bible-yv-word-search-pill-chevron"
-            onClick={(event) => handleTestamentChevron(event, "nt")}
-            role="presentation"
+        {searchScopes.includes("nt") ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={ntActive}
+            aria-expanded={pickerMode === "nt"}
+            className={`bible-yv-word-search-pill bible-yv-word-search-pill--books${
+              ntActive ? " is-on" : ""
+            }`}
+            onClick={() => handleTestamentPillTap("nt")}
           >
-            ▾
-          </span>
-        </button>
-        {showDcPill ? (
+            <span className="bible-yv-word-search-pill-books-label">
+              {countLabel("nt")}
+            </span>
+            <span
+              className="bible-yv-word-search-pill-chevron"
+              onClick={(event) => handleTestamentChevron(event, "nt")}
+              role="presentation"
+            >
+              ▾
+            </span>
+          </button>
+        ) : null}
+        {searchScopes.includes("dc") ? (
           <button
             type="button"
             role="tab"
@@ -621,27 +623,29 @@ export function BiblePassageWordSearchPanel({
             </span>
           </button>
         ) : null}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={otActive}
-          aria-expanded={pickerMode === "ot"}
-          className={`bible-yv-word-search-pill bible-yv-word-search-pill--books${
-            otActive ? " is-on" : ""
-          }`}
-          onClick={() => handleTestamentPillTap("ot")}
-        >
-          <span className="bible-yv-word-search-pill-books-label">
-            {countLabel("ot")}
-          </span>
-          <span
-            className="bible-yv-word-search-pill-chevron"
-            onClick={(event) => handleTestamentChevron(event, "ot")}
-            role="presentation"
+        {searchScopes.includes("ot") ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={otActive}
+            aria-expanded={pickerMode === "ot"}
+            className={`bible-yv-word-search-pill bible-yv-word-search-pill--books${
+              otActive ? " is-on" : ""
+            }`}
+            onClick={() => handleTestamentPillTap("ot")}
           >
-            ▾
-          </span>
-        </button>
+            <span className="bible-yv-word-search-pill-books-label">
+              {countLabel("ot")}
+            </span>
+            <span
+              className="bible-yv-word-search-pill-chevron"
+              onClick={(event) => handleTestamentChevron(event, "ot")}
+              role="presentation"
+            >
+              ▾
+            </span>
+          </button>
+        ) : null}
       </div>
 
       {!hasActiveQuery ? (

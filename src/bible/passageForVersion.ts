@@ -1,7 +1,7 @@
 import type { BibleSearchResponse, YouVersionBible } from "../youversion/client";
 import { fetchPassage, LSG_BIBLE_ID, searchVerses } from "../youversion/client";
 import { bibleVersionDef, type BibleTextVersionId } from "./bibleVersions";
-import { HT1998_BIBLE_META, ht1998Books, ht1998Passage, ht1998Search } from "./ht1998";
+import { HT1998_BIBLE_META, ht1998Books, ht1998Passage } from "./ht1998";
 import { APOC_BIBLE_META, apocryphaBooks, apocryphaPassage } from "./apocrypha";
 
 /** Bíblias locais em JSON: meta, catálogo e passagem. */
@@ -65,37 +65,33 @@ export async function searchVersesForVersion(
     scope?: import("./verseSearchEngine").SearchScope;
   },
 ): Promise<BibleSearchResponse> {
-  if (!bibleVersionDef(version).searchable) {
-    return { ok: false, hasKey: true, bible: LOCAL.apoc.meta, error: "Recherche indisponible pour cette version" };
-  }
-  if (version !== "ht98") {
+  if (version === "s21") {
     return searchVerses(q, limit, options);
   }
-  const local = await ht1998Search(
+  const bible = LOCAL[version].meta;
+  if (!bibleVersionDef(version).searchable) {
+    return { ok: false, hasKey: true, bible, error: "Recherche indisponible pour cette version" };
+  }
+  const { runLocalVerseSearch } = await import("./localVerseSearch");
+  const local = await runLocalVerseSearch({
+    version,
     q,
     limit,
-    options?.scope ? null : (options?.books ?? null),
-    options?.scope,
-  );
-  if (local.ok) {
-    return {
-      ok: true,
-      hasKey: true,
-      bible: HT1998_BIBLE_META satisfies YouVersionBible,
-      q: local.q,
-      total: local.total,
-      results: local.results,
-      bookCounts: local.bookCounts,
-      facets: local.facets,
-      matchMode: local.matchMode,
-      matchedTerms: local.matchedTerms,
-    };
-  }
+    bookFilter: options?.scope ? null : (options?.books ?? null),
+    scope: options?.scope,
+  });
+  if (!local.ok) return { ok: false, hasKey: true, bible, error: local.error };
   return {
-    ok: false,
+    ok: true,
     hasKey: true,
-    bible: HT1998_BIBLE_META,
-    error: local.error,
+    bible,
+    q: local.q,
+    total: local.total,
+    results: local.results,
+    bookCounts: local.bookCounts,
+    facets: local.facets,
+    matchMode: local.matchMode,
+    matchedTerms: local.matchedTerms,
   };
 }
 

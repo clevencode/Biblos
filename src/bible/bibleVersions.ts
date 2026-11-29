@@ -16,7 +16,11 @@ export type BibleVersionDef = {
   localJson: boolean;
   /** Tem índice de pesquisa por palavra. */
   searchable: boolean;
+  /** Filtros de âmbito da pesquisa (pills), além de « livro atual ». */
+  searchScopes: readonly SearchTestamentScope[];
 };
+
+export type SearchTestamentScope = "nt" | "dc" | "ot";
 
 export const BIBLE_TEXT_VERSIONS: readonly BibleVersionDef[] = [
   {
@@ -27,6 +31,7 @@ export const BIBLE_TEXT_VERSIONS: readonly BibleVersionDef[] = [
     copyright: "© 2007 Société Biblique de Genève",
     localJson: false,
     searchable: true,
+    searchScopes: ["nt", "ot"],
   },
   {
     id: "ht98",
@@ -36,6 +41,7 @@ export const BIBLE_TEXT_VERSIONS: readonly BibleVersionDef[] = [
     copyright: "© 1998 Société Biblique Haïtienne",
     localJson: true,
     searchable: true,
+    searchScopes: ["nt", "dc", "ot"],
   },
   {
     id: "apoc",
@@ -44,7 +50,9 @@ export const BIBLE_TEXT_VERSIONS: readonly BibleVersionDef[] = [
     languageCode: "fr",
     copyright: "Le Livre d'Hénoch, trad. F. Martin et al., Letouzey et Ané, 1906",
     localJson: true,
-    searchable: false,
+    searchable: true,
+    /* Livros fora do cânon: sem testamentos. */
+    searchScopes: [],
   },
 ] as const;
 
