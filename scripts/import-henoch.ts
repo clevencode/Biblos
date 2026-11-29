@@ -1,22 +1,37 @@
 /**
- * Livre d'Hénoch (trad. F. Martin et al., Letouzey et Ané, 1906) — texto
- * digital (OCR) → JSON de leitura no formato dos livros do Biblos.
+ * Livre d'Hénoch (trad. F. Martin et al., Letouzey et Ané, 1906) → JSON de
+ * leitura no formato dos livros do Biblos.
  *
- * Só o texto da tradução: sai o cabeçalho corrido, o aparato crítico
- * (variantes etíopes « 1 », gregas « a »), o comentário e, no apêndice, a
- * coluna latina paralela. Nada é reescrito: o texto é o do ficheiro.
+ * Fonte: Wikisource (fr) — as páginas separam a tradução do aparato crítico.
+ * Instantâneo fixo (revisão de cada página) em data/bible/apocrypha/sources/;
+ * a segunda leitura independente (OCR do archive.org) repõe fronteiras de
+ * versículo perdidas e lista as divergências para revisão. Nada é reescrito
+ * além das correções registadas no relatório.
  *
  * Usage:
- *   npx tsx scripts/import-henoch.ts --src <lelivredhnoch00mart.txt> [--write]
- * Sem --write só valida e gera o relatório (docs/review/henoch-import-report.md).
- * Com --write grava data/bible/apocrypha/eno-martin1906.json (não ligado à app).
+ *   npm run henoch:import                 # valida + relatório (docs/review/henoch-import-report.md)
+ *   npm run henoch:import -- --write      # grava eno-martin1906.json + manifesto
+ *   npm run henoch:import -- --fetch      # actualiza o instantâneo do Wikisource
+ *   npm run henoch:import -- --src <lelivredhnoch00mart.txt> --write   # regenera a referência OCR
  */
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import {
+  fetchSnapshot,
+  readSnapshot,
+  wikisourceScanPages,
+  writeSnapshot,
+  type WikisourceSnapshot,
+} from "./henoch/wikisource.ts";
+import { compareBooks, repairMissingVerses } from "./henoch/crosscheck.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "data/bible/apocrypha/eno-martin1906.json");
+export const MANIFEST = join(ROOT, "data/bible/apocrypha/eno-martin1906.manifest.json");
+const SNAPSHOT = join(ROOT, "data/bible/apocrypha/sources/henoch-wikisource.json");
+const OCR_REFERENCE = join(ROOT, "data/bible/apocrypha/sources/henoch-ocr-archive.json");
 const REPORT = join(ROOT, "docs/review/henoch-import-report.md");
 
 /** Páginas do scan com a tradução (p. 1–287 do livro). */
@@ -37,7 +52,12 @@ export type HenochBook = {
   chapters: HenochChapter[];
 };
 
-export type ScanPage = { page: number; lines: string[] };
+/**
+ * Página do scan. Com `notes` (fonte que já separa a tradução do aparato, ex.
+ * Wikisource), `lines` é só o texto: não se procura onde começam as notas nem
+ * se filtra o latim — as notas servem só para tirar as chamadas do texto.
+ */
+export type ScanPage = { page: number; lines: string[]; notes?: string[] };
 
 /** Divide o ficheiro em páginas do scan. */
 export function readScanPages(text: string): ScanPage[] {
@@ -256,10 +276,11 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
     for (let i = 0; i < 4 && lines.length && isRunningHeader(lines[0]!); i++) {
       noteHeaderRange(lines.shift()!, headerMax, lastChapter);
     }
-    // Zona principal até à 1.ª linha de nota.
+    // Zona principal até à 1.ª linha de nota (fonte separada: já é só texto).
+    const separated = p.notes != null;
     let cut = lines.length;
     let inHeading = false;
-    for (let i = 0; i < lines.length; i++) {
+    for (let i = 0; i < (separated ? 0 : lines.length); i++) {
       const l = lines[i]!;
       if (CHAPTER_LINE.test(l) || /^FRAGMENT NOACHIQUE/i.test(l)) {
         expectedVerse = 1;
@@ -277,7 +298,7 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
       // Coluna latina do apêndice: os números dela não contam.
       if (latinZone && (l.includes("|") ? false : looksLatin(l))) continue;
       if (inHeading) {
-        if (/^1\.\s/.test(l)) inHeading = false;
+        if (/^\[?1\.\s/.test(l)) inHeading = false;
         else {
           if (/\.$/.test(l)) inHeading = false;
           continue;
@@ -294,7 +315,7 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
       }
     }
     const main = lines.slice(0, cut);
-    const ids = noteIds(lines.slice(cut));
+    const ids = noteIds(separated ? p.notes! : lines.slice(cut));
 
     for (let i = 0; i < main.length; i++) {
       const l = main[i]!;
@@ -323,7 +344,7 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
         events.push({ kind: "resume", n: romanToInt(moved[1]!) });
         continue;
       }
-      if (pendingPart.length && /^[A-ZÀ-ÝŒ' ,.-]{6,}$/.test(l)) {
+      if (pendingPart.length && /^[A-ZÀ-ÝŒ'’ ,.-]{6,}$/.test(l)) {
         pendingPart.push(l);
         continue;
       }
@@ -338,7 +359,8 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
         continue;
       }
       if (awaitingHeading) {
-        if (/^1\.\s/.test(l)) {
+        // "1. Il…" ou "[1. Et il me dit" (interpolação desde o v. 1) abre o texto.
+        if (/^\[?1\.\s/.test(l)) {
           awaitingHeading = false;
         } else {
           // Título do capítulo (1–3 linhas, acaba em ".").
@@ -349,7 +371,7 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
       }
       // Apêndice CVI: coluna latina intercalada com a francesa.
       let src = l;
-      if (inAppendix) {
+      if (inAppendix && !separated) {
         // "francês | latim" na mesma linha do OCR.
         if (src.includes("|")) src = src.split("|")[0]!.trim();
         if (!src || looksLatin(src)) continue;
@@ -397,7 +419,14 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
           issues.push(`${n}:${verses[i - 1]!.number + 1}${v.number - 1 > verses[i - 1]!.number + 1 ? `–${v.number - 1}` : ""}: versículo em falta (número não encontrado no texto)`);
         }
       });
-      return { chapter: n, heading: c.heading.join(" ").replace(/\s+/g, " ").trim(), verses };
+      const heading = c.heading.join(" ").replace(/\s+/g, " ").trim();
+      // Título repetido no início do v. 1 ("Les mauvaises actions… 1. Et maintenant"): sai.
+      const first = verses[0];
+      if (first && heading && first.text.startsWith(heading)) {
+        first.text = first.text.slice(heading.length).replace(/^\s*1\.\s*/, "").trim();
+        issues.push(`${n}:1: título do capítulo repetido no início do versículo — retirado`);
+      }
+      return { chapter: n, heading, verses };
     });
 
   // Controlos de estrutura.
@@ -433,6 +462,20 @@ export function parseHenoch(pages: readonly ScanPage[]): { book: HenochBook; iss
   };
 }
 
+/** Pares de algarismos que o OCR troca entre si (forma parecida). */
+const OCR_DIGIT_PAIRS = new Set(["38", "83", "56", "65", "17", "71", "68", "86", "08", "80"]);
+
+/** `a` e `b` só diferem num algarismo, e esse par é uma troca típica do OCR. */
+export function ocrDigitSwap(a: string, b: string): boolean {
+  if (a.length !== b.length || a === b) return false;
+  let diffs = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === b[i]) continue;
+    if (++diffs > 1 || !OCR_DIGIT_PAIRS.has(a[i]! + b[i]!)) return false;
+  }
+  return diffs === 1;
+}
+
 /**
  * Versículos: "N. " só abre versículo quando N é o seguinte da sequência e
  * vem antes de maiúscula (as chamadas de nota "1. chacun" ficam de fora).
@@ -442,11 +485,18 @@ export function splitVerses(body: string, chapter: number, issues: string[]): He
   // (capítulos de um só versículo — III, IV, V… — não trazem "1.").
   // "[7. « Dans" → "7. [« Dans" (interpolação que começa no versículo);
   // "14a." = versículo 14 (o "14b." deslocado por Martin fica no texto).
-  const lead = body.match(/^(\d{1,3})\.\s+/);
-  const text = body
+  // "1 Or, lorsque…": número do v. 1 sem ponto (OCR) no início do capítulo.
+  // A troca "[N. " → "N. [" vem antes, para "[1. Alors" também abrir o v. 1.
+  const normalized = body.replace(/\[(\d{1,3})\.\s+/g, "$1. [");
+  const lead =
+    normalized.match(/^(\d{1,3})\.\s+/) ?? normalized.match(/^(1)\s+(?=[«"A-ZÀ-ÝŒ(\[])/u);
+  const text = normalized
     .slice(lead ? lead[0].length : 0)
-    .replace(/\[(\d{1,3})\.\s+/g, "$1. [")
-    .replace(/(\s)(\d{1,3})a\.(?=\s)/g, "$1$2.");
+    .replace(/(\s)(\d{1,3})a\.(?=\s)/g, "$1$2.")
+    // OCR: vírgula por ponto no número ("10, Et maintenant") depois de fim de frase.
+    .replace(/([.!?»)\]]\s+)(\d{1,3}),(?=\s+[«"A-ZÀ-ÝŒ(])/gu, "$1$2.")
+    // OCR: número colado às aspas ("3« Ce sont").
+    .replace(/(^|\s)(\d{1,3})(?=«)/gu, "$1$2. ");
   const verses: HenochVerse[] = [];
   let number = lead ? Number(lead[1]) : 1;
   let expected = number + 1;
@@ -456,14 +506,25 @@ export function splitVerses(body: string, chapter: number, issues: string[]): He
   // Lookahead nos espaços: "plaignait 1. 6. Alors" não pode consumir o espaço do "6.".
   const re = /(?<=^|\s)(\d{1,3})\.(?=\s+(\S))/gu;
   for (const m of text.matchAll(re)) {
-    const n = Number(m[1]);
+    let n = Number(m[1]);
     const before = text.slice(Math.max(0, m.index! - 3), m.index!).trimEnd();
     const upper = /[«"A-ZÀ-ÝŒ(\[<]/u.test(m[2]!);
+    // Dígito trocado pelo OCR (« 8. » por « 3. ») no início de um versículo:
+    // fim de frase antes, maiúscula depois → é o versículo esperado.
+    if (
+      n !== expected &&
+      upper &&
+      /[.!?»)\]]$/.test(before) &&
+      ocrDigitSwap(String(n), String(expected))
+    ) {
+      issues.push(`${chapter}:${expected}: número lido « ${n}. » corrigido para « ${expected}. » (dígito trocado pelo OCR)`);
+      n = expected;
+    }
     // Salto grande (bloco deslocado, ex. XCI 11 → 18) só no fim de frase e antes de maiúscula.
     const bigJump = n > expected + 2 && n <= expected + 9 && upper && /[.!?»)\]]$/.test(before);
     if (n < expected || (n > expected + 2 && !bigJump)) continue;
     // Minúscula a seguir: versículo só depois de pontuação ("multipliés ; 2. et").
-    if (n < 10 && !upper && !/[;:,.»)\]-]$/.test(before)) continue;
+    if (n < 10 && !upper && !/[;:,.»)\]—-]$/.test(before)) continue;
     verses.push({ number, text: text.slice(start, m.index).trim() });
     number = n;
     expected = n + 1;
@@ -484,28 +545,123 @@ function arg(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-function main() {
-  const src = arg("src");
-  if (!src) throw new Error("--src <lelivredhnoch00mart.txt> é obrigatório");
-  const { book, issues } = parseHenoch(readScanPages(readFileSync(src, "utf8")));
-  const verseCount = book.chapters.reduce((n, c) => n + c.verses.length, 0);
+/** Excepções revistas à mão (algarismos que as duas leituras mantêm). */
+export const REVIEWED_EXCEPTIONS: Readonly<Record<string, string>> = {
+  "74:15": "« 14b. » — versículo deslocado por Martin (marca do livro)",
+  "84:2": "« ta puissance 2. » — chamada de nota nas duas leituras",
+  "93:5": "« justice 10 » — chamada de nota nas duas leituras",
+};
 
-  const md: string[] = ["# Livre d'Hénoch — importação do texto digital", ""];
-  md.push(`Capítulos: ${book.chapters.length} · versículos: ${verseCount} · avisos: ${issues.length}`, "");
-  md.push("## Partes", "");
-  for (const s of book.sections) md.push(`- cap. ${s.startChapter}: ${s.title}`);
-  md.push("", "## Versículos por capítulo", "");
-  md.push(book.chapters.map((c) => `${c.chapter}:${c.verses.length}`).join(" · "), "");
-  md.push("## Avisos (a rever contra o scan)", "");
-  for (const i of issues) md.push(`- [ ] ${i}`);
+function sha256(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+/**
+ * Texto de leitura a partir do Wikisource (instantâneo fixo), validado contra
+ * o OCR do archive.org: o texto é o do Wikisource; o OCR só repõe fronteiras
+ * de versículo perdidas e alimenta a lista de divergências para revisão.
+ */
+async function importFromWikisource() {
+  let snapshot: WikisourceSnapshot;
+  if (process.argv.includes("--fetch")) {
+    snapshot = await fetchSnapshot();
+    writeSnapshot(SNAPSHOT, snapshot);
+  } else {
+    snapshot = readSnapshot(SNAPSHOT);
+  }
+  const corrections: string[] = [];
+  const { book, issues } = parseHenoch(wikisourceScanPages(snapshot, corrections));
+  const reference = JSON.parse(readFileSync(OCR_REFERENCE, "utf8")) as HenochBook;
+  repairMissingVerses(book, reference, issues);
+  const agreement = compareBooks(book, reference);
+
+  const revids = Object.values(snapshot.pages).map((p) => p.revid);
+  const quality: Record<string, number> = {};
+  for (const p of Object.values(snapshot.pages)) quality[p.quality] = (quality[p.quality] ?? 0) + 1;
+  book.source =
+    "Le Livre d'Hénoch, traduit sur le texte éthiopien par F. Martin, L. Delaporte, J. Françon, R. Legris, J. Pressoir (Paris, Letouzey et Ané, 1906). " +
+    `Texte : Wikisource (fr), ${snapshot.index}, révisions fixées le ${snapshot.fetchedAt.slice(0, 10)} ; ` +
+    "contrôlé contre l'OCR archive.org (lelivredhnoch00mart).";
+
+  const verseCount = book.chapters.reduce((n, c) => n + c.verses.length, 0);
+  const buckets = { exact: 0, high: 0, mid: 0, low: 0 };
+  for (const a of agreement) {
+    if (a.agreement === 1) buckets.exact++;
+    else if (a.agreement >= 0.9) buckets.high++;
+    else if (a.agreement >= 0.7) buckets.mid++;
+    else buckets.low++;
+  }
+
+  // Relatório de revisão.
+  const md: string[] = ["# Livre d'Hénoch — importação (Wikisource × OCR)", ""];
+  md.push(
+    `Capítulos: ${book.chapters.length} · versículos: ${verseCount} · ` +
+      `páginas Wikisource: ${Object.keys(snapshot.pages).length} (nível de revisão: ${Object.entries(quality).map(([q, n]) => `${q}→${n}`).join(", ")}) · ` +
+      `revisões ${Math.min(...revids)}–${Math.max(...revids)} (${snapshot.fetchedAt.slice(0, 10)})`,
+    "",
+  );
+  md.push("Nível 1 = « non corrigé » (OCR do Wikisource), 3 = relido. O texto é o do Wikisource; o OCR do archive.org é a segunda leitura independente.", "");
+  md.push("## Concordância por versículo (Wikisource × OCR)", "");
+  md.push(`- iguais palavra a palavra: ${buckets.exact}`);
+  md.push(`- ≥ 90 %: ${buckets.high}`);
+  md.push(`- 70–90 %: ${buckets.mid}`);
+  md.push(`- < 70 %: ${buckets.low} (quase sempre aparato crítico ou comentário no OCR antigo)`, "");
+  md.push("## Correções automáticas", "");
+  for (const c of corrections) md.push(`- ${c}`);
+  for (const i of issues.filter((x) => /corrigido|separado|retirado/.test(x))) md.push(`- ${i}`);
+  md.push("", "## Por rever contra o scan", "");
+  for (const i of issues.filter((x) => !/corrigido|separado|retirado/.test(x))) md.push(`- [ ] ${i}`);
+  md.push("", "### Versículos com leituras diferentes (< 90 %)", "");
+  for (const a of agreement.filter((x) => x.agreement < 0.9)) {
+    md.push(`- [ ] ${a.ref} (${Math.round(a.agreement * 100)} %): ${a.changes.slice(0, 10).join(" ; ")}`);
+  }
+  md.push("", "### Palavras lidas de forma diferente (≥ 90 %)", "");
+  md.push("Formato: palavra do Wikisource ≠ palavra do OCR. « + » só no Wikisource, « - » só no OCR.", "");
+  for (const a of agreement.filter((x) => x.agreement >= 0.9 && x.agreement < 1)) {
+    md.push(`- ${a.ref}: ${a.changes.join(" ; ")}`);
+  }
+  md.push("", "## Excepções revistas", "");
+  for (const [ref, why] of Object.entries(REVIEWED_EXCEPTIONS)) md.push(`- ${ref}: ${why}`);
   mkdirSync(dirname(REPORT), { recursive: true });
   writeFileSync(REPORT, md.join("\n") + "\n", "utf8");
 
   if (process.argv.includes("--write")) {
-    mkdirSync(dirname(OUT), { recursive: true });
-    writeFileSync(OUT, JSON.stringify(book, null, 1) + "\n", "utf8");
+    const json = JSON.stringify(book, null, 1) + "\n";
+    writeFileSync(OUT, json, "utf8");
+    const manifest = {
+      file: "eno-martin1906.json",
+      sha256: sha256(json),
+      chapters: book.chapters.length,
+      verses: verseCount,
+      versesPerChapter: Object.fromEntries(book.chapters.map((c) => [c.chapter, c.verses.length])),
+      source: {
+        wikisource: snapshot.index,
+        snapshot: "sources/henoch-wikisource.json",
+        fetchedAt: snapshot.fetchedAt,
+        revisions: { min: Math.min(...revids), max: Math.max(...revids) },
+        pageQuality: quality,
+      },
+      reference: "sources/henoch-ocr-archive.json",
+      agreement: buckets,
+      reviewedExceptions: REVIEWED_EXCEPTIONS,
+    };
+    writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1) + "\n", "utf8");
   }
-  console.log(JSON.stringify({ chapters: book.chapters.length, verses: verseCount, sections: book.sections.length, issues: issues.length, written: process.argv.includes("--write") }));
+  console.log(JSON.stringify({ chapters: book.chapters.length, verses: verseCount, agreement: buckets, issues: issues.length, written: process.argv.includes("--write") }));
 }
 
-if (process.argv.includes("--src")) main();
+/** Referência OCR (archive.org): só para regenerar `sources/henoch-ocr-archive.json`. */
+function importOcrReference(src: string) {
+  const { book, issues } = parseHenoch(readScanPages(readFileSync(src, "utf8")));
+  if (process.argv.includes("--write")) {
+    writeFileSync(OCR_REFERENCE, JSON.stringify(book, null, 1) + "\n", "utf8");
+  }
+  console.log(JSON.stringify({ reference: true, chapters: book.chapters.length, issues: issues.length, written: process.argv.includes("--write") }));
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const src = arg("src");
+  if (src) importOcrReference(src);
+  else await importFromWikisource();
+}

@@ -29,7 +29,7 @@ const APOC_DEST = join(ROOT, "public", "bible", "apocrypha");
 if (existsSync(APOC_DEST)) rmSync(APOC_DEST, { recursive: true, force: true });
 if (existsSync(APOC_SRC)) {
   mkdirSync(APOC_DEST, { recursive: true });
-  const files = readdirSync(APOC_SRC).filter((name) => name.endsWith(".json"));
+  const files = readdirSync(APOC_SRC).filter((name) => name.endsWith(".json") && !name.endsWith(".manifest.json"));
   for (const name of files) cpSync(join(APOC_SRC, name), join(APOC_DEST, name));
   console.log(`OK: staged apocrypha → public/bible/apocrypha (${files.length})`);
 }

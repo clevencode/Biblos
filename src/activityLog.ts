@@ -126,9 +126,13 @@ export function appendActivity(
   return event;
 }
 
+/**
+ * Leituras do utilizador, mais recentes primeiro. Sem `limit`: todas as que o
+ * registo guarda (até MAX_EVENTS eventos de atividade).
+ */
 export function listBibleReadingHistory(
   userId?: string,
-  limit = 30,
+  limit?: number,
 ): ActivityEvent[] {
   if (!ACTIVITY_TRACKING_ENABLED) return [];
   const aliases = activityUserIdAliases(userId);
@@ -141,7 +145,7 @@ export function listBibleReadingHistory(
       const tb = Date.parse(b.at) || 0;
       return tb - ta;
     })
-    .slice(0, Math.max(1, limit));
+    .slice(0, limit == null ? undefined : Math.max(1, limit));
 }
 
 export function removeActivityById(id: string, userId?: string): boolean {

@@ -45,6 +45,7 @@
     "test:dict-rebuild": "npx --yes tsx scripts/test-dict-rebuild.ts",
     "henoch:import": "npx --yes tsx scripts/import-henoch.ts",
     "test:henoch-import": "npx --yes tsx scripts/test-henoch-import.ts",
+    "test:henoch-integrity": "npx --yes tsx scripts/test-henoch-integrity.ts",
     "icons:generate": "node scripts/generate-app-icons.mjs"
   },
   "dependencies": {

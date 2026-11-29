@@ -1,21 +1,295 @@
-# Livre d'Hénoch — importação do texto digital
+# Livre d'Hénoch — importação (Wikisource × OCR)
 
-Capítulos: 108 · versículos: 1060 · avisos: 1
+Capítulos: 108 · versículos: 1062 · páginas Wikisource: 287 (nível de revisão: 1→286, 3→1) · revisões 6225707–15912329 (2026-11-29)
 
-## Partes
+Nível 1 = « non corrigé » (OCR do Wikisource), 3 = relido. O texto é o do Wikisource; o OCR do archive.org é a segunda leitura independente.
 
-- cap. 1: Introduction
-- cap. 6: IRE PARTIE — CHUTE DES ANGES ET ASSOMPTION D'HÉNOCH
-- cap. 37: IIE PARTIE — LIVRE DES PARABOLES
-- cap. 72: IIIE PARTIE — LIVRE DU CHANGEMENT DES LUMINAIRES DU CIEL
-- cap. 83: IVE PARTIE — LIVRE DES SONGES
-- cap. 91: VE PARTIE — LIVRE DE L'EXHORTATION ET DE LA MALÉDICTION
-- cap. 106: Appendice
+## Concordância por versículo (Wikisource × OCR)
 
-## Versículos por capítulo
+- iguais palavra a palavra: 829
+- ≥ 90 %: 205
+- 70–90 %: 10
+- < 70 %: 18 (quase sempre aparato crítico ou comentário no OCR antigo)
 
-1:9 · 2:3 · 3:1 · 4:1 · 5:9 · 6:8 · 7:6 · 8:4 · 9:11 · 10:22 · 11:2 · 12:6 · 13:10 · 14:25 · 15:12 · 16:4 · 17:8 · 18:16 · 19:3 · 20:8 · 21:10 · 22:14 · 23:4 · 24:6 · 25:7 · 26:6 · 27:4 · 28:3 · 29:2 · 30:3 · 31:3 · 32:6 · 33:4 · 34:3 · 35:1 · 36:4 · 37:5 · 38:6 · 39:14 · 40:10 · 41:9 · 42:3 · 43:4 · 44:1 · 45:6 · 46:8 · 47:4 · 48:10 · 49:4 · 50:5 · 51:5 · 52:9 · 53:7 · 54:10 · 55:4 · 56:8 · 57:3 · 58:6 · 59:3 · 60:25 · 61:13 · 62:16 · 63:12 · 64:2 · 65:12 · 66:3 · 67:13 · 68:5 · 69:29 · 70:4 · 71:17 · 72:37 · 73:8 · 74:17 · 75:9 · 76:14 · 77:8 · 78:17 · 79:6 · 80:8 · 81:10 · 82:20 · 83:11 · 84:6 · 85:10 · 86:6 · 87:4 · 88:3 · 89:77 · 90:42 · 91:19 · 92:5 · 93:14 · 94:11 · 95:7 · 96:8 · 97:10 · 98:15 · 99:16 · 100:13 · 101:9 · 102:11 · 103:14 · 104:13 · 105:2 · 106:19 · 107:3 · 108:15
+## Correções automáticas
 
-## Avisos (a rever contra o scan)
+- p. 274: « CHAPITRE LVIII » → CHAPITRE LVII (âncora CH057)
+- 2:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 5:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 8:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 22:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 82:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 82:13: número lido « 18. » corrigido para « 13. » (dígito trocado pelo OCR)
+- 84:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 85:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 87:3: número lido « 8. » corrigido para « 3. » (dígito trocado pelo OCR)
+- 90:36: número lido « 86. » corrigido para « 36. » (dígito trocado pelo OCR)
+- 98:1: título do capítulo repetido no início do versículo — retirado
+- 5:8: separado do v. 7 com a fronteira do OCR (« Et alors la sagesse sera donnée aux élus ; et ils  »)
+- 10:4: separado do v. 3 com a fronteira do OCR (« Le Seigneur dit encore à Raphaël : Enchaîne Azarya »)
+- 10:6: separado do v. 5 com a fronteira do OCR (« Et au grand jour du jugement, qu’il soit jeté dans »)
+- 52:4: separado do v. 3 com a fronteira do OCR (« « Il me dit : « Tout ce que tu as vu servira au po »)
+- 74:3: separado do v. 2 com a fronteira do OCR (« Par septièmes, elle accomplit toute sa lumière à l »)
+- 81:7: separado do v. 6 com a fronteira do OCR (« Que ton cœur soit fort, car les bons apprendront l »)
+- 89:72: separado do v. 71 com a fronteira do OCR (« Et après cela, je vis que les pasteurs faisaient p »)
+- 106:9: separado do v. 8 com a fronteira do OCR (« Il me répondit et dit : « C’est à cause d’une gran »)
 
-- [ ] 103:3: versículo em falta (número não encontrado no texto)
+## Por rever contra o scan
+
+- [ ] 5:8: versículo em falta (número não encontrado no texto)
+- [ ] 10:4: versículo em falta (número não encontrado no texto)
+- [ ] 10:6: versículo em falta (número não encontrado no texto)
+- [ ] 52:4: versículo em falta (número não encontrado no texto)
+- [ ] 74:3: versículo em falta (número não encontrado no texto)
+- [ ] 81:7: versículo em falta (número não encontrado no texto)
+- [ ] 89:72: versículo em falta (número não encontrado no texto)
+- [ ] 106:9: versículo em falta (número não encontrado no texto)
+- [ ] 89:71: algarismo solto (chamada de nota?) — « Et le livre fut lu en présence du Seigneur des brebis, et il prit le livre de sa main, et  »
+- [ ] 93:5: algarismo solto (chamada de nota?) — « Et ensuite, dans la troisième semaine, vers sa fin, un homme sera élu comme plante de just »
+
+### Versículos com leituras diferentes (< 90 %)
+
+- [ ] 3:1 (55 %): -feuilles ; -manuscrits ; -éthiopiens ; -donnent ; -je ; -considérai ; -tayyaqqu ; -même ; -remarque ; -pour
+- [ ] 10:1 (89 %): très ≠ tres ; envoya ≠ envova
+- [ ] 10:4 (90 %): enchaîne ≠ enchaine ; azaryalyor ≠ azazel ; dudaêl ≠ dudaël
+- [ ] 20:2 (83 %): -l ; tun ≠ un
+- [ ] 22:9 (44 %): +pour ; +séparer ; +les ; +autres ; +esprits ; +des ; morts ≠ justes ; ci ≠ où ; +séparée ; +pour
+- [ ] 22:10 (51 %): -de ; -vie ; -lumière ; -10 ; -de ; -la ; -même ; -façon ; -une ; -séparation
+- [ ] 22:11 (41 %): -été ; -prononcé ; -contre ; -eux ; -pen ; -châdant ; -leur ; -vie ; -11 ; -c
+- [ ] 22:12 (43 %): -qui ; -s ; -exercera ; -sur ; -leurs ; -âmes ; -c ; -est ; -là ; -qu
+- [ ] 22:13 (42 %): -qui ; -se ; -plaignent ; -qui ; -font ; +a ; -connaître ; -leur ; -meurtre ; âmes ≠ lorsâmes
+- [ ] 27:4 (48 %): +a ; -5 ; -alors ; -je ; -bénis ; -le ; -seigneur ; -de ; -gloire ; -je
+- [ ] 27:5 (0 %): (sem versículo no OCR)
+- [ ] 28:1 (89 %): +de ; a ≠ dea ; -d
+- [ ] 37:2 (27 %): -le ; -commen ; -xxxvii ; -la ; -2e ; -partie ; -du ; -livre ; -d ; -hénoch
+- [ ] 51:4 (69 %): -ont ; -été ; -cachés ; -en ; -elle ; -la ; -terre ; -le ; -texte ; -de
+- [ ] 61:1 (81 %): -jugement ; -des ; -saints ; -par ; -l ; -élu ; -1
+- [ ] 61:11 (87 %): -dans ; -l ; -esprit ; -de ; -sagesse ; -dans ; -l ; -esprit ; -de ; -patience
+- [ ] 62:7 (85 %): tl ≠ l ; haut ≠ iiaut ; -l ; ta ≠ a
+- [ ] 77:1 (82 %): -les ; -sept ; -fleuves ; -les ; -sept ; -iles ; -1
+- [ ] 83:2 (25 %): -a ; -partir ; -de ; -ce ; -chapitre ; -le ; -ms ; -u ; -est ; -de
+- [ ] 92:1 (9 %): +hénoch ; +écrivit ; +donc ; +toute ; +cette ; +doctrine ; +de ; +sagesse ; +objet ; +de
+- [ ] 92:2 (33 %): -hénoch ; -écrivit ; -donc ; -toute ; -cette ; -doctrine ; -de ; -sagesse ; -objet ; -de
+- [ ] 93:12 (67 %): connaître ≠ connaitre ; +parler ; +ou ; +monter ; +et ; +voir ; +toutes ; +leurs ; +extrémités ; +et
+- [ ] 93:13 (0 %): +et ; +quel ; +est ; +l ; +enfant ; +des ; +hommes ; +qui ; +peut ; +comprendre
+- [ ] 93:14 (42 %): -parler ; -ou ; -monter ; -et ; -voir ; -toutes ; -leurs ; -extrémités ; -et ; -les
+- [ ] 102:4 (88 %): âmes ≠ àmes ; êtes ≠ ètes
+- [ ] 103:1 (85 %): -nouvelles ; -objections ; -des ; -pécheurs ; -1
+- [ ] 103:2 (43 %): -que ; -tout ; -bien ; -et ; -joie ; -et ; -honneur ; -a ; -été ; -préparé
+- [ ] 103:3 (0 %): (sem versículo no OCR)
+
+### Palavras lidas de forma diferente (≥ 90 %)
+
+Formato: palavra do Wikisource ≠ palavra do OCR. « + » só no Wikisource, « - » só no OCR.
+
+- 5:1: +a
+- 5:5: vous ≠ vousa
+- 6:7: annaros ≠ armaros
+- 8:1: antimoine ≠ antimoinea
+- 8:3: à ≠ a ; kôkabiel ≠ kokabiel
+- 9:4: dirent ≠ direnta
+- 9:6: accomplissent ≠ accomplissenta
+- 9:7: +a
+- 9:8: hommes ≠ hommesc
+- 9:9: +a
+- 10:9: disparaître ≠ disparaitre
+- 10:11: michaêl ≠ michaël
+- 10:13: prison ≠ prisona
+- 10:14: enchaîné ≠ enchainé
+- 10:20: toute ≠ toutea ; disparaitre ≠ disparaître
+- 12:3: or ≠ orb
+- 13:1: +a ; enchaîner ≠ enchainer
+- 14:2: +a ; donnée ≠ donné
+- 14:3: +a ; +a ; -7
+- 14:5: -º ; -l
+- 14:9: grêle ≠ grèle ; effrayer ≠ elfraver
+- 14:10: grêle ≠ grèle
+- 14:14: -a
+- 14:15: était ≠ étaitb
+- 14:18: trône ≠ tròne ; -a
+- 14:19: trône ≠ tròne
+- 14:22: grande ≠ grand
+- 15:1: -il
+- 15:3: êtes ≠ ètes
+- 15:4: vous ≠ vousa ; êtes ≠ ètes
+- 15:5: cesse ≠ cesseb
+- 15:9: ils ≠ ilse
+- 16:1: jours ≠ joursi
+- 17:3: abîme ≠ abime
+- 17:6: ne ≠ ne7
+- 17:7: vis ≠ visa
+- 17:8: terre ≠ terreb
+- 18:5: anges ≠ angesc
+- 18:6: trois ≠ troish ; côté ≠ coté
+- 18:8: trône ≠ tròne
+- 18:9: montages ≠ montagnes
+- 18:10: où ≠ oùa
+- 18:16: +a
+- 19:2: -7
+- 20:6: -1h
+- 20:8: +a
+- 21:2: bas ≠ basa
+- 22:1: -a
+- 22:2: là ≠ la ; très ≠ tres
+- 22:3: à ≠ a
+- 22:4: au ≠ aua ; +a
+- 22:5: -1
+- 22:7: +a
+- 22:8: à ≠ a
+- 22:14: à ≠ a
+- 23:2: ardent ≠ ardenta
+- 25:3: trône ≠ tròne ; seigneur ≠ seigneure
+- 25:4: -d
+- 25:5: fruits ≠ fruit
+- 26:5: -l
+- 30:1: là ≠ làa
+- 31:1: galbaniun ≠ galbanum
+- 32:1: cannelle ≠ eannelle
+- 32:3: même ≠ mème
+- 37:5: eh ≠ en
+- 39:6: yeux ≠ veux ; élu ≠ elu
+- 39:14: que ≠ queí
+- 40:2: côtés ≠ còtés ; connaître ≠ connaitre
+- 41:9: v ≠ ỳ
+- 43:1: -1
+- 45:3: trône ≠ tròne
+- 45:4: ferait ≠ ferai
+- 46:7: haut ≠ ilaut ; toutes ≠ toutés ; -4
+- 47:3: tête ≠ tte
+- 49:4: élu ≠ elu
+- 51:2: elu ≠ élu
+- 51:5: élu ≠ elu
+- 53:5: -5
+- 53:6: élu ≠ elu
+- 54:4: chaînes ≠ chaines
+- 54:5: chaînes ≠ chaines
+- 54:6: michaël ≠ michael
+- 55:2: -1
+- 59:1: -1
+- 60:1: -les ; -éléments ; -1 ; -d
+- 60:6: préparé ≠ préparés
+- 60:10: venu ≠ veux
+- 60:22: -8
+- 61:5: engloutie ≠ engloutis
+- 63:7: -l
+- 63:8: -3
+- 63:11: -8
+- 65:1: -1
+- 65:8: +l ; étain ≠ létain
+- 66:1: prêts ≠ prèts
+- 67:6: et ≠ el ; -2
+- 67:12: là ≠ la
+- 68:3: raphaop ≠ raphaël
+- 69:2: +dix ; septième ≠ dixseptième
+- 69:13: tête ≠ tète
+- 69:17: -l ; teau ≠ eau
+- 70:1: -1 ; hénoch ≠ iiénoch
+- 71:1: +1
+- 71:3: michaêl ≠ michaël
+- 71:5: blocs ≠ bloes
+- 71:10: tête ≠ tète
+- 71:12: tête ≠ tète
+- 72:4: commet ≠ comme
+- 72:19: signe ≠ signé
+- 72:28: -d
+- 72:30: là ≠ la
+- 72:36: tl ≠ l
+- 73:8: inncline ≠ incline
+- 74:13: -y
+- 74:15: -y
+- 75:1: -les ; -portes ; -du ; -soleil ; -1
+- 75:3: régnent ≠ règnent
+- 75:4: fîxés ≠ fixés
+- 76:4: -l ; teau ≠ eau
+- 76:5: côté ≠ còté
+- 76:11: -7 ; +j
+- 76:12: côté ≠ còté
+- 77:6: érythrée ≠ erythrée
+- 78:1: oryarès ≠ orvarès
+- 78:2: benâsé ≠ benâsê
+- 78:8: décroît ≠ décroit ; décroît ≠ décroit
+- 78:11: marche ≠ marchei
+- 79:4: décroissance ≠ décroissance6
+- 81:1: -1
+- 81:6: -4
+- 82:1: -les ; -astres ; -et ; -leurs ; -guides ; -1
+- 82:8: puissances ≠ puissanceș
+- 82:13: mélêyal ≠ mêlèyal
+- 82:14: iyasusâel ≠ ivasusâel
+- 82:17: zalbesâel ≠ zalbesåel ; héloyasêph ≠ hèloyaséph
+- 82:18: elimelek ≠ élimelek
+- 82:20: gédâel ≠ gêdâel ; -chap ; -lxxxiii ; -xc
+- 83:4: abimant ≠ abîmant ; -l ; tabime ≠ abîme
+- 86:5: -tau ; taureaux ≠ reaux
+- 87:3: côté ≠ còté
+- 88:3: abîme ≠ abime
+- 89:1: tremblât ≠ tremblat
+- 89:6: abîme ≠ abime
+- 89:7: abîmes ≠ abimes
+- 89:9: -7
+- 89:11: blanc ≠ blane
+- 89:12: là ≠ la
+- 89:13: ânes ≠ ànes
+- 89:16: ânes ≠ ànes
+- 89:35: fît ≠ fit
+- 89:42: porcs ≠ pores
+- 89:46: fît ≠ fit
+- 89:49: porcs ≠ pores
+- 89:54: yeux ≠ veux ; dés ≠ des
+- 89:56: brebis ≠ brebisi
+- 89:58: bêtes ≠ bétes
+- 89:59: paître ≠ paitre ; paître ≠ paitre
+- 89:61: cap ≠ car
+- 89:62: en ≠ len
+- 89:63: eusuite ≠ ensuite ; périra ≠ périr ; -à
+- 89:64: connaître ≠ connaitre
+- 89:65: paître ≠ paitre ; brebis ≠ tbrebis
+- 89:68: écrite ≠ écrit
+- 89:74: même ≠ mème
+- 90:1: paître ≠ paitre ; afin ≠ atin ; paître ≠ paitre
+- 90:4: à ≠ a
+- 90:6: bêler ≠ bèler
+- 90:7: bêlèrent ≠ bèlèrent ; prêtèrent ≠ prétèrent
+- 90:9: à ≠ a
+- 90:10: yeux ≠ veux
+- 90:14: -3
+- 90:21: hommes ≠ hommesi ; et ≠ įet
+- 90:26: abîme ≠ abime
+- 90:27: mêmes ≠ mèmes
+- 90:28: plies ≠ pliés
+- 91:9: terrible ≠ lerrible
+- 91:16: paraîtra ≠ paraitra
+- 93:2: l ≠ i ; l ≠ i
+- 93:5: +10
+- 94:8: êtes ≠ ètes
+- 96:1: bientôt ≠ bientòt
+- 96:4: êtes ≠ ètes
+- 97:7: êtes ≠ ètes
+- 97:9: plein ≠ pleins
+- 97:10: mêmes ≠ mèmes
+- 98:10: prêts ≠ prèts
+- 99:8: rêves ≠ rèves
+- 99:10: sauvés ≠ sauves
+- 100:4: pécheurs ≠ pécheursi
+- 100:6: reconnaîtront ≠ reconnaitront
+- 100:7: brûlez ≠ brulez
+- 100:9: brûlerez ≠ brulerez
+- 101:7: -í
+- 102:5: -l
+- 103:5: heureux ≠ ileureux
+- 103:11: tête ≠ tete
+- 104:1: grand ≠ gránd
+- 104:2: affligés ≠ aftligés
+- 104:3: apparaîtra ≠ apparaitra
+- 106:2: tête ≠ tète
+- 106:13: connaître ≠ connaitre
+- 107:2: ô ≠ ò
+- 107:3: connaître ≠ connaitre
+- 108:10: +béné ; diction ≠ bénédiction ; -qu ; quhls ≠ ils
+- 108:13: -l ; tbabitation ≠ habitation
+
+## Excepções revistas
+
+- 74:15: « 14b. » — versículo deslocado por Martin (marca do livro)
+- 84:2: « ta puissance 2. » — chamada de nota nas duas leituras
+- 93:5: « justice 10 » — chamada de nota nas duas leituras
