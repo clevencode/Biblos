@@ -18248,8 +18248,8 @@ html[data-reader-fullscreen="true"]
   align-items: center;
   gap: 14px;
   min-width: 0;
-  /* Folga para o anel do slot activo (4px) não ser cortado. */
-  padding: 4px;
+  /* Folga para o contorno do slot activo (outline 2px + 3px) não ser cortado. */
+  padding: 5px;
 }
 
 .circular-color-slot {
@@ -18277,12 +18277,12 @@ html[data-reader-fullscreen="true"]
   border: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent);
 }
 
+/* Cor activa (e foco): contorno com folga. `outline` — o reset do shell anula
+ * box-shadow nos botões, e o contorno tem de se ver em qualquer tema. */
 .circular-color-slot.is-active,
 .circular-color-slot:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--surface, var(--yv-bg)),
-    0 0 0 4px var(--text);
+  outline: 2px solid var(--yv-text, var(--text));
+  outline-offset: 3px;
 }
 
 .circular-color-wheel {
