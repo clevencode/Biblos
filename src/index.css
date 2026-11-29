@@ -17239,6 +17239,20 @@ html[data-theme="dark"] .top-sheet-layer > .bible-color-sheet.top-floating-sheet
   transform: none;
 }
 
+/*
+ * Interface da Bíblia sem barra de scroll (texto, folhas e listas do leitor):
+ * o scroll continua por toque, roda do rato e teclado.
+ */
+.bible-reader--yv,
+.bible-reader--yv * {
+  scrollbar-width: none;
+}
+
+.bible-reader--yv::-webkit-scrollbar,
+.bible-reader--yv *::-webkit-scrollbar {
+  display: none;
+}
+
 .bible-reader--yv .bible-passage {
   flex: 1;
   min-height: 0;
