@@ -79,10 +79,6 @@
   --split-cols: minmax(var(--split-side-min), 0.42fr) minmax(0, 1fr);
   --split-side: minmax(var(--split-side-min), var(--split-side-max));
   --panel-gutter: 14px;
-  --scroll-size: 8px;
-  --scroll-track: transparent;
-  --scroll-thumb: color-mix(in srgb, var(--ink) 16%, transparent);
-  --scroll-thumb-hover: color-mix(in srgb, var(--ink) 28%, transparent);
 
   /*
    * Tipografia (OFL via Fontsource)
@@ -174,8 +170,6 @@ html[data-theme="dark"] {
   --shadow: none;
   --panel-depth: none;
   --menu-shadow: none;
-  --scroll-thumb: color-mix(in srgb, var(--paper) 18%, transparent);
-  --scroll-thumb-hover: color-mix(in srgb, var(--paper) 30%, transparent);
 }
 
 html[data-theme="light"] {
@@ -196,8 +190,6 @@ html[data-theme="light"] {
   --answer: var(--tone-600);
   --hover: color-mix(in srgb, var(--ink) 6%, transparent);
   --sheen: var(--paper);
-  --scroll-thumb: color-mix(in srgb, var(--ink) 16%, transparent);
-  --scroll-thumb-hover: color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
 /* Utilitários tipográficos — UI sans + leitura serif */
@@ -280,10 +272,13 @@ html[data-theme="light"] {
   color: var(--muted);
 }
 
+/*
+ * Painéis sem barra de scroll em toda a app (regra única): o scroll continua
+ * por toque, roda do rato e teclado.
+ */
 * {
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  scrollbar-width: none;
 }
 
 button,
@@ -316,29 +311,7 @@ summary {
 }
 
 *::-webkit-scrollbar {
-  width: var(--scroll-size);
-  height: var(--scroll-size);
-}
-
-*::-webkit-scrollbar-track {
-  background: var(--scroll-track);
-}
-
-*::-webkit-scrollbar-thumb {
-  background: var(--scroll-thumb);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--scroll-thumb-hover);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-*::-webkit-scrollbar-corner {
-  background: transparent;
+  display: none;
 }
 
 html,
@@ -3164,12 +3137,7 @@ html[data-power-mode="eco-background"] .bible-yv-dock-play-spinner {
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
   scroll-padding-inline: 4px;
-}
-
-.flash-deck-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .flash-deck-tab {
@@ -4827,11 +4795,6 @@ html[data-theme="dark"] .profile-download-btn {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.profile-settings-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .profile-settings-tab {
@@ -10192,12 +10155,7 @@ html[data-theme="dark"] .home-pill.is-accent {
   overscroll-behavior-x: contain;
   padding: 2px 2px 4px;
   scroll-padding-inline: 2px;
-  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-}
-
-.plan-yv-stages::-webkit-scrollbar {
-  display: none;
 }
 
 @property --stage-pct {
@@ -10411,12 +10369,7 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
   margin: 0;
   scroll-padding-inline: 2px;
   scroll-snap-type: x mandatory;
-  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-}
-
-.plan-yv-days::-webkit-scrollbar {
-  display: none;
 }
 
 .plan-yv-days.is-fit {
@@ -12254,7 +12207,6 @@ html[data-theme="dark"] .top-sheet-backdrop {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  scrollbar-width: thin;
 }
 
 .bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor) > * {
@@ -12279,7 +12231,6 @@ html[data-theme="dark"] .top-sheet-backdrop {
   overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
   padding-bottom: var(--bible-sheet-scroll-pad-bottom);
   scroll-padding-bottom: var(--bible-sheet-scroll-pad-bottom);
 }
@@ -12941,13 +12892,7 @@ html[data-passage-bar-panel="test"] .bible-yv-word-search-pills {
   padding: 2px 1.25rem 2px 0;
   margin: 0 -2px;
   flex: none;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
-}
-
-html[data-passage-bar-panel="test"] .bible-yv-word-search-pills::-webkit-scrollbar {
-  display: none;
 }
 
 html[data-passage-bar-panel="test"] .bible-yv-word-search-pill {
@@ -13055,12 +13000,6 @@ html[data-passage-bar-panel="test"] .bible-yv-word-search-book-list {
   -webkit-overflow-scrolling: touch;
   flex: 1 1 auto;
   min-height: 0;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html[data-passage-bar-panel="test"] .bible-yv-word-search-book-list::-webkit-scrollbar {
-  display: none;
 }
 
 html[data-passage-bar-panel="test"] .bible-yv-word-search-book-row {
@@ -13234,17 +13173,6 @@ html[data-passage-bar-panel="test"]
   touch-action: pan-y;
   display: block;
   grid-template-columns: none;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html[data-passage-bar-panel="test"]
-  .bible-yv-passage-word-search-panel
-  .bible-yv-pick-grid.is-word-search::-webkit-scrollbar,
-html[data-passage-bar-panel="test"]
-  .bible-yv-passage-word-search-panel
-  .bible-yv-pick-grid.is-books::-webkit-scrollbar {
-  display: none;
 }
 
 html[data-passage-bar-panel="test"] .bible-yv-word-search-empty {
@@ -13559,15 +13487,6 @@ html[data-passage-bar-panel="test"] .bible-yv-tool-icon {
 }
 
 /* Legacy tools absolute/frost — header herança ganha com !important; float usa is-float-anchor */
-html[data-passage-bar-panel="test"] .bible-yv-tools-popover {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html[data-passage-bar-panel="test"] .bible-yv-tools-popover::-webkit-scrollbar {
-  display: none;
-}
-
 html[data-passage-bar-panel="test"] .bible-yv-tools-item {
   min-height: 44px;
   padding: 8px 4px;
@@ -14100,14 +14019,6 @@ html[data-passage-bar-panel="test"]
         var(--mobile-gutter, 12px)
     )
   );
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html[data-passage-bar-panel="test"]
-  .bible-yv-passage-scroll-panel
-  .bible-yv-pick-grid.is-books::-webkit-scrollbar {
-  display: none;
 }
 
 html[data-passage-bar-panel="test"]
@@ -16022,12 +15933,6 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   flex-direction: column;
   gap: 14px;
   min-height: 0;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.bible-yv-history-panel-body::-webkit-scrollbar {
-  display: none;
 }
 
 .bible-yv-history-section {
@@ -16722,14 +16627,9 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   padding: 2px 0 4px;
-  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   contain: layout style;
   content-visibility: auto;
-}
-
-.bible-yv-typeface-strip::-webkit-scrollbar {
-  display: none;
 }
 
 .bible-yv-typeface-chip {
@@ -17114,20 +17014,6 @@ html[data-theme="dark"] .top-sheet-layer > .bible-color-sheet.top-floating-sheet
 /* Options = pass-through: sem scale do texto (contrato readerSurfaceChrome). */
 .bible-reader--yv.has-verse-actions .bible-yv-read-surface .bible-passage {
   transform: none;
-}
-
-/*
- * Interface da Bíblia sem barra de scroll (texto, folhas e listas do leitor):
- * o scroll continua por toque, roda do rato e teclado.
- */
-.bible-reader--yv,
-.bible-reader--yv * {
-  scrollbar-width: none;
-}
-
-.bible-reader--yv::-webkit-scrollbar,
-.bible-reader--yv *::-webkit-scrollbar {
-  display: none;
 }
 
 .bible-reader--yv .bible-passage {
@@ -18162,13 +18048,7 @@ html[data-reader-fullscreen="true"]
   flex-direction: column;
   /* = .bible-reader--yv .bible-verses: os versículos ficam onde estavam no leitor. */
   gap: 0.2em;
-  scrollbar-width: none;
   contain: content;
-}
-
-.bible-verse-select-list::-webkit-scrollbar {
-  width: 0;
-  height: 0;
 }
 
 .bible-verse-select-row {
@@ -19918,7 +19798,6 @@ html[data-reader-fullscreen="true"]
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  scrollbar-width: thin;
 }
 
 .bible-search-book-panel--main {
@@ -20640,7 +20519,6 @@ html[data-passage-bar-panel="test"]
   -webkit-overflow-scrolling: touch;
   padding: 6px 4px 16px;
   margin: 0;
-  scrollbar-width: thin;
 }
 
 .bible-yv-pick-grid.is-books {
@@ -21365,12 +21243,6 @@ html[data-passage-bar-panel="test"]
   overscroll-behavior: contain;
   padding-bottom: var(--bible-sheet-scroll-pad-bottom, 24px);
   scroll-padding-bottom: var(--bible-sheet-scroll-pad-bottom, 24px);
-  scrollbar-width: none;
-}
-
-.bible-verse-actions.top-floating-sheet.is-open .verse-study-panel::-webkit-scrollbar {
-  width: 0;
-  height: 0;
 }
 
 .verse-study-block {
