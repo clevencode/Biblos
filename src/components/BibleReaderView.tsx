@@ -38,6 +38,7 @@ import {
 } from "../bible/passageForVersion";
 import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
+import { VerseTabsHub } from "./VerseTabsHub";
 import {
   clearHt1998Offline,
   downloadHt1998Offline,
@@ -206,6 +207,12 @@ const STORAGE_KEY = BIBLE_READER_PREFS_KEY;
  * cujo subscribe faz setState → ciclo "Maximum update depth" e leitor preso.
  */
 const NO_BOOKS: YouVersionBook[] = [];
+
+/**
+ * Marquer / Partager na barra do painel do versículo: desativados por agora
+ * (só o hub das abas Verset / Référence). Pôr a true para os reativar.
+ */
+const VERSE_NAV_ACTIONS_ENABLED = false;
 
 /**
  * TESTE — Full-Bleed Hero Image só neste capítulo (qualquer versão) e só em
@@ -3841,6 +3848,7 @@ export function BibleReaderView({
           } as CSSProperties
         }
       >
+        {verseActionsTab === "verse" ? (
         <div
           className="bible-verse-actions-nav-pill bible-verse-action-row"
           role="group"
@@ -3889,6 +3897,7 @@ export function BibleReaderView({
             <span>{t("verse.share")}</span>
           </button>
         </div>
+        ) : null}
         <CircularColorEditor
           open={colorEditorOpen}
           initialHex={pickerColor}
@@ -3908,9 +3917,7 @@ export function BibleReaderView({
     return (
       <div
         ref={verseActionsSheetRef}
-        className={`bible-verse-actions top-floating-sheet is-open${
-          verseActionsTab === "refs" ? " is-refs-tab" : ""
-        }`}
+        className="bible-verse-actions top-floating-sheet is-open"
         role="dialog"
         aria-modal="true"
         aria-label={t("verse.actions")}
@@ -3927,44 +3934,11 @@ export function BibleReaderView({
             <p className="bible-verse-actions-msg">{cardMsg}</p>
           ) : null}
 
-          <div
-            className="bible-verse-actions-tabs"
-            role="tablist"
-            aria-label={t("verse.actions")}
-          >
-            <button
-              type="button"
-              role="tab"
-              id="verse-actions-tab-verse"
-              aria-selected={verseActionsTab === "verse"}
-              aria-controls="verse-actions-panel-verse"
-              className={`bible-verse-actions-tab${
-                verseActionsTab === "verse" ? " is-on" : ""
-              }`}
-              onClick={() => setVerseActionsTab("verse")}
-            >
-              {t("verse.tabVerse")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="verse-actions-tab-refs"
-              aria-selected={verseActionsTab === "refs"}
-              aria-controls="verse-actions-panel-refs"
-              className={`bible-verse-actions-tab${
-                verseActionsTab === "refs" ? " is-on" : ""
-              }`}
-              onClick={() => setVerseActionsTab("refs")}
-            >
-              {t("verse.tabRefs")}
-            </button>
-          </div>
-
           <div className="bible-verse-actions-panels">
             <div
               id="verse-actions-panel-verse"
               role="tabpanel"
-              aria-labelledby="verse-actions-tab-verse"
+              aria-label={t("verse.tabVerse")}
               hidden={verseActionsTab !== "verse"}
               className={`bible-verse-actions-panel${
                 verseActionsTab === "verse" ? " is-active" : ""
@@ -4011,7 +3985,7 @@ export function BibleReaderView({
             <div
               id="verse-actions-panel-refs"
               role="tabpanel"
-              aria-labelledby="verse-actions-tab-refs"
+              aria-label={t("verse.tabRefs")}
               hidden={verseActionsTab !== "refs"}
               className={`bible-verse-actions-panel${
                 verseActionsTab === "refs" ? " is-active" : ""
@@ -5215,9 +5189,16 @@ export function BibleReaderView({
           planId={planReading?.planShareId ?? null}
         />
       </div>
-      {showCreateCard && verseActionsTab === "verse"
-        ? renderVerseActionsToolbar()
-        : null}
+      {showCreateCard ? (
+        <VerseTabsHub
+          active={verseActionsTab}
+          onSelect={setVerseActionsTab}
+          labels={{ verse: t("verse.tabVerse"), refs: t("verse.tabRefs") }}
+          navLabel={t("verse.actions")}
+          closeLabel={t("common.close")}
+        />
+      ) : null}
+      {showCreateCard && VERSE_NAV_ACTIONS_ENABLED ? renderVerseActionsToolbar() : null}
       {showStudyReturnNav ? renderStudyReturnNav() : null}
       {showPlanReturnNav ? renderPlanReturnNav() : null}
       {showHistoryOrMarksReturnNav ? renderHistoryOrMarksReturnNav() : null}
@@ -5310,7 +5291,6 @@ export function BibleReaderView({
 
         <ChapterHeader
           className="bible-passage-head"
-          subtitulo={t("bible.chapterN", { n: chapterId })}
           titulo={`${bookTitle} ${chapterId}`}
           tempoLeitura={
             readingMinutes != null

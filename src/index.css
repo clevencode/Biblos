@@ -722,7 +722,7 @@ html[data-theme="dark"] .sw-update-banner-cta {
   height: 100%;
 }
 
-.note-shell .mode-tabs {
+.note-shell .mode-tabs:not(.is-verse-tabs) {
   flex: none;
 }
 
@@ -1394,8 +1394,8 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
 /* Plan workspace aberto: shell navbar oculta (retorno via plan-workspace-return-nav). */
 .app:has(.plan-workspace-host) .mode-tabs,
 .app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden,
-html:has(.plan-workspace-return-nav) .note-shell .mode-tabs,
-.app:has(.plan-workspace-return-nav) .note-shell .mode-tabs {
+html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -2499,7 +2499,7 @@ html.is-radial-open .bible-yv-tools-menu.is-float-br,
  * não empurrar a navbar — escondê-la; scroll nos painéis de prefs/menu.
  */
 html[data-keyboard="open"] .mode-tabs,
-html[data-keyboard="open"] .note-shell .mode-tabs {
+html[data-keyboard="open"] .note-shell .mode-tabs:not(.is-verse-tabs) {
   transform: translateY(calc(100% + 16px));
   opacity: 0;
   pointer-events: none;
@@ -7950,7 +7950,7 @@ html[data-theme="dark"] .profile-download-btn {
     background-color: var(--yv-bg, var(--bg));
   }
 
-  .note-shell .mode-tabs {
+  .note-shell .mode-tabs:not(.is-verse-tabs) {
     order: 2;
     flex: none;
     position: fixed;
@@ -7978,7 +7978,7 @@ html[data-theme="dark"] .profile-download-btn {
       opacity 200ms ease-out;
   }
 
-  .app.is-bible-mode.is-narrow .note-shell .mode-tabs {
+  .app.is-bible-mode.is-narrow .note-shell .mode-tabs:not(.is-verse-tabs) {
     position: fixed;
     left: 0;
     right: 0;
@@ -7991,7 +7991,7 @@ html[data-theme="dark"] .profile-download-btn {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .note-shell .mode-tabs {
+    .note-shell .mode-tabs:not(.is-verse-tabs) {
       transition: none;
     }
 
@@ -12488,26 +12488,21 @@ html[data-theme="dark"] .top-sheet-backdrop {
   );
 }
 
-/* Référence: sem nav Marquer/Partager — fade só safe-area */
-.bible-verse-actions.top-floating-sheet.is-open.is-refs-tab::after {
-  height: calc(env(safe-area-inset-bottom, 0px) + 28px);
-}
-
 /* Book picker + menu / Options / retorno estudo: shell navbar some */
-html:has(.bible-yv-passage-scroll-panel.is-open) .note-shell .mode-tabs,
-.app:has(.bible-yv-passage-scroll-panel.is-open) .note-shell .mode-tabs,
-html:has(.bible-reader--yv.is-menu-journey-open) .note-shell .mode-tabs,
-.app:has(.bible-reader--yv.is-menu-journey-open) .note-shell .mode-tabs,
-html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs,
-.app:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs,
-html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs,
-.app:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs,
-html:has(.bible-study-return-nav) .note-shell .mode-tabs,
-.app:has(.bible-study-return-nav) .note-shell .mode-tabs,
-html:has(.bible-plan-return-nav) .note-shell .mode-tabs,
-.app:has(.bible-plan-return-nav) .note-shell .mode-tabs,
-html:has(.bible-history-return-nav) .note-shell .mode-tabs,
-.app:has(.bible-history-return-nav) .note-shell .mode-tabs {
+html:has(.bible-yv-passage-scroll-panel.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-yv-passage-scroll-panel.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-reader--yv.is-menu-journey-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-reader--yv.is-menu-journey-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
+html:has(.bible-history-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
+.app:has(.bible-history-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) {
   transform: translateY(calc(100% + 16px));
   opacity: 0;
   pointer-events: none;
@@ -18208,13 +18203,6 @@ html[data-reader-fullscreen="true"]
   contain: layout style;
 }
 
-.bible-verse-actions.top-floating-sheet.is-open.is-refs-tab
-  .bible-verse-actions-body {
-  --bible-sheet-scroll-pad-bottom: calc(
-    env(safe-area-inset-bottom, 0px) + var(--mobile-gutter, 12px)
-  );
-}
-
 .bible-verse-actions.top-floating-sheet.is-open .bible-verse-actions-head,
 .bible-verse-actions.top-floating-sheet.is-open .bible-verse-actions-msg {
   flex: none;
@@ -23128,4 +23116,12 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
   .bible-passage-hero.is-leaving + .bible-passage-head {
     animation: none;
   }
+}
+
+/*
+ * Painel do versículo: hub das abas (VerseTabsHub) = navbar da Bíblia, por cima
+ * da folha do versículo. As regras que escondem a navbar do shell não o tocam.
+ */
+.mode-tabs.is-verse-tabs {
+  z-index: calc(var(--bible-z-top-sheet, 70) + 12);
 }
