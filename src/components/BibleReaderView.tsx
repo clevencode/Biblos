@@ -3042,8 +3042,8 @@ export function BibleReaderView({
     applyChapterMarks(bookId, chapterId, selection, next);
     const verses = [...selection];
     const bookTitle = selectedBook?.title ?? bookId;
-    /* Marquer → fecha Options (desmarcar mantém o sheet). */
-    closeCreateCard();
+    /* Marcar não sai do percurso: a roda fecha e o painel fica, já marcado
+     * (como ao desmarcar). */
     startTransition(() => {
       onVerseMarked?.({
         color: next,
