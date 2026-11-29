@@ -7,12 +7,12 @@ import {
   type ActivityEvent,
 } from "../activityLog";
 import {
-  readingLabelForItem,
   toReadingHistoryItem,
   type HistorySelectPayload,
 } from "../bible/readingHistoryRepository";
 import type { ReadingHistoryItem } from "../bible/readingScope";
-import { ht1998Books } from "../bible/ht1998";
+import { resolveBookDisplay } from "../bible/bibleCatalogRepository";
+import { localBooksForVersion, type LocalVersionId } from "../bible/passageForVersion";
 import { useUiLocale } from "../i18n/UiLocaleContext";
 
 export type BibleHistorySelect = HistorySelectPayload;
@@ -49,19 +49,32 @@ function toSelect(item: ReadingHistoryItem): BibleHistorySelect {
 }
 
 /** HT98: título do livro na língua de origem (ex. Jan, não Jean). */
-function historyDisplayLabel(
-  item: ReadingHistoryItem,
-  htTitles: ReadonlyMap<string, string>,
-): string {
-  if (item.versionId === "ht98") {
-    const title = htTitles.get(item.usfm.toUpperCase())?.trim();
-    if (title) {
-      return item.verse != null
-        ? `${title} ${item.chapter}.${item.verse}`
-        : `${title} ${item.chapter}`;
-    }
-  }
-  return readingLabelForItem(item);
+/** Títulos dos livros das versões locais (HT98, Apócrifos), por USFM. */
+type LocalTitles = ReadonlyMap<LocalVersionId, ReadonlyMap<string, string>>;
+const LOCAL_TITLE_VERSIONS: readonly LocalVersionId[] = ["ht98", "apoc"];
+
+/**
+ * Nome do livro na versão da leitura (nunca o USFM): catálogo da versão
+ * (HT98 « Jenèz », Apócrifos « Hénoch »); S21 = cânone francês. O nome
+ * guardado na leitura só serve se não for o próprio USFM (leituras antigas).
+ */
+function historyBookTitle(item: ReadingHistoryItem, localTitles: LocalTitles): string {
+  const usfm = item.usfm.toUpperCase();
+  const fromCatalog =
+    item.versionId === "s21"
+      ? null
+      : localTitles.get(item.versionId as LocalVersionId)?.get(usfm)?.trim();
+  if (fromCatalog) return fromCatalog;
+  const stored = item.localizedBookName?.trim();
+  if (stored && stored.toUpperCase() !== usfm) return stored;
+  return resolveBookDisplay(usfm);
+}
+
+function historyDisplayLabel(item: ReadingHistoryItem, localTitles: LocalTitles): string {
+  const book = historyBookTitle(item, localTitles);
+  return item.verse != null
+    ? `${book} ${item.chapter}.${item.verse}`
+    : `${book} ${item.chapter}`;
 }
 
 export function BibleHistorySheet({
@@ -75,9 +88,7 @@ export function BibleHistorySheet({
   /* Ao voltar (ex. « Retourner à … » depois de um salto): mesma posição da lista. */
   const bodyRef = useRef<HTMLDivElement | null>(null);
   useRememberedScroll("history", open, rows.length > 0, bodyRef);
-  const [htTitles, setHtTitles] = useState<ReadonlyMap<string, string>>(
-    () => new Map(),
-  );
+  const [localTitles, setLocalTitles] = useState<LocalTitles>(() => new Map());
 
   function refresh() {
     /* Todo o histórico guardado (sem corte a 40). */
@@ -92,21 +103,20 @@ export function BibleHistorySheet({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void ht1998Books()
-      .then((books) => {
-        if (cancelled) return;
-        setHtTitles(
-          new Map(
-            books.map((book) => [
-              String(book.id || "").toUpperCase(),
-              String(book.title || "").trim(),
-            ]),
-          ),
+    void Promise.all(
+      LOCAL_TITLE_VERSIONS.map(async (version) => {
+        const books = await localBooksForVersion(version).catch(() => []);
+        const titles = new Map(
+          books.map((book) => [
+            String(book.id || "").toUpperCase(),
+            String(book.title || "").trim(),
+          ]),
         );
-      })
-      .catch(() => {
-        if (!cancelled) setHtTitles(new Map());
-      });
+        return [version, titles] as const;
+      }),
+    ).then((entries) => {
+      if (!cancelled) setLocalTitles(new Map(entries));
+    });
     return () => {
       cancelled = true;
     };
@@ -168,7 +178,7 @@ export function BibleHistorySheet({
             <li className="bible-yv-history-panel-empty">{t("history.empty")}</li>
           ) : (
             rows.map(({ eventId, at, item }) => {
-              const label = historyDisplayLabel(item, htTitles);
+              const label = historyDisplayLabel(item, localTitles);
               return (
                 <li key={eventId} className="bible-history-row">
                   <button

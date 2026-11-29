@@ -4,10 +4,7 @@
  * Filtro de userId inclui legacyLocalId (leituras pré-login).
  */
 
-import {
-  listBibleReadingHistory,
-  type ActivityEvent,
-} from "../activityLog";
+import type { ActivityEvent } from "../activityLog";
 import {
   languageForVersion,
   makeHistoryItemId,
@@ -70,22 +67,6 @@ export function toReadingHistoryItem(
     verse,
     timestamp: Date.parse(event.at) || Date.now(),
   };
-}
-
-export function listReadingHistory(
-  userId?: string,
-  limit = 40,
-): ReadingHistoryItem[] {
-  return listBibleReadingHistory(userId, limit)
-    .map(toReadingHistoryItem)
-    .filter((item): item is ReadingHistoryItem => item != null);
-}
-
-export function readingLabelForItem(item: ReadingHistoryItem): string {
-  const book = item.localizedBookName || item.usfm;
-  return item.verse != null
-    ? `${book} ${item.chapter}.${item.verse}`
-    : `${book} ${item.chapter}`;
 }
 
 export type HistorySelectPayload = {
