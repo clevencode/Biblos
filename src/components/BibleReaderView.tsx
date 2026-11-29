@@ -1974,14 +1974,11 @@ export function BibleReaderView({
       closeOverlay();
     } else {
       const sorted = sortVerses(next);
-      const mode: VerseScrollMode = current?.length ? "nearest" : "start";
       const stillOn = next.has(number);
       const anchor = stillOn ? number : sorted[sorted.length - 1]!;
-      pendingScrollVerse.current = {
-        number: anchor,
-        mode,
-        seq: ++verseScrollSeq.current,
-      };
+      /* O leitor fica onde foi tocado (painel full-bleed por cima): sem scroll
+       * ao abrir nem ao fechar. A lista do painel alinha-se ao toque. */
+      pendingScrollVerse.current = null;
       setHighlightVerse(anchor);
       setHighlightVerseEnd(null);
       setFocusDim(false);
@@ -2982,6 +2979,7 @@ export function BibleReaderView({
         .map((v) => ({ number: v.number, text: v.text })),
       theme: uiTheme,
       fontFamily: bibleFontMeta.cssFamily,
+      fontSizePx: fontSize,
       lineHeight: bibleFontMeta.lineHeight,
       align: textAlign,
       display: displayMode,
@@ -2997,6 +2995,7 @@ export function BibleReaderView({
     chapterId,
     uiTheme,
     bibleFontMeta,
+    fontSize,
     textAlign,
     displayMode,
     textVersion,
@@ -4207,12 +4206,8 @@ export function BibleReaderView({
 
     /** ✕: saída total da jornada (fecha tudo). */
     function handleSectionClose() {
-      if (shareSheetOpen) {
-        setShareSheetOpen(false);
-        if (verseOptionsOpen) closeCreateCard();
-        return;
-      }
-      if (verseOptionsOpen) {
+      /* Partilha: verseOptionsOpen é falso por baixo dela; fecha a seleção também. */
+      if (shareSheetOpen || verseOptionsOpen) {
         closeCreateCard();
         return;
       }

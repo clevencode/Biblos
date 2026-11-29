@@ -29,6 +29,8 @@ export type VerseShareImageInput = {
   theme: ShareCardTheme;
   /** `font-family` CSS da fonte de leitura (bibleFontOption(id).cssFamily). */
   fontFamily: string;
+  /** Tamanho do texto no leitor (px no ecrã); a imagem parte de × SHARE_SCREEN_SCALE. */
+  fontSizePx?: number;
   lineHeight: number;
   align: BibleTextAlign;
   display: BibleDisplayMode;
@@ -46,7 +48,9 @@ export const SHARE_CARD_HEIGHTS: Readonly<Record<ShareCardFormat, number>> = {
 };
 export const SHARE_FORMAT_ORDER: readonly ShareCardFormat[] = ["square", "portrait", "story"];
 
-/** Texto: 63 px a 1080 (21 px no ecrã de 360); mínimo legível 39 px (13 px). */
+/** O cartão de 1080 = ecrã de 360 × 3: o tamanho do leitor (px) × 3. */
+export const SHARE_SCREEN_SCALE = 3;
+/** Texto por omissão: 63 px a 1080 (21 px no ecrã de 360); mínimo legível 39 px (13 px). */
 export const SHARE_TEXT_BASE_PX = 63;
 export const SHARE_TEXT_MIN_PX = 39;
 const SHARE_TEXT_STEP_PX = 1.5;
@@ -111,12 +115,14 @@ export function planShareCard(
   verseCount: number,
   heightAt: (px: number, count: number) => number,
   roomFor: (format: ShareCardFormat) => number,
+  basePx: number = SHARE_TEXT_BASE_PX,
 ): ShareCardPlan {
   const all = Math.max(1, verseCount);
+  const base = Math.max(SHARE_TEXT_MIN_PX, basePx);
   const format =
-    SHARE_FORMAT_ORDER.find((f) => heightAt(SHARE_TEXT_BASE_PX, all) <= roomFor(f)) ?? "story";
+    SHARE_FORMAT_ORDER.find((f) => heightAt(base, all) <= roomFor(f)) ?? "story";
   const room = roomFor(format);
-  let size = SHARE_TEXT_BASE_PX;
+  let size = base;
   while (size > SHARE_TEXT_MIN_PX && heightAt(size, all) > room) {
     size = Math.max(SHARE_TEXT_MIN_PX, size - SHARE_TEXT_STEP_PX);
   }
@@ -308,7 +314,8 @@ export async function renderVerseShareImage(input: VerseShareImageInput): Promis
   const heightAt = (px: number, count: number) =>
     textHeight(layoutText(measure, verses.slice(0, count), px, input, innerW).lines, px, input.lineHeight);
 
-  const plan = planShareCard(verses.length, heightAt, roomFor);
+  const basePx = input.fontSizePx ? input.fontSizePx * SHARE_SCREEN_SCALE : SHARE_TEXT_BASE_PX;
+  const plan = planShareCard(verses.length, heightAt, roomFor, basePx);
   const shownVerses = verses.slice(0, plan.shown);
   const hidden = verses.length - plan.shown;
   const H = SHARE_CARD_HEIGHTS[plan.format];
