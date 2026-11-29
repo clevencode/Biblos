@@ -4186,15 +4186,18 @@ export function BibleReaderView({
     const isFloat = placement === "float";
     const nestedFromMenu = wordSearchOpen || historyOpen || marksOpen;
     const verseOptionsOpen = showCreateCard;
-    const menuSheetOpen = toolsMenuOpen || nestedFromMenu || verseOptionsOpen;
+    const menuSheetOpen =
+      toolsMenuOpen || nestedFromMenu || verseOptionsOpen || shareSheetOpen;
     /**
      * Navbar de retorno (menu / search / history / marks / options):
      * pill à esquerda (voltar) · ✕ à direita (saída total).
      */
     const showRightClose = Boolean(menuSheetOpen);
-    const sectionPillLabel = verseOptionsOpen
-      ? t("verse.passageOptions")
-      : marksOpen
+    const sectionPillLabel = shareSheetOpen
+      ? t("verse.share")
+      : verseOptionsOpen
+        ? t("verse.passageOptions")
+        : marksOpen
         ? t("profile.marks")
         : historyOpen
           ? t("history.title")
@@ -4204,7 +4207,10 @@ export function BibleReaderView({
 
     /** Pill: retorno (submenu → menu; menu/options → fechar). */
     function handleSectionBack() {
-      setShareSheetOpen(false);
+      if (shareSheetOpen) {
+        setShareSheetOpen(false);
+        return;
+      }
       if (historyOpen || marksOpen) {
         leaveHistoryOrMarks("back");
         return;
@@ -4224,7 +4230,11 @@ export function BibleReaderView({
 
     /** ✕: saída total da jornada (fecha tudo). */
     function handleSectionClose() {
-      setShareSheetOpen(false);
+      if (shareSheetOpen) {
+        setShareSheetOpen(false);
+        if (verseOptionsOpen) closeCreateCard();
+        return;
+      }
       if (verseOptionsOpen) {
         closeCreateCard();
         return;
@@ -4791,7 +4801,8 @@ export function BibleReaderView({
     historyOpen ||
     marksOpen ||
     toolsMenuOpen ||
-    showCreateCard;
+    showCreateCard ||
+    shareSheetOpen;
   /** Cold open: ecrã vazio — sem chrome/passage até haver texto. */
   const coldOpenEmpty =
     presentation.isOpening &&
@@ -5006,6 +5017,7 @@ export function BibleReaderView({
           ) : !pickerOpen &&
             (menuJourneyOpen ||
               showCreateCard ||
+              shareSheetOpen ||
               !compactToolsMenu ||
               isPassageBarPanelCompactTopbar()) ? (
             renderTopToolsMenu("header")
@@ -5149,6 +5161,25 @@ export function BibleReaderView({
           ? renderToolsPopover(false)
           : null}
         {showCreateCard ? renderVerseActionsSheet() : null}
+        <BibleShareSheet
+          open={shareSheetOpen}
+          layoutRootRef={readerRef}
+          onClose={() => setShareSheetOpen(false)}
+          mode={shareMode}
+          refLabel={shareRefLabel}
+          verseText={shareVerseText}
+          usfm={shareUsfm}
+          accentHex={shareAccentHex}
+          verseCard={shareVerseCard}
+          planTitle={
+            planReading?.planShareTitle?.trim() ||
+            planReading?.planName?.trim() ||
+            ""
+          }
+          planDescription={planReading?.planDescription ?? ""}
+          planMeta={planReading?.planMeta ?? ""}
+          planId={planReading?.planShareId ?? null}
+        />
       </div>
       {showCreateCard && verseActionsTab === "verse"
         ? renderVerseActionsToolbar()
@@ -5331,7 +5362,8 @@ export function BibleReaderView({
       !isPassageBarPanelCompactTopbar() &&
       !pickerOpen &&
       !menuJourneyOpen &&
-      !showCreateCard
+      !showCreateCard &&
+      !shareSheetOpen
         ? renderTopToolsMenu("float")
         : null}
 
@@ -5361,26 +5393,6 @@ export function BibleReaderView({
           </footer>
         );
       })()}
-
-      <BibleShareSheet
-        open={shareSheetOpen}
-        layoutRootRef={readerRef}
-        onClose={() => setShareSheetOpen(false)}
-        mode={shareMode}
-        refLabel={shareRefLabel}
-        verseText={shareVerseText}
-        usfm={shareUsfm}
-        accentHex={shareAccentHex}
-        verseCard={shareVerseCard}
-        planTitle={
-          planReading?.planShareTitle?.trim() ||
-          planReading?.planName?.trim() ||
-          ""
-        }
-        planDescription={planReading?.planDescription ?? ""}
-        planMeta={planReading?.planMeta ?? ""}
-        planId={planReading?.planShareId ?? null}
-      />
 
       <SearchBooksModal
         open={bookSearchOpen}

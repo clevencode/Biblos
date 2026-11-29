@@ -67,7 +67,7 @@ export function readerSurfaceChrome(
   const barOverlayOpen = rollOpen || wordSearchOpen || bookSearchOpen;
   /**
    * Modais com `.top-sheet-backdrop`.
-   * Full-bleed (search / book roll / history / marks / menu header) — sem scrim.
+   * Full-bleed (search / book roll / history / marks / menu / share) — sem scrim.
    * Options (`verseActionsOpen`) omitido de propósito: pass-through para multi-select.
    */
   const passageInputBlocked =
@@ -77,8 +77,7 @@ export function readerSurfaceChrome(
     marksOpen ||
     input.shareSheetOpen ||
     verseStudyOpen;
-  const passageSurfaceScrimOpen =
-    bookSearchOpen || input.shareSheetOpen || verseStudyOpen;
+  const passageSurfaceScrimOpen = bookSearchOpen || verseStudyOpen;
   const toolsMenuPassThroughDismiss = false;
 
   return {

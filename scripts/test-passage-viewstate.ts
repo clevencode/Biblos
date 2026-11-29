@@ -165,6 +165,28 @@ const surfaceMarks = readerSurfaceChrome({
 });
 assert.equal(surfaceMarks.passageInputBlocked, true);
 assert.equal(surfaceMarks.passageSurfaceScrimOpen, false);
+
+const surfaceShare = readerSurfaceChrome({
+  pickerOpen: false,
+  pickerPanelOpenAllowed: true,
+  toolsMenuOpen: false,
+  historyOpen: false,
+  shareSheetOpen: true,
+  verseActionsOpen: false,
+});
+assert.equal(surfaceShare.passageInputBlocked, true);
+assert.equal(surfaceShare.passageSurfaceScrimOpen, false);
+assert.equal(
+  overlayDismissTarget({
+    pickerOpen: false,
+    pickerPanelOpenAllowed: true,
+    toolsMenuOpen: false,
+    historyOpen: false,
+    shareSheetOpen: true,
+    verseActionsOpen: false,
+  }),
+  "share",
+);
 assert.equal(
   overlayDismissTarget({
     pickerOpen: false,

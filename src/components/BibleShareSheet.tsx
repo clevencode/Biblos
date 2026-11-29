@@ -281,26 +281,18 @@ export function BibleShareSheet({
   return (
       <div
         ref={sheetRef}
-        className="bible-share-sheet is-sheet"
+        className="bible-share-sheet top-floating-sheet is-open"
         role="dialog"
         aria-modal="false"
         aria-labelledby={titleId}
       >
         <header className="bible-share-sheet-head">
-          <div className="bible-share-sheet-head-copy">
-            <p id={titleId} className="bible-share-sheet-title">
-              {isPlan ? "Partager le plan" : "Partager"}
-            </p>
-            <p className="bible-share-sheet-ref">{displayLabel}</p>
-          </div>
-          <button
-            type="button"
-            className="bible-share-sheet-close"
-            onClick={onClose}
-            aria-label="Fermer"
-          >
-            <YvIcon name="close" className="bible-share-sheet-close-icon" />
-          </button>
+          <p id={titleId} className="bible-share-sheet-ref">
+            {displayLabel}
+          </p>
+          {isPlan ? (
+            <p className="bible-share-sheet-hint">Partager le plan</p>
+          ) : null}
         </header>
 
       <div className="bible-share-sheet-preview" aria-busy={previewBusy || undefined}>
