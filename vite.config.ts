@@ -188,6 +188,22 @@ export default defineConfig(({ mode }) => ({
                 },
               },
               {
+                // Versão « Apocryphes » (um JSON por livro) — offline após 1.º uso.
+                urlPattern: ({ url }) =>
+                  url.pathname.startsWith("/bible/apocrypha/"),
+                handler: "CacheFirst",
+                options: {
+                  cacheName: "biblos-apocrypha-json",
+                  expiration: {
+                    maxEntries: 16,
+                    maxAgeSeconds: 60 * 60 * 24 * 365,
+                  },
+                  cacheableResponse: {
+                    statuses: [0, 200],
+                  },
+                },
+              },
+              {
                 // Refs croisées TSKE — CacheFirst após 1.ª visita (PWA offline).
                 urlPattern: ({ url }) =>
                   url.pathname.startsWith("/bible/study/tske/"),

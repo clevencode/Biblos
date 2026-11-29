@@ -29,12 +29,13 @@ import {
   readBibleTextVersionPref,
   type BibleTextVersionId,
 } from "../bible/bibleVersions";
-import { versionedBibleId } from "../bible/passageForVersion";
 import {
-  HT1998_BIBLE_META,
-  ht1998Books,
-  invalidateHt1998CatalogCache,
-} from "../bible/ht1998";
+  isLocalVersion,
+  localBibleMeta,
+  localBooksForVersion,
+  versionedBibleId,
+} from "../bible/passageForVersion";
+import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import {
   clearHt1998Offline,
   downloadHt1998Offline,
@@ -844,15 +845,26 @@ export function BibleReaderView({
     if (isBibleTextVersionId(fromPrefs)) return fromPrefs;
     return readBibleTextVersionPref();
   });
-  const [htBooks, setHtBooks] = useState<typeof catalogBooks | null>(null);
-  const [htCatalogLoading, setHtCatalogLoading] = useState(false);
-  const [htCatalogError, setHtCatalogError] = useState<string | null>(null);
+  /** Catálogos das versões locais em JSON (HT98, Apocryphes), por versão. */
+  const [localBooks, setLocalBooks] = useState<
+    Partial<Record<BibleTextVersionId, YouVersionBook[]>>
+  >({});
+  /** Versão local cujo catálogo está a carregar (botão da versão ocupado). */
+  const [localCatalogLoading, setLocalCatalogLoading] =
+    useState<BibleTextVersionId | null>(null);
+  const [localCatalogError, setLocalCatalogError] = useState<string | null>(null);
+  /** Último lugar lido em cada versão (voltar a ele ao regressar à versão). */
+  const lastPlaceByVersionRef = useRef<
+    Partial<Record<BibleTextVersionId, { bookId: string; chapter: number }>>
+  >({});
   const textVersionRef = useRef<BibleTextVersionId>(textVersion);
   /** Tela cheia do shell: mostra o pill « capítulo seguinte » no fim do texto. */
   const readerFullscreen = useReaderChromeStore((st) => st.fullscreen);
   /** Tela cheia: o último versículo já está no ecrã (capítulo a terminar). */
   const [nearChapterEnd, setNearChapterEnd] = useState(false);
   /** Troca de versão à espera do render da nova versão (ver efeito em switchTextVersion). */
+  /** A troca de versão pendente acabou de carregar o capítulo (ver efeitos abaixo). */
+  const versionSwitchAppliedRef = useRef(false);
   const pendingVersionSwitchRef = useRef<{
     from: BibleTextVersionId;
     to: BibleTextVersionId;
@@ -862,8 +874,9 @@ export function BibleReaderView({
   const switchTextVersionRef = useRef<
     (next: BibleTextVersionId) => Promise<void>
   >(async () => {});
-  const books =
-    textVersion === "ht98" ? (htBooks ?? NO_BOOKS) : catalogBooks;
+  const booksForVersion = (version: BibleTextVersionId): YouVersionBook[] =>
+    version === "s21" ? catalogBooks : (localBooks[version] ?? NO_BOOKS);
+  const books = booksForVersion(textVersion);
   const resolveBookTitleActive = useCallback(
     (id: string) => resolveBookDisplay(id, books),
     [books],
@@ -1145,7 +1158,8 @@ export function BibleReaderView({
     textVersion,
     books,
     catalogOffline,
-    offlineReady: textVersion === "ht98" ? htOfflineReady : offlineReady,
+    offlineReady:
+      textVersion === "apoc" ? true : textVersion === "ht98" ? htOfflineReady : offlineReady,
     resolveBookTitle: resolveBookTitleActive,
     onResolved: (outcome) => {
       if (outcome.bible) setBible(outcome.bible);
@@ -1184,15 +1198,15 @@ export function BibleReaderView({
       biblePickerChrome({
         textVersion,
         catalog: catalogViewState,
-        htCatalogLoading,
-        htBooksReady: Boolean(htBooks?.length),
+        localCatalogLoading: localCatalogLoading === textVersion,
+        localBooksReady: Boolean(localBooks[textVersion]?.length),
         passageInFlight: presentation.inFlight,
       }),
     [
       textVersion,
       catalogViewState,
-      htCatalogLoading,
-      htBooks?.length,
+      localCatalogLoading,
+      localBooks,
       presentation.inFlight,
     ],
   );
@@ -1714,7 +1728,7 @@ export function BibleReaderView({
   }, []);
 
   const versionOfflineReady =
-    textVersion === "ht98" ? htOfflineReady : offlineReady;
+    textVersion === "apoc" ? true : textVersion === "ht98" ? htOfflineReady : offlineReady;
 
   useEffect(() => {
     const sync = () => setUiTheme(resolveTheme());
@@ -1748,34 +1762,17 @@ export function BibleReaderView({
   }, [active, textVersion]);
 
   useEffect(() => {
-    if (textVersion !== "ht98") return;
-    let cancelled = false;
-    setHtCatalogLoading(true);
-    setHtCatalogError(null);
-    void ht1998Books()
-      .then((list) => {
-        if (!cancelled) setHtBooks(list);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setHtCatalogError(
-            err instanceof Error ? err.message : "Version haïtienne indisponible",
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setHtCatalogLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    if (!isLocalVersion(textVersion) || localBooks[textVersion]) return;
+    void loadLocalCatalog(textVersion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao mudar de versão
   }, [textVersion]);
 
   useEffect(() => {
-    const id =
-      textVersion === "ht98" ? HT1998_BIBLE_META.id : (bible.id ?? LSG_BIBLE_ID);
+    const id = isLocalVersion(textVersion)
+      ? versionedBibleId(textVersion)
+      : (bible.id ?? LSG_BIBLE_ID);
     setBibleId(id);
-    if (textVersion === "ht98") setBible(HT1998_BIBLE_META);
+    if (isLocalVersion(textVersion)) setBible(localBibleMeta(textVersion));
   }, [bible.id, setBible, textVersion]);
 
   useEffect(() => {
@@ -3500,6 +3497,10 @@ export function BibleReaderView({
     textVersionRef.current = next;
     /* O capítulo só é carregado depois de a nova versão estar no render
      * (efeito abaixo): carregar já usaria a versão antiga no view model. */
+    lastPlaceByVersionRef.current[from] = {
+      bookId: bookId.toUpperCase(),
+      chapter: Number(chapterId) || 1,
+    };
     pendingVersionSwitchRef.current = {
       from,
       to: next,
@@ -3523,23 +3524,30 @@ export function BibleReaderView({
       displayMode,
     });
     notifyUiLocale(next);
-    if (next === "ht98") {
-      setHtCatalogLoading(true);
-      setHtCatalogError(null);
-      try {
-        setHtBooks(await ht1998Books());
-      } catch (err) {
-        setHtCatalogError(
-          err instanceof Error ? err.message : "Version haïtienne indisponible",
-        );
-      } finally {
-        setHtCatalogLoading(false);
-      }
+    if (isLocalVersion(next)) {
+      if (!localBooks[next]) await loadLocalCatalog(next);
       return;
     }
     if (!catalogBooks.length) void refreshCatalog();
   }
   switchTextVersionRef.current = switchTextVersion;
+
+  /** Carrega o catálogo de uma versão local (HT98, Apocryphes). */
+  async function loadLocalCatalog(version: BibleTextVersionId) {
+    if (!isLocalVersion(version)) return;
+    setLocalCatalogLoading(version);
+    setLocalCatalogError(null);
+    try {
+      const list = await localBooksForVersion(version);
+      setLocalBooks((prev) => ({ ...prev, [version]: list }));
+    } catch (err) {
+      setLocalCatalogError(
+        err instanceof Error ? err.message : "Version indisponible",
+      );
+    } finally {
+      setLocalCatalogLoading((cur) => (cur === version ? null : cur));
+    }
+  }
 
   /*
    * Troca de versão pendente: corre quando o render já tem a nova versão e o
@@ -3551,7 +3559,10 @@ export function BibleReaderView({
     const pending = pendingVersionSwitchRef.current;
     if (!pending || pending.to !== textVersion || !books.length) return;
     pendingVersionSwitchRef.current = null;
-    const target = mapPassageBetweenVersions({
+    /* O efeito « passagem que não existe » corre a seguir nesta mesma render,
+     * ainda com o livro antigo: não pode sobrepor-se a este carregamento. */
+    versionSwitchAppliedRef.current = true;
+    const mapped = mapPassageBetweenVersions({
       from: pending.from,
       to: pending.to,
       passage: pending.passage,
@@ -3561,6 +3572,15 @@ export function BibleReaderView({
         chapterCount: b.chapters?.length ?? 0,
       })),
     });
+    // Livro que não existe na versão de destino (ex.: Hénoch ↔ S21): volta ao
+    // último lugar lido nessa versão, em vez de um livro substituto.
+    const last = lastPlaceByVersionRef.current[pending.to];
+    const target =
+      mapped.note === "book_substituted" &&
+      last &&
+      books.some((b) => b.id.toUpperCase() === last.bookId)
+        ? { bookId: last.bookId, chapter: last.chapter, verse: null }
+        : mapped;
     loadChapter(target.bookId, String(target.chapter), null);
     if (target.verse != null && target.verse > 1) {
       // Só scroll (sem realce): o leitor continua onde estava.
@@ -3579,20 +3599,22 @@ export function BibleReaderView({
    * introuvable », abre o equivalente, como se viesse da outra versão.
    */
   useEffect(() => {
+    if (versionSwitchAppliedRef.current) {
+      versionSwitchAppliedRef.current = false;
+      return;
+    }
     if (!books.length || pendingVersionSwitchRef.current) return;
     const id = bookId.toUpperCase();
     const chapter = Number(chapterId) || 1;
     const book = books.find((b) => b.id.toUpperCase() === id);
     const count = book?.chapters?.length ?? 0;
     if (book && (count === 0 || chapter <= count)) return;
-    const other: BibleTextVersionId = textVersion === "ht98" ? "s21" : "ht98";
+    const other: BibleTextVersionId = textVersion === "s21" ? "ht98" : "s21";
     const target = mapPassageBetweenVersions({
       from: other,
       to: textVersion,
       passage: { bookId: id, chapter, verse: null },
-      sourceBookOrder: (other === "ht98" ? (htBooks ?? NO_BOOKS) : catalogBooks).map(
-        (b) => b.id,
-      ),
+      sourceBookOrder: booksForVersion(other).map((b) => b.id),
       targetBooks: books.map((b) => ({
         id: b.id,
         chapterCount: b.chapters?.length ?? 0,
@@ -4107,7 +4129,7 @@ export function BibleReaderView({
           <div className="bible-yv-tools-versions-options">
             {BIBLE_TEXT_VERSIONS.map((version) => {
               const on = textVersion === version.id;
-              const busy = version.id === "ht98" && htCatalogLoading;
+              const busy = localCatalogLoading === version.id;
               return (
                 <button
                   key={version.id}
@@ -4133,9 +4155,9 @@ export function BibleReaderView({
               );
             })}
           </div>
-          {htCatalogError ? (
+          {localCatalogError ? (
             <p className="bible-yv-tools-version-msg" role="alert">
-              {htCatalogError}
+              {localCatalogError}
             </p>
           ) : null}
         </div>

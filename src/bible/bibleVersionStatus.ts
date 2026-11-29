@@ -103,6 +103,10 @@ export async function resolveVersionAvailability(
   const error = lastErrorByVersion.get(versionId);
   if (error) return error;
 
+  if (versionId === "apoc") {
+    return { status: "offline_ready", verseCount: 0, updatedAt: Date.now() };
+  }
+
   if (versionId === "ht98") {
     const ready = await isHt1998OfflineReady();
     if (!ready) return { status: "not_downloaded" };

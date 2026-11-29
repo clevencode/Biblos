@@ -1,7 +1,9 @@
-# Apócrifos — dados de leitura (não ligados à app)
+# Apócrifos — versão « Apocryphes » (teste)
 
-> **Teste.** Nada desta pasta é copiado para `public/` nem lido pela app.
-> O `stage-bible-assets.mjs` só copia `data/bible/s21`.
+> **Só na branch `test/livro-enoque`.** O `stage-bible-assets.mjs` copia os `.json`
+> desta pasta para `public/bible/apocrypha/`, e a app mostra a versão **APOC — Apocryphes**
+> no menu (Version), ao lado de S21 e HAT98 (`src/bible/apocrypha.ts`).
+> Sem pesquisa por palavra, sem áudio nem referências cruzadas; o versículo do dia usa a S21.
 
 | Ficheiro | Conteúdo |
 |----------|----------|

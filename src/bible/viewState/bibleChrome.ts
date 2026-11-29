@@ -13,19 +13,19 @@ export type BiblePickerChrome = {
 export function biblePickerChrome(input: {
   textVersion: BibleTextVersionId;
   catalog: CatalogViewState;
-  htCatalogLoading: boolean;
-  htBooksReady: boolean;
+  localCatalogLoading: boolean;
+  localBooksReady: boolean;
   passageInFlight: boolean;
 }): BiblePickerChrome {
   const s21Loading = input.catalog.status === "loading";
   const s21Ready = input.catalog.status === "ready";
 
   const catalogLoading =
-    input.textVersion === "ht98"
-      ? input.htCatalogLoading || !input.htBooksReady
+    input.textVersion !== "s21"
+      ? input.localCatalogLoading || !input.localBooksReady
       : s21Loading;
   const catalogReady =
-    input.textVersion === "ht98" ? input.htBooksReady && !input.htCatalogLoading : s21Ready;
+    input.textVersion !== "s21" ? input.localBooksReady && !input.localCatalogLoading : s21Ready;
 
   const chipsHydrating = catalogLoading || !catalogReady;
 

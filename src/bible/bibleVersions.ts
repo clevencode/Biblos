@@ -3,7 +3,7 @@ import {
   writeReadingPrefs,
 } from "./bibleCatalogRepository";
 
-export type BibleTextVersionId = "s21" | "ht98";
+export type BibleTextVersionId = "s21" | "ht98" | "apoc";
 
 export type BibleVersionDef = {
   id: BibleTextVersionId;
@@ -12,6 +12,10 @@ export type BibleVersionDef = {
   languageCode: string;
   /** Crédito do texto (secção « À propos » do perfil). */
   copyright: string;
+  /** Texto num JSON local dos assets (HT98, Apocryphes); S21 usa o catálogo offline. */
+  localJson: boolean;
+  /** Tem índice de pesquisa por palavra. */
+  searchable: boolean;
 };
 
 export const BIBLE_TEXT_VERSIONS: readonly BibleVersionDef[] = [
@@ -21,6 +25,8 @@ export const BIBLE_TEXT_VERSIONS: readonly BibleVersionDef[] = [
     title: "Segond 21",
     languageCode: "fr",
     copyright: "© 2007 Société Biblique de Genève",
+    localJson: false,
+    searchable: true,
   },
   {
     id: "ht98",
@@ -28,11 +34,22 @@ export const BIBLE_TEXT_VERSIONS: readonly BibleVersionDef[] = [
     title: "1998 Haïtienne",
     languageCode: "ht",
     copyright: "© 1998 Société Biblique Haïtienne",
+    localJson: true,
+    searchable: true,
+  },
+  {
+    id: "apoc",
+    abbreviation: "APOC",
+    title: "Apocryphes",
+    languageCode: "fr",
+    copyright: "Le Livre d'Hénoch, trad. F. Martin et al., Letouzey et Ané, 1906",
+    localJson: true,
+    searchable: false,
   },
 ] as const;
 
 export function isBibleTextVersionId(value: unknown): value is BibleTextVersionId {
-  return value === "s21" || value === "ht98";
+  return value === "s21" || value === "ht98" || value === "apoc";
 }
 
 export function readBibleTextVersionPref(): BibleTextVersionId {

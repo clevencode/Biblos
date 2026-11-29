@@ -139,8 +139,10 @@ function humanizeUsfm(usfm: string): string {
  */
 export async function getDailyVerse(
   date = new Date(),
-  versionId: BibleTextVersionId = readBibleTextVersionPref(),
+  preferred: BibleTextVersionId = readBibleTextVersionPref(),
 ): Promise<DailyVerse> {
+  // O versículo do dia vem do cânon: nos Apocryphes usa a S21 (mesma língua).
+  const versionId: BibleTextVersionId = preferred === "apoc" ? "s21" : preferred;
   const usfm = dailyVerseUsfmForDate(date);
   const def = bibleVersionDef(versionId);
 

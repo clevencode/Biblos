@@ -29,7 +29,7 @@ export type BibleReadingPrefs = {
   textAlign?: "left" | "justify";
   /** Exibição: versículos em bloco ou fluxo de parágrafos. */
   displayMode?: "verses" | "paragraphs";
-  textVersion?: "s21" | "ht98";
+  textVersion?: import("./bibleVersions").BibleTextVersionId;
 };
 
 export type CatalogSource = "seed" | "cache" | "idb" | "network";

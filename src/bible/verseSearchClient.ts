@@ -2,7 +2,7 @@
  * Bridge main thread ↔ verseSearch.worker (requestId + warm/invalidate).
  */
 
-import type { BibleTextVersionId } from "./bibleVersions";
+import { bibleVersionDef, type BibleTextVersionId } from "./bibleVersions";
 import type { SearchScope } from "./verseSearchEngine";
 import { runLocalVerseSearch } from "./localVerseSearch";
 import { scheduleSearchIndexWarmup } from "./verseIndexCache";
@@ -110,6 +110,9 @@ export async function searchInWorker(input: {
   scope?: SearchScope;
   preferBookId?: string;
 }): Promise<ClientSearchResult> {
+  if (!bibleVersionDef(input.versionId).searchable) {
+    return { ok: false, error: "Recherche indisponible pour cette version" };
+  }
   // Fase 2: SQLite FTS5 quando o gate está activo (web).
   try {
     const { isSqliteFtsEnabled } = await import("./zeroLag/sqliteFtsGate");
@@ -187,7 +190,7 @@ export function setWarmSqliteAllowed(allowed: boolean): void {
 }
 
 export function warmSearchIndexInWorker(versionId: BibleTextVersionId): void {
-  if (!warmSqliteAllowed) return;
+  if (!warmSqliteAllowed || !bibleVersionDef(versionId).searchable) return;
   scheduleIdle(() => {
     if (!warmSqliteAllowed) return;
     void (async () => {

@@ -13,6 +13,7 @@ import {
 import type { ReadingHistoryItem } from "../bible/readingScope";
 import { offlinePassage } from "../bibleOffline";
 import { ht1998Books, ht1998Passage } from "../bible/ht1998";
+import { apocryphaPassage } from "../bible/apocrypha";
 import { useUiLocale } from "../i18n/UiLocaleContext";
 
 export type BibleHistorySelect = HistorySelectPayload;
@@ -95,7 +96,9 @@ async function loadHistoryVerseTexts(
         const result =
           group.versionId === "ht98"
             ? await ht1998Passage(chapterKey)
-            : await offlinePassage(chapterKey);
+            : group.versionId === "apoc"
+              ? await apocryphaPassage(chapterKey)
+              : await offlinePassage(chapterKey);
         if (!result.ok) return;
         const verses = result.passage.verses ?? [];
         const byNumber = new Map(

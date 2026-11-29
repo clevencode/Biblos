@@ -164,8 +164,12 @@ export function stripNoteCalls(line: string, ids: { digits: Set<string>; letters
   });
   // Início de linha: "h la terre", "e alors"
   s = s.replace(/^([b-k])\s(?=\p{Ll})/u, "");
-  // Restituições < >: fica o texto, saem os sinais.
-  s = s.replace(/<\s*/g, "").replace(/\s*>/g, "");
+  // Restituições < >: fica o texto, saem os sinais (e a letra de nota que
+  // venha colada ao fecho: "< prononçant sa parabole >a, il dit").
+  s = s
+    .replace(/>\s?[a-k](?=[\s,;.:!?»)\]]|$)/g, ">")
+    .replace(/<\s*/g, "")
+    .replace(/\s*>/g, "");
   return s.replace(/\s{2,}/g, " ").trim();
 }
 
