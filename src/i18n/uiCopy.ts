@@ -316,7 +316,6 @@ export type UiCopyKey =
   | "verse.mark"
   | "verse.unmark"
   | "verse.markDone"
-  | "verse.unmarkDone"
   | "verse.keepOne"
   | "verse.share"
   | "share.cardMore"
@@ -712,7 +711,6 @@ const FR: Dict = {
   "verse.mark": "Marquer",
   "verse.unmark": "Démarquer",
   "verse.markDone": "Sélection marquée",
-  "verse.unmarkDone": "Marquage retiré",
   "verse.keepOne": "Gardez au moins un verset, ou fermez avec Options",
   "verse.share": "Partager",
   "share.cardMore": "+ {n} versets ({range}) · suite dans Biblos",
@@ -1109,7 +1107,6 @@ const HT: Dict = {
   "verse.mark": "Make",
   "verse.unmark": "Demake",
   "verse.markDone": "Seleksyon make",
-  "verse.unmarkDone": "Mak retire",
   "verse.keepOne": "Kenbe omwen yon vèsè, oswa fèmen ak Options",
   "verse.share": "Pataje",
   "share.cardMore": "+ {n} vèsè ({range}) · kontinye nan Biblos",

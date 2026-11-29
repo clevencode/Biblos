@@ -946,7 +946,6 @@ export function BibleReaderView({
     void ensureBibleFontLoaded(bibleFont);
   }, [bibleFont]);
   const [narrowChrome, setNarrowChrome] = useState(false);
-  const [cardMsg, setCardMsg] = useState<string | null>(null);
   const [cardColor, setCardColor] = useState(() => loadPreferredVerseColor());
   const hydrateChapterMarks = useVerseMarksStore((s) => s.hydrateChapter);
   const applyChapterMarks = useVerseMarksStore((s) => s.applyMarks);
@@ -1044,7 +1043,6 @@ export function BibleReaderView({
       setRefsRestoreScrollTop(null);
     }
     setSelection(null);
-    setCardMsg(null);
     setCardColor(loadPreferredVerseColor());
     setColorEditorOpen(false);
   }, []);
@@ -1923,7 +1921,6 @@ export function BibleReaderView({
     );
     setFocusDim(verse != null);
     setSelection(null);
-    setCardMsg(null);
     setPassageUiError(null);
     void commitPassageLoad(nextBook, nextChapter, verse, verseEnd);
     if (!skipFade) {
@@ -2005,7 +2002,6 @@ export function BibleReaderView({
         selectedVerseIds: sorted.map(String),
       });
     }
-    setCardMsg(null);
   }, [
     activeOverlay.type,
     closeOverlay,
@@ -2023,7 +2019,6 @@ export function BibleReaderView({
     setHighlightVerse(number);
     setHighlightVerseEnd(null);
     setFocusDim(true);
-    setCardMsg(null);
     closePicker({ restoreFocus: false });
   }
 
@@ -2705,7 +2700,6 @@ export function BibleReaderView({
     if (!step) return;
     setPendingStudyReturn({ step });
     setShareSheetOpen(false);
-    setCardMsg(null);
     setPassageUiError(null);
     preferJumpFocusRef.current = false;
     setFocusDim(false);
@@ -3125,7 +3119,6 @@ export function BibleReaderView({
     const verses = [...selection];
     const bookTitle = selectedBook?.title ?? bookId;
     applyChapterMarks(bookId, chapterId, selection, null);
-    setCardMsg(t("verse.unmarkDone"));
     startTransition(() => {
       onVerseMarked?.({
         color: null,
@@ -3967,10 +3960,6 @@ export function BibleReaderView({
         aria-label={t("verse.actions")}
       >
         <div className="bible-verse-actions-body">
-          {cardMsg ? (
-            <p className="bible-verse-actions-msg">{cardMsg}</p>
-          ) : null}
-
           <div className="bible-verse-actions-panels">
             <div
               id="verse-actions-panel-verse"

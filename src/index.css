@@ -18151,8 +18151,7 @@ html[data-reader-fullscreen="true"]
   contain: layout style;
 }
 
-.bible-verse-actions.top-floating-sheet.is-open .bible-verse-actions-head,
-.bible-verse-actions.top-floating-sheet.is-open .bible-verse-actions-msg {
+.bible-verse-actions.top-floating-sheet.is-open .bible-verse-actions-head {
   flex: none;
 }
 
@@ -18714,12 +18713,6 @@ html[data-reader-fullscreen="true"]
   line-height: 1.25;
   text-transform: none;
   color: var(--yv-text);
-}
-
-.bible-reader--yv .bible-verse-actions-msg {
-  margin: 0;
-  font-size: 0.85rem;
-  color: color-mix(in srgb, var(--yv-muted) 90%, var(--yv-text));
 }
 
 .bible-reader--yv .bible-verse-cta-row {
