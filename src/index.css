@@ -23115,3 +23115,31 @@ html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-ver
 html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) * {
   pointer-events: none !important;
 }
+
+/*
+ * Painel do versículo: a MESMA barra inferior do ecrã da Bíblia
+ * (.app.is-bible-mode .bible-reader--yv::after) — superfície + separador, sem
+ * fade — por baixo do pill « Verset » e dos ‹ ›, que pintam por cima.
+ */
+.bible-verse-actions.top-floating-sheet.is-open::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: calc(
+    var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px)
+  );
+  background: var(--bible-nav-surface, var(--yv-bg));
+  border-top: var(--yv-separator);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Ao tocar num versículo a barra do leitor não sai (sem fade): o painel usa-a. */
+.app.is-bible-mode .bible-reader--yv.has-verse-actions::after,
+.app.is-bible-mode .bible-reader--yv.is-verse-hub-swap::after {
+  opacity: 1;
+  transition: none;
+}
