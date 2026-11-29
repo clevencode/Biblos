@@ -12291,14 +12291,7 @@ html[data-theme="dark"] .top-sheet-backdrop {
 }
 
 
-/* Histórico / surlignages: sem animação de entrada (abrem já no sítio). */
-.bible-yv-passage-word-search-panel.top-floating-sheet.is-open.is-menu-enter,
-.top-sheet-layer
-  > .bible-yv-passage-word-search-panel.top-floating-sheet.is-open.is-menu-enter {
-  transform-origin: top center;
-  animation: tools-menu-sheet-in var(--shell-pane-enter-ms, 260ms)
-    var(--shell-pane-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)) both !important;
-}
+/* Pesquisa, histórico e surlignages: sem animação de entrada (abrem já no sítio). */
 
 .bible-yv-tools-popover.is-open > .bible-yv-tools-item,
 .bible-yv-tools-popover.is-open > .bible-yv-tools-font,
@@ -12352,8 +12345,7 @@ html[data-theme="dark"] .top-sheet-backdrop {
   scroll-padding-bottom: var(--bible-sheet-scroll-pad-bottom);
 }
 
-/* Histórico / surlignages: sem esbatido em baixo (lista nítida até ao fim). */
-.bible-yv-passage-word-search-panel.is-open::after,
+/* Pesquisa / histórico / surlignages: sem esbatido em baixo (lista nítida até ao fim). */
 .bible-yv-passage-scroll-panel.is-open::after,
 .bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor)::after {
   content: "";
@@ -14100,22 +14092,6 @@ html[data-passage-bar-panel="test"] .bible-yv-pick-search-trigger.is-bare.is-on 
   border: 0;
   background: var(--yv-chrome-surface, var(--surface));
   color: var(--yv-text, var(--text));
-  animation: bible-pick-search-expand 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes bible-pick-search-expand {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bible-yv-pick-top-search {
-    animation: none;
-  }
 }
 
 .bible-yv-pick-top-search-input {
