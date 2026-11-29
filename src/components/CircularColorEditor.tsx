@@ -1,9 +1,11 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -30,6 +32,11 @@ const RADIUS = WHEEL_SIZE / 2 - WHEEL_PAD;
 /** Teclado na roda: passo de matiz (graus) e de saturação (0–1); Shift = ×3. */
 const HUE_STEP = 5;
 const SAT_STEP = 0.05;
+/** Lupa ao arrastar: diâmetro (px CSS) e ampliação da roda. */
+const LOUPE_PX = 64;
+const LOUPE_ZOOM = 3;
+/** Polegar acima desta fração da altura → lupa por baixo (não sai da janela). */
+const LOUPE_FLIP_Y = 0.4;
 
 export type CircularColorEditorProps = {
   open: boolean;
@@ -118,7 +125,9 @@ export function CircularColorEditor({
   const titleId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wheelRef = useRef<HTMLDivElement | null>(null);
-  const dragging = useRef(false);
+  const loupeRef = useRef<HTMLCanvasElement | null>(null);
+  /** A arrastar na roda (pointer): mostra a lupa. */
+  const [dragging, setDragging] = useState(false);
   const targetV = themeTargetValue(theme);
   const maxS = themeMaxSaturation(theme);
 
@@ -189,7 +198,8 @@ export function CircularColorEditor({
     [h, sNorm, theme],
   );
 
-  const thumbStyle = (() => {
+  /** Polegar em coordenadas da roda (WHEEL_SIZE) e em % do contentor. */
+  const thumb = (() => {
     const cx = WHEEL_SIZE / 2;
     const cy = WHEEL_SIZE / 2;
     const rad = (h * Math.PI) / 180;
@@ -198,10 +208,43 @@ export function CircularColorEditor({
     const x = cx + Math.cos(rad) * r;
     const y = cy + Math.sin(rad) * r;
     return {
+      x,
+      y,
       left: `${(x / WHEEL_SIZE) * 100}%`,
       top: `${(y / WHEEL_SIZE) * 100}%`,
     };
   })();
+
+  /* Lupa: zona da roda à volta do polegar, ampliada (nítida em ecrãs densos). */
+  useLayoutEffect(() => {
+    if (!dragging) return;
+    const src = canvasRef.current;
+    const dst = loupeRef.current;
+    if (!src || !dst) return;
+    const shown = src.getBoundingClientRect().width / WHEEL_SIZE;
+    if (shown <= 0) return;
+    const dpr = window.devicePixelRatio || 1;
+    const px = Math.round(LOUPE_PX * dpr);
+    if (dst.width !== px) {
+      dst.width = px;
+      dst.height = px;
+    }
+    const ctx = dst.getContext("2d");
+    if (!ctx) return;
+    const srcSize = LOUPE_PX / (LOUPE_ZOOM * shown);
+    ctx.clearRect(0, 0, px, px);
+    ctx.drawImage(
+      src,
+      thumb.x - srcSize / 2,
+      thumb.y - srcSize / 2,
+      srcSize,
+      srcSize,
+      0,
+      0,
+      px,
+      px,
+    );
+  }, [dragging, thumb.x, thumb.y]);
 
   function pickAtClient(clientX: number, clientY: number) {
     const canvas = canvasRef.current;
@@ -271,18 +314,18 @@ export function CircularColorEditor({
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     event.preventDefault();
-    dragging.current = true;
+    setDragging(true);
     event.currentTarget.setPointerCapture(event.pointerId);
     pickAtClient(event.clientX, event.clientY);
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!dragging.current) return;
+    if (!dragging) return;
     pickAtClient(event.clientX, event.clientY);
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    dragging.current = false;
+    setDragging(false);
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
     } catch {
@@ -348,12 +391,30 @@ export function CircularColorEditor({
           <span
             className="circular-color-thumb"
             style={{
-              left: thumbStyle.left,
-              top: thumbStyle.top,
+              left: thumb.left,
+              top: thumb.top,
               background: hex,
             }}
             aria-hidden
           />
+          {dragging ? (
+            <span
+              className={`circular-color-loupe${
+                thumb.y / WHEEL_SIZE < LOUPE_FLIP_Y ? " is-below" : ""
+              }`}
+              style={
+                {
+                  left: thumb.left,
+                  top: thumb.top,
+                  ["--loupe-size" as string]: `${LOUPE_PX}px`,
+                  ["--loupe-ring" as string]: hex,
+                } as CSSProperties
+              }
+              aria-hidden
+            >
+              <canvas ref={loupeRef} className="circular-color-loupe-canvas" />
+            </span>
+          ) : null}
         </div>
 
         <div className="circular-color-footer">
