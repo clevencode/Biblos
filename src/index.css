@@ -18615,17 +18615,6 @@ html[data-reader-fullscreen="true"]
   pointer-events: none;
 }
 
-.circular-color-tone-hint {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-caption-weight);
-  color: var(--muted);
-  letter-spacing: var(--type-caption-tracking);
-  text-align: center;
-  line-height: var(--type-caption-lh);
-}
-
 .circular-color-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

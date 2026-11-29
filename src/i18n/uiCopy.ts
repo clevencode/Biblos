@@ -328,8 +328,6 @@ export type UiCopyKey =
   | "color.slots"
   | "color.slot"
   | "color.slotEmpty"
-  | "color.toneDark"
-  | "color.toneLight"
   | "color.hue.white"
   | "color.hue.lightGray"
   | "color.hue.gray"
@@ -723,8 +721,6 @@ const FR: Dict = {
   "color.slots": "Couleurs rapides",
   "color.slot": "Couleur rapide {n} · {color}",
   "color.slotEmpty": "Couleur rapide {n} · vide",
-  "color.toneDark": "Tons clairs · thème sombre",
-  "color.toneLight": "Tons foncés · thème clair",
   "color.hue.white": "Blanc",
   "color.hue.lightGray": "Gris clair",
   "color.hue.gray": "Gris",
@@ -1119,8 +1115,6 @@ const HT: Dict = {
   "color.slots": "Koulè rapid",
   "color.slot": "Koulè rapid {n} · {color}",
   "color.slotEmpty": "Koulè rapid {n} · vid",
-  "color.toneDark": "Ton klè · tèm fonse",
-  "color.toneLight": "Ton fonse · tèm klè",
   "color.hue.white": "Blan",
   "color.hue.lightGray": "Gri klè",
   "color.hue.gray": "Gri",

@@ -292,7 +292,6 @@ export function CircularColorEditor({
 
   if (!open) return null;
 
-  const toneHint = t(theme === "dark" ? "color.toneDark" : "color.toneLight");
 
   /* Portal no body: o sheet de verso tem overflow + transform (animation)
      e cortava a roda / z-index abaixo do chrome. */
@@ -356,8 +355,6 @@ export function CircularColorEditor({
             aria-hidden
           />
         </div>
-
-        <p className="circular-color-tone-hint">{toneHint}</p>
 
         <div className="circular-color-footer">
           <div
