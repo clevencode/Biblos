@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -9,7 +10,6 @@ import {
 } from "react";
 import { CONVEX_HUB_SIZE_PX } from "../ui/convexNavMetrics";
 import { ModeTabIcon } from "./ModeTabIcon";
-import { RadialUiBackdrop } from "./RadialUiBackdrop";
 import { YvIcon } from "./YvIcon";
 import { SHELL_TABS, type ShellTab } from "../shellNav";
 import {
@@ -19,6 +19,7 @@ import {
 } from "../shellRadial";
 import { useUiLocale } from "../i18n/UiLocaleContext";
 import { useReaderFullscreen } from "../hooks/useReaderFullscreen";
+import { useDismissOnOutsidePress } from "../hooks/useDismissOnOutsidePress";
 
 type AppShellNavProps = {
   active: ShellTab;
@@ -80,6 +81,7 @@ export function AppShellNav({
   const rootId = useId();
   const menuId = `${rootId}-menu`;
   const hubRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
 
   const hubDest: RadialDest = adminOpen
@@ -129,21 +131,9 @@ export function AppShellNav({
     hubRef.current?.focus({ preventScroll: true });
   }, [open]);
 
-  /**
-   * Single modal: toque na topbar do leitor cede a pilha
-   * (não preventDefault — a ação da topbar segue).
-   */
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (target.closest(".bible-yv-top")) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () =>
-      document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [open]);
+  /* Toque fora fecha a pilha (sem backdrop); na topbar a ação segue. */
+  const closeStack = useCallback(() => setOpen(false), []);
+  useDismissOnOutsidePress(open, navRef, closeStack);
 
   function onStackKey(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (!open) return;
@@ -159,10 +149,6 @@ export function AppShellNav({
     const delta = event.key === "ArrowUp" ? 1 : -1;
     const next = ids[(index + delta + ids.length) % ids.length]!;
     document.getElementById(`shell-dest-${next}`)?.focus();
-  }
-
-  function closeStack() {
-    setOpen(false);
   }
 
   function selectDest(id: RadialDest) {
@@ -202,7 +188,8 @@ export function AppShellNav({
 
   const overlayOpen = accountOpen || adminOpen;
   const fullscreen = useReaderFullscreen(hubDest === "bible");
-  const showFullscreen = hubDest === "bible" && !open;
+  /* Ecrã inteiro (e play do leitor) ficam visíveis com a pilha aberta. */
+  const showFullscreen = hubDest === "bible";
   const fullscreenLabel = fullscreen.active
     ? t("shell.exitFullscreen")
     : t("shell.fullscreen");
@@ -217,13 +204,8 @@ export function AppShellNav({
 
   return (
     <>
-      <RadialUiBackdrop
-        isOpen={open}
-        onClose={closeStack}
-        closeLabel={t("common.close")}
-      />
-
       <nav
+        ref={navRef}
         className={`mode-tabs is-hub-pill${open ? " is-open" : ""}${
           immersiveHidden ? " is-immersive-hidden" : ""
         }${overlayOpen ? " is-account-open" : ""}${

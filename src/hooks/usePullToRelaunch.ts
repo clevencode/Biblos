@@ -25,7 +25,6 @@ const EXCLUDED = [
   ".top-floating-sheet",
   ".bible-verse-actions",
   ".mode-tabs",
-  ".radial-ui-backdrop",
 ].join(",");
 
 export type PullRelaunchPhase = "idle" | "pulling" | "armed" | "relaunching";

@@ -3,8 +3,8 @@
  * da Bíblia (AppShellNav): pill à esquerda com a aba ativa; ao tocar abre a
  * pilha de opções e o pill vira « × ». Classes .mode-tabs* partilhadas.
  */
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { RadialUiBackdrop } from "./RadialUiBackdrop";
+import { useCallback, useEffect, useId, useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useDismissOnOutsidePress } from "../hooks/useDismissOnOutsidePress";
 import { YvIcon } from "./YvIcon";
 import { CONVEX_HUB_SIZE_PX } from "../ui/convexNavMetrics";
 import type { BiblosIconName } from "../icons/registry";
@@ -12,6 +12,9 @@ import type { BiblosIconName } from "../icons/registry";
 export type VerseTab = "verse" | "refs";
 
 type VerseTabsHubProps = {
+  /** Pilha aberta — controlada pelo leitor (pilha de voltar: Esc fecha só o hub). */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   active: VerseTab;
   onSelect: (tab: VerseTab) => void;
   labels: Record<VerseTab, string>;
@@ -24,9 +27,21 @@ const TABS: readonly { id: VerseTab; icon: BiblosIconName }[] = [
   { id: "refs", icon: "format_list_numbered" },
 ];
 
-export function VerseTabsHub({ active, onSelect, labels, navLabel, closeLabel }: VerseTabsHubProps) {
-  const [open, setOpen] = useState(false);
+export function VerseTabsHub({
+  open,
+  onOpenChange,
+  active,
+  onSelect,
+  labels,
+  navLabel,
+  closeLabel,
+}: VerseTabsHubProps) {
   const menuId = useId();
+  const navRef = useRef<HTMLElement>(null);
+  const setOpen = onOpenChange;
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+  /* Toque fora fecha a pilha (sem backdrop). */
+  useDismissOnOutsidePress(open, navRef, close);
   const activeTab = TABS.find((tab) => tab.id === active) ?? TABS[0]!;
 
   useEffect(() => {
@@ -46,8 +61,8 @@ export function VerseTabsHub({ active, onSelect, labels, navLabel, closeLabel }:
 
   return (
     <>
-      <RadialUiBackdrop isOpen={open} onClose={() => setOpen(false)} closeLabel={closeLabel} />
       <nav
+        ref={navRef}
         className={`mode-tabs is-hub-pill is-verse-tabs${open ? " is-open" : ""}`}
         aria-label={navLabel}
         style={{ ["--mode-tabs-hub-size" as string]: `${CONVEX_HUB_SIZE_PX}px` } as CSSProperties}
@@ -94,7 +109,7 @@ export function VerseTabsHub({ active, onSelect, labels, navLabel, closeLabel }:
               aria-haspopup="menu"
               aria-label={open ? closeLabel : `${navLabel} · ${labels[active]}`}
               title={open ? closeLabel : labels[active]}
-              onClick={() => setOpen((v) => !v)}
+              onClick={() => setOpen(!open)}
             >
               {open ? (
                 <YvIcon name="close" className="mode-tabs-hub-close" />

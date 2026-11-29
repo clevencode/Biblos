@@ -3187,9 +3187,13 @@ export function BibleReaderView({
     setFullscreenSuspended(verseJourneyOpen);
   }, [verseJourneyOpen, setFullscreenSuspended]);
   useEffect(() => () => setFullscreenSuspended(false), [setFullscreenSuspended]);
-  /* A roda de cor só existe com o painel: fecha com ele (por qualquer via). */
+  /* Pilha do hub « Verset » (controlada aqui: Esc / voltar fecha só ela). */
+  const [verseHubOpen, setVerseHubOpen] = useState(false);
+  /* A roda de cor e a pilha do hub só existem com o painel: fecham com ele. */
   useEffect(() => {
-    if (!showCreateCard) setColorEditorOpen(false);
+    if (showCreateCard) return;
+    setColorEditorOpen(false);
+    setVerseHubOpen(false);
   }, [showCreateCard]);
   useEffect(() => {
     if (!verseHubSwap || verseJourneyOpen) return;
@@ -3517,9 +3521,13 @@ export function BibleReaderView({
   useEffect(() => {
     if (!active) return undefined;
     return subscribeReaderShellBack(() => {
-      /* Camada de cima (por cima do painel do versículo): fecha só a roda. */
+      /* Camadas de cima (por cima do painel do versículo): fecham sozinhas. */
       if (colorEditorOpen) {
         setColorEditorOpen(false);
+        return true;
+      }
+      if (verseHubOpen) {
+        setVerseHubOpen(false);
         return true;
       }
       if (dayNoteOpen) {
@@ -3564,6 +3572,7 @@ export function BibleReaderView({
   }, [
     active,
     colorEditorOpen,
+    verseHubOpen,
     dayNoteOpen,
     shareSheetOpen,
     pickerOpen,
@@ -5217,6 +5226,8 @@ export function BibleReaderView({
       </div>
       {showCreateCard ? (
         <VerseTabsHub
+          open={verseHubOpen}
+          onOpenChange={setVerseHubOpen}
           active={verseActionsTab}
           onSelect={setVerseActionsTab}
           labels={{ verse: t("verse.tabVerse"), refs: t("verse.tabRefs") }}
