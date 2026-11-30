@@ -5,9 +5,9 @@
 import type { UiLocale } from "./uiLocale";
 
 export type UiCopyKey =
-  | "shell.nav"
-  | "shell.home"
-  | "shell.plan"
+| "shell.nav"
+| "shell.home"
+| "shell.plan"
   | "shell.bible"
   | "shell.profile"
   | "shell.admin"
@@ -329,9 +329,6 @@ export type UiCopyKey =
   | "color.zoom"
   | "color.zoomIn"
   | "color.zoomOut"
-  | "color.compare"
-  | "color.previous"
-  | "color.current"
   | "color.slot"
   | "color.slotEmpty"
   | "color.hue.white"
@@ -728,9 +725,6 @@ const FR: Dict = {
   "color.zoom": "Zoom",
   "color.zoomIn": "Zoomer",
   "color.zoomOut": "Dézoomer",
-  "color.compare": "Couleur précédente et couleur actuelle",
-  "color.previous": "Précédente · {hex}",
-  "color.current": "Actuelle · {hex}",
   "color.slot": "Couleur rapide {n} · {color}",
   "color.slotEmpty": "Couleur rapide {n} · vide",
   "color.hue.white": "Blanc",
@@ -1128,9 +1122,6 @@ const HT: Dict = {
   "color.zoom": "Zoum",
   "color.zoomIn": "Grandi",
   "color.zoomOut": "Rapetise",
-  "color.compare": "Koulè anvan an ak koulè kounye a",
-  "color.previous": "Anvan · {hex}",
-  "color.current": "Kounye a · {hex}",
   "color.slot": "Koulè rapid {n} · {color}",
   "color.slotEmpty": "Koulè rapid {n} · vid",
   "color.hue.white": "Blan",

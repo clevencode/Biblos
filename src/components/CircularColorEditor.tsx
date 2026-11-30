@@ -265,9 +265,8 @@ function hexPath(ctx: CanvasRenderingContext2D, center: Point, radius: number) {
  * - 4–8×: colmeia fina (o passo mais pequeno que ainda se vê), célula destacada
  *   com a pílula HEX, encaixe magnético e vibração a cada célula.
  * O zoom gira sempre à volta da cor escolhida (centrada na vista). Zoom pela
- * barra − / +, pinça ou roda do rato. Comparador « anterior | actual » no canto, com
- * « Aa » na cor do texto (legibilidade do versículo sobre o realce). Respeita
- * « reduzir movimento ». Só as células visíveis são desenhadas.
+ * barra − / +, pinça ou roda do rato. Ao abrir, repousa na 1.ª cor rápida.
+ * Respeita « reduzir movimento ». Só as células visíveis são desenhadas.
  * Folha do percurso do versículo: título « Couleur » na topbar; cores rápidas +
  * Appliquer na faixa da barra da Bíblia. ‹ / Escape / voltar fecham só esta folha.
  * Teclado: setas mudam a cor (matiz/saturação, ou uma célula com zoom), + / − zoom,
@@ -387,18 +386,15 @@ export function CircularColorEditor({
     if (color) selectHex(color);
   }
 
-  const [previousHex, setPreviousHex] = useState(initialHex);
-
   useEffect(() => {
     if (!open) return;
-    selectHex(initialHex);
-    setPreviousHex(wheelHex(initialHex));
     setZoomTo(1, true);
     shownCenterRef.current = { x: C, y: C };
     const loaded = loadVerseColorSlots();
     setSlots(loaded);
-    /* Ao abrir, a seleção está só no disco: nenhuma cor rápida activa (tocar num slot activa-o). */
-    setActiveSlot(null);
+    /* Repouso ao abrir: a 1.ª cor rápida activa e o disco nela (vazia → cor inicial). */
+    setActiveSlot(loaded.length ? 0 : null);
+    selectHex(loaded[0] ?? initialHex);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reabre com a cor inicial
   }, [open, initialHex, theme, maxS]);
 
@@ -897,21 +893,6 @@ export function CircularColorEditor({
                 {formatVerseColorHex(hex)}
               </span>
             ) : null}
-            <span
-              className="circular-color-compare"
-              role="img"
-              aria-label={`${t("color.compare")} : ${t("color.previous", {
-                hex: formatVerseColorHex(previousHex),
-              })}, ${t("color.current", { hex: formatVerseColorHex(hex) })}`}
-            >
-              {/* « Aa » na cor do texto: o realce tem de deixar o versículo legível. */}
-              <span style={{ background: previousHex }} title={formatVerseColorHex(previousHex)}>
-                Aa
-              </span>
-              <span style={{ background: hex }} title={formatVerseColorHex(hex)}>
-                Aa
-              </span>
-            </span>
           </div>
 
           <div className="bible-yv-font-slider circular-color-zoom">

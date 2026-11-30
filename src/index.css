@@ -18208,33 +18208,6 @@ html[data-reader-fullscreen="true"]
   border-radius: 50%;
 }
 
-/* Comparador « anterior | actual »: no canto livre, fora do disco; « Aa » = texto sobre o realce. */
-.circular-color-compare {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  border-radius: 999px;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 2px var(--bible-nav-surface, var(--bg)),
-    0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent);
-  pointer-events: none;
-}
-
-.circular-color-compare > span {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 24px;
-  /* « Aa » na cor do texto do leitor: valida a legibilidade do realce. */
-  color: var(--yv-text, var(--text));
-  font-family: var(--font-bible, var(--font-ui));
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-}
-
 /* Nível 3: código HEX por cima da célula em destaque (posição calculada no frame). */
 .circular-color-hex-pill {
   position: absolute;
