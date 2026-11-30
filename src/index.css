@@ -11388,20 +11388,23 @@ ul.plan-yv-day-note-ref {
     var(--yv-text) 11%,
     var(--bible-nav-surface, var(--bg))
   );
-  /* Play = sempre tema dark (#0D1117 + branco), em qualquer theme da app */
-  --yv-audio-fab-idle: #0d1117;
-  --yv-audio-fab-idle-hover: color-mix(in srgb, #ffffff 12%, #0d1117);
-  --yv-audio-fab-idle-active: color-mix(in srgb, #ffffff 18%, #0d1117);
-  --yv-audio-fab-idle-ring: color-mix(in srgb, #ffffff 28%, transparent);
-  --yv-audio-fab-active-bg: #0d1117;
-  --yv-audio-fab-active-fg: #ffffff;
+  /* Leitor áudio: fonte única dos tokens, ligada ao tema (superfície dos triggers
+   * da topbar + tinta do leitor) — claro e escuro, sem cores fixas. A barra segue
+   * o slider « Texte » (linha 28 %, polegar com anel na cor do texto). */
+  --yv-audio-fab-idle: var(--surface);
+  --yv-audio-fab-idle-hover: color-mix(in srgb, var(--yv-text) 10%, var(--surface));
+  --yv-audio-fab-idle-active: color-mix(in srgb, var(--yv-text) 16%, var(--surface));
+  --yv-audio-fab-idle-ring: color-mix(in srgb, var(--yv-text) 28%, transparent);
+  --yv-audio-fab-active-bg: var(--surface);
+  --yv-audio-fab-active-fg: var(--yv-text);
   --yv-audio-fab-shadow: none;
-  --yv-audio-fab-focus: color-mix(in srgb, #ffffff 40%, transparent);
-  --yv-audio-bar-bg: #0d1117;
-  --yv-audio-bar-track: color-mix(in srgb, #ffffff 22%, transparent);
-  --yv-audio-bar-fill: #ffffff;
-  --yv-audio-bar-thumb: #ffffff;
-  --yv-audio-bar-thumb-ring: #0d1117;
+  --yv-audio-fab-focus: color-mix(in srgb, var(--yv-text) 40%, transparent);
+  --yv-audio-bar-bg: var(--surface);
+  --yv-audio-bar-track: color-mix(in srgb, var(--yv-text) 28%, transparent);
+  --yv-audio-bar-fill: var(--yv-text);
+  --yv-audio-bar-thumb: var(--yv-bg);
+  --yv-audio-bar-thumb-ring: var(--yv-text);
+  --yv-audio-bar-muted: var(--yv-muted);
   /* Résolu ici pour que A± (--bible-font-size inline) agisse vraiment. */
   --type-body-size: var(--bible-font-size, 19px);
   position: relative;
@@ -14213,8 +14216,8 @@ html[data-passage-bar-panel="test"]
   min-height: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
   max-height: var(--bible-audio-play-size, var(--mode-tabs-hub-size, 50px));
   border: 0;
-  background: var(--yv-audio-fab-idle, #0d1117);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  background: var(--yv-audio-fab-idle);
+  color: var(--yv-audio-fab-active-fg);
   box-shadow: var(--yv-audio-fab-shadow) !important;
 }
 
@@ -18634,23 +18637,12 @@ html[data-reader-fullscreen="true"]
 
 /* Play FAB: superfície dos triggers da topbar (igual ao pill da navbar). */
 .app.is-bible-mode.is-narrow .bible-yv-dock.is-play-only .bible-yv-audio-player {
-  --audio-play-bg: var(--surface);
-  --audio-play-fg: var(--text);
-  --audio-play-hover: color-mix(in srgb, var(--text) 10%, var(--surface));
-  --audio-play-press: color-mix(in srgb, var(--text) 16%, var(--surface));
+  --audio-play-bg: var(--yv-audio-fab-idle);
+  --audio-play-fg: var(--yv-audio-fab-active-fg);
+  --audio-play-hover: var(--yv-audio-fab-idle-hover);
+  --audio-play-press: var(--yv-audio-fab-idle-active);
   --audio-play-shadow: none;
-  --yv-audio-fab-idle: var(--audio-play-bg);
-  --yv-audio-fab-idle-hover: var(--audio-play-hover);
-  --yv-audio-fab-idle-active: var(--audio-play-press);
-  --yv-audio-fab-active-bg: var(--audio-play-bg);
-  --yv-audio-fab-active-fg: var(--audio-play-fg);
-  --yv-audio-fab-shadow: none;
-  --yv-audio-bar-bg: var(--audio-play-bg);
-  --yv-audio-bar-fill: #ffffff;
-  --yv-audio-bar-track: color-mix(in srgb, #ffffff 22%, transparent);
-  --yv-audio-bar-thumb: #ffffff;
-  --yv-audio-bar-thumb-ring: var(--audio-play-bg);
-  color: #ffffff;
+  color: var(--audio-play-fg);
 }
 
 .app.is-bible-mode.is-narrow .bible-yv-dock.is-floating.is-play-only .bible-yv-dock-play,
@@ -18672,8 +18664,8 @@ html[data-reader-fullscreen="true"]
   border-radius: 999px;
   border: 0;
   outline: none;
-  background: var(--audio-play-bg, #0d1117);
-  color: var(--audio-play-fg, #ffffff);
+  background: var(--audio-play-bg);
+  color: var(--audio-play-fg);
   box-shadow: none !important;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
@@ -18685,7 +18677,7 @@ html[data-reader-fullscreen="true"]
   .bible-yv-audio-player
   .bible-yv-dock-play:hover:not(:disabled) {
   background: var(--audio-play-hover);
-  color: var(--audio-play-fg, #ffffff);
+  color: var(--audio-play-fg);
   box-shadow: none !important;
 }
 
@@ -18703,8 +18695,8 @@ html[data-reader-fullscreen="true"]
   .bible-yv-dock.is-play-only
   .bible-yv-audio-player
   .bible-yv-dock-play.is-playing {
-  background: var(--audio-play-bg, #0d1117);
-  color: var(--audio-play-fg, #ffffff);
+  background: var(--audio-play-bg);
+  color: var(--audio-play-fg);
   box-shadow: none !important;
 }
 
@@ -18724,15 +18716,15 @@ html[data-reader-fullscreen="true"]
 }
 
 .app.is-bible-mode.is-narrow .bible-yv-dock.is-play-only .bible-yv-audio-player.is-expanded {
-  background: var(--audio-play-bg, #0d1117);
-  color: var(--audio-play-fg, #ffffff);
+  background: var(--audio-play-bg);
+  color: var(--audio-play-fg);
   box-shadow: none;
 }
 
 .app.is-bible-mode.is-narrow .bible-yv-dock.is-play-only .bible-yv-audio-player.is-expanded .bible-yv-dock-play {
   box-shadow: none !important;
   background: var(--audio-play-hover);
-  color: var(--audio-play-fg, #ffffff);
+  color: var(--audio-play-fg);
 }
 
 .app.is-bible-mode.is-narrow
@@ -18740,14 +18732,7 @@ html[data-reader-fullscreen="true"]
   .bible-yv-audio-player.is-expanded
   .bible-yv-dock-play.is-playing {
   background: var(--audio-play-press);
-  color: var(--audio-play-fg, #ffffff);
-}
-
-.app.is-bible-mode.is-narrow
-  .bible-yv-dock.is-play-only
-  .bible-yv-audio-player.is-expanded
-  .bible-yv-audio-player-times {
-  color: color-mix(in srgb, #ffffff 55%, transparent);
+  color: var(--audio-play-fg);
 }
 
 .app.is-bible-mode.is-narrow
@@ -18840,8 +18825,8 @@ html[data-reader-fullscreen="true"]
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--yv-audio-fab-idle, #0d1117);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  background: var(--yv-audio-fab-idle);
+  color: var(--yv-audio-fab-active-fg);
   font-size: 0.78rem;
   line-height: 1;
   letter-spacing: 0;
@@ -18857,17 +18842,17 @@ html[data-reader-fullscreen="true"]
 
 .bible-yv-dock-play:hover:not(:disabled) {
   background: var(--yv-audio-fab-idle-hover);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  color: var(--yv-audio-fab-active-fg);
 }
 
 .bible-yv-dock-play:active:not(:disabled) {
   background: var(--yv-audio-fab-idle-active);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  color: var(--yv-audio-fab-active-fg);
 }
 
 .bible-yv-dock-play.is-playing {
-  background: var(--yv-audio-fab-active-bg, #0d1117);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  background: var(--yv-audio-fab-active-bg);
+  color: var(--yv-audio-fab-active-fg);
   box-shadow: none;
 }
 
@@ -18881,8 +18866,8 @@ html[data-reader-fullscreen="true"]
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, #ffffff 22%, transparent);
-  border-top-color: #ffffff;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
   animation: bible-yv-spin 0.72s linear infinite;
 }
 
@@ -18895,7 +18880,7 @@ html[data-reader-fullscreen="true"]
 .bible-yv-dock-play:disabled {
   opacity: 0.38;
   cursor: default;
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  color: var(--yv-audio-fab-active-fg);
 }
 
 .bible-yv-dock-play:focus-visible {
@@ -18905,27 +18890,13 @@ html[data-reader-fullscreen="true"]
 
 .bible-yv-dock-play.is-open:not(.is-playing) {
   background: var(--yv-audio-fab-idle-hover);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  color: var(--yv-audio-fab-active-fg);
   box-shadow: none;
 }
 
 /* —— Lecture audio (pilule play + barre unique) —— */
 .bible-yv-audio-player {
   --audio-player-strip-w: min(15.5rem, 52vw);
-  /* Tema dark local — hover/press/fg nunca herdam --yv-text light */
-  --yv-audio-fab-idle: #0d1117;
-  --yv-audio-fab-idle-hover: color-mix(in srgb, #ffffff 12%, #0d1117);
-  --yv-audio-fab-idle-active: color-mix(in srgb, #ffffff 18%, #0d1117);
-  --yv-audio-fab-idle-ring: color-mix(in srgb, #ffffff 28%, transparent);
-  --yv-audio-fab-active-bg: #0d1117;
-  --yv-audio-fab-active-fg: #ffffff;
-  --yv-audio-fab-shadow: none;
-  --yv-audio-fab-focus: color-mix(in srgb, #ffffff 40%, transparent);
-  --yv-audio-bar-bg: #0d1117;
-  --yv-audio-bar-track: color-mix(in srgb, #ffffff 22%, transparent);
-  --yv-audio-bar-fill: #ffffff;
-  --yv-audio-bar-thumb: #ffffff;
-  --yv-audio-bar-thumb-ring: #0d1117;
   flex: none;
   display: inline-flex;
   flex-wrap: nowrap;
@@ -18939,7 +18910,7 @@ html[data-reader-fullscreen="true"]
   border-radius: 999px;
   -webkit-tap-highlight-color: transparent;
   background: transparent;
-  color: #ffffff;
+  color: var(--yv-audio-fab-active-fg);
   box-shadow: none;
   overflow: hidden;
   transition:
@@ -18948,25 +18919,25 @@ html[data-reader-fullscreen="true"]
 }
 
 .bible-yv-audio-player.is-expanded {
-  background: var(--yv-audio-bar-bg, #0d1117);
-  color: #ffffff;
+  background: var(--yv-audio-bar-bg);
+  color: var(--yv-audio-fab-active-fg);
   box-shadow: none;
 }
 
 .bible-yv-audio-player.is-expanded .bible-yv-dock-play {
   box-shadow: none !important;
   background: var(--yv-audio-fab-idle-hover);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  color: var(--yv-audio-fab-active-fg);
 }
 
 .bible-yv-audio-player.is-expanded .bible-yv-dock-play:hover:not(:disabled) {
   background: var(--yv-audio-fab-idle-active);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  color: var(--yv-audio-fab-active-fg);
 }
 
 .bible-yv-audio-player.is-expanded .bible-yv-dock-play.is-playing {
   background: var(--yv-audio-fab-idle-active);
-  color: var(--yv-audio-fab-active-fg, #ffffff);
+  color: var(--yv-audio-fab-active-fg);
 }
 
 .bible-yv-audio-player:not(.is-expanded) {
@@ -19027,15 +18998,9 @@ html[data-reader-fullscreen="true"]
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  color: color-mix(in srgb, #ffffff 58%, transparent);
+  color: var(--yv-audio-bar-muted);
   user-select: none;
   white-space: nowrap;
-}
-
-.bible-yv-audio-player-times-sep {
-  flex: none;
-  opacity: 0.5;
-  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -19050,6 +19015,8 @@ html[data-reader-fullscreen="true"]
   }
 }
 
+/* Progresso: o slider « Texte » (.bible-yv-font-slider) em versão contínua —
+ * linha 2 px a 28 % da tinta, parte ouvida na tinta, polegar com anel. */
 .bible-yv-audio-float-range {
   --seek-progress: 0;
   width: 100%;
@@ -19065,8 +19032,14 @@ html[data-reader-fullscreen="true"]
   cursor: default;
 }
 
+.bible-yv-audio-float-range:focus-visible {
+  outline: 2px solid var(--yv-audio-fab-focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 .bible-yv-audio-float-range::-webkit-slider-runnable-track {
-  height: 4px;
+  height: 2px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
@@ -19079,34 +19052,36 @@ html[data-reader-fullscreen="true"]
 
 .bible-yv-audio-float-range::-webkit-slider-thumb {
   appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+  width: 16px;
+  height: 16px;
+  margin-top: -7px;
   border-radius: 999px;
+  box-sizing: border-box;
   border: 2px solid var(--yv-audio-bar-thumb-ring);
   background: var(--yv-audio-bar-thumb);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 3px var(--yv-audio-bar-thumb-ring);
 }
 
 .bible-yv-audio-float-range::-moz-range-track {
-  height: 5px;
+  height: 2px;
   border-radius: 999px;
   background: var(--yv-audio-bar-track);
 }
 
 .bible-yv-audio-float-range::-moz-range-progress {
-  height: 5px;
+  height: 2px;
   border-radius: 999px;
   background: var(--yv-audio-bar-fill);
 }
 
 .bible-yv-audio-float-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
   border: 2px solid var(--yv-audio-bar-thumb-ring);
   border-radius: 999px;
   background: var(--yv-audio-bar-thumb);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 3px var(--yv-audio-bar-thumb-ring);
 }
 
 .app.is-bible-mode.is-narrow .bible-yv-dock.is-floating:not(.is-play-only) .bible-yv-audio-player {

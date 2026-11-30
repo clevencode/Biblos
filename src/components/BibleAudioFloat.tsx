@@ -115,9 +115,6 @@ export function BibleAudioFloat({
         />
         <p className="bible-yv-audio-player-times" aria-hidden>
           <span className="bible-yv-audio-player-time">{formatAudioClock(displayTime)}</span>
-          <span className="bible-yv-audio-player-times-sep" aria-hidden>
-            /
-          </span>
           <span className="bible-yv-audio-player-time">
             {safeDuration > 0 ? formatAudioClock(safeDuration) : "—"}
           </span>
