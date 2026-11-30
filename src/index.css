@@ -18182,64 +18182,106 @@ html[data-reader-fullscreen="true"]
   font-variant-numeric: tabular-nums;
 }
 
-/* —— Éditeur circulaire HSV — cartão suspenso (centro), sem ancorar na barra —— */
+/* —— Seletor circular com zoom progressivo (lente sobre o espaço de cores) —— */
+.circular-color-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 280px);
+}
+
 .circular-color-wheel-wrap {
   position: relative;
-  width: min(100%, 280px);
+  width: 100%;
   aspect-ratio: 1;
-  margin: 0 auto;
   touch-action: none;
   cursor: crosshair;
   user-select: none;
+  -webkit-user-select: none;
 }
 
-/* Roda = slider focável: anel de foco redondo (teclado). */
+/* Disco = slider focável: anel de foco redondo (teclado). */
 .circular-color-wheel-wrap:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 3px;
   border-radius: 50%;
 }
 
-/*
- * Lupa ao arrastar na roda: zona à volta do polegar ampliada (canvas), borda na
- * cor escolhida, anel no centro = ponto escolhido. Por cima do ponto; perto do
- * bordo, para fora da roda (nunca por baixo do dedo). Dentro da folha. Sem animação.
- */
-.circular-color-loupe {
+/* Comparador « anterior | actual »: no canto livre, fora do disco. */
+.circular-color-compare {
   position: absolute;
-  z-index: 2;
-  width: var(--loupe-size, 64px);
-  height: var(--loupe-size, 64px);
-  /* left/top = centro (calculado: acima, ou para fora no bordo da roda). */
-  transform: translate(-50%, -50%);
-  box-sizing: border-box;
-  border: 3px solid var(--loupe-ring, var(--text));
-  border-radius: 50%;
+  top: 0;
+  right: 0;
+  display: flex;
+  border-radius: 999px;
   overflow: hidden;
-  background: var(--elevated, var(--surface));
   box-shadow:
-    0 0 0 1px color-mix(in srgb, #000 30%, transparent),
-    0 6px 16px color-mix(in srgb, #000 24%, transparent);
+    0 0 0 2px var(--bible-nav-surface, var(--bg)),
+    0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent);
   pointer-events: none;
 }
 
-.circular-color-loupe-canvas {
+.circular-color-compare > span {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 20px;
+  height: 22px;
 }
 
-.circular-color-loupe::after {
-  content: "";
+/* Nível 3: código HEX por cima da célula em destaque (posição calculada no frame). */
+.circular-color-hex-pill {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #000 40%, transparent);
+  z-index: 1;
+  transform: translate(-50%, -100%);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bible-nav-surface, var(--elevated, var(--surface)));
+  color: var(--yv-text, var(--text));
+  font-family: var(--font-ui);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px color-mix(in srgb, #000 22%, transparent);
+  pointer-events: none;
+}
+
+/* Barra de zoom: − [ zoom ] + */
+.circular-color-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.circular-color-zoom-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent);
+  color: var(--yv-text, var(--text));
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.circular-color-zoom-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.circular-color-zoom-range {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--yv-text, var(--text));
 }
 
 /* Cores rápidas no rodapé: 3 slots independentes (o activo recebe a cor ao aplicar) */
@@ -18290,19 +18332,6 @@ html[data-reader-fullscreen="true"]
   width: 100%;
   height: 100%;
   border-radius: 50%;
-}
-
-.circular-color-thumb {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
-  border-radius: 999px;
-  border: 2px solid #fff;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, #000 35%, transparent),
-    0 2px 6px color-mix(in srgb, #000 25%, transparent);
-  pointer-events: none;
 }
 
 /* Roda ao centro da folha. */

@@ -1,10 +1,10 @@
 import {
+  useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
+  type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -23,34 +23,46 @@ import {
 } from "../verseColors";
 import type { ResolvedTheme } from "../theme";
 
+/*
+ * Coordenadas « mundo » = disco de cores em WHEEL_SIZE (centro C, raio R):
+ * ângulo = matiz, distância ao centro = saturação (relativa ao máximo do tema).
+ * O disco mostrado é uma lente sobre esse mundo: ecrã = C + (mundo − centro da vista) × zoom.
+ */
 const WHEEL_SIZE = 220;
 const WHEEL_PAD = 12;
-const RADIUS = WHEEL_SIZE / 2 - WHEEL_PAD;
-/** Teclado na roda: passo de matiz (graus) e de saturação (0–1); Shift = ×3. */
+const C = WHEEL_SIZE / 2;
+const R = C - WHEEL_PAD;
+
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 20;
+/** Botões − / + : passo multiplicativo. */
+const ZOOM_STEP = 1.6;
+/** Gradiente contínuo → colmeia (nível 2). */
+const HEX_FADE_START = 1.6;
+const HEX_FADE_END = 2.4;
+/** A partir daqui a cor é a da célula (o que se vê é o que se aplica). */
+const CELL_ZOOM = 2;
+/** Colmeia grossa → fina (nível 3). */
+const FINE_FADE_START = 8;
+const FINE_FADE_END = 9;
+const FINE_SWITCH = (FINE_FADE_START + FINE_FADE_END) / 2;
+/** Nível 3: pílula HEX, encaixe magnético e vibração por célula. */
+const MICRO_ZOOM = 9;
+/** Raio das células (centro → vértice), em unidades do mundo. */
+const COARSE_CELL = R / 24;
+const FINE_CELL = R / 96;
+/** Abaixo disto, tocar/arrastar escolhe o ponto; acima, arrasta-se o mapa. */
+const GRAB_ZOOM = 1.25;
+/** Toque sem arrasto (px de ecrã). */
+const TAP_SLOP_PX = 6;
+/** Teclado no nível 1: passo de matiz (graus) e de saturação (0–1); Shift = ×3. */
 const HUE_STEP = 5;
 const SAT_STEP = 0.05;
-/**
- * Lupa ao arrastar: diâmetro (px CSS) e ampliação da roda. O pixel ao centro
- * é a cor aplicada (a roda já desenha as cores adaptadas ao tema).
- */
-const LOUPE_PX = 64;
-const LOUPE_ZOOM = 3;
-/** Distância ao ponto tocado: o dedo tapa mais do que o rato / caneta. */
-const LOUPE_GAP_TOUCH_PX = 44;
-const LOUPE_GAP_POINTER_PX = 22;
-/**
- * Perto do bordo (saturação relativa ≥ isto) a lupa vai para FORA da roda, na
- * direção do bordo (topo → acima, lados → ao lado). Com o dedo, nunca por baixo
- * (a mão tapava-a): aí fica por cima.
- */
-const LOUPE_EDGE_S = 0.75;
-/** Folga da lupa às margens da folha (não é cortada). */
-const LOUPE_SAFE_PX = 6;
-/** Raio do polegar (CSS .circular-color-thumb). */
-const THUMB_RADIUS_PX = 11;
+/** Anel do cursor (nível 1–2), em unidades do disco mostrado. */
+const RING_RADIUS = 11;
+const SQRT3 = Math.sqrt(3);
 
-/** Moldura medida ao premir: roda e área visível da folha (px de ecrã). */
-type LoupeFrame = { left: number; top: number; width: number; bounds: DOMRect };
+type Point = { x: number; y: number };
 
 export type CircularColorEditorProps = {
   open: boolean;
@@ -61,6 +73,15 @@ export type CircularColorEditorProps = {
 
 function clamp01(n: number) {
   return Math.min(1, Math.max(0, n));
+}
+
+function clampZoom(z: number) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+}
+
+function smoothstep(a: number, b: number, x: number) {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
 }
 
 function hsvToRgbBytes(h: number, s: number, v: number): [number, number, number] {
@@ -84,26 +105,15 @@ function hsvToRgbBytes(h: number, s: number, v: number): [number, number, number
   ];
 }
 
-/**
- * Roda com S efetiva = (dist/R) * maxS e V = target do tema.
- * `size` = pixels reais do canvas (tamanho mostrado × devicePixelRatio): a roda
- * fica nítida e o bordo tem anti-aliasing (cobertura parcial no último pixel).
- * As coordenadas da lógica continuam em WHEEL_SIZE (ver `scale`).
- */
-function drawWheel(
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  value: number,
-  maxS: number,
-) {
+/** Disco contínuo (S = dist/R × maxS, V do tema) num canvas de `size` px, com bordo suave. */
+function drawWheel(ctx: CanvasRenderingContext2D, size: number, value: number, maxS: number) {
   const scale = size / WHEEL_SIZE;
   const center = size / 2;
-  const radius = (WHEEL_SIZE / 2 - WHEEL_PAD) * scale;
+  const radius = R * scale;
   const image = ctx.createImageData(size, size);
   const data = image.data;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      /* Centro do pixel: bordo simétrico. */
       const dx = x + 0.5 - center;
       const dy = y + 0.5 - center;
       const dist = Math.sqrt(dx * dx + dy * dy);
@@ -113,10 +123,8 @@ function drawWheel(
         data[i + 3] = 0;
         continue;
       }
-      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-      const h = (angle + 360) % 360;
-      const s = clamp01(dist / radius) * maxS;
-      const [r, g, b] = hsvToRgbBytes(h, s, value);
+      const h = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+      const [r, g, b] = hsvToRgbBytes(h, clamp01(dist / radius) * maxS, value);
       data[i] = r;
       data[i + 1] = g;
       data[i + 2] = b;
@@ -126,14 +134,82 @@ function drawWheel(
   ctx.putImageData(image, 0, 0);
 }
 
+function polarToWorld(h: number, s: number): Point {
+  const rad = (h * Math.PI) / 180;
+  return { x: C + Math.cos(rad) * s * R, y: C + Math.sin(rad) * s * R };
+}
+
+function worldToPolar(p: Point) {
+  const dx = p.x - C;
+  const dy = p.y - C;
+  return {
+    h: ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360,
+    s: clamp01(Math.sqrt(dx * dx + dy * dy) / R),
+  };
+}
+
+function clampToDisk(p: Point): Point {
+  const dx = p.x - C;
+  const dy = p.y - C;
+  const d = Math.sqrt(dx * dx + dy * dy);
+  return d <= R ? p : { x: C + (dx / d) * R, y: C + (dy / d) * R };
+}
+
+function cellSizeFor(zoom: number) {
+  return zoom >= FINE_SWITCH ? FINE_CELL : COARSE_CELL;
+}
+
+/** Hexágono (vértice em cima) que contém `p`: coordenadas axiais e centro. */
+function cellAt(p: Point, size: number) {
+  const x = p.x - C;
+  const y = p.y - C;
+  const qf = ((SQRT3 / 3) * x - y / 3) / size;
+  const rf = ((2 / 3) * y) / size;
+  const sf = -qf - rf;
+  let q = Math.round(qf);
+  let r = Math.round(rf);
+  const s = Math.round(sf);
+  const dq = Math.abs(q - qf);
+  const dr = Math.abs(r - rf);
+  const ds = Math.abs(s - sf);
+  if (dq > dr && dq > ds) q = -r - s;
+  else if (dr > ds) r = -q - s;
+  return { q, r, center: cellCenter(q, r, size) };
+}
+
+function cellCenter(q: number, r: number, size: number): Point {
+  return { x: C + size * SQRT3 * (q + r / 2), y: C + size * 1.5 * r };
+}
+
+/** Célula escolhida: dentro do disco (a célula do bordo fica com o centro no bordo). */
+function snapToCell(p: Point, size: number): Point {
+  return clampToDisk(cellAt(p, size).center);
+}
+
+function hexPath(ctx: CanvasRenderingContext2D, center: Point, radius: number) {
+  ctx.moveTo(center.x, center.y - radius);
+  for (let i = 1; i < 6; i++) {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    ctx.lineTo(center.x + Math.cos(a) * radius, center.y + Math.sin(a) * radius);
+  }
+  ctx.closePath();
+}
+
 /**
- * Éditeur circulaire HSV (teinte × saturation).
- * Sem barra de luminosidade: V automático (claro no dark, pastel no light).
- * Folha do percurso do versículo (= partilha): título « Couleur » no pill de
- * retorno da topbar, roda ao centro, cores rápidas + Appliquer na faixa da
- * barra da Bíblia. O foco entra na roda ao abrir e volta ao botão de origem.
- * ‹ / Escape / voltar fecham só esta folha (pilha de voltar do leitor). A roda
- * é um slider (setas ← → matiz, ↑ ↓ saturação, Enter aplica).
+ * Seletor circular com zoom progressivo (o disco é uma lente sobre o espaço de cores).
+ * Sem barra de luminosidade: V e saturação máxima vêm do tema (vivas no escuro,
+ * pastel no claro).
+ * - 1–2×: gradiente contínuo; tocar/arrastar escolhe a cor.
+ * - 2–8×: colmeia (cada célula = uma micro-variação de matiz × saturação);
+ *   arrasta-se o mapa (1 px de dedo = 1 px de ecrã → movimento amortecido).
+ * - 9–20×: colmeia fina, célula destacada com a pílula HEX, encaixe magnético e
+ *   vibração a cada célula.
+ * O zoom gira sempre à volta da cor escolhida (centrada na vista). Zoom pela
+ * barra − / +, pinça ou roda do rato. Comparador « anterior | actual » no canto.
+ * Folha do percurso do versículo: título « Couleur » na topbar; cores rápidas +
+ * Appliquer na faixa da barra da Bíblia. ‹ / Escape / voltar fecham só esta folha.
+ * Teclado: setas mudam a cor (matiz/saturação, ou uma célula com zoom), + / − zoom,
+ * Enter aplica.
  */
 export function CircularColorEditor({
   open,
@@ -144,39 +220,101 @@ export function CircularColorEditor({
   const { t } = useUiLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wheelRef = useRef<HTMLDivElement | null>(null);
-  const loupeRef = useRef<HTMLCanvasElement | null>(null);
-  /** A arrastar na roda (pointer): mostra a lupa. */
-  const [dragging, setDragging] = useState(false);
-  /** Toque (dedo) → lupa mais afastada do ponto. */
-  const [touchDrag, setTouchDrag] = useState(false);
-  const [loupeFrame, setLoupeFrame] = useState<LoupeFrame | null>(null);
+  const hexPillRef = useRef<HTMLSpanElement | null>(null);
   const targetV = themeTargetValue(theme);
   const maxS = themeMaxSaturation(theme);
 
-  const [h, setH] = useState(210);
-  /** Saturation UI 0–1 (bord = maxS du thème). */
-  const [sNorm, setSNorm] = useState(0.7);
+  /** Cor escolhida (mundo) e zoom pedido; espelhados em refs para o desenho. */
+  const [sel, setSel] = useState<Point>(() => polarToWorld(210, 0.7));
+  const [zoom, setZoom] = useState(1);
+  const selRef = useRef(sel);
+  const zoomRef = useRef(zoom);
+  /** Vista animada: zoom e centro mostrados (seguem os pedidos com suavidade). */
+  const shownZoomRef = useRef(1);
+  const shownCenterRef = useRef<Point>({ x: C, y: C });
+  const frameRef = useRef(0);
+  const dirtyRef = useRef(true);
+  /** Disco contínuo pré-desenhado (alta resolução) e cor de cada célula. */
+  const gradientRef = useRef<HTMLCanvasElement | null>(null);
+  const cellColorsRef = useRef(new Map<string, string>());
+  /** Realce da célula ao mudar (nível 3): instante da última mudança. */
+  const cellBumpRef = useRef(0);
+  const lastCellRef = useRef("");
+  /** Último `paint` (lê o tema actual); o ciclo de frames chama-o por aqui. */
+  const paintRef = useRef<() => boolean>(() => false);
+
   /** Cores rápidas: slots independentes (cada um guarda a sua cor). */
   const [slots, setSlots] = useState<VerseColorSlots>([]);
   /** Slot que recebe a cor ao aplicar (`null` = nenhum é sobrescrito). */
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
 
-  /** Hex → posição na roda (matiz + saturação normalizada ao tema). */
-  function wheelPos(value: string) {
-    const hsv = hexToHsv(resolveVerseMarkColor(value, theme));
-    return { h: hsv.h, s: maxS > 0 ? clamp01(hsv.s / maxS) : 0 };
-  }
+  const colorAt = useCallback(
+    (p: Point) => {
+      const { h, s } = worldToPolar(p);
+      return resolveVerseMarkColor(hsvToHex(h, s, 1), theme);
+    },
+    [theme],
+  );
 
-  /** Hex tal como a roda o produz (mesmo arredondamento do `hex` actual). */
-  function wheelHex(value: string) {
-    const pos = wheelPos(value);
-    return resolveVerseMarkColor(hsvToHex(pos.h, pos.s, 1), theme).toLowerCase();
-  }
+  /** Ponto cuja cor se aplica: com zoom ≥ 2×, o centro da célula. */
+  const effectivePoint = useCallback(
+    (p: Point, z: number) => (z >= CELL_ZOOM ? snapToCell(p, cellSizeFor(z)) : p),
+    [],
+  );
+
+  /** Hex → ponto no disco (matiz + saturação normalizada ao tema). */
+  const wheelPoint = useCallback(
+    (value: string) => {
+      const hsv = hexToHsv(resolveVerseMarkColor(value, theme));
+      return polarToWorld(hsv.h, maxS > 0 ? clamp01(hsv.s / maxS) : 0);
+    },
+    [theme, maxS],
+  );
+
+  /** Hex tal como o disco o produz (mesmo arredondamento do `hex` actual). */
+  const wheelHex = useCallback(
+    (value: string) => colorAt(wheelPoint(value)).toLowerCase(),
+    [colorAt, wheelPoint],
+  );
+
+  const kick = useCallback(() => {
+    dirtyRef.current = true;
+    if (frameRef.current) return;
+    frameRef.current = requestAnimationFrame(function step() {
+      frameRef.current = 0;
+      if (paintRef.current()) frameRef.current = requestAnimationFrame(step);
+    });
+  }, []);
+
+  const select = useCallback(
+    (p: Point) => {
+      const next = clampToDisk(p);
+      selRef.current = next;
+      setSel(next);
+      kick();
+    },
+    [kick],
+  );
+
+  const setZoomTo = useCallback(
+    (z: number, immediate: boolean) => {
+      const next = clampZoom(z);
+      zoomRef.current = next;
+      if (immediate) shownZoomRef.current = next;
+      setZoom(next);
+      kick();
+    },
+    [kick],
+  );
+
+  /** Com zoom, o que se larga fica na célula (zoom-out não muda a cor). */
+  const commitCell = useCallback(() => {
+    const z = zoomRef.current;
+    if (z >= CELL_ZOOM) select(effectivePoint(selRef.current, z));
+  }, [effectivePoint, select]);
 
   function selectHex(value: string) {
-    const pos = wheelPos(value);
-    setH(pos.h);
-    setSNorm(pos.s);
+    select(wheelPoint(value));
   }
 
   function selectSlot(index: number) {
@@ -185,9 +323,14 @@ export function CircularColorEditor({
     if (color) selectHex(color);
   }
 
+  const [previousHex, setPreviousHex] = useState(initialHex);
+
   useEffect(() => {
     if (!open) return;
     selectHex(initialHex);
+    setPreviousHex(wheelHex(initialHex));
+    setZoomTo(1, true);
+    shownCenterRef.current = { x: C, y: C };
     const loaded = loadVerseColorSlots();
     setSlots(loaded);
     /* Activo: slot com a cor actual; senão o 1.º vazio; senão nenhum. */
@@ -195,147 +338,347 @@ export function CircularColorEditor({
     const match = loaded.findIndex((c) => c != null && wheelHex(c) === current);
     const empty = loaded.findIndex((c) => c == null);
     setActiveSlot(match >= 0 ? match : empty >= 0 ? empty : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers dependem só de theme/maxS
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reabre com a cor inicial
   }, [open, initialHex, theme, maxS]);
 
-  /* Roda à resolução do ecrã (tamanho mostrado × dpr); redesenha se mudar. */
+  /** Desenha um frame; devolve true enquanto a vista ainda está a animar. */
+  function paint(): boolean {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    const gradient = gradientRef.current;
+    if (!canvas || !ctx || !gradient) return false;
+
+    /* Zoom em escala logarítmica; centro em direcção à cor (magnético no nível 3). */
+    const zTarget = zoomRef.current;
+    let z = shownZoomRef.current;
+    const lz = Math.log(z) + (Math.log(zTarget) - Math.log(z)) * 0.28;
+    z = Math.abs(lz - Math.log(zTarget)) < 0.002 ? zTarget : Math.exp(lz);
+    shownZoomRef.current = z;
+    const focus = zTarget >= MICRO_ZOOM ? effectivePoint(selRef.current, zTarget) : selRef.current;
+    const pull = smoothstep(1, CELL_ZOOM, z);
+    const wanted = { x: C + (focus.x - C) * pull, y: C + (focus.y - C) * pull };
+    const prev = shownCenterRef.current;
+    const center = {
+      x: prev.x + (wanted.x - prev.x) * 0.35,
+      y: prev.y + (wanted.y - prev.y) * 0.35,
+    };
+    if (Math.hypot(center.x - wanted.x, center.y - wanted.y) < 0.002 / z) {
+      center.x = wanted.x;
+      center.y = wanted.y;
+    }
+    shownCenterRef.current = center;
+    const bumpAge = performance.now() - cellBumpRef.current;
+    const animating =
+      z !== zTarget || center.x !== wanted.x || center.y !== wanted.y || bumpAge < 160;
+    if (!animating && !dirtyRef.current) return false;
+    dirtyRef.current = false;
+
+    const k = canvas.width / WHEEL_SIZE;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    /* Lente: só o disco do tamanho do disco a 1×. */
+    ctx.beginPath();
+    ctx.arc(C * k, C * k, R * k + 0.5, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.setTransform(k * z, 0, 0, k * z, k * (C - center.x * z), k * (C - center.y * z));
+    /* Fim do espectro: a colmeia acaba no bordo liso do disco. */
+    ctx.beginPath();
+    ctx.arc(C, C, R, 0, Math.PI * 2);
+    ctx.clip();
+
+    const hexAlpha = smoothstep(HEX_FADE_START, HEX_FADE_END, z);
+    if (hexAlpha < 1) {
+      ctx.globalAlpha = 1 - hexAlpha;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(gradient, 0, 0, WHEEL_SIZE, WHEEL_SIZE);
+    }
+    if (hexAlpha > 0) {
+      const fine = smoothstep(FINE_FADE_START, FINE_FADE_END, z);
+      if (fine < 1) drawCells(ctx, COARSE_CELL, hexAlpha * (1 - fine), center, z);
+      if (fine > 0) drawCells(ctx, FINE_CELL, hexAlpha * fine, center, z);
+    }
+    ctx.globalAlpha = 1;
+
+    /* Cursor: anel (níveis 1–2) ou célula em destaque (nível 3). */
+    const e = effectivePoint(selRef.current, zTarget);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const sx = k * (C + (e.x - center.x) * z);
+    const sy = k * (C + (e.y - center.y) * z);
+    const micro = smoothstep(MICRO_ZOOM - 1, MICRO_ZOOM, z);
+    if (micro > 0) {
+      const radius = cellSizeFor(zTarget) * 0.93 * z * k;
+      const bump = bumpAge < 160 ? 1 - bumpAge / 160 : 0;
+      ctx.save();
+      ctx.globalAlpha = micro;
+      ctx.shadowColor = "rgba(0,0,0,0.35)";
+      ctx.shadowBlur = 10 * k;
+      ctx.shadowOffsetY = 3 * k;
+      ctx.beginPath();
+      hexPath(ctx, { x: sx, y: sy }, radius * (1 + 0.06 * bump));
+      ctx.fillStyle = colorAt(e);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.lineWidth = (2.5 + bump) * k;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.lineWidth = 1 * k;
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      hexPath(ctx, { x: sx, y: sy }, radius * (1 + 0.06 * bump) + 1.75 * k);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (micro < 1) {
+      ctx.save();
+      ctx.globalAlpha = 1 - micro;
+      ctx.beginPath();
+      ctx.arc(sx, sy, RING_RADIUS * k, 0, Math.PI * 2);
+      ctx.fillStyle = colorAt(e);
+      ctx.fill();
+      ctx.lineWidth = 2 * k;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sx, sy, RING_RADIUS * k + 1.5 * k, 0, Math.PI * 2);
+      ctx.lineWidth = 1 * k;
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    /* Pílula HEX por cima da célula em destaque. */
+    const pill = hexPillRef.current;
+    if (pill) {
+      const lift = cellSizeFor(zTarget) * z + 8;
+      pill.style.left = `${((sx / k) / WHEEL_SIZE) * 100}%`;
+      pill.style.top = `${((sy / k - lift) / WHEEL_SIZE) * 100}%`;
+      pill.style.opacity = String(micro);
+    }
+    return animating;
+  }
+
+  paintRef.current = paint;
+
+  /** Colmeia: só as células visíveis na lente (dentro do disco). */
+  function drawCells(
+    ctx: CanvasRenderingContext2D,
+    size: number,
+    alpha: number,
+    center: Point,
+    z: number,
+  ) {
+    const reach = R / z + size * 2;
+    const r0 = Math.floor((center.y - reach - C) / (1.5 * size));
+    const r1 = Math.ceil((center.y + reach - C) / (1.5 * size));
+    const gap = size * 0.93;
+    const colors = cellColorsRef.current;
+    ctx.globalAlpha = alpha;
+    for (let r = r0; r <= r1; r++) {
+      const q0 = Math.floor((center.x - reach - C) / (SQRT3 * size) - r / 2);
+      const q1 = Math.ceil((center.x + reach - C) / (SQRT3 * size) - r / 2);
+      for (let q = q0; q <= q1; q++) {
+        const p = cellCenter(q, r, size);
+        if (Math.hypot(p.x - C, p.y - C) > R) continue;
+        if (Math.hypot(p.x - center.x, p.y - center.y) > reach) continue;
+        const key = `${size}:${q}:${r}`;
+        let fill = colors.get(key);
+        if (!fill) {
+          fill = colorAt(p);
+          colors.set(key, fill);
+        }
+        ctx.beginPath();
+        hexPath(ctx, p, gap);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+    }
+  }
+
+  /* Canvas à resolução do ecrã; disco contínuo pré-desenhado (2× para o zoom até à colmeia). */
   useEffect(() => {
     if (!open) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const paint = () => {
+    cellColorsRef.current = new Map();
+    let gradientKey = "";
+    const resize = () => {
       const shown = canvas.getBoundingClientRect().width || WHEEL_SIZE;
       const px = Math.max(1, Math.round(shown * (window.devicePixelRatio || 1)));
       if (canvas.width !== px) {
         canvas.width = px;
         canvas.height = px;
-      } else if (canvas.dataset.painted === `${targetV}:${maxS}`) {
-        return;
       }
-      canvas.dataset.painted = `${targetV}:${maxS}`;
-      drawWheel(ctx, px, targetV, maxS);
+      const size = Math.min(1600, px * 2);
+      const key = `${size}:${targetV}:${maxS}`;
+      if (key !== gradientKey) {
+        gradientKey = key;
+        const off = document.createElement("canvas");
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext("2d");
+        if (octx) drawWheel(octx, size, targetV, maxS);
+        gradientRef.current = off;
+      }
+      kick();
     };
-    paint();
-    const observer = new ResizeObserver(paint);
+    resize();
+    const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [open, targetV, maxS]);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    };
+  }, [open, targetV, maxS, kick]);
 
-  /* Foco: entra na roda ao abrir; volta ao elemento de origem ao fechar. */
+  /* Roda do rato: zoom à volta da cor escolhida (não faz scroll à página). */
+  useEffect(() => {
+    if (!open) return;
+    const el = wheelRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : 1;
+      setZoomTo(zoomRef.current * Math.exp(-event.deltaY * unit * 0.0025), true);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [open, setZoomTo]);
+
+  /* Foco: entra no disco ao abrir; volta ao elemento de origem ao fechar. */
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
-    /* Sem anel de foco ao abrir por toque (só com teclado). */
     wheelRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     return () => opener?.focus?.({ preventScroll: true });
   }, [open]);
 
   const hex = useMemo(
-    () => resolveVerseMarkColor(hsvToHex(h, clamp01(sNorm), 1), theme),
-    [h, sNorm, theme],
+    () => colorAt(effectivePoint(sel, zoom)),
+    [colorAt, effectivePoint, sel, zoom],
   );
 
-  /** Polegar em coordenadas da roda (WHEEL_SIZE) e em % do contentor. */
-  const thumb = (() => {
-    const cx = WHEEL_SIZE / 2;
-    const cy = WHEEL_SIZE / 2;
-    const rad = (h * Math.PI) / 180;
-    const maxR = Math.max(0, RADIUS - 1);
-    const r = clamp01(sNorm) * maxR;
-    const x = cx + Math.cos(rad) * r;
-    const y = cy + Math.sin(rad) * r;
-    return {
-      x,
-      y,
-      left: `${(x / WHEEL_SIZE) * 100}%`,
-      top: `${(y / WHEEL_SIZE) * 100}%`,
-    };
-  })();
-
-  /* Lupa: zona da roda à volta do polegar, ampliada (nítida em ecrãs densos). */
-  useLayoutEffect(() => {
-    if (!dragging) return;
-    const src = canvasRef.current;
-    const dst = loupeRef.current;
-    if (!src || !dst) return;
-    const shown = src.getBoundingClientRect().width / WHEEL_SIZE;
-    if (shown <= 0) return;
-    const dpr = window.devicePixelRatio || 1;
-    const px = Math.round(LOUPE_PX * dpr);
-    if (dst.width !== px) {
-      dst.width = px;
-      dst.height = px;
+  /* Nível 3: vibração subtil a cada mudança de célula. */
+  useEffect(() => {
+    if (zoom < MICRO_ZOOM) {
+      lastCellRef.current = "";
+      return;
     }
-    const ctx = dst.getContext("2d");
-    if (!ctx) return;
-    /* Canvas da roda está à resolução do ecrã: converte de WHEEL_SIZE. */
-    const k = src.width / WHEEL_SIZE;
-    const srcSize = (LOUPE_PX / (LOUPE_ZOOM * shown)) * k;
-    ctx.clearRect(0, 0, px, px);
-    ctx.drawImage(
-      src,
-      thumb.x * k - srcSize / 2,
-      thumb.y * k - srcSize / 2,
-      srcSize,
-      srcSize,
-      0,
-      0,
-      px,
-      px,
-    );
-  }, [dragging, thumb.x, thumb.y]);
-
-  /** Centro da lupa (px, relativo à roda): acima, ou para fora no bordo; dentro da folha. */
-  const loupeCenter = (() => {
-    if (!loupeFrame) return null;
-    const scale = loupeFrame.width / WHEEL_SIZE;
-    const tx = thumb.x * scale;
-    const ty = thumb.y * scale;
-    const half = LOUPE_PX / 2;
-    const gap = touchDrag ? LOUPE_GAP_TOUCH_PX : LOUPE_GAP_POINTER_PX;
-    let dx = 0;
-    let dy = -1;
-    if (clamp01(sNorm) >= LOUPE_EDGE_S) {
-      const rad = (h * Math.PI) / 180;
-      dx = Math.cos(rad);
-      dy = Math.sin(rad);
-      if (touchDrag && dy > 0.5) {
-        dx = 0;
-        dy = -1;
-      }
+    const cell = cellAt(sel, cellSizeFor(zoom));
+    const key = `${cell.q}:${cell.r}`;
+    if (lastCellRef.current && lastCellRef.current !== key) {
+      cellBumpRef.current = performance.now();
+      navigator.vibrate?.(4);
+      kick();
     }
-    const reach = THUMB_RADIUS_PX + gap + half;
-    const b = loupeFrame.bounds;
-    const minX = b.left - loupeFrame.left + half + LOUPE_SAFE_PX;
-    const maxX = b.right - loupeFrame.left - half - LOUPE_SAFE_PX;
-    const minY = b.top - loupeFrame.top + half + LOUPE_SAFE_PX;
-    const maxY = b.bottom - loupeFrame.top - half - LOUPE_SAFE_PX;
-    return {
-      x: Math.min(maxX, Math.max(minX, tx + dx * reach)),
-      y: Math.min(maxY, Math.max(minY, ty + dy * reach)),
-    };
-  })();
+    lastCellRef.current = key;
+  }, [sel, zoom, kick]);
 
-  function pickAtClient(clientX: number, clientY: number) {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return;
-    const scaleX = WHEEL_SIZE / rect.width;
-    const scaleY = WHEEL_SIZE / rect.height;
-    const x = (clientX - rect.left) * scaleX;
-    const y = (clientY - rect.top) * scaleY;
-    const cx = WHEEL_SIZE / 2;
-    const cy = WHEEL_SIZE / 2;
-    const dx = x - cx;
-    const dy = y - cy;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    const clamped = Math.min(dist, RADIUS);
-    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-    setH((angle + 360) % 360);
-    setSNorm(clamped / RADIUS);
+  // —— Gestos ——
+  const pointersRef = useRef(new Map<number, Point>());
+  const gestureRef = useRef<{
+    mode: "pick" | "grab" | "pinch";
+    start: Point;
+    last: Point;
+    moved: boolean;
+    pinchDist: number;
+    pinchZoom: number;
+  } | null>(null);
+
+  /** Ponto do ecrã (px de cliente) → unidades do disco mostrado. */
+  function toLocal(clientX: number, clientY: number): Point | null {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect || rect.width < 1) return null;
+    const scale = WHEEL_SIZE / rect.width;
+    return { x: (clientX - rect.left) * scale, y: (clientY - rect.top) * scale };
+  }
+
+  /** Unidades do disco mostrado → mundo (com a vista actual). */
+  function toWorld(local: Point): Point {
+    const z = shownZoomRef.current;
+    const c = shownCenterRef.current;
+    return { x: c.x + (local.x - C) / z, y: c.y + (local.y - C) / z };
+  }
+
+  function pinchDistance() {
+    const [a, b] = [...pointersRef.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    const local = toLocal(event.clientX, event.clientY);
+    if (!local) return;
+    pointersRef.current.set(event.pointerId, local);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* a escolha não depende da captura */
+    }
+    if (pointersRef.current.size >= 2) {
+      gestureRef.current = {
+        mode: "pinch",
+        start: local,
+        last: local,
+        moved: true,
+        pinchDist: pinchDistance(),
+        pinchZoom: zoomRef.current,
+      };
+      return;
+    }
+    const mode = zoomRef.current < GRAB_ZOOM ? "pick" : "grab";
+    gestureRef.current = { mode, start: local, last: local, moved: false, pinchDist: 0, pinchZoom: 1 };
+    if (mode === "pick") select(toWorld(local));
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const g = gestureRef.current;
+    if (!g || !pointersRef.current.has(event.pointerId)) return;
+    const local = toLocal(event.clientX, event.clientY);
+    if (!local) return;
+    pointersRef.current.set(event.pointerId, local);
+    if (g.mode === "pinch") {
+      const d = pinchDistance();
+      if (d > 0 && g.pinchDist > 0) setZoomTo(g.pinchZoom * (d / g.pinchDist), true);
+      return;
+    }
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const slop = rect ? (TAP_SLOP_PX * WHEEL_SIZE) / rect.width : TAP_SLOP_PX;
+    if (!g.moved && Math.hypot(local.x - g.start.x, local.y - g.start.y) > slop) g.moved = true;
+    if (g.mode === "pick") {
+      select(toWorld(local));
+    } else if (g.moved) {
+      /* Arrasta-se o mapa: a cor sob o centro move-se ao contrário do dedo, 1:1 no ecrã. */
+      const z = shownZoomRef.current;
+      const cur = selRef.current;
+      select({ x: cur.x - (local.x - g.last.x) / z, y: cur.y - (local.y - g.last.y) / z });
+    }
+    g.last = local;
+  }
+
+  function endPointer(event: ReactPointerEvent<HTMLDivElement>) {
+    const g = gestureRef.current;
+    pointersRef.current.delete(event.pointerId);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
+    if (!g) return;
+    if (g.mode === "pinch") {
+      /* Fim da pinça: o dedo que fica não arrasta até voltar a tocar. */
+      if (pointersRef.current.size === 0) gestureRef.current = null;
+      commitCell();
+      return;
+    }
+    /* Toque com zoom: escolhe a célula tocada (a vista centra-se nela). */
+    if (g.mode === "grab" && !g.moved && event.type === "pointerup") select(toWorld(g.start));
+    gestureRef.current = null;
+    commitCell();
   }
 
   function apply() {
@@ -347,24 +690,38 @@ export function CircularColorEditor({
 
   function onWheelKey(event: ReactKeyboardEvent<HTMLDivElement>) {
     const k = event.shiftKey ? 3 : 1;
-    switch (event.key) {
-      case "ArrowLeft":
-        setH((v) => (v - HUE_STEP * k + 360) % 360);
-        break;
-      case "ArrowRight":
-        setH((v) => (v + HUE_STEP * k) % 360);
-        break;
-      case "ArrowUp":
-        setSNorm((v) => clamp01(v + SAT_STEP * k));
-        break;
-      case "ArrowDown":
-        setSNorm((v) => clamp01(v - SAT_STEP * k));
-        break;
-      case "Enter":
-        apply();
-        break;
-      default:
-        return;
+    const z = zoomRef.current;
+    if (event.key === "+" || event.key === "=") {
+      setZoomTo(z * ZOOM_STEP, false);
+    } else if (event.key === "-" || event.key === "_") {
+      setZoomTo(z / ZOOM_STEP, false);
+    } else if (event.key === "Enter") {
+      apply();
+    } else if (z >= CELL_ZOOM && event.key.startsWith("Arrow")) {
+      /* Com zoom: uma célula (Shift = 3). */
+      const size = cellSizeFor(z);
+      const step = {
+        ArrowLeft: { x: -SQRT3 * size, y: 0 },
+        ArrowRight: { x: SQRT3 * size, y: 0 },
+        ArrowUp: { x: 0, y: -1.5 * size },
+        ArrowDown: { x: 0, y: 1.5 * size },
+      }[event.key];
+      if (!step) return;
+      const cur = selRef.current;
+      select(snapToCell({ x: cur.x + step.x * k, y: cur.y + step.y * k }, size));
+    } else if (event.key.startsWith("Arrow")) {
+      const { h, s } = worldToPolar(selRef.current);
+      const next =
+        event.key === "ArrowLeft"
+          ? { h: h - HUE_STEP * k, s }
+          : event.key === "ArrowRight"
+            ? { h: h + HUE_STEP * k, s }
+            : event.key === "ArrowUp"
+              ? { h, s: clamp01(s + SAT_STEP * k) }
+              : { h, s: clamp01(s - SAT_STEP * k) };
+      select(polarToWorld(next.h, next.s));
+    } else {
+      return;
     }
     event.preventDefault();
   }
@@ -384,49 +741,15 @@ export function CircularColorEditor({
     event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
   }
 
-  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    /* Só o botão principal (rato) / dedo / caneta. */
-    if (event.button !== 0) return;
-    event.preventDefault();
-    setTouchDrag(event.pointerType === "touch");
-    const wrap = event.currentTarget.getBoundingClientRect();
-    const sheet = event.currentTarget.closest(".top-floating-sheet");
-    setLoupeFrame({
-      left: wrap.left,
-      top: wrap.top,
-      width: wrap.width,
-      bounds: (sheet ?? document.body).getBoundingClientRect(),
-    });
-    setDragging(true);
-    pickAtClient(event.clientX, event.clientY);
-    /* A captura pode falhar (ponteiro já inativo): a escolha não depende dela. */
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!dragging) return;
-    pickAtClient(event.clientX, event.clientY);
-  }
-
-  /* Captura perdida (gesto do sistema, alerta…): a lupa não fica presa. */
-  function onLostPointerCapture() {
-    setDragging(false);
-  }
-
-  function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    setDragging(false);
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {
-      /* ignore */
-    }
+  /** Barra de zoom em escala logarítmica (0–1000). */
+  const zoomSlider = Math.round((Math.log(zoom) / Math.log(ZOOM_MAX)) * 1000);
+  function onZoomSlider(event: ChangeEvent<HTMLInputElement>) {
+    setZoomTo(ZOOM_MAX ** (Number(event.target.value) / 1000), false);
   }
 
   if (!open) return null;
+
+  const hue = t(`color.hue.${verseColorHue(hex)}`);
 
   return (
     <section
@@ -436,56 +759,75 @@ export function CircularColorEditor({
       aria-label={t("color.title")}
     >
       <div className="bible-color-sheet-body">
-        <div
-          ref={wheelRef}
-          className="circular-color-wheel-wrap"
-          role="slider"
-          tabIndex={0}
-          aria-label={t("color.wheel")}
-          aria-valuemin={0}
-          aria-valuemax={359}
-          aria-valuenow={Math.round(h)}
-          aria-valuetext={t("color.wheelValue", {
-            hue: t(`color.hue.${verseColorHue(hex)}`),
-            hex: formatVerseColorHex(hex),
-          })}
-          onKeyDown={onWheelKey}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onLostPointerCapture={onLostPointerCapture}
-        >
-          <canvas
-            ref={canvasRef}
-            className="circular-color-wheel"
-            aria-hidden
-          />
-          <span
-            className="circular-color-thumb"
-            style={{
-              left: thumb.left,
-              top: thumb.top,
-              background: hex,
-            }}
-            aria-hidden
-          />
-          {dragging && loupeCenter ? (
+        <div className="circular-color-stage">
+          <div
+            ref={wheelRef}
+            className="circular-color-wheel-wrap"
+            role="slider"
+            tabIndex={0}
+            aria-label={t("color.wheel")}
+            aria-valuemin={0}
+            aria-valuemax={359}
+            aria-valuenow={Math.round(worldToPolar(sel).h)}
+            aria-valuetext={t("color.wheelValue", { hue, hex: formatVerseColorHex(hex) })}
+            onKeyDown={onWheelKey}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endPointer}
+            onPointerCancel={endPointer}
+            onLostPointerCapture={endPointer}
+          >
+            <canvas ref={canvasRef} className="circular-color-wheel" aria-hidden />
+            {zoom >= MICRO_ZOOM ? (
+              <span ref={hexPillRef} className="circular-color-hex-pill" aria-hidden>
+                {formatVerseColorHex(hex)}
+              </span>
+            ) : null}
             <span
-              className="circular-color-loupe"
-              style={
-                {
-                  left: `${loupeCenter.x}px`,
-                  top: `${loupeCenter.y}px`,
-                  ["--loupe-size" as string]: `${LOUPE_PX}px`,
-                  ["--loupe-ring" as string]: hex,
-                } as CSSProperties
-              }
-              aria-hidden
+              className="circular-color-compare"
+              role="img"
+              aria-label={`${t("color.compare")} : ${t("color.previous", {
+                hex: formatVerseColorHex(previousHex),
+              })}, ${t("color.current", { hex: formatVerseColorHex(hex) })}`}
             >
-              <canvas ref={loupeRef} className="circular-color-loupe-canvas" />
+              <span style={{ background: previousHex }} title={formatVerseColorHex(previousHex)} />
+              <span style={{ background: hex }} title={formatVerseColorHex(hex)} />
             </span>
-          ) : null}
+          </div>
+
+          <div className="circular-color-zoom">
+            <button
+              type="button"
+              className="circular-color-zoom-btn"
+              aria-label={t("color.zoomOut")}
+              disabled={zoom <= ZOOM_MIN}
+              onClick={() => setZoomTo(zoom / ZOOM_STEP, false)}
+            >
+              −
+            </button>
+            <input
+              type="range"
+              className="circular-color-zoom-range"
+              min={0}
+              max={1000}
+              step={1}
+              value={zoomSlider}
+              aria-label={t("color.zoom")}
+              aria-valuetext={`${zoom.toFixed(1)}×`}
+              onChange={onZoomSlider}
+              onPointerUp={commitCell}
+              onKeyUp={commitCell}
+            />
+            <button
+              type="button"
+              className="circular-color-zoom-btn"
+              aria-label={t("color.zoomIn")}
+              disabled={zoom >= ZOOM_MAX}
+              onClick={() => setZoomTo(zoom * ZOOM_STEP, false)}
+            >
+              +
+            </button>
+          </div>
         </div>
       </div>
 
@@ -498,12 +840,8 @@ export function CircularColorEditor({
         >
           {slots.map((slotColor, index) => {
             const active = index === activeSlot;
-            /* Slot activo pré-visualiza a cor da roda (gravada ao aplicar). */
-            const swatch = active
-              ? hex
-              : slotColor
-                ? wheelHex(slotColor)
-                : null;
+            /* Slot activo pré-visualiza a cor do disco (gravada ao aplicar). */
+            const swatch = active ? hex : slotColor ? wheelHex(slotColor) : null;
             return (
               <button
                 key={index}
@@ -529,11 +867,7 @@ export function CircularColorEditor({
             );
           })}
         </div>
-        <button
-          type="button"
-          className="circular-color-apply"
-          onClick={apply}
-        >
+        <button type="button" className="circular-color-apply" onClick={apply}>
           {t("color.apply")}
         </button>
       </div>
