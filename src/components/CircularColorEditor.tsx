@@ -397,11 +397,8 @@ export function CircularColorEditor({
     shownCenterRef.current = { x: C, y: C };
     const loaded = loadVerseColorSlots();
     setSlots(loaded);
-    /* Activo: slot com a cor actual; senão o 1.º vazio; senão nenhum. */
-    const current = wheelHex(initialHex);
-    const match = loaded.findIndex((c) => c != null && wheelHex(c) === current);
-    const empty = loaded.findIndex((c) => c == null);
-    setActiveSlot(match >= 0 ? match : empty >= 0 ? empty : null);
+    /* Ao abrir, a seleção está só no disco: nenhuma cor rápida activa (tocar num slot activa-o). */
+    setActiveSlot(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reabre com a cor inicial
   }, [open, initialHex, theme, maxS]);
 

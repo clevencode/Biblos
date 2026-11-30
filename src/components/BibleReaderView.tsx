@@ -177,7 +177,6 @@ import {
   loadPreferredVerseColor,
   normalizeVerseColor,
   savePreferredVerseColor,
-  verseActionTone,
   verseMarkVars,
 } from "../verseColors";
 import { resolveTheme, type ResolvedTheme, type ThemePref } from "../theme";
@@ -2188,15 +2187,7 @@ export function BibleReaderView({
         <button
           key="mark"
           type="button"
-          className={`bible-chapter-fab is-prev is-verse-action${selectionHasMark ? " is-marked" : ""}`}
-          style={
-            selectionHasMark
-              ? ({
-                  ["--verse-action-fill" as string]: actionTone.fill,
-                  ["--verse-action-ink" as string]: actionTone.ink,
-                } as CSSProperties)
-              : undefined
-          }
+          className="bible-chapter-fab is-prev is-verse-action"
           aria-pressed={selectionHasMark}
           aria-haspopup={selectionHasMark ? undefined : "dialog"}
           aria-label={markLabel}
@@ -3164,12 +3155,8 @@ export function BibleReaderView({
         : null,
     [selectionMarkRaw, uiTheme],
   );
-  /* Tom do CTA Marquer = cor da marca / preferida, já adaptada ao tema (light + dark). */
+  /* Cor inicial do editor: a da marca ou a preferida, já adaptada ao tema. */
   const pickerColor = selectionMarkColor ?? activeVerseColor;
-  const actionTone = useMemo(
-    () => verseActionTone(pickerColor, uiTheme),
-    [pickerColor, uiTheme],
-  );
   /** Accent marque (cartão PNG) — or brand, pas la couleur de surlignage. */
   const shareAccentHex = "#C4A574";
 

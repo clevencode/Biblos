@@ -22215,14 +22215,6 @@ html:has(.bible-reader--yv.is-verse-hub-swap) .note-shell .mode-tabs:not(.is-ver
   translate: none;
 }
 
-/* Seleção marcada: metade do pill no tom do CTA (verseActionTone — fundo da
- * cor da marca adaptada ao tema + tinta com contraste ≥ 4.5:1). */
-.bible-chapter-fab.is-verse-action.is-marked {
-  --glass-base: var(--verse-action-fill);
-  --glass-fill: var(--verse-action-fill);
-  color: var(--verse-action-ink);
-}
-
 /* Navbar do shell escondida pelo painel do versículo: nenhum filho apanha toques
  * (o botão de ecrã inteiro ficava por cima do › da barra). */
 html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) * {
