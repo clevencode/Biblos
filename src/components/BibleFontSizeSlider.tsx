@@ -130,10 +130,17 @@ export const BibleFontSizeSlider = memo(function BibleFontSizeSlider({
           onKeyDown={onKeyDown}
         >
           <span className="bible-yv-font-slider-line" aria-hidden />
+          <span
+            className="bible-yv-font-slider-fill"
+            style={{ width: `${thumbPct}%` }}
+            aria-hidden
+          />
           {BIBLE_FONT_SIZE_STEPS.map((size, i) => (
             <span
               key={size}
-              className={`bible-yv-font-slider-dot${i === index ? " is-active" : ""}`}
+              className={`bible-yv-font-slider-dot${
+                i === index ? " is-active" : i < index ? " is-passed" : ""
+              }`}
               style={{ left: `${(i / (stepCount - 1)) * 100}%` }}
               aria-hidden
             />

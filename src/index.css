@@ -11400,10 +11400,9 @@ ul.plan-yv-day-note-ref {
   --yv-audio-fab-shadow: none;
   --yv-audio-fab-focus: color-mix(in srgb, var(--yv-text) 40%, transparent);
   --yv-audio-bar-bg: var(--surface);
-  --yv-audio-bar-track: color-mix(in srgb, var(--yv-text) 28%, transparent);
+  --yv-audio-bar-track: color-mix(in srgb, var(--yv-text) 20%, var(--surface));
   --yv-audio-bar-fill: var(--yv-text);
-  --yv-audio-bar-thumb: var(--yv-bg);
-  --yv-audio-bar-thumb-ring: var(--yv-text);
+  --yv-audio-bar-thumb: var(--yv-text);
   --yv-audio-bar-muted: var(--yv-muted);
   /* Résolu ici pour que A± (--bible-font-size inline) agisse vraiment. */
   --type-body-size: var(--bible-font-size, 19px);
@@ -16478,49 +16477,80 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   border-radius: 8px;
 }
 
-.bible-yv-font-slider-line {
+/*
+ * Slider da app (Texte, zoom das cores): sólido — linha opaca (tinta misturada
+ * com o fundo, não transparente), parte percorrida na tinta, pontos opacos que
+ * somem sob o preenchimento, polegar maciço com sombra suave (sem anel oco).
+ */
+.bible-yv-font-slider {
+  --slider-ink: var(--yv-text, var(--text));
+  --slider-rail: color-mix(in srgb, var(--slider-ink) 20%, var(--yv-bg, var(--bg)));
+  --slider-dot: color-mix(in srgb, var(--slider-ink) 46%, var(--yv-bg, var(--bg)));
+  --slider-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bible-yv-font-slider-line,
+.bible-yv-font-slider-fill {
   position: absolute;
   left: 0;
-  right: 0;
   top: 50%;
-  height: 2px;
-  margin-top: -1px;
+  height: 4px;
+  margin-top: -2px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 28%, transparent);
   pointer-events: none;
+}
+
+.bible-yv-font-slider-line {
+  right: 0;
+  background: var(--slider-rail);
+}
+
+.bible-yv-font-slider-fill {
+  background: var(--slider-ink);
+  transition: width 120ms var(--slider-ease);
 }
 
 .bible-yv-font-slider-dot {
   position: absolute;
   top: 50%;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 55%, transparent);
+  background: var(--slider-dot);
   pointer-events: none;
+  transition: opacity 120ms var(--slider-ease);
 }
 
-.bible-yv-font-slider-dot.is-active {
+/* Sob o preenchimento (e sob o polegar) o ponto some: a linha fica lisa. */
+.bible-yv-font-slider-dot.is-active,
+.bible-yv-font-slider-dot.is-passed {
   opacity: 0;
 }
 
 .bible-yv-font-slider-thumb {
   position: absolute;
   top: 50%;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
   border-radius: 999px;
-  box-sizing: border-box;
-  border: 2px solid var(--yv-text, var(--text));
-  background: var(--yv-bg, var(--bg));
-  box-shadow: inset 0 0 0 3.5px var(--yv-text, var(--text));
+  background: var(--slider-ink);
+  box-shadow:
+    0 1px 3px color-mix(in srgb, #000 28%, transparent),
+    0 0 0 1px color-mix(in srgb, #000 10%, transparent);
   pointer-events: none;
-  transition: left 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    left 120ms var(--slider-ease),
+    transform 120ms var(--slider-ease);
 }
 
 .bible-yv-font-slider-track:active .bible-yv-font-slider-thumb {
+  transform: scale(1.12);
+  transition: transform 120ms var(--slider-ease);
+}
+
+.bible-yv-font-slider-track:active .bible-yv-font-slider-fill {
   transition: none;
 }
 
@@ -18955,7 +18985,7 @@ html[data-reader-fullscreen="true"]
 }
 
 /* Progresso: o slider « Texte » (.bible-yv-font-slider) em versão contínua —
- * linha 2 px a 28 % da tinta, parte ouvida na tinta, polegar com anel. */
+ * linha 4 px opaca, parte ouvida na tinta, polegar maciço com sombra suave. */
 .bible-yv-audio-float-range {
   --seek-progress: 0;
   width: 100%;
@@ -18978,7 +19008,7 @@ html[data-reader-fullscreen="true"]
 }
 
 .bible-yv-audio-float-range::-webkit-slider-runnable-track {
-  height: 2px;
+  height: 4px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
@@ -18993,22 +19023,23 @@ html[data-reader-fullscreen="true"]
   appearance: none;
   width: 16px;
   height: 16px;
-  margin-top: -7px;
+  margin-top: -6px;
+  border: 0;
   border-radius: 999px;
-  box-sizing: border-box;
-  border: 2px solid var(--yv-audio-bar-thumb-ring);
   background: var(--yv-audio-bar-thumb);
-  box-shadow: inset 0 0 0 3px var(--yv-audio-bar-thumb-ring);
+  box-shadow:
+    0 1px 3px color-mix(in srgb, #000 28%, transparent),
+    0 0 0 1px color-mix(in srgb, #000 10%, transparent);
 }
 
 .bible-yv-audio-float-range::-moz-range-track {
-  height: 2px;
+  height: 4px;
   border-radius: 999px;
   background: var(--yv-audio-bar-track);
 }
 
 .bible-yv-audio-float-range::-moz-range-progress {
-  height: 2px;
+  height: 4px;
   border-radius: 999px;
   background: var(--yv-audio-bar-fill);
 }
@@ -19016,11 +19047,12 @@ html[data-reader-fullscreen="true"]
 .bible-yv-audio-float-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
-  box-sizing: border-box;
-  border: 2px solid var(--yv-audio-bar-thumb-ring);
+  border: 0;
   border-radius: 999px;
   background: var(--yv-audio-bar-thumb);
-  box-shadow: inset 0 0 0 3px var(--yv-audio-bar-thumb-ring);
+  box-shadow:
+    0 1px 3px color-mix(in srgb, #000 28%, transparent),
+    0 0 0 1px color-mix(in srgb, #000 10%, transparent);
 }
 
 .app.is-bible-mode.is-narrow .bible-yv-dock.is-floating:not(.is-play-only) .bible-yv-audio-player {

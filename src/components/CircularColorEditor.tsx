@@ -927,11 +927,16 @@ export function CircularColorEditor({
               onKeyDown={onZoomKey}
             >
               <span className="bible-yv-font-slider-line" aria-hidden />
-              {/* Pontos nas camadas: 1× gradiente, 2× colmeia, 9× precisão, 20×. */}
+              <span
+                className="bible-yv-font-slider-fill"
+                style={{ width: `${zoomPct(zoom) * 100}%` }}
+                aria-hidden
+              />
+              {/* Pontos nas camadas: espectro, colmeia, colmeia fina, máximo. */}
               {[ZOOM_MIN, CELL_ZOOM, MICRO_ZOOM, ZOOM_MAX].map((z) => (
                 <span
                   key={z}
-                  className="bible-yv-font-slider-dot"
+                  className={`bible-yv-font-slider-dot${z <= zoom ? " is-passed" : ""}`}
                   style={{ left: `${zoomPct(z) * 100}%` }}
                   aria-hidden
                 />
