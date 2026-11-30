@@ -12,7 +12,10 @@ type BibleTypefaceStripProps = {
 };
 
 /**
- * Chips Aa — seleção em `startTransition` + load lazy da face.
+ * Fonte do texto bíblico — mesmo padrão dos outros seletores do menu (Version,
+ * Thème): rótulo curto, grelha de opções lisas, activa com fundo. O nome de cada
+ * fonte é escrito nela própria (pré-visualização). Seleção em `startTransition`
+ * + load lazy da face.
  */
 export const BibleTypefaceStrip = memo(function BibleTypefaceStrip({
   selected,
@@ -31,12 +34,12 @@ export const BibleTypefaceStrip = memo(function BibleTypefaceStrip({
 
   return (
     <div
-      className="bible-yv-tools-typeface"
+      className="bible-yv-tools-versions bible-yv-tools-typeface"
       role="group"
       aria-label={t("bible.fontChoose")}
     >
-      <span className="bible-yv-tools-typeface-label">{t("bible.fontChoose")}</span>
-      <div className="bible-yv-typeface-strip">
+      <span className="bible-yv-layout-col-label">{t("bible.fontChoose")}</span>
+      <div className="bible-yv-tools-versions-options">
         {BIBLE_FONT_OPTIONS.map((font) => {
           const active = selected === font.id;
           return (
@@ -44,16 +47,16 @@ export const BibleTypefaceStrip = memo(function BibleTypefaceStrip({
               key={font.id}
               type="button"
               data-font={font.id}
-              className={`bible-yv-typeface-chip${active ? " is-active" : ""}`}
+              className={`bible-yv-layout-option bible-yv-tools-version-option bible-yv-typeface-option${
+                active ? " is-active" : ""
+              }`}
               aria-pressed={active}
               onClick={() => pick(font.id)}
             >
-              <span className="bible-yv-typeface-chip-name">
+              <span className="bible-yv-tools-version-abbr bible-yv-typeface-name">
                 {t(font.labelKey)}
               </span>
-              <span className="bible-yv-typeface-chip-desc">
-                {t(font.descKey)}
-              </span>
+              <span className="bible-yv-tools-version-title">{t(font.descKey)}</span>
             </button>
           );
         })}

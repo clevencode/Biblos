@@ -16524,92 +16524,28 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   transition: none;
 }
 
-.bible-yv-tools-typeface {
-  display: grid;
-  gap: 8px;
-  margin-top: 4px;
-  padding: 4px 4px 6px 8px;
-}
-
-.bible-yv-tools-typeface-label {
-  color: var(--yv-muted);
-  font-size: 0.82rem;
-}
-
-.bible-yv-typeface-strip {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 2px 0 4px;
-  -webkit-overflow-scrolling: touch;
-  contain: layout style;
-  content-visibility: auto;
-}
-
-.bible-yv-typeface-chip {
-  flex: 0 0 auto;
-  display: grid;
-  gap: 2px;
-  min-width: 6.5rem;
-  max-width: 8.5rem;
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--yv-text) 16%, transparent);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--yv-text);
-  text-align: left;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  contain: layout style;
+/* Fonte: o padrão de Version (grelha + opções lisas); só o nome usa a própria fonte. */
+.bible-yv-typeface-name {
   font-family: Georgia, serif;
+  font-size: 0.98rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
-.bible-yv-typeface-chip[data-font="literata"] {
+.bible-yv-typeface-option[data-font="literata"] .bible-yv-typeface-name {
   font-family: "Literata Variable", Literata, Georgia, serif;
 }
 
-.bible-yv-typeface-chip[data-font="fraunces"] {
+.bible-yv-typeface-option[data-font="fraunces"] .bible-yv-typeface-name {
   font-family: "Fraunces Variable", Fraunces, Georgia, serif;
 }
 
-.bible-yv-typeface-chip[data-font="playfair"] {
+.bible-yv-typeface-option[data-font="playfair"] .bible-yv-typeface-name {
   font-family: "Playfair Display Variable", "Playfair Display", Georgia, serif;
 }
 
-.bible-yv-typeface-chip[data-font="azurio"] {
+.bible-yv-typeface-option[data-font="azurio"] .bible-yv-typeface-name {
   font-family: Azurio, Georgia, serif;
-}
-
-.bible-yv-typeface-chip:hover {
-  background: color-mix(in srgb, var(--yv-text) 5%, transparent);
-}
-
-.bible-yv-typeface-chip.is-active {
-  border-color: var(--yv-text);
-  background: var(--yv-bg, var(--bg));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--yv-text) 12%, transparent);
-}
-
-.bible-yv-typeface-chip-name {
-  font-size: 0.94rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-}
-
-.bible-yv-typeface-chip-desc {
-  font-size: 0.68rem;
-  font-weight: 500;
-  opacity: 0.68;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Alignement + Affichage (YouVersion). */
