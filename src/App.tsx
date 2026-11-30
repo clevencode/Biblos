@@ -572,8 +572,6 @@ function BiblosConsumerApp() {
                     <ProfileSettingsPanel
                       active={accountOpen}
                       activityTick={activityTick}
-                      themePref={themePref}
-                      onSetTheme={setTheme}
                       appUpdates={{
                         pwaInstall,
                         apkUpdate,

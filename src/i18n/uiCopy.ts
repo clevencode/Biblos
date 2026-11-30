@@ -133,7 +133,6 @@ export type UiCopyKey =
   | "toast.markSaved"
   | "profile.theme"
   | "profile.settings"
-  | "profile.appearance"
   | "profile.language"
   | "profile.langFr"
   | "profile.langHt"
@@ -516,7 +515,6 @@ const FR: Dict = {
   "toast.markSaved": "Surlignage enregistré",
   "profile.theme": "Thème",
   "profile.settings": "Préférences",
-  "profile.appearance": "Apparence",
   "profile.language": "Langue",
   "profile.langFr": "Français",
   "profile.langHt": "Kreyòl",
@@ -913,7 +911,6 @@ const HT: Dict = {
   "toast.markSaved": "Souliyman anrejistre",
   "profile.theme": "Tèm",
   "profile.settings": "Preferans",
-  "profile.appearance": "Aparans",
   "profile.language": "Lang",
   "profile.langFr": "Français",
   "profile.langHt": "Kreyòl",

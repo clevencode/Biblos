@@ -1747,16 +1747,6 @@ html[data-theme="dark"] .account-shell-panel .settings-group-body {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 100%, transparent);
 }
 
-html[data-theme="dark"] .account-shell-panel .profile-theme-seg {
-  background: color-mix(in srgb, var(--bg) 45%, var(--elevated));
-}
-
-html[data-theme="dark"] .account-shell-panel .profile-theme-seg button.is-active {
-  background: var(--elevated);
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 100%, transparent);
-}
-
 html[data-theme="dark"] .account-shell-panel .profile-settings-tab {
   background: color-mix(in srgb, var(--paper) 8%, transparent);
   color: color-mix(in srgb, var(--text) 78%, transparent);
@@ -4181,43 +4171,6 @@ html[data-power-mode="eco-background"] .bible-yv-dock-play-spinner {
   color: var(--muted);
 }
 
-.profile-theme-seg {
-  flex: none;
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 70%, var(--elevated));
-  gap: 2px;
-}
-
-.profile-theme-seg button {
-  border: 0;
-  border-radius: 999px;
-  min-height: 30px;
-  padding: 0 12px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.profile-theme-seg button.is-active {
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 90%, transparent);
-}
-
-.profile-theme-seg button:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.profile-theme-seg button.is-active:hover {
-  background: var(--bg);
-}
-
 .profile-ready-badge {
   flex: none;
   padding: 3px 10px;
@@ -5039,45 +4992,6 @@ html[data-theme="dark"] .profile-download-btn {
 .profile-section-hint {
   margin: 0;
   font-size: 0.88rem;
-}
-
-.profile-theme-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.profile-theme-btn {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 12px 8px;
-  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.profile-theme-btn:hover {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-
-.profile-theme-btn.is-on {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: color-mix(in srgb, var(--accent) 12%, var(--elevated));
-  color: var(--text);
-}
-
-.profile-theme-icon {
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
 }
 
 .profile-notif-toggles {
