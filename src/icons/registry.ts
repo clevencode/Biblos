@@ -40,6 +40,8 @@ import {
   UnfoldLess,
   UnfoldMore,
   User,
+  ZoomIn,
+  ZoomOut,
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
@@ -92,7 +94,9 @@ export type BiblosIconName =
   | "unfold_more"
   | "unfold_less"
   | "arrow_forward"
-  | "info";
+  | "info"
+  | "zoom_in"
+  | "zoom_out";
 
 type IconEntry = {
   line: IconComponent;
@@ -142,6 +146,8 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   unfold_less: { line: UnfoldLess },
   arrow_forward: { line: ArrowRight },
   info: { line: CircleInfo },
+  zoom_in: { line: ZoomIn },
+  zoom_out: { line: ZoomOut },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

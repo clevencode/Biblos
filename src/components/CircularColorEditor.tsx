@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useUiLocale } from "../i18n/UiLocaleContext";
+import { YvIcon } from "./YvIcon";
 import {
   formatVerseColorHex,
   hexToHsv,
@@ -898,15 +899,16 @@ export function CircularColorEditor({
           <div className="bible-yv-font-slider circular-color-zoom">
             <button
               type="button"
-              className="bible-yv-font-slider-mark is-min circular-color-zoom-mark"
+              className="hdr-trigger is-circle circular-color-zoom-btn"
               aria-label={t("color.zoomOut")}
+              title={t("color.zoomOut")}
               disabled={zoom <= ZOOM_MIN}
               onClick={() => {
                 setZoomTo(zoom / ZOOM_STEP, false);
                 commitCell();
               }}
             >
-              −
+              <YvIcon name="zoom_out" />
             </button>
             <div
               ref={zoomTrackRef}
@@ -942,15 +944,16 @@ export function CircularColorEditor({
             </div>
             <button
               type="button"
-              className="bible-yv-font-slider-mark is-max circular-color-zoom-mark"
+              className="hdr-trigger is-circle circular-color-zoom-btn"
               aria-label={t("color.zoomIn")}
+              title={t("color.zoomIn")}
               disabled={zoom >= ZOOM_MAX}
               onClick={() => {
                 setZoomTo(zoom * ZOOM_STEP, false);
                 commitCell();
               }}
             >
-              +
+              <YvIcon name="zoom_in" />
             </button>
           </div>
         </div>
