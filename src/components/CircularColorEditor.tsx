@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -741,10 +740,56 @@ export function CircularColorEditor({
     event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
   }
 
-  /** Barra de zoom em escala logarítmica (0–1000). */
-  const zoomSlider = Math.round((Math.log(zoom) / Math.log(ZOOM_MAX)) * 1000);
-  function onZoomSlider(event: ChangeEvent<HTMLInputElement>) {
-    setZoomTo(ZOOM_MAX ** (Number(event.target.value) / 1000), false);
+  // —— Barra de zoom: padrão do slider « Texte » (marcas − / +, linha, pontos, polegar) ——
+  const zoomTrackRef = useRef<HTMLDivElement | null>(null);
+  const zoomDragRef = useRef(false);
+  /** Zoom ↔ posição na barra (escala logarítmica, 0–1). */
+  const zoomPct = (z: number) => Math.log(z) / Math.log(ZOOM_MAX);
+
+  function zoomFromClientX(clientX: number) {
+    const rect = zoomTrackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return zoomRef.current;
+    return ZOOM_MAX ** clamp01((clientX - rect.left) / rect.width);
+  }
+
+  function onZoomPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    zoomDragRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setZoomTo(zoomFromClientX(event.clientX), false);
+  }
+
+  function onZoomPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!zoomDragRef.current) return;
+    setZoomTo(zoomFromClientX(event.clientX), true);
+  }
+
+  function onZoomPointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!zoomDragRef.current) return;
+    zoomDragRef.current = false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    commitCell();
+  }
+
+  function onZoomKey(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const z = zoomRef.current;
+    const next =
+      event.key === "ArrowRight" || event.key === "ArrowUp"
+        ? z * ZOOM_STEP
+        : event.key === "ArrowLeft" || event.key === "ArrowDown"
+          ? z / ZOOM_STEP
+          : event.key === "Home"
+            ? ZOOM_MIN
+            : event.key === "End"
+              ? ZOOM_MAX
+              : null;
+    if (next == null) return;
+    event.preventDefault();
+    setZoomTo(next, false);
+    commitCell();
   }
 
   if (!open) return null;
@@ -795,35 +840,60 @@ export function CircularColorEditor({
             </span>
           </div>
 
-          <div className="circular-color-zoom">
+          <div className="bible-yv-font-slider circular-color-zoom">
             <button
               type="button"
-              className="circular-color-zoom-btn"
+              className="bible-yv-font-slider-mark is-min circular-color-zoom-mark"
               aria-label={t("color.zoomOut")}
               disabled={zoom <= ZOOM_MIN}
-              onClick={() => setZoomTo(zoom / ZOOM_STEP, false)}
+              onClick={() => {
+                setZoomTo(zoom / ZOOM_STEP, false);
+                commitCell();
+              }}
             >
               −
             </button>
-            <input
-              type="range"
-              className="circular-color-zoom-range"
-              min={0}
-              max={1000}
-              step={1}
-              value={zoomSlider}
+            <div
+              ref={zoomTrackRef}
+              className="bible-yv-font-slider-track"
+              role="slider"
+              tabIndex={0}
               aria-label={t("color.zoom")}
+              aria-valuemin={ZOOM_MIN}
+              aria-valuemax={ZOOM_MAX}
+              aria-valuenow={Math.round(zoom * 10) / 10}
               aria-valuetext={`${zoom.toFixed(1)}×`}
-              onChange={onZoomSlider}
-              onPointerUp={commitCell}
-              onKeyUp={commitCell}
-            />
+              onPointerDown={onZoomPointerDown}
+              onPointerMove={onZoomPointerMove}
+              onPointerUp={onZoomPointerEnd}
+              onPointerCancel={onZoomPointerEnd}
+              onKeyDown={onZoomKey}
+            >
+              <span className="bible-yv-font-slider-line" aria-hidden />
+              {/* Pontos nas camadas: 1× gradiente, 2× colmeia, 9× precisão, 20×. */}
+              {[ZOOM_MIN, CELL_ZOOM, MICRO_ZOOM, ZOOM_MAX].map((z) => (
+                <span
+                  key={z}
+                  className="bible-yv-font-slider-dot"
+                  style={{ left: `${zoomPct(z) * 100}%` }}
+                  aria-hidden
+                />
+              ))}
+              <span
+                className="bible-yv-font-slider-thumb"
+                style={{ left: `${zoomPct(zoom) * 100}%` }}
+                aria-hidden
+              />
+            </div>
             <button
               type="button"
-              className="circular-color-zoom-btn"
+              className="bible-yv-font-slider-mark is-max circular-color-zoom-mark"
               aria-label={t("color.zoomIn")}
               disabled={zoom >= ZOOM_MAX}
-              onClick={() => setZoomTo(zoom * ZOOM_STEP, false)}
+              onClick={() => {
+                setZoomTo(zoom * ZOOM_STEP, false);
+                commitCell();
+              }}
             >
               +
             </button>

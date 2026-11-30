@@ -18247,41 +18247,25 @@ html[data-reader-fullscreen="true"]
   pointer-events: none;
 }
 
-/* Barra de zoom: − [ zoom ] + */
+/* Barra de zoom: o slider « Texte » (.bible-yv-font-slider); − / + são as marcas. */
 .circular-color-zoom {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
+  padding: 0;
 }
 
-.circular-color-zoom-btn {
-  flex: none;
-  width: 32px;
-  height: 32px;
+.circular-color-zoom-mark {
   margin: 0;
-  padding: 0;
+  padding: 4px 6px;
   border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent);
-  color: var(--yv-text, var(--text));
+  background: none;
   font-family: var(--font-ui);
-  font-size: 18px;
-  line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.circular-color-zoom-btn:disabled {
+.circular-color-zoom-mark:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-.circular-color-zoom-range {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  accent-color: var(--yv-text, var(--text));
 }
 
 /* Cores rápidas no rodapé: 3 slots independentes (o activo recebe a cor ao aplicar) */
