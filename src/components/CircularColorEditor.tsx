@@ -32,24 +32,34 @@ const WHEEL_PAD = 12;
 const C = WHEEL_SIZE / 2;
 const R = C - WHEEL_PAD;
 
+/*
+ * Grelha calibrada pela perceção e pelo toque (medido em CIELAB, temas claro e escuro):
+ * - colmeia grossa R/12: vizinhas com ΔE ≈ 6–7 (famílias de nuance bem distintas);
+ * - colmeia fina R/24: ΔE ≈ 3,2 (mediana), logo acima do limiar de perceção (≈ 2,3).
+ *   Mais fino já não se distingue (R/48 ≈ 1,6; R/96 ≈ 0,9): não é precisão, é ruído.
+ * - A grossa é exactamente 2× a fina (mesma rede): ao passar de uma à outra, o
+ *   centro da célula escolhida continua a ser um centro → a cor não salta.
+ * - Zoom: cada camada entra quando as células chegam a ~44 px (alvo de toque);
+ *   o máximo (8×) deixa a célula fina em ~85 px: mais zoom só mostraria menos cores.
+ */
 const ZOOM_MIN = 1;
-const ZOOM_MAX = 20;
-/** Botões − / + : passo multiplicativo. */
-const ZOOM_STEP = 1.6;
+const ZOOM_MAX = 8;
+/** Botões − / + e setas: passo multiplicativo. */
+const ZOOM_STEP = 1.5;
 /** Gradiente contínuo → colmeia (nível 2). */
 const HEX_FADE_START = 1.6;
 const HEX_FADE_END = 2.4;
 /** A partir daqui a cor é a da célula (o que se vê é o que se aplica). */
 const CELL_ZOOM = 2;
 /** Colmeia grossa → fina (nível 3). */
-const FINE_FADE_START = 8;
-const FINE_FADE_END = 9;
-const FINE_SWITCH = (FINE_FADE_START + FINE_FADE_END) / 2;
-/** Nível 3: pílula HEX, encaixe magnético e vibração por célula. */
-const MICRO_ZOOM = 9;
+const FINE_FADE_START = 3.5;
+const FINE_FADE_END = 4.5;
+/** Nível 3: colmeia fina, pílula HEX, encaixe magnético e vibração por célula. */
+const MICRO_ZOOM = 4;
+const FINE_SWITCH = MICRO_ZOOM;
 /** Raio das células (centro → vértice), em unidades do mundo. */
-const COARSE_CELL = R / 24;
-const FINE_CELL = R / 96;
+const FINE_CELL = R / 24;
+const COARSE_CELL = FINE_CELL * 2;
 /** Abaixo disto, tocar/arrastar escolhe o ponto; acima, arrasta-se o mapa. */
 const GRAB_ZOOM = 1.25;
 /** Toque sem arrasto (px de ecrã). */
@@ -104,8 +114,59 @@ function hsvToRgbBytes(h: number, s: number, v: number): [number, number, number
   ];
 }
 
-/** Disco contínuo (S = dist/R × maxS, V do tema) num canvas de `size` px, com bordo suave. */
-function drawWheel(ctx: CanvasRenderingContext2D, size: number, value: number, maxS: number) {
+/**
+ * Espectro pintado pela GPU, em coordenadas do mundo (nítido em qualquer zoom):
+ * HSV com V fixo é linear por troços de 60° em cada canal e linear na saturação,
+ * logo 7 paragens cónicas (S máx. do tema) + uma camada radial de cinzento V
+ * (opaca no centro → transparente no bordo) reproduzem a roda exactamente.
+ */
+type Spectrum =
+  | { kind: "gradient"; conic: CanvasGradient; radial: CanvasGradient }
+  | { kind: "bitmap"; image: HTMLCanvasElement };
+
+function createSpectrum(
+  ctx: CanvasRenderingContext2D,
+  devicePx: number,
+  value: number,
+  maxS: number,
+): Spectrum {
+  if (typeof ctx.createConicGradient === "function") {
+    const conic = ctx.createConicGradient(0, C, C);
+    for (let h = 0; h <= 360; h += 60) {
+      const [r, g, b] = hsvToRgbBytes(h % 360, maxS, value);
+      conic.addColorStop(h / 360, `rgb(${r},${g},${b})`);
+    }
+    const gray = Math.round(value * 255);
+    const radial = ctx.createRadialGradient(C, C, 0, C, C, R);
+    radial.addColorStop(0, `rgba(${gray},${gray},${gray},1)`);
+    radial.addColorStop(1, `rgba(${gray},${gray},${gray},0)`);
+    return { kind: "gradient", conic, radial };
+  }
+  /* WebView antiga (sem createConicGradient): bitmap à resolução do ecrã. */
+  const image = document.createElement("canvas");
+  image.width = devicePx;
+  image.height = devicePx;
+  const ictx = image.getContext("2d");
+  if (ictx) drawWheelBitmap(ictx, devicePx, value, maxS);
+  return { kind: "bitmap", image };
+}
+
+function paintSpectrum(ctx: CanvasRenderingContext2D, spectrum: Spectrum) {
+  if (spectrum.kind === "bitmap") {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(spectrum.image, 0, 0, WHEEL_SIZE, WHEEL_SIZE);
+    return;
+  }
+  ctx.beginPath();
+  ctx.arc(C, C, R, 0, Math.PI * 2);
+  ctx.fillStyle = spectrum.conic;
+  ctx.fill();
+  ctx.fillStyle = spectrum.radial;
+  ctx.fill();
+}
+
+function drawWheelBitmap(ctx: CanvasRenderingContext2D, size: number, value: number, maxS: number) {
   const scale = size / WHEEL_SIZE;
   const center = size / 2;
   const radius = R * scale;
@@ -198,13 +259,15 @@ function hexPath(ctx: CanvasRenderingContext2D, center: Point, radius: number) {
  * Seletor circular com zoom progressivo (o disco é uma lente sobre o espaço de cores).
  * Sem barra de luminosidade: V e saturação máxima vêm do tema (vivas no escuro,
  * pastel no claro).
- * - 1–2×: gradiente contínuo; tocar/arrastar escolhe a cor.
- * - 2–8×: colmeia (cada célula = uma micro-variação de matiz × saturação);
+ * - 1–2×: espectro contínuo (gradientes da GPU); tocar/arrastar escolhe a cor.
+ * - 2–4×: colmeia (cada célula = uma nuance distinta de matiz × saturação);
  *   arrasta-se o mapa (1 px de dedo = 1 px de ecrã → movimento amortecido).
- * - 9–20×: colmeia fina, célula destacada com a pílula HEX, encaixe magnético e
- *   vibração a cada célula.
+ * - 4–8×: colmeia fina (o passo mais pequeno que ainda se vê), célula destacada
+ *   com a pílula HEX, encaixe magnético e vibração a cada célula.
  * O zoom gira sempre à volta da cor escolhida (centrada na vista). Zoom pela
- * barra − / +, pinça ou roda do rato. Comparador « anterior | actual » no canto.
+ * barra − / +, pinça ou roda do rato. Comparador « anterior | actual » no canto, com
+ * « Aa » na cor do texto (legibilidade do versículo sobre o realce). Respeita
+ * « reduzir movimento ». Só as células visíveis são desenhadas.
  * Folha do percurso do versículo: título « Couleur » na topbar; cores rápidas +
  * Appliquer na faixa da barra da Bíblia. ‹ / Escape / voltar fecham só esta folha.
  * Teclado: setas mudam a cor (matiz/saturação, ou uma célula com zoom), + / − zoom,
@@ -233,9 +296,13 @@ export function CircularColorEditor({
   const shownCenterRef = useRef<Point>({ x: C, y: C });
   const frameRef = useRef(0);
   const dirtyRef = useRef(true);
-  /** Disco contínuo pré-desenhado (alta resolução) e cor de cada célula. */
-  const gradientRef = useRef<HTMLCanvasElement | null>(null);
-  const cellColorsRef = useRef(new Map<string, string>());
+  /** Espectro (gradientes da GPU) e cor de cada célula, por grelha. */
+  const spectrumRef = useRef<Spectrum | null>(null);
+  const cellColorsRef = useRef(new Map<number, string>());
+  /** « Reduzir movimento » do sistema: a vista salta em vez de deslizar. */
+  const reduceMotionRef = useRef(false);
+  /** Última seleção passada ao React (uma vez por frame, não por evento de ponteiro). */
+  const selPushedRef = useRef(sel);
   /** Realce da célula ao mudar (nível 3): instante da última mudança. */
   const cellBumpRef = useRef(0);
   const lastCellRef = useRef("");
@@ -287,9 +354,7 @@ export function CircularColorEditor({
 
   const select = useCallback(
     (p: Point) => {
-      const next = clampToDisk(p);
-      selRef.current = next;
-      setSel(next);
+      selRef.current = clampToDisk(p);
       kick();
     },
     [kick],
@@ -342,16 +407,22 @@ export function CircularColorEditor({
 
   /** Desenha um frame; devolve true enquanto a vista ainda está a animar. */
   function paint(): boolean {
+    /* Estado React (hex, aria, slots) acompanha a seleção ao ritmo dos frames. */
+    if (selPushedRef.current !== selRef.current) {
+      selPushedRef.current = selRef.current;
+      setSel(selRef.current);
+    }
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    const gradient = gradientRef.current;
-    if (!canvas || !ctx || !gradient) return false;
+    const spectrum = spectrumRef.current;
+    if (!canvas || !ctx || !spectrum) return false;
+    const still = reduceMotionRef.current;
 
     /* Zoom em escala logarítmica; centro em direcção à cor (magnético no nível 3). */
     const zTarget = zoomRef.current;
     let z = shownZoomRef.current;
     const lz = Math.log(z) + (Math.log(zTarget) - Math.log(z)) * 0.28;
-    z = Math.abs(lz - Math.log(zTarget)) < 0.002 ? zTarget : Math.exp(lz);
+    z = still || Math.abs(lz - Math.log(zTarget)) < 0.002 ? zTarget : Math.exp(lz);
     shownZoomRef.current = z;
     const focus = zTarget >= MICRO_ZOOM ? effectivePoint(selRef.current, zTarget) : selRef.current;
     const pull = smoothstep(1, CELL_ZOOM, z);
@@ -361,12 +432,12 @@ export function CircularColorEditor({
       x: prev.x + (wanted.x - prev.x) * 0.35,
       y: prev.y + (wanted.y - prev.y) * 0.35,
     };
-    if (Math.hypot(center.x - wanted.x, center.y - wanted.y) < 0.002 / z) {
+    if (still || Math.hypot(center.x - wanted.x, center.y - wanted.y) < 0.002 / z) {
       center.x = wanted.x;
       center.y = wanted.y;
     }
     shownCenterRef.current = center;
-    const bumpAge = performance.now() - cellBumpRef.current;
+    const bumpAge = still ? Infinity : performance.now() - cellBumpRef.current;
     const animating =
       z !== zTarget || center.x !== wanted.x || center.y !== wanted.y || bumpAge < 160;
     if (!animating && !dirtyRef.current) return false;
@@ -389,9 +460,7 @@ export function CircularColorEditor({
     const hexAlpha = smoothstep(HEX_FADE_START, HEX_FADE_END, z);
     if (hexAlpha < 1) {
       ctx.globalAlpha = 1 - hexAlpha;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(gradient, 0, 0, WHEEL_SIZE, WHEEL_SIZE);
+      paintSpectrum(ctx, spectrum);
     }
     if (hexAlpha > 0) {
       const fine = smoothstep(FINE_FADE_START, FINE_FADE_END, z);
@@ -474,18 +543,21 @@ export function CircularColorEditor({
     const r1 = Math.ceil((center.y + reach - C) / (1.5 * size));
     const gap = size * 0.93;
     const colors = cellColorsRef.current;
+    const grid = size === FINE_CELL ? 1 : 0;
     ctx.globalAlpha = alpha;
     for (let r = r0; r <= r1; r++) {
       const q0 = Math.floor((center.x - reach - C) / (SQRT3 * size) - r / 2);
       const q1 = Math.ceil((center.x + reach - C) / (SQRT3 * size) - r / 2);
       for (let q = q0; q <= q1; q++) {
         const p = cellCenter(q, r, size);
-        if (Math.hypot(p.x - C, p.y - C) > R) continue;
+        /* Células do bordo entram (o disco corta-as): bordo cheio, sem dentes. */
+        if (Math.hypot(p.x - C, p.y - C) > R + size) continue;
         if (Math.hypot(p.x - center.x, p.y - center.y) > reach) continue;
-        const key = `${size}:${q}:${r}`;
+        const key = ((grid * 1024 + q + 512) * 1024 + r + 512);
         let fill = colors.get(key);
         if (!fill) {
-          fill = colorAt(p);
+          /* Cor da célula = a que se aplica (centro trazido para dentro do disco). */
+          fill = colorAt(clampToDisk(p));
           colors.set(key, fill);
         }
         ctx.beginPath();
@@ -496,30 +568,26 @@ export function CircularColorEditor({
     }
   }
 
-  /* Canvas à resolução do ecrã; disco contínuo pré-desenhado (2× para o zoom até à colmeia). */
+  /* Canvas à resolução do ecrã; espectro criado uma vez por tema (GPU, sem custo ao abrir). */
   useEffect(() => {
     if (!open) return;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
     cellColorsRef.current = new Map();
-    let gradientKey = "";
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    reduceMotionRef.current = Boolean(motion?.matches);
+    const onMotion = () => {
+      reduceMotionRef.current = Boolean(motion?.matches);
+    };
+    motion?.addEventListener?.("change", onMotion);
     const resize = () => {
       const shown = canvas.getBoundingClientRect().width || WHEEL_SIZE;
       const px = Math.max(1, Math.round(shown * (window.devicePixelRatio || 1)));
-      if (canvas.width !== px) {
+      if (canvas.width !== px || !spectrumRef.current) {
         canvas.width = px;
         canvas.height = px;
-      }
-      const size = Math.min(1600, px * 2);
-      const key = `${size}:${targetV}:${maxS}`;
-      if (key !== gradientKey) {
-        gradientKey = key;
-        const off = document.createElement("canvas");
-        off.width = size;
-        off.height = size;
-        const octx = off.getContext("2d");
-        if (octx) drawWheel(octx, size, targetV, maxS);
-        gradientRef.current = off;
+        spectrumRef.current = createSpectrum(ctx, px, targetV, maxS);
       }
       kick();
     };
@@ -528,6 +596,8 @@ export function CircularColorEditor({
     observer.observe(canvas);
     return () => {
       observer.disconnect();
+      motion?.removeEventListener?.("change", onMotion);
+      spectrumRef.current = null;
       cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
     };
@@ -570,7 +640,7 @@ export function CircularColorEditor({
     const key = `${cell.q}:${cell.r}`;
     if (lastCellRef.current && lastCellRef.current !== key) {
       cellBumpRef.current = performance.now();
-      navigator.vibrate?.(4);
+      navigator.vibrate?.(10);
       kick();
     }
     lastCellRef.current = key;
@@ -681,10 +751,12 @@ export function CircularColorEditor({
   }
 
   function apply() {
+    /* A seleção mais recente (o estado React acompanha ao frame seguinte). */
+    const chosen = colorAt(effectivePoint(selRef.current, zoomRef.current));
     if (activeSlot != null) {
-      setSlots(saveVerseColorSlot(activeSlot, hex));
+      setSlots(saveVerseColorSlot(activeSlot, chosen));
     }
-    onConfirm(hex);
+    onConfirm(chosen);
   }
 
   function onWheelKey(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -835,8 +907,13 @@ export function CircularColorEditor({
                 hex: formatVerseColorHex(previousHex),
               })}, ${t("color.current", { hex: formatVerseColorHex(hex) })}`}
             >
-              <span style={{ background: previousHex }} title={formatVerseColorHex(previousHex)} />
-              <span style={{ background: hex }} title={formatVerseColorHex(hex)} />
+              {/* « Aa » na cor do texto: o realce tem de deixar o versículo legível. */}
+              <span style={{ background: previousHex }} title={formatVerseColorHex(previousHex)}>
+                Aa
+              </span>
+              <span style={{ background: hex }} title={formatVerseColorHex(hex)}>
+                Aa
+              </span>
             </span>
           </div>
 
