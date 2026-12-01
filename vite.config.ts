@@ -153,10 +153,28 @@ export default defineConfig(({ mode }) => ({
           },
           workbox: {
             globPatterns: ["**/*.{js,css,html,ico,svg,woff2,png,webp}"],
+            /*
+             * Imagens de cabeçalho (~750 KB): fora do precache — só quem usa a
+             * tela cheia as descarrega; guardadas à 1.ª vez (CacheFirst abaixo)
+             * e pré-carregadas em idle para o livro aberto (bookHero).
+             */
+            globIgnores: ["**/hero/**"],
             navigateFallback: "/index.html",
             // Assets bíblicos: CacheFirst sob demanda (não precache ~39 Mo).
             navigateFallbackDenylist: [/^\/api\//, /^\/bibles\//, /^\/bible\//],
             runtimeCaching: [
+              {
+                urlPattern: ({ url }) => url.pathname.startsWith("/hero/"),
+                handler: "CacheFirst",
+                options: {
+                  cacheName: "biblos-hero",
+                  expiration: {
+                    maxEntries: 16,
+                    maxAgeSeconds: 60 * 60 * 24 * 365,
+                  },
+                  cacheableResponse: { statuses: [0, 200] },
+                },
+              },
               {
                 urlPattern: ({ url }) =>
                   url.pathname.startsWith("/bible/s21/"),

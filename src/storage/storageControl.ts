@@ -19,6 +19,7 @@ export const READING_CACHE_NAMES = [
   "biblos-s21-json",
   "biblos-ht98-json",
   "biblos-tske-json",
+  "biblos-hero",
 ] as const;
 
 export type StorageReport = {

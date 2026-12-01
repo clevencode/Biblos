@@ -192,7 +192,7 @@ import {
   type VersionPassage,
 } from "../bible/versionPassageMap";
 import { useNavigationFlow } from "../hooks/useNavigationFlow";
-import { bookHeroFor } from "../bible/bookHero";
+import { bookHeroFor, warmBookHero } from "../bible/bookHero";
 import {
   bookCodeToId,
   encodeUsfmId,
@@ -1368,6 +1368,15 @@ export function BibleReaderView({
   const bookHero = useMemo(() => bookHeroFor(bookId), [bookId]);
   const hasHero = bookHero != null;
   const showHero = readerFullscreen && hasHero;
+  /* Pré-carrega a imagem do livro aberto em idle → tela cheia instantânea. */
+  useEffect(() => {
+    if (!active || !hasHero) return;
+    const id = bookId;
+    const t = window.setTimeout(() => warmBookHero(id), 1500);
+    return () => window.clearTimeout(t);
+  }, [active, hasHero, bookId]);
+  /** Imagem do hero pronta (decodificada) → só então entra com o fade. */
+  const [heroLoadedSrc, setHeroLoadedSrc] = useState<string | null>(null);
   /*
    * Fases do hero: shown (tela cheia) → leaving (a recolher ao sair da tela
    * cheia, se estiver à vista) → hidden. Derivado no render: ao mudar de
@@ -5462,7 +5471,9 @@ export function BibleReaderView({
       >
         {heroRendered && bookHero ? (
           <figure
-            className={`bible-passage-hero${heroPhase === "leaving" ? " is-leaving" : ""}`}
+            className={`bible-passage-hero${heroPhase === "leaving" ? " is-leaving" : ""}${
+              heroLoadedSrc === bookHero.src ? " is-loaded" : ""
+            }`}
             aria-hidden="true"
             onAnimationEnd={(event) => {
               // Só o fim do recolher (não a entrada da imagem, que borbulha).
@@ -5474,11 +5485,17 @@ export function BibleReaderView({
             {/* key: ao mudar de categoria a nova imagem entra com a mesma animação. */}
             <img
               key={bookHero.src}
+              ref={(el) => {
+                /* Já em cache/descodificada: sem esperar pelo evento load. */
+                if (el?.complete && el.naturalWidth > 0) setHeroLoadedSrc(bookHero.src);
+              }}
               src={bookHero.src}
               alt=""
               decoding="async"
+              fetchPriority="high"
               draggable={false}
               style={{ objectPosition: bookHero.focus }}
+              onLoad={() => setHeroLoadedSrc(bookHero.src)}
             />
           </figure>
         ) : null}

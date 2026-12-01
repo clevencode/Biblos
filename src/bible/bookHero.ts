@@ -74,6 +74,29 @@ export function bookHeroFor(bookId: string): BookHero | null {
   return HERO_BY_BOOK.get(String(bookId || "").trim().toUpperCase()) ?? null;
 }
 
+const warmed = new Set<string>();
+
+/**
+ * Pré-carrega e descodifica a imagem do livro em idle, para a tela cheia a
+ * mostrar de imediato (fica também na cache `biblos-hero` do service worker).
+ * Não faz nada em poupança de dados nem em ligações 2G.
+ */
+export function warmBookHero(bookId: string): void {
+  const hero = bookHeroFor(bookId);
+  if (!hero || warmed.has(hero.src) || typeof Image === "undefined") return;
+  const conn = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "")) return;
+  warmed.add(hero.src);
+  const img = new Image();
+  img.decoding = "async";
+  img.src = hero.src;
+  void img.decode?.().catch(() => {
+    warmed.delete(hero.src);
+  });
+}
+
 /** Todos os livros com hero (testes / pré-carregamento). */
 export function bookHeroBookIds(): string[] {
   return [...HERO_BY_BOOK.keys()];

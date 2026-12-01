@@ -21992,7 +21992,62 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: bible-hero-in 700ms var(--ui-ease-out, ease-out) both;
+  /* Invisível até estar descodificada: o fade nunca corre « no vazio ». */
+  opacity: 0;
+}
+
+.bible-passage-hero.is-loaded img {
+  opacity: 1;
+  animation: bible-hero-in 600ms var(--ui-ease-out, ease-out) both;
+}
+
+/*
+ * Scroll: parallax suave (a imagem desce a ~40% da velocidade do texto) e
+ * escurece ao sair — profundidade e transição para o texto. Animação ligada
+ * ao scroll do texto (compositor: transform/opacity, sem JS nem reflow).
+ */
+@supports (animation-timeline: scroll()) {
+  .bible-passage.is-hero-chapter {
+    scroll-timeline: --bible-hero-scroll block;
+  }
+
+  .bible-passage-hero.is-loaded {
+    animation: bible-hero-scroll-fade linear both;
+    animation-timeline: --bible-hero-scroll;
+    animation-range: 0px clamp(240px, 46vh, 420px);
+  }
+
+  .bible-passage-hero.is-loaded img {
+    animation:
+      bible-hero-in 600ms var(--ui-ease-out, ease-out) both,
+      bible-hero-parallax linear both;
+    animation-timeline: auto, --bible-hero-scroll;
+    animation-range: normal, 0px clamp(240px, 46vh, 420px);
+  }
+
+  /* A recolher (saída da tela cheia): só a animação de saída. */
+  .bible-reader--yv .bible-passage-hero.is-loaded.is-leaving {
+    animation: bible-hero-out 360ms var(--ui-ease-out, ease-out) forwards;
+    animation-timeline: auto;
+  }
+}
+
+@keyframes bible-hero-parallax {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 60%, 0);
+  }
+}
+
+@keyframes bible-hero-scroll-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
 }
 
 /* Topo levemente velado (só tela cheia: sem topbar por cima) + base a
@@ -22061,7 +22116,10 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
 
 @media (prefers-reduced-motion: reduce) {
   .bible-passage-hero img,
+  .bible-passage-hero.is-loaded img,
   .bible-reader--yv .bible-passage-hero.is-leaving,
+  .bible-reader--yv .bible-passage-hero.is-loaded,
+  .bible-reader--yv .bible-passage-hero.is-loaded.is-leaving,
   .bible-passage-hero.is-leaving + .bible-passage-head {
     animation: none;
   }
