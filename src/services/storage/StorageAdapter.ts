@@ -170,6 +170,7 @@ export async function hydratePrefsMirror(
 /** Prefs críticas + stores de sync (mirror Preferences no APK). */
 export const STORAGE_PREF_KEYS = {
   theme: "biblos-theme",
+  themeColor: "biblos-theme-color",
   reader: "biblos-bible-reader",
   cleanSlate: "biblos-clean-slate",
   apkBannerDismissed: "biblos-apk-banner-dismissed",

@@ -193,12 +193,35 @@ html[data-theme="light"] {
 }
 
 /*
- * Azul-petróleo — paleta sobre o tema escuro (data-theme="dark"): herda todas
- * as regras dark e só troca as âncoras e a semântica pelos tons petróleo.
- * Escala: 007272 · 006464 · 005555 · 004747 · 003939 · 002B2B · 001C1C
- *         claros: E3F1F1 · C6E3E3 · AAD5D5 · 8EC7C7 · 71B8B8 · 55AAAA
- * (selector 0,2,1 → vence :root e html[data-theme="dark"] em qualquer ordem).
+ * Cor do tema « azul-petróleo » (data-palette="petrol") — independente de
+ * claro/escuro: herda todas as regras light/dark e só troca as âncoras e a
+ * semântica pelos tons petróleo, com o mesmo papel de cada token da base.
+ * Escuros: 007272 · 006464 · 005555 · 004747 · 003939 · 002B2B · 001C1C
+ * Claros:  E3F1F1 · C6E3E3 · AAD5D5 · 8EC7C7 · 71B8B8 · 55AAAA
+ * (selector 0,2,1 → vence :root e html[data-theme] em qualquer ordem).
  */
+html[data-theme="light"][data-palette="petrol"] {
+  --ink: #002b2b;
+  --paper: #f1f8f8;
+  --bg: #f1f8f8;
+  --panel: #f1f8f8;
+  --surface: #e3f1f1;
+  --elevated: #c6e3e3;
+  --sheet-bg: #e3f1f1;
+  --sheet-bg-mid: #c6e3e3;
+  --sheet-bg-deep: #aad5d5;
+  --line: #aad5d5;
+  --text: #002b2b;
+  --muted: #005555;
+  --fg-subtle: #005555;
+  --accent: #007272;
+  --answer: #006464;
+  --radial-backdrop-0: rgba(241, 248, 248, 0.62);
+  --radial-backdrop-1: rgba(241, 248, 248, 0.4);
+  --radial-backdrop-2: rgba(241, 248, 248, 0.18);
+  --radial-backdrop-3: rgba(241, 248, 248, 0.06);
+}
+
 html[data-theme="dark"][data-palette="petrol"] {
   --ink: #002b2b;
   --paper: #e3f1f1;
@@ -16719,8 +16742,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 /* Menu do leitor: tema (Clair / Sombre / Système), 3 colunas. */
 .bible-yv-tools-theme-options {
   display: grid;
-  /* 4 temas: numa linha quando cabe, 2×2 no menu estreito (sem cortar rótulos). */
-  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px 8px;
 }
 
@@ -16733,6 +16755,23 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Amostra da cor do tema (no lugar do ícone): metade claro, metade escuro. */
+.bible-yv-tools-theme-option .bible-yv-tools-theme-swatch {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+.bible-yv-tools-theme-swatch.is-neutral {
+  background: linear-gradient(135deg, #ffffff 50%, #0d1117 50%);
+}
+
+.bible-yv-tools-theme-swatch.is-petrol {
+  background: linear-gradient(135deg, #8ec7c7 50%, #004747 50%);
 }
 
 .bible-yv-tools-versions .bible-yv-tools-version-msg {

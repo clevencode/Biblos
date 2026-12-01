@@ -50,9 +50,12 @@ import { BIBLE_COMPACT_TOOLS_MENU } from "./bible/bibleChromeLayout";
 import {
   applyTheme,
   themeBackground,
+  loadThemeColor,
   loadThemePref,
+  saveThemeColor,
   saveThemePref,
   watchSystemTheme,
+  type ThemeColor,
   type ThemePref,
 } from "./theme";
 import { syncNativeChrome } from "./nativeChrome";
@@ -137,6 +140,7 @@ function BiblosConsumerApp() {
   const [navHidden, setNavHidden] = useState(false);
   const readerChromeHidden = useReaderChromeStore((s) => s.chromeHidden);
   const [themePref, setThemePref] = useState<ThemePref>(() => loadThemePref());
+  const [themeColor, setThemeColorState] = useState<ThemeColor>(() => loadThemeColor());
   const [bibleFocusRef, setBibleFocusRef] = useState<string | null>(null);
   const [bibleFocusVersion, setBibleFocusVersion] =
     useState<BibleTextVersionId | null>(null);
@@ -187,14 +191,14 @@ function BiblosConsumerApp() {
   }, [tab]);
 
   useEffect(() => {
-    applyTheme(themePref);
-    const stop = watchSystemTheme(() => applyTheme(themePref));
-    return stop;
-  }, [themePref]);
-
-  useEffect(() => {
-    void syncNativeChrome(applyTheme(themePref), themeBackground(themePref));
-  }, [themePref]);
+    const sync = () =>
+      void syncNativeChrome(
+        applyTheme(themePref, themeColor),
+        themeBackground(themePref, themeColor),
+      );
+    sync();
+    return watchSystemTheme(sync);
+  }, [themePref, themeColor]);
 
   useEffect(() => {
     if (shareBooted.current) return;
@@ -380,6 +384,11 @@ function BiblosConsumerApp() {
     },
     [profile.id],
   );
+
+  const setThemeColor = useCallback((color: ThemeColor) => {
+    setThemeColorState(color);
+    saveThemeColor(color);
+  }, []);
 
   function handleVerseMarked(payload: {
     color: string | null;
@@ -651,6 +660,8 @@ function BiblosConsumerApp() {
                       initialRef="Jean 3.16"
                       themePref={themePref}
                       onSetTheme={setTheme}
+                      themeColor={themeColor}
+                      onSetThemeColor={setThemeColor}
                       focusRef={bibleFocusRef}
                       focusVersionId={bibleFocusVersion}
                       focusSeq={bibleFocusSeq}
