@@ -29,7 +29,7 @@ export const THEME_COLORS: Record<ResolvedTheme, string> = {
 /** Fundo / texto por cor e tema resolvido — iguais ao CSS e ao boot (index.html). */
 const THEME_COLOR_BG: Record<ThemeColor, Record<ResolvedTheme, string>> = {
   neutral: { light: BRAND_PAPER, dark: BRAND_INK },
-  petrol: { light: "#F1F8F8", dark: "#002B2B" },
+  petrol: { light: "#F1F8F8", dark: "#000E0E" },
 };
 const THEME_COLOR_FG: Record<ThemeColor, Record<ResolvedTheme, string>> = {
   neutral: { light: BRAND_INK, dark: BRAND_PAPER },
