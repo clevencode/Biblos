@@ -14,5 +14,10 @@
 
 - Guia de engenharia: `.cursor/skills/biblos-app/SKILL.md` (arquitetura,
   scripts, regras). Comunicação com o utilizador em português.
-- Testes relevantes: `npm run test:user-sync` (sync Firestore das atividades),
-  `npm run test:study-nav`, `npm run test:s21-search`.
+- Metodologia de trabalho: `.cursor/skills/pdca-dev/SKILL.md` — classificar
+  o pedido (simples / médio / complexo) e aplicar a metodologia proporcional:
+  ciclo leve, PDCA compacto ou PDCA completo (PLAN → DO → CHECK → ACT),
+  combinado com as regras de `biblos-app`.
+- Não-regressão: `.cursor/skills/regression-test/SKILL.md` — cada pedido novo
+  não pode quebrar o que já foi validado (`validated.md`). Portão completo:
+  `npm run test:regression` (tsc + todos os testes); mapa área → teste na skill.

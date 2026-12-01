@@ -9,7 +9,7 @@ description: >-
 
 # Biblos — engenharia do app
 
-Skill de **criação e manutenção do produto**. Credenciais/segredos: skill `security`. Segurança de ficheiros de arquivo/áudio: skill `nao-destrutivo`. Pipeline ElevenLabs: skill `agentask`. Ambiente/builds: skill `pipeline`.
+Skill de **criação e manutenção do produto**. Credenciais/segredos: skill `security`. Segurança de ficheiros de arquivo/áudio: skill `nao-destrutivo`. Pipeline ElevenLabs: skill `agentask`. Ambiente/builds: skill `pipeline`. Metodologia (PLAN → DO → CHECK → ACT): skill `pdca-dev`. Não-regressão (`test:regression`, validados): skill `regression-test`.
 
 ## Projecto
 
@@ -28,7 +28,7 @@ npm run mobile:sync
 npm run mobile:apk
 ```
 
-Scripts úteis: `bible:s21`, `bible:study:export`, `bible:study:stage`, `icons:generate`, testes `test:s21-search` / `test:study-nav`.
+Scripts úteis: `bible:s21`, `bible:study:export`, `bible:study:stage`, `icons:generate`; testes: `test:regression` (todos) ou por área (ver skill `regression-test`).
 
 ## Arquitectura (mapa)
 

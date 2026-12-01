@@ -1,0 +1,23 @@
+# Comportamentos validados (contrato de não-regressão)
+
+Cada linha é um comportamento entregue e aceite (sem objeção do utilizador).
+Não mudar sem pedido explícito; se um pedido o mudar, atualizar a linha.
+Formato: `data · área · comportamento · commit`.
+
+## Leitor da Bíblia
+- 2026-12-01 · marcas · Marcar/desmarcar versículo não trava o scroll a seguir (quota e atividade em idle, sem re-render síncrono do App) · 3e60390
+- 2026-12-01 · carregamento · Trocar de separador a meio do carregamento de um capítulo retoma o pedido ao voltar (sem barra de carga infinita) · 4becba9
+- 2026-12-01 · carregamento · Livros S21 em cache em memória (LRU 4): sem fetch/JSON.parse duplo por capítulo nem no prefetch · 4becba9
+- 2026-12-01 · leitor · Tipografia, tema resolvido e hero do livro vivem em hooks próprios; prefs lidas 1× por montagem · 4becba9
+- antes de 2026-12-01 · versões · Troca S21/HT98/APOC transacional; HT98 offline sem parse de 8 MB no arranque · b12f00b
+- antes de 2026-12-01 · controlos · Controlos escondidos não recebem toques (✕ do retorno ao histórico) · 574477a
+
+## Tema
+- 2026-12-01 · tema · Só Clair / Sombre / Système, com as cores originais (teste azul-petróleo revertido a pedido) · f9a2f02
+
+## Arranque
+- 2026-12-01 · boot · Splash/ecrã nunca ficam presos: passos de boot não bloqueiam o render, erro esconde a splash, teto de 5 s · 770ca9f
+- 2026-12-01 · boot · Ecrã de arranque com « BIBLOS » que só aparece com a fonte pronta e sai com fade · 770ca9f
+  - 2026-12-01 · alterado a pedido: logo na mesma fonte da marca do cartão de partilha (Unbounded 900, sem tracking), um só ficheiro em public/fonts para os dois
+  - 2026-12-01 · alterado a pedido (cold loading): o logo fica até ao 1.º conteúdo do leitor (capítulo, gate offline, erro ou nota do dia), com barra de carga só após 800 ms; splash nativa continua a sair no shell pronto (teto 5 s), logo com teto de 10 s; fora do leitor sai logo
+- 2026-12-01 · nativo · Cores nativas de arranque seguem claro/escuro do sistema (values-night) · 770ca9f
