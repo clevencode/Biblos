@@ -4319,6 +4319,7 @@ export function BibleReaderView({
                 [
                   ["light", "light_mode", "profile.themeLight"],
                   ["dark", "dark_mode", "profile.themeDark"],
+                  ["petrol", "water_drop", "profile.themePetrol"],
                   ["system", "routine", "profile.themeSystem"],
                 ] as const
               ).map(([pref, icon, labelKey]) => {

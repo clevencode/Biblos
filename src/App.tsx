@@ -49,6 +49,7 @@ import { useNarrow } from "./layout";
 import { BIBLE_COMPACT_TOOLS_MENU } from "./bible/bibleChromeLayout";
 import {
   applyTheme,
+  themeBackground,
   loadThemePref,
   saveThemePref,
   watchSystemTheme,
@@ -192,7 +193,7 @@ function BiblosConsumerApp() {
   }, [themePref]);
 
   useEffect(() => {
-    void syncNativeChrome(applyTheme(themePref));
+    void syncNativeChrome(applyTheme(themePref), themeBackground(themePref));
   }, [themePref]);
 
   useEffect(() => {

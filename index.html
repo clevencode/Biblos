@@ -42,17 +42,21 @@
         try {
           var key = "biblos-theme";
           var pref = localStorage.getItem(key);
-          if (pref !== "light" && pref !== "dark" && pref !== "system") pref = "system";
+          if (pref !== "light" && pref !== "dark" && pref !== "petrol" && pref !== "system") pref = "system";
+          /* Azul-petróleo = paleta sobre o tema escuro (ver theme.ts). */
+          var petrol = pref === "petrol";
           var dark =
+            petrol ||
             pref === "dark" ||
             (pref === "system" &&
               window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           var theme = dark ? "dark" : "light";
-          var color = dark ? "#0d1117" : "#FFFFFF";
-          var ink = dark ? "#ffffff" : "#0d1117";
+          var color = petrol ? "#002B2B" : dark ? "#0d1117" : "#FFFFFF";
+          var ink = petrol ? "#E3F1F1" : dark ? "#ffffff" : "#0d1117";
           var root = document.documentElement;
           root.dataset.theme = theme;
+          if (petrol) root.dataset.palette = "petrol";
           root.style.colorScheme = theme;
           root.style.backgroundColor = color;
           root.style.color = ink;
@@ -90,6 +94,12 @@
       html[data-theme="light"] #root {
         background: #ffffff;
         color: #0d1117;
+      }
+      html[data-palette="petrol"],
+      html[data-palette="petrol"] body,
+      html[data-palette="petrol"] #root {
+        background: #002b2b;
+        color: #e3f1f1;
       }
     </style>
   </head>

@@ -16,6 +16,7 @@ import {
   CloudOff,
   Copy,
   Download,
+  Droplet,
   Eye,
   EyeOff,
   Fullscreen,
@@ -70,6 +71,7 @@ export type BiblosIconName =
   | "light_mode"
   | "dark_mode"
   | "routine"
+  | "water_drop"
   | "check_circle"
   | "download"
   | "history"
@@ -120,6 +122,7 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   light_mode: { line: Sun },
   dark_mode: { line: Moon },
   routine: { line: SunMoon },
+  water_drop: { line: Droplet },
   check_circle: { line: CircleCheck, fill: CircleCheckFill },
   download: { line: Download },
   history: { line: History },

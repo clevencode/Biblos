@@ -138,6 +138,7 @@ export type UiCopyKey =
   | "profile.langHt"
   | "profile.themeLight"
   | "profile.themeDark"
+  | "profile.themePetrol"
   | "profile.themeSystem"
   | "profile.storage"
   | "profile.storageCache"
@@ -530,6 +531,7 @@ const FR: Dict = {
   "profile.langHt": "Kreyòl",
   "profile.themeLight": "Clair",
   "profile.themeDark": "Sombre",
+  "profile.themePetrol": "Pétrole",
   "profile.themeSystem": "Système",
   "profile.storage": "Stockage",
   "profile.storageCache": "Cache",
@@ -936,6 +938,7 @@ const HT: Dict = {
   "profile.langHt": "Kreyòl",
   "profile.themeLight": "Klè",
   "profile.themeDark": "Fènwa",
+  "profile.themePetrol": "Petwòl",
   "profile.themeSystem": "Sistèm",
   "profile.storage": "Depo",
   "profile.storageCache": "Cache",
