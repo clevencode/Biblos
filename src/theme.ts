@@ -1,9 +1,4 @@
-/**
- * Thème CLEVENCODE — light | dark | system, + cor do tema (neutral | petrol).
- * A cor é independente do claro/escuro: `petrol` (azul-petróleo) mantém
- * `data-theme` e todas as regras light/dark, e só troca os tokens de cor
- * (`html[data-palette="petrol"]` em index.css).
- */
+/** Thème CLEVENCODE — light | dark | system. */
 
 import {
   getStorageAdapter,
@@ -11,11 +6,9 @@ import {
 } from "./services/storage/StorageAdapter";
 
 export type ThemePref = "light" | "dark" | "system";
-export type ThemeColor = "neutral" | "petrol";
 export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = STORAGE_PREF_KEYS.theme;
-export const THEME_COLOR_STORAGE_KEY = STORAGE_PREF_KEYS.themeColor;
 
 /** Âncoras do color system (CSS: --ink / --paper). */
 export const BRAND_INK = "#0D1117";
@@ -26,49 +19,8 @@ export const THEME_COLORS: Record<ResolvedTheme, string> = {
   dark: BRAND_INK,
 };
 
-/** Fundo / texto por cor e tema resolvido — iguais ao CSS e ao boot (index.html). */
-const THEME_COLOR_BG: Record<ThemeColor, Record<ResolvedTheme, string>> = {
-  neutral: { light: BRAND_PAPER, dark: BRAND_INK },
-  petrol: { light: "#F1F8F8", dark: "#000E0E" },
-};
-const THEME_COLOR_FG: Record<ThemeColor, Record<ResolvedTheme, string>> = {
-  neutral: { light: BRAND_INK, dark: BRAND_PAPER },
-  petrol: { light: "#002B2B", dark: "#E3F1F1" },
-};
-
 export function isThemePref(value: unknown): value is ThemePref {
   return value === "light" || value === "dark" || value === "system";
-}
-
-export function isThemeColor(value: unknown): value is ThemeColor {
-  return value === "neutral" || value === "petrol";
-}
-
-export function loadThemeColor(): ThemeColor {
-  try {
-    const raw = localStorage.getItem(THEME_COLOR_STORAGE_KEY);
-    if (isThemeColor(raw)) return raw;
-  } catch {
-    /* ignore */
-  }
-  return "neutral";
-}
-
-export function saveThemeColor(color: ThemeColor): void {
-  try {
-    localStorage.setItem(THEME_COLOR_STORAGE_KEY, color);
-  } catch {
-    /* ignore */
-  }
-  void getStorageAdapter().setString(THEME_COLOR_STORAGE_KEY, color);
-}
-
-/** Cor de fundo do tema (meta theme-color, status bar nativa). */
-export function themeBackground(
-  pref: ThemePref = loadThemePref(),
-  color: ThemeColor = loadThemeColor(),
-): string {
-  return THEME_COLOR_BG[color][resolveTheme(pref)];
 }
 
 /** Leitura síncrona (localStorage / espelho Preferences). */
@@ -114,10 +66,8 @@ export function themePrefLabel(pref: ThemePref): string {
   return resolved === "light" ? "Thème clair" : "Thème sombre";
 }
 
-export function updateThemeColorMeta(
-  resolved: ResolvedTheme,
-  color: string = THEME_COLORS[resolved],
-): void {
+export function updateThemeColorMeta(resolved: ResolvedTheme): void {
+  const color = THEME_COLORS[resolved];
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", color);
   const apple = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -126,23 +76,18 @@ export function updateThemeColorMeta(
   }
 }
 
-/** Applique le thème résolu (+ cor) sur <html> + meta. */
-export function applyTheme(
-  pref: ThemePref = loadThemePref(),
-  color: ThemeColor = loadThemeColor(),
-): ResolvedTheme {
+/** Applique le thème résolu sur <html> + meta. */
+export function applyTheme(pref: ThemePref = loadThemePref()): ResolvedTheme {
   const resolved = resolveTheme(pref);
   const root = document.documentElement;
-  const bg = THEME_COLOR_BG[color][resolved];
-  const fg = THEME_COLOR_FG[color][resolved];
+  const bg = THEME_COLORS[resolved];
+  const fg = resolved === "dark" ? BRAND_PAPER : BRAND_INK;
   root.dataset.theme = resolved;
-  if (color === "neutral") delete root.dataset.palette;
-  else root.dataset.palette = color;
   root.style.colorScheme = resolved;
   /* Mantém inline até o CSS do tema estar activo — evita flash/CLS no relançamento. */
   root.style.backgroundColor = bg;
   root.style.color = fg;
-  updateThemeColorMeta(resolved, bg);
+  updateThemeColorMeta(resolved);
   return resolved;
 }
 

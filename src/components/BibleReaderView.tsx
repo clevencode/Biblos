@@ -180,12 +180,7 @@ import {
   savePreferredVerseColor,
   verseMarkVars,
 } from "../verseColors";
-import {
-  resolveTheme,
-  type ResolvedTheme,
-  type ThemeColor,
-  type ThemePref,
-} from "../theme";
+import { resolveTheme, type ResolvedTheme, type ThemePref } from "../theme";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
 import {
   useVerseMarkNeighbors,
@@ -626,9 +621,6 @@ type BibleReaderViewProps = {
   /** Tema (mesma preferência do Profil) — secção « Thème » do Menu. */
   themePref?: ThemePref;
   onSetTheme?: (pref: ThemePref) => void;
-  /** Cor do tema (neutra / azul-petróleo), independente de claro/escuro. */
-  themeColor?: ThemeColor;
-  onSetThemeColor?: (color: ThemeColor) => void;
   /** Navigation externe (rappel → Lecture). */
   focusRef?: string | null;
   /** Força a versão ativa antes de aplicar `focusRef` (histórico isolado). */
@@ -852,8 +844,6 @@ export function BibleReaderView({
   initialRef = "Jean 3.16",
   themePref,
   onSetTheme,
-  themeColor = "neutral",
-  onSetThemeColor,
   focusRef = null,
   focusVersionId = null,
   focusSeq = 0,
@@ -4346,46 +4336,6 @@ export function BibleReaderView({
                     }}
                   >
                     <YvIcon name={icon} className="bible-yv-layout-icon" />
-                    <span>{t(labelKey)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-        {onSetThemeColor ? (
-          <div
-            className="bible-yv-tools-versions bible-yv-tools-theme"
-            role="group"
-            aria-label={t("profile.themeColor")}
-          >
-            <span className="bible-yv-layout-col-label">
-              {t("profile.themeColor")}
-            </span>
-            <div className="bible-yv-tools-theme-options">
-              {(
-                [
-                  ["neutral", "profile.themeColorNeutral"],
-                  ["petrol", "profile.themePetrol"],
-                ] as const
-              ).map(([color, labelKey]) => {
-                const on = themeColor === color;
-                return (
-                  <button
-                    key={color}
-                    type="button"
-                    className={`bible-yv-layout-option bible-yv-tools-theme-option${
-                      on ? " is-active" : ""
-                    }`}
-                    aria-pressed={on}
-                    onClick={() => {
-                      if (!on) onSetThemeColor(color);
-                    }}
-                  >
-                    <span
-                      className={`bible-yv-tools-theme-swatch is-${color}`}
-                      aria-hidden="true"
-                    />
                     <span>{t(labelKey)}</span>
                   </button>
                 );
