@@ -1,5 +1,4 @@
 import type { PassageLoadErrorKind } from "../passageLoadError";
-import { PASSAGE_LOADING_COPY } from "./loadingConstants";
 import type { PassageViewState } from "./types";
 
 /** Apresentação derivada — barra do topbar só em reload/swap (não no cold open). */
@@ -47,26 +46,19 @@ export function passagePresentation(input: {
   };
 }
 
-export function passageChapterLoadingLead(
-  presentation: Pick<PassagePresentation, "isReloading">,
-): string {
-  return presentation.isReloading
-    ? PASSAGE_LOADING_COPY.reloadingChapter
-    : PASSAGE_LOADING_COPY.openingChapter;
-}
-
+/**
+ * Texto da região aria-live. As frases vêm traduzidas do componente (a UI
+ * muda de idioma com a versão: FR na S21/APOC, HT na HT98).
+ */
 export function passageLiveStatusLabel(input: {
   presentation: PassagePresentation;
   locationLabel: string;
   error: string | null;
+  copy: { opening: string; reloading: string };
 }): string {
   if (input.error) return input.error;
-  if (input.presentation.statusLine === "opening") {
-    return PASSAGE_LOADING_COPY.openingChapter;
-  }
-  if (input.presentation.statusLine === "reload") {
-    return PASSAGE_LOADING_COPY.reloadingChapter;
-  }
+  if (input.presentation.statusLine === "opening") return input.copy.opening;
+  if (input.presentation.statusLine === "reload") return input.copy.reloading;
   return input.locationLabel;
 }
 

@@ -27,7 +27,7 @@ export const initialPassageViewState: PassageViewState = { status: "idle", schem
 
 function previousPassage(state: PassageViewState): YouVersionPassage | null {
   if (state.status === "success") return state.passage;
-  if (state.status === "loading") return state.stalePassage;
+  if (state.status === "loading" || state.status === "error") return state.stalePassage;
   return null;
 }
 
@@ -68,6 +68,8 @@ export function passageReducer(
         schema: action.schema,
         errorKind: action.errorKind,
         message: action.message,
+        stalePassage:
+          state.status === "loading" && state.reload ? state.stalePassage : null,
       };
     default:
       return state;
@@ -76,7 +78,7 @@ export function passageReducer(
 
 export function displayPassageFromViewState(state: PassageViewState): YouVersionPassage | null {
   if (state.status === "success") return state.passage;
-  if (state.status === "loading" && state.stalePassage) return state.stalePassage;
+  if (state.status === "loading" || state.status === "error") return state.stalePassage;
   return null;
 }
 
@@ -85,6 +87,5 @@ export function isPassageLoading(state: PassageViewState): boolean {
 }
 
 export function passageViewStateSchema(state: PassageViewState): PassageLayoutSchema | null {
-  if (state.status === "idle") return state.schema;
   return state.schema;
 }

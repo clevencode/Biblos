@@ -324,6 +324,11 @@ export type UiCopyKey =
   | "verse.colorTitle"
   | "color.title"
   | "color.apply"
+  | "passage.opening"
+  | "passage.reloading"
+  | "passage.preparingBooks"
+  | "passage.noVerses"
+  | "passage.empty"
   | "color.modify"
   | "verse.editMark"
   | "color.wheel"
@@ -724,6 +729,11 @@ const FR: Dict = {
   "verse.colorTitle": "Personnaliser la couleur",
   "color.title": "Couleur",
   "color.apply": "Appliquer",
+  "passage.opening": "Ouverture du chapitre…",
+  "passage.reloading": "Mise à jour du chapitre…",
+  "passage.preparingBooks": "Préparation de la liste…",
+  "passage.noVerses": "Aucun verset",
+  "passage.empty": "Choisis un livre et un chapitre pour lire.",
   "color.modify": "Modifier",
   "color.wheel": "Roue de couleur",
   "color.wheelValue": "{hue} · {hex}",
@@ -1124,6 +1134,11 @@ const HT: Dict = {
   "verse.colorTitle": "Personnalize koulè a",
   "color.title": "Koulè",
   "color.apply": "Aplike",
+  "passage.opening": "N ap louvri chapit la…",
+  "passage.reloading": "N ap mete chapit la ajou…",
+  "passage.preparingBooks": "N ap prepare lis la…",
+  "passage.noVerses": "Pa gen vèsè",
+  "passage.empty": "Chwazi yon liv ak yon chapit pou li.",
   "color.modify": "Modifye",
   "color.wheel": "Wou koulè",
   "color.wheelValue": "{hue} · {hex}",

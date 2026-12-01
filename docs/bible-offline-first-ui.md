@@ -60,7 +60,7 @@ Selectors puros em `src/bible/viewState/selectors.ts` e `bibleChrome.ts` — a U
 | Selector / helper | Consumidor | O que deriva |
 |-------------------|------------|----------------|
 | `passagePresentation` | `usePassageViewModel` → `BibleReaderView` | `ariaBusy`, `statusLine`, `inFlight`, `isOpening` / `isReloading` |
-| `passageLiveStatusLabel` / `PASSAGE_LOADING_COPY` | live region + topbar loading bar | textos FR únicos |
+| `passageLiveStatusLabel` + `uiCopy` (`passage.*`) | live region + topbar loading bar | textos FR/HT (seguem a versão) |
 | `biblePickerChrome` | `BibleReaderView` (chips + roll) | `chipsHydrating`, `pickerPanelOpenAllowed`, `controlsDisabled` |
 | `passagePickerChrome` | `BiblePassageScrollPicker` | `inFlight`, `schema` |
 | `mergeBibleReaderErrors` | barra de erro | prioridade: falha de passagem → erro de chrome (offline/áudio) |

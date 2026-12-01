@@ -61,6 +61,47 @@ assert.equal(state.reload, false);
 /** Troca de capítulo mantém texto anterior (anti-CLS); barra no topbar. */
 assert.equal(displayPassageFromViewState(state)?.id, "JHN.1");
 
+/** Troca de capítulo que falha: o texto antigo NÃO fica (não é o capítulo pedido). */
+{
+  const failedSwap = passageReducer(state, {
+    type: "RESOLVE_ERR",
+    schema: jhn2,
+    errorKind: "generic",
+    message: "x",
+  });
+  assert.equal(failedSwap.status, "error");
+  assert.equal(displayPassageFromViewState(failedSwap), null);
+}
+
+/** Reload do mesmo capítulo que falha: o texto fica no ecrã sob o erro. */
+{
+  let s = passageReducer(initialPassageViewState, { type: "NAVIGATE", schema: jhn1 });
+  s = passageReducer(s, { type: "RESOLVE_OK", schema: jhn1, passage: sample });
+  s = passageReducer(s, { type: "NAVIGATE", schema: jhn1 });
+  s = passageReducer(s, {
+    type: "RESOLVE_ERR",
+    schema: jhn1,
+    errorKind: "offline_not_cached",
+    message: "x",
+  });
+  assert.equal(s.status, "error");
+  assert.equal(displayPassageFromViewState(s)?.id, "JHN.1");
+  /* Com o texto em memória o gate de download não aparece (a barra mostra o erro). */
+  assert.equal(
+    showOfflineChapterGate({
+      passageErrorKind: "offline_not_cached",
+      localBundledAvailable: false,
+      versesInMemory: Boolean(displayPassageFromViewState(s)?.verses?.length),
+    }),
+    false,
+  );
+  /* Novo retry a partir do erro continua a ser um reload com o mesmo texto. */
+  s = passageReducer(s, { type: "NAVIGATE", schema: jhn1 });
+  assert.equal(s.status, "loading");
+  assert.equal(s.reload, true);
+  assert.equal(displayPassageFromViewState(s)?.id, "JHN.1");
+}
+
 const openingIdle = passagePresentation({
   viewState: { status: "idle", schema: null },
   loading: true,

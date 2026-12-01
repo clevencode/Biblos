@@ -73,8 +73,7 @@ export function usePassageViewModel(options: UsePassageViewModelOptions) {
   const passageErrorKind: PassageLoadErrorKind =
     viewState.status === "error" ? viewState.errorKind : "generic";
 
-  const activeSchema: PassageLayoutSchema | null =
-    viewState.status === "idle" ? viewState.schema : viewState.schema;
+  const activeSchema: PassageLayoutSchema | null = viewState.schema;
 
   const presentation = passagePresentation({
     viewState,

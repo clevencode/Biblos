@@ -3,8 +3,6 @@ import type { YouVersionBible, YouVersionPassage } from "../../youversion/client
 
 export const PASSAGE_DEFAULT_VERSE_COUNT = 24;
 
-export type PassageEmptyReason = "no_selection" | "missing_offline";
-
 /** Metadados de layout da passagem (contagem de versículos, USFM). */
 export type PassageLayoutSchema = {
   usfm: string;
@@ -35,13 +33,14 @@ export type PassageViewState =
       bible?: YouVersionBible | null;
     }
   | {
-      status: "empty";
-      schema: PassageLayoutSchema;
-      reason: PassageEmptyReason;
-    }
-  | {
       status: "error";
       schema: PassageLayoutSchema;
       errorKind: PassageLoadErrorKind;
       message: string;
+      /**
+       * Reload do mesmo capítulo que falhou: o texto que já estava no ecrã
+       * continua visível sob o erro (não destrutivo). Troca de capítulo que
+       * falha → null (o texto antigo não é o capítulo pedido).
+       */
+      stalePassage: YouVersionPassage | null;
     };

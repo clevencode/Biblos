@@ -78,6 +78,8 @@ export async function loadPassageViewState(input: {
         schema,
         errorKind,
         message: errMsg,
+        /* O repositório não conhece o ecrã; o reducer decide se mantém o texto. */
+        stalePassage: null,
       };
     }
 
@@ -100,6 +102,7 @@ export async function loadPassageViewState(input: {
       schema,
       errorKind,
       message,
+      stalePassage: null,
     };
   }
 }

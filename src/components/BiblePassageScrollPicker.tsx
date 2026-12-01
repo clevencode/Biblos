@@ -9,7 +9,7 @@ import type { PickGridScrollKind } from "../bible/passageDiscovery/pickGridScrol
 import { buildChapterIdsByBook } from "../bible/passageDiscovery/chapterIdsByBook";
 import type { BibleSearchHit, YouVersionBook } from "../youversion/client";
 import { BiblePassageDiscoveryList } from "./BiblePassageDiscoveryList";
-import { PASSAGE_LOADING_COPY } from "../bible/viewState/loadingConstants";
+import { useUiLocale } from "../i18n/UiLocaleContext";
 import type { PassagePickerChrome } from "../bible/viewState/passagePickerChrome";
 import type { DiscoveryJump, PassageDiscoveryResult } from "../bible/passageDiscovery/types";
 import type { BibleTextVersionId } from "../bible/bibleVersions";
@@ -104,6 +104,7 @@ export const BiblePassageScrollPicker = forwardRef<HTMLDivElement, BiblePassageS
     },
     ref,
   ) {
+    const { t } = useUiLocale();
     const gridRef = useRef<HTMLDivElement>(null);
     const restoredScrollKeyRef = useRef<string | null>(null);
     /** scrollTop guardado ainda não aplicável (conteúdo por carregar). */
@@ -292,14 +293,12 @@ export const BiblePassageScrollPicker = forwardRef<HTMLDivElement, BiblePassageS
         </div>
         {step === "book" && !books.length ? (
           <p className="bible-yv-pick-loading bible-yv-muted bible-yv-pick-roll-empty">
-            {PASSAGE_LOADING_COPY.pickerPreparingBooks}
+            {t("passage.preparingBooks")}
           </p>
         ) : null}
         {step === "verse" && !verseOptions.length ? (
           <p className="bible-yv-pick-loading bible-yv-muted bible-yv-pick-roll-empty">
-            {inFlight
-              ? PASSAGE_LOADING_COPY.pickerVerseOpening
-              : "Aucun verset"}
+            {inFlight ? t("passage.opening") : t("passage.noVerses")}
           </p>
         ) : null}
       </div>

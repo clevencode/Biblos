@@ -93,7 +93,6 @@ import { BibleOfflineChapterGate } from "./BibleOfflineChapterGate";
 import type { DiscoveryJump } from "../bible/passageDiscovery/types";
 import {
   OVERLAY_DISMISS_SWALLOW_MS,
-  PASSAGE_LOADING_COPY,
   biblePickerChrome,
   bibleReaderErrorMessage,
   mergeBibleReaderErrors,
@@ -5198,8 +5197,8 @@ export function BibleReaderView({
             role="progressbar"
             aria-label={
               presentation.isReloading
-                ? PASSAGE_LOADING_COPY.reloadingChapter
-                : PASSAGE_LOADING_COPY.openingChapter
+                ? t("passage.reloading")
+                : t("passage.opening")
             }
           />
         ) : null}
@@ -5373,7 +5372,12 @@ export function BibleReaderView({
       {showStudyReturnNav ? renderStudyReturnNav() : null}
       {showPlanReturnNav ? renderPlanReturnNav() : null}
       <div id={statusId} className="sr-only" aria-live="polite">
-        {passageLiveStatusLabel({ presentation, locationLabel, error })}
+        {passageLiveStatusLabel({
+          presentation,
+          locationLabel,
+          error,
+          copy: { opening: t("passage.opening"), reloading: t("passage.reloading") },
+        })}
       </div>
 
       <div
@@ -5429,7 +5433,9 @@ export function BibleReaderView({
             </button>
           </div>
         ) : null}
-        {error && passageErrorKind !== "offline_not_cached" ? (
+        {/* O gate de download substitui a barra só quando aparece (sem texto);
+            com o texto do capítulo ainda no ecrã, o erro fica na barra. */}
+        {error && !showOfflineChapterGateUi ? (
           <div className="bible-yv-error-bar" role="alert" aria-live="assertive">
             <YvIcon name="info" className="bible-yv-error-icon" />
             <p className="bible-yv-error" id={error ? `${statusId}-error` : undefined}>
@@ -5546,7 +5552,7 @@ export function BibleReaderView({
         ) : passage?.content ? (
           <p className="bible-text">{passage.content}</p>
         ) : !presentation.inFlight && !isUsfmBookId(bookId) ? (
-          <p className="bible-yv-muted">{PASSAGE_LOADING_COPY.emptyPassage}</p>
+          <p className="bible-yv-muted">{t("passage.empty")}</p>
         ) : null}
         {!showOfflineChapterGateUi &&
         (passage?.verses?.length || passage?.content)

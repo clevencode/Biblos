@@ -30,7 +30,7 @@ O utilizador chega aqui depois de escolher um capítulo (mesmo livro/capítulo j
 | Chrome de carga | `src/bible/viewState/passagePickerChrome.ts` |
 | Skeleton da grelha | `src/bible/viewState/pickerViewState.ts` (`buildVersePickerSkeleton`) |
 | Células loading | `src/components/BiblePickGridSkeleton.tsx` |
-| Textos de loading | `src/bible/viewState/loadingConstants.ts` |
+| Textos de loading | `src/i18n/uiCopy.ts` (chaves `passage.*`, FR/HT) |
 | Estilos | `src/index.css` (`.bible-yv-passage-scroll-panel`, `.bible-yv-pick-roll-subhead`, `.bible-yv-pick-cell`) |
 
 **Pai imediato:** `renderPassageRoll` → contentor `.bible-yv-passage-roll` + `BiblePassageScrollPicker` com `step={passageStep}`.
@@ -125,7 +125,7 @@ Cancelar roll (`closePicker`) repõe `pendingVerseStep.current = false`.
 Enquanto `showDeferredUi`:
 
 - Grelha: `BiblePickGridSkeleton` com schema USFM + slots (`gridVerseSlots` ou estimativa `min(50, max(len, 24))`).
-- Rodapé: `role="status"` com `PASSAGE_LOADING_COPY.pickerVerseOpening`.
+- Rodapé: `role="status"` com `t("passage.opening")`.
 
 Quando `!showDeferredUi && !verseOptions.length` → «Aucun verset».
 
@@ -180,7 +180,7 @@ Classes no painel: `bible-yv-passage-scroll-panel is-open is-header-roll is-vers
 
 ## Alterações seguras
 
-- Ajustar copy FR em `loadingConstants` ou labels ARIA no picker.
+- Ajustar copy FR/HT nas chaves `passage.*` de `uiCopy.ts` ou labels ARIA no picker.
 - Alterar morfologia do skeleton via `buildVersePickerSkeleton` / `activeSchema.gridVerseSlots`.
 - Melhorar destaque `is-on` (CSS apenas) sem mudar `jumpToVerse`.
 

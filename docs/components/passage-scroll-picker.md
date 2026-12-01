@@ -45,7 +45,7 @@ Ver tipos em `BiblePassageScrollPicker.tsx`:
 - **Acordeão versículos:** com query + hits, mantém `bible-yv-pick-verse-panel`.
 - **Passo `chapter`:** legado / inalcançável no fluxo canónico (chip capítulo abre `book` + expand do livro actual).
 - **Verse grid:** só se `VITE_PASSAGE_PICKER_FLOW` for `legacy`/`verse`/`0`.
-- **Empty states:** copy em `PASSAGE_LOADING_COPY` e mensagens FR locais.
+- **Empty states:** copy nas chaves `passage.*` de `uiCopy.ts` (FR/HT).
 
 ---
 
