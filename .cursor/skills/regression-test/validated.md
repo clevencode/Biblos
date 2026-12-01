@@ -21,3 +21,7 @@ Formato: `data · área · comportamento · commit`.
   - 2026-12-01 · alterado a pedido: logo na mesma fonte da marca do cartão de partilha (Unbounded 900, sem tracking), um só ficheiro em public/fonts para os dois
   - 2026-12-01 · alterado a pedido (cold loading): o logo fica até ao 1.º conteúdo do leitor (capítulo, gate offline, erro ou nota do dia), com barra de carga só após 800 ms; splash nativa continua a sair no shell pronto (teto 5 s), logo com teto de 10 s; fora do leitor sai logo
 - 2026-12-01 · nativo · Cores nativas de arranque seguem claro/escuro do sistema (values-night) · 770ca9f
+
+## Superfície de leitura (pendente de validação do utilizador)
+- 2026-12-01 · scroll · Fechar o painel do versículo (após marcar/desmarcar) não faz saltar o scroll no fim do capítulo: espaço `--verse-tail-hold` entra quando a clearance sai e é aparado fora do ecrã
+- 2026-12-01 · renders · Selecionar/fechar versículo só re-renderiza os versículos que mudam (`hasSelection` só com intervalo de deep link)

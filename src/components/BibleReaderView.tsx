@@ -211,6 +211,8 @@ type VersionJump = {
  * Sem CSS variable por pixel — evita reflow/layout thrash no scroll.
  */
 const BIBLE_HEAD_COMPACT_ENTER_PX = 52;
+/** Folga do espaço pós-painel acima da altura do painel (navbar + safe-area). */
+const VERSE_TAIL_HOLD_EXTRA_PX = 200;
 const BIBLE_HEAD_COMPACT_EXIT_PX = 14;
 
 /** Lock curto ao forçar show do chrome (modal / restore). Hide-on-scroll desactivado. */
@@ -3382,6 +3384,38 @@ export function BibleReaderView({
     return () => cancelAnimationFrame(raf);
   }, [showCreateCard, verseActionsTab, highlightVerse]);
 
+  /*
+   * Fecho do painel sem salto: com o painel, a passagem tem clearance extra em
+   * baixo (altura do painel). Tirá-la de uma vez no fecho encolhe o conteúdo e
+   * o browser prende o scroll se o versículo estava no fim do capítulo — o
+   * texto saltava logo depois de marcar. `--verse-tail-hold` (medido com o
+   * painel aberto) vira um espaço no fim da passagem no MESMO recálculo de
+   * estilo em que a clearance sai (CSS `:not(.has-verse-actions)`), por isso
+   * nada encolhe. Depois é aparado só na parte fora do ecrã (logo a seguir e
+   * a cada scroll): nunca se vê mais espaço vazio do que já se via.
+   */
+  const verseTailHoldPxRef = useRef(0);
+  const showCreateCardRef = useRef(showCreateCard);
+  showCreateCardRef.current = showCreateCard;
+  const releaseVerseTailHold = () => {
+    verseTailHoldPxRef.current = 0;
+    readerRef.current?.style.removeProperty("--verse-tail-hold");
+  };
+  /** Painel fechado: corta a parte do espaço que está abaixo do ecrã. */
+  const maybeReleaseVerseTailHold = (root: HTMLElement) => {
+    const hold = verseTailHoldPxRef.current;
+    if (!hold || showCreateCardRef.current) return;
+    const slack = root.scrollHeight - root.scrollTop - root.clientHeight;
+    if (slack < 1) return;
+    const next = Math.ceil(hold - slack);
+    if (next <= 0) {
+      releaseVerseTailHold();
+      return;
+    }
+    verseTailHoldPxRef.current = next;
+    readerRef.current?.style.setProperty("--verse-tail-hold", `${next}px`);
+  };
+
   /** Altura do sheet → clearance da passagem; rAF + observe estável (sem recriar a cada select). */
   useLayoutEffect(() => {
     const reader = readerRef.current;
@@ -3389,7 +3423,13 @@ export function BibleReaderView({
     if (!reader) return;
     if (!showCreateCard || !sheet) {
       reader.style.removeProperty("--verse-actions-sheet-h");
-      return;
+      if (!verseTailHoldPxRef.current) return;
+      /* Logo após o fecho (layout já com o espaço): aparar o que não se vê. */
+      const trim = requestAnimationFrame(() => {
+        const root = passageScrollRef.current;
+        if (root) maybeReleaseVerseTailHold(root);
+      });
+      return () => cancelAnimationFrame(trim);
     }
     let raf = 0;
     let lastH = -1;
@@ -3401,6 +3441,11 @@ export function BibleReaderView({
         if (h === lastH) return;
         lastH = h;
         reader.style.setProperty("--verse-actions-sheet-h", `${h}px`);
+        /* Cota superior da clearance do painel (altura + navbar/safe-area):
+         * no fecho o espaço é ≥ ao que sai → o scroll nunca é preso. */
+        const hold = h + VERSE_TAIL_HOLD_EXTRA_PX;
+        verseTailHoldPxRef.current = hold;
+        reader.style.setProperty("--verse-tail-hold", `${hold}px`);
       });
     };
     apply();
@@ -3412,6 +3457,12 @@ export function BibleReaderView({
       reader.style.removeProperty("--verse-actions-sheet-h");
     };
   }, [showCreateCard]);
+  /* Outro capítulo / leitor escondido / desmontar: sem clearance pendurada. */
+  useEffect(() => {
+    if (!active) releaseVerseTailHold();
+    return () => releaseVerseTailHold();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- helper de ref
+  }, [active, bookId, chapterId]);
   const surfaceChrome = useMemo(
     () =>
       readerSurfaceChrome({
@@ -4808,6 +4859,7 @@ export function BibleReaderView({
         const delta = top - lastScrollTop.current;
         lastScrollTop.current = top;
         syncHeadCompact(top);
+        maybeReleaseVerseTailHold(root);
 
         // Anchor Lock — topVisibleUsfmId para o Navigation Flow Engine.
         const engine = navEngineRef.current;
@@ -4909,6 +4961,8 @@ export function BibleReaderView({
    * do versículo, o mesmo pill mostra Marquer / Partager (renderVerseActionFabs).
    */
   const chapterFabsHidden = pickerOpen || hasActiveModal || coldOpenEmpty;
+  const deeplinkRangeActive =
+    deeplinkEnabled && focusVerseLo != null && focusVerseHi != null;
 
   return (
     <section
@@ -5456,6 +5510,9 @@ export function BibleReaderView({
               .join(" ")}
           >
             {passage.verses.map((verse) => {
+              /* `hasSelection` só conta com intervalo de deep link (inDeeplink);
+               * sem ele passa sempre false — selecionar/fechar não re-renderiza
+               * os N versículos, só os que mudam. */
               const selected = selectedVerseSet.has(verse.number);
               const hasSelection = selectedVerseSet.size > 0;
               const isFocus = hasSelection
@@ -5472,7 +5529,7 @@ export function BibleReaderView({
                     selectedVerseSet,
                     verse.number,
                   )}
-                  hasSelection={hasSelection}
+                  hasSelection={deeplinkRangeActive && hasSelection}
                   isFocus={isFocus}
                   isRangeAnchor={isFocus}
                   focusVerseLo={focusVerseLo}

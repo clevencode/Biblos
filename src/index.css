@@ -16967,6 +16967,18 @@ html[data-theme="dark"] .top-sheet-layer > .bible-color-sheet.top-floating-sheet
   --bible-passage-clearance: calc(var(--bible-dock-lift) + 14px);
 }
 
+/*
+ * Espaço pós-painel (--verse-tail-hold, ver BibleReaderView): entra no mesmo
+ * recálculo em que a clearance do painel sai → o conteúdo não encolhe e o
+ * scroll não salta depois de marcar. Com o painel aberto vale a clearance.
+ */
+.bible-reader--yv:not(.has-verse-actions) .bible-passage::after {
+  content: "";
+  display: block;
+  height: var(--verse-tail-hold, 0px);
+  pointer-events: none;
+}
+
 .bible-reader--yv.has-verse-actions .bible-passage {
   padding-bottom: calc(
     var(--verse-actions-sheet-h, var(--bible-verse-actions-sheet-fallback, 340px)) + 16px +
