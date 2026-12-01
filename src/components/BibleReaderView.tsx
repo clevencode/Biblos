@@ -1370,7 +1370,7 @@ export function BibleReaderView({
   const verseScrollSeq = useRef(0);
   const lastAppliedVerseScroll = useRef("");
   const booted = useRef(false);
-  /** 1.ª alinhamento de scroll (ou gate offline) antes de libertar o splash. */
+  /** 1.º alinhamento de scroll (ou gate offline) feito — pára as re-tentativas. */
   const bootAlignReadyRef = useRef(false);
   const [bootAlignNudge, setBootAlignNudge] = useState(0);
   const skipNextChapterFadeRef = useRef(true);

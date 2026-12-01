@@ -12,6 +12,7 @@ import { ConsumerAuthProvider } from "./features/consumer-auth";
 import { ensureCleanSlate } from "./cleanSlate";
 import { scheduleIdle } from "./scheduleIdle";
 import { applyTheme } from "./theme";
+import { hideAppSplash } from "./boot/hideSplash";
 import { bootPassageBarPanelLayout } from "./bible/passageBarPanelLayout";
 import { bootPassagePillLayoutTest } from "./bible/passagePillLayout";
 import { bootUiColortest } from "./ui/colortest";
@@ -31,10 +32,23 @@ bootPassagePillLayoutTest();
 bootPassageBarPanelLayout();
 bootKeyboardInsets();
 
+/**
+ * Passo de arranque que não pode impedir o render: se falhar (ex. Cache API
+ * ou Preferences indisponíveis no WebView), regista e segue — antes, um erro
+ * aqui deixava o ecrã vazio (web) ou a splash nativa para sempre (APK).
+ */
+async function bootStep(name: string, run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    console.warn(`[boot] ${name} falhou`, error);
+  }
+}
+
 async function boot() {
   /* Splash nativa fica até AppReadiness (shell + 2 rAF) — anti-CLS no relançamento. */
-  await ensureCleanSlate();
-  await hydratePrefsMirror(STORAGE_PREF_KEY_LIST);
+  await bootStep("clean-slate", ensureCleanSlate);
+  await bootStep("prefs-mirror", () => hydratePrefsMirror(STORAGE_PREF_KEY_LIST));
   markPrefsMirrorReady();
 
   applyTheme();
@@ -69,6 +83,9 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[biblos]", error, info.componentStack);
+    /* O AppReadiness desmonta com o erro: sem isto a splash nativa tapava o
+     * ecrã de erro (e o « Recharger ») para sempre. */
+    void hideAppSplash();
   }
 
   render() {
@@ -87,7 +104,7 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
             gap: 6,
             padding: 24,
             textAlign: "center",
-            fontFamily: 'Outfit, "Avenir Next", "Segoe UI", sans-serif',
+            fontFamily: '"Outfit Variable", Outfit, "Avenir Next", "Segoe UI", sans-serif',
             background: dark ? "#0d1117" : "#ffffff",
             color: dark ? "#f0f6fc" : "#0d1117",
           }}
@@ -140,4 +157,8 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
   }
 }
 
-void boot();
+boot().catch((error) => {
+  /* Último recurso: nada montou — mostrar a página (vazia) em vez da splash. */
+  console.error("[boot]", error);
+  void hideAppSplash();
+});

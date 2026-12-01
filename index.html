@@ -65,7 +65,28 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Biblos</title>
+    <!-- Fonte da marca (UI) servida daqui para o logo do arranque aparecer
+         antes do bundle; a app usa estas mesmas faces (sem download duplo). -->
+    <link rel="preload" href="/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      /* Outfit Variable (OFL — public/fonts/OFL-outfit.txt). */
+      @font-face {
+        font-family: "Outfit Variable";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 100 900;
+        src: url(/fonts/outfit-latin-ext-wght-normal.woff2) format("woff2-variations");
+        unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+      }
+      @font-face {
+        font-family: "Outfit Variable";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 100 900;
+        src: url(/fonts/outfit-latin-wght-normal.woff2) format("woff2-variations");
+        unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+      }
+
       /*
        * Paint-stable boot: mesma geometria crítica que index.css (mobile)
        * para o 1.º frame não saltar quando o shell React monta.
@@ -91,10 +112,79 @@
         background: #ffffff;
         color: #0d1117;
       }
+      /*
+       * Ecrã de arranque: logo « Biblos » na fonte da marca (mesmo estilo de
+       * .profile-onboarding-brand). Fica por cima do shell até a app estar
+       * estável e sai com fade (hideAppSplash). O logo só aparece com a fonte
+       * pronta (ou ao fim de 300 ms) — sem salto de fonte de sistema → marca.
+       */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        background: #0d1117;
+        color: #f0f6fc;
+        transition: opacity 180ms ease;
+      }
+      html[data-theme="light"] #boot-splash {
+        background: #ffffff;
+        color: #0d1117;
+      }
+      #boot-splash.is-leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-splash-logo {
+        margin: 0;
+        font-family: "Outfit Variable", "Outfit", "Segoe UI", system-ui, sans-serif;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0;
+        transition: opacity 220ms ease;
+      }
+      #boot-splash.is-font-ready .boot-splash-logo {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash,
+        .boot-splash-logo {
+          transition: none;
+        }
+      }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-splash" aria-hidden="true">
+      <p class="boot-splash-logo">Biblos</p>
+    </div>
+    <script>
+      (function () {
+        var splash = document.getElementById("boot-splash");
+        if (!splash) return;
+        var shown = false;
+        function show() {
+          if (shown) return;
+          shown = true;
+          splash.classList.add("is-font-ready");
+        }
+        /* Rede: fonte lenta/indisponível → mostra com a de sistema. */
+        window.setTimeout(show, 300);
+        try {
+          if (document.fonts && document.fonts.load) {
+            document.fonts.load('700 1.75rem "Outfit Variable"', "BIBLOS").then(show, show);
+          } else {
+            show();
+          }
+        } catch (e) {
+          show();
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

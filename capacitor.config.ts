@@ -45,8 +45,10 @@ const config: CapacitorConfig = {
       enabled: true,
     },
     StatusBar: {
-      style: "DARK",
-      backgroundColor: "#0D1117",
+      /* Sem style/backgroundColor fixos: no arranque valem as cores nativas
+       * (claro/escuro do sistema, res/values[-night]); depois o JS alinha ao
+       * tema escolhido (`syncNativeChrome`). Fixar escuro aqui pintava a barra
+       * escura no tema claro até o JS correr. */
       overlaysWebView: false,
     },
     SplashScreen: {
@@ -54,7 +56,6 @@ const config: CapacitorConfig = {
       launchShowDuration: 0,
       launchAutoHide: false,
       launchFadeOutDuration: 0,
-      backgroundColor: "#0D1117",
       showSpinner: false,
     },
     FirebaseAuthentication: {

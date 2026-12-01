@@ -3,7 +3,9 @@
  * UI géometrica + Inter; Source Serif (partilha); Literata = default leitura.
  * Restantes famílias bíblicas: lazy em `bibleFonts.ensureBibleFontLoaded`.
  */
-import "@fontsource-variable/outfit";
+/* Outfit (UI / marca): @font-face no index.html a partir de public/fonts —
+ * pré-carregada para o logo do arranque; não importar o pacote aqui
+ * (duplicaria o download com outro URL). */
 import "@fontsource-variable/inter";
 import "@fontsource-variable/source-serif-4";
 import "@fontsource-variable/source-serif-4/wght-italic.css";

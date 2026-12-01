@@ -32,6 +32,12 @@ type AppReadinessContextValue = {
 
 const AppReadinessContext = createContext<AppReadinessContextValue | null>(null);
 
+/**
+ * Teto da splash: se o shell nunca ficar pronto (bug, render bloqueado), a
+ * splash sai na mesma — melhor UI incompleta do que um ecrã sólido preso.
+ */
+const SPLASH_MAX_MS = 5000;
+
 export function AppReadinessProvider({ children }: { children: ReactNode }) {
   const [shellReady, setShellReady] = useState(false);
   const [prefsHydrated, setPrefsHydrated] = useState(isPrefsMirrorReady);
@@ -52,6 +58,16 @@ export function AppReadinessProvider({ children }: { children: ReactNode }) {
     }),
     [phase, markShellReady, markPrefsHydrated],
   );
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (splashHiddenRef.current) return;
+      splashHiddenRef.current = true;
+      console.warn("[splash] shell não ficou pronto a tempo — splash escondida");
+      void hideAppSplash();
+    }, SPLASH_MAX_MS);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     const onOffline = () => setBrowserOffline(true);
