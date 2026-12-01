@@ -21967,9 +21967,10 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
 }
 
 /* ==========================================================================
- * TESTE — Full-Bleed Hero Image no topo do capítulo, só em leitura em tela
- * cheia (HERO_TEST no BibleReaderView). Imagem de ponta a ponta, a dissolver
- * no fundo de leitura; o título do capítulo sobe para o degradê.
+ * Full-Bleed Hero Image no topo do capítulo, só em leitura em tela cheia: a
+ * ilustração da categoria do livro (`src/bible/bookHero.ts`, `public/hero/`).
+ * Imagem de ponta a ponta, a dissolver no fundo de leitura; o título do
+ * capítulo sobe para o degradê. O foco do recorte vem inline (object-position).
  * ========================================================================== */
 .bible-reader--yv .bible-passage-hero {
   position: relative;

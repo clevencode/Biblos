@@ -192,6 +192,7 @@ import {
   type VersionPassage,
 } from "../bible/versionPassageMap";
 import { useNavigationFlow } from "../hooks/useNavigationFlow";
+import { bookHeroFor } from "../bible/bookHero";
 import {
   bookCodeToId,
   encodeUsfmId,
@@ -215,16 +216,6 @@ type VersionJump = {
   verseEnd?: number | null;
 };
 
-/**
- * TESTE — Full-Bleed Hero Image só neste capítulo (qualquer versão) e só em
- * leitura em tela cheia. Apagar esta constante (e o bloco
- * `.bible-passage-hero` no CSS) desliga-o.
- */
-const HERO_TEST = {
-  bookId: "PRO",
-  chapterId: "2",
-  src: "/hero/proverbes-2.svg",
-} as const;
 /** Panneau verset : pas de Flashcard tant que l’onglet Cartes est désactivé. */
 const FONT_DEFAULT = BIBLE_FONT_SIZE_DEFAULT;
 
@@ -1373,21 +1364,21 @@ export function BibleReaderView({
   const highlightRef = useRef<HTMLElement | null>(null);
   const passageScrollRef = useRef<HTMLElement | null>(null);
 
-  /* TESTE do hero: só em tela cheia, no capítulo HERO_TEST. */
-  const isHeroChapter =
-    bookId.toUpperCase() === HERO_TEST.bookId && chapterId === HERO_TEST.chapterId;
-  const showHeroTest = readerFullscreen && isHeroChapter;
+  /* Hero full-bleed da categoria do livro (`bookHero`), só em tela cheia. */
+  const bookHero = useMemo(() => bookHeroFor(bookId), [bookId]);
+  const hasHero = bookHero != null;
+  const showHero = readerFullscreen && hasHero;
   /*
    * Fases do hero: shown (tela cheia) → leaving (a recolher ao sair da tela
    * cheia, se estiver à vista) → hidden. Derivado no render: ao mudar de
    * capítulo ou entrar na tela cheia salta logo para a fase certa.
    */
   const [heroPhase, setHeroPhase] = useState<"hidden" | "shown" | "leaving">(
-    showHeroTest ? "shown" : "hidden",
+    showHero ? "shown" : "hidden",
   );
-  if (showHeroTest && heroPhase !== "shown") setHeroPhase("shown");
-  else if (!isHeroChapter && heroPhase !== "hidden") setHeroPhase("hidden");
-  else if (!showHeroTest && heroPhase === "shown") setHeroPhase("leaving");
+  if (showHero && heroPhase !== "shown") setHeroPhase("shown");
+  else if (!hasHero && heroPhase !== "hidden") setHeroPhase("hidden");
+  else if (!showHero && heroPhase === "shown") setHeroPhase("leaving");
   const heroRendered = heroPhase !== "hidden";
   /** Espaço que o hero acrescenta antes do texto (altura + margens negativas). */
   const heroShiftRef = useRef(0);
@@ -5457,9 +5448,7 @@ export function BibleReaderView({
         <article
         ref={passageScrollRef}
         className={`bible-passage${entryFadeIn ? " is-entry-fade" : ""}${
-          bookId.toUpperCase() === HERO_TEST.bookId && chapterId === HERO_TEST.chapterId
-            ? " is-hero-chapter"
-            : ""
+          hasHero ? " is-hero-chapter" : ""
         }`}
         aria-busy={presentation.ariaBusy || undefined}
         aria-hidden={surfaceChrome.passageInputBlocked || undefined}
@@ -5471,7 +5460,7 @@ export function BibleReaderView({
           if (chromeHiddenRef.current) setReadingChrome(false, true);
         }}
       >
-        {heroRendered ? (
+        {heroRendered && bookHero ? (
           <figure
             className={`bible-passage-hero${heroPhase === "leaving" ? " is-leaving" : ""}`}
             aria-hidden="true"
@@ -5482,7 +5471,15 @@ export function BibleReaderView({
               }
             }}
           >
-            <img src={HERO_TEST.src} alt="" decoding="async" draggable={false} />
+            {/* key: ao mudar de categoria a nova imagem entra com a mesma animação. */}
+            <img
+              key={bookHero.src}
+              src={bookHero.src}
+              alt=""
+              decoding="async"
+              draggable={false}
+              style={{ objectPosition: bookHero.focus }}
+            />
           </figure>
         ) : null}
 
