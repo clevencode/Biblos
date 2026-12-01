@@ -161,8 +161,42 @@ export function createLocalBible(options: {
 }
 
 /** Carrega um JSON dos assets (APK embutido / Workbox na web). */
+/** Sem resposta (cabeçalhos) dentro deste prazo → falha (rede « presa »). */
+const LOCAL_BIBLE_RESPONSE_TIMEOUT_MS = 12_000;
+
+/** Falha por falta de rede (sem cópia no aparelho) — distinta de « indisponível ». */
+export class LocalBibleOfflineError extends Error {
+  constructor(message = "offline") {
+    super(message);
+    this.name = "LocalBibleOfflineError";
+  }
+}
+
+export function isLocalBibleOfflineError(err: unknown): boolean {
+  return err instanceof Error && err.name === "LocalBibleOfflineError";
+}
+
+/**
+ * JSON de uma Bíblia local. O service worker serve-o da cache quando existe;
+ * sem cópia e sem rede (ou rede sem resposta em 12 s, ex. Wi-Fi sem
+ * internet) falha depressa com LocalBibleOfflineError em vez de ficar preso.
+ * O prazo é só até à resposta: a descarga em si (vários MB) não é cortada.
+ */
 export async function fetchLocalBibleJson<T>(url: string, unavailable: string): Promise<T> {
-  const res = await fetch(url);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LOCAL_BIBLE_RESPONSE_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(url, { signal: controller.signal });
+  } catch (err) {
+    const offline =
+      controller.signal.aborted ||
+      (typeof navigator !== "undefined" && navigator.onLine === false) ||
+      err instanceof TypeError;
+    throw offline ? new LocalBibleOfflineError() : err;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(unavailable);
   return (await res.json()) as T;
 }

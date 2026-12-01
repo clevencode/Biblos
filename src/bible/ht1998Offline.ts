@@ -4,7 +4,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { requestPersistentStorage } from "../offlineStorageGuard";
-import { loadHt1998Root, type Ht1998Root } from "./ht1998";
+import { HT1998_JSON_URL, loadHt1998Root, type Ht1998Root } from "./ht1998";
 import { OFFLINE_BOOK_TOTAL } from "../bibleOffline";
 
 const META_KEY = "ht1998";
@@ -22,14 +22,74 @@ export type Ht1998OfflineProgress = {
   phase: "fetch" | "store";
 };
 
-export async function isHt1998OfflineReady(): Promise<boolean> {
-  if (Capacitor.isNativePlatform()) return true;
+/** Cache do service worker onde fica o JSON (vite.config.ts → runtimeCaching). */
+const HT98_CACHE_NAME = "biblos-ht98-json";
+
+/** O JSON já está na cache do aparelho (sem o descarregar nem o ler). */
+async function isHt1998Cached(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
   try {
-    await loadHt1998Root();
-    return true;
+    if (!(await caches.has(HT98_CACHE_NAME))) return false;
+    const cache = await caches.open(HT98_CACHE_NAME);
+    return Boolean(await cache.match(HT1998_JSON_URL, { ignoreSearch: true }));
   } catch {
     return false;
   }
+}
+
+/**
+ * Pronta para ler sem rede? APK: sempre (asset no pacote). Web: o JSON está
+ * na cache. Antes descarregava e lia os 8 MB em cada arranque só para isto.
+ */
+export async function isHt1998OfflineReady(): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) return true;
+  return isHt1998Cached();
+}
+
+let warming: Promise<boolean> | null = null;
+/** « Vider le cache » nesta sessão: não voltar a guardar até ao próximo arranque. */
+let warmSuppressed = false;
+
+/**
+ * Guarda a HT98 no aparelho em segundo plano (para trocar de versão offline),
+ * sem a ler: o service worker põe a resposta na cache. Só com rede e sem
+ * poupança de dados / 2G. Devolve se ficou pronta.
+ */
+export function warmHt1998Offline(): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) return Promise.resolve(true);
+  if (warming) return warming;
+  if (warmSuppressed) return Promise.resolve(false);
+  warming = (async () => {
+    if (await isHt1998Cached()) return true;
+    const conn = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (navigator.onLine === false || conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "")) {
+      return false;
+    }
+    try {
+      const res = await fetch(HT1998_JSON_URL);
+      if (!res.ok) return false;
+      /*
+       * Grava na mesma cache que o service worker usa (CacheFirst): funciona
+       * também na 1.ª visita, quando a página ainda não é controlada por ele.
+       * `put` consome o corpo sem JSON.parse (8 MB).
+       */
+      const cache = await caches.open(HT98_CACHE_NAME);
+      await cache.put(HT1998_JSON_URL, res);
+      /* A cache foi limpa entretanto: respeitar a limpeza. */
+      if (warmSuppressed) {
+        await caches.delete(HT98_CACHE_NAME).catch(() => false);
+        return false;
+      }
+      return isHt1998Cached();
+    } catch {
+      return false;
+    }
+  })().finally(() => {
+    warming = null;
+  });
+  return warming;
 }
 
 export async function readHt1998OfflineRoot(): Promise<Ht1998Root | null> {
@@ -93,6 +153,7 @@ export async function downloadHt1998Offline(
 }
 
 export async function clearHt1998Offline(): Promise<void> {
+  warmSuppressed = true;
   const { invalidateHt1998CatalogCache } = await import("./ht1998");
   invalidateHt1998CatalogCache();
   const { invalidateSearchIndexInWorker } = await import("./verseSearchClient");

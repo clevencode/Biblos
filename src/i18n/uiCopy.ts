@@ -221,6 +221,7 @@ export type UiCopyKey =
   | "bible.version"
   | "bible.versionGroup"
   | "bible.versionUnavailable"
+  | "bible.versionOffline"
   | "bible.versionBookMissing"
   | "bible.tools"
   | "bible.offlineReady"
@@ -616,6 +617,7 @@ const FR: Dict = {
   "bible.version": "Version",
   "bible.versionGroup": "Version de la Bible",
   "bible.versionUnavailable": "{version} est indisponible pour le moment. Réessayez.",
+  "bible.versionOffline": "Hors ligne : {version} n’est pas encore enregistrée sur cet appareil. Connectez-vous une fois pour l’enregistrer.",
   "bible.versionBookMissing": "{book} n'existe pas dans {version} — reprise à {place}.",
   "bible.tools": "Outils",
   "bible.offlineReady": "Bible hors ligne",
@@ -1021,6 +1023,7 @@ const HT: Dict = {
   "bible.version": "Vèsyon",
   "bible.versionGroup": "Vèsyon Bib la",
   "bible.versionUnavailable": "{version} pa disponib kounye a. Eseye ankò.",
+  "bible.versionOffline": "San entènèt : {version} poko anrejistre sou aparèy sa a. Konekte yon fwa pou anrejistre l.",
   "bible.versionBookMissing": "{book} pa nan {version} — lekti a kontinye nan {place}.",
   "bible.tools": "Zouti",
   "bible.offlineReady": "Bib offline",

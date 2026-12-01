@@ -36,6 +36,7 @@ import {
   localBooksForVersion,
   versionedBibleId,
 } from "../bible/passageForVersion";
+import { isLocalBibleOfflineError } from "../bible/localBible";
 import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub } from "./VerseTabsHub";
@@ -44,6 +45,7 @@ import {
   clearHt1998Offline,
   downloadHt1998Offline,
   isHt1998OfflineReady,
+  warmHt1998Offline,
 } from "../bible/ht1998Offline";
 import {
   fetchBibleAudioCatalog,
@@ -1799,8 +1801,16 @@ export function BibleReaderView({
     void isHt1998OfflineReady().then((ready) => {
       if (!cancelled) setHtOfflineReady(ready);
     });
+    /* Guarda a HT98 no aparelho em segundo plano (sem a ler), para a troca
+     * de versão funcionar depois sem rede. */
+    const warm = window.setTimeout(() => {
+      void warmHt1998Offline().then((ready) => {
+        if (!cancelled && ready) setHtOfflineReady(true);
+      });
+    }, 8000);
     return () => {
       cancelled = true;
+      window.clearTimeout(warm);
       offlineAbortRef.current?.abort();
     };
   }, []);
@@ -3825,9 +3835,12 @@ export function BibleReaderView({
       if (!list.length) throw new Error("empty catalog");
       setLocalBooks((prev) => ({ ...prev, [version]: list }));
       return true;
-    } catch {
+    } catch (err) {
+      const title = bibleVersionDef(version).title;
       setLocalCatalogError(
-        t("bible.versionUnavailable", { version: bibleVersionDef(version).title }),
+        isLocalBibleOfflineError(err)
+          ? t("bible.versionOffline", { version: title })
+          : t("bible.versionUnavailable", { version: title }),
       );
       return false;
     } finally {
