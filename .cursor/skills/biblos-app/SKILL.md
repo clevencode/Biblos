@@ -59,7 +59,25 @@ Scripts úteis: `bible:s21`, `bible:study:export`, `bible:study:stage`, `icons:g
 5. Não misturar pasta `Downloads\Archiv1\Bible` (arquivo pessoal) com o repo — só importar via scripts/`data/`.
 6. Commits só quando o utilizador pedir; push a `master` só com pedido explícito.
 7. Preferir português na comunicação com o utilizador.
-8. **Bloco final git (manual) — obrigatório:** após qualquer alteração de código/config no repo, a resposta **deve sempre** terminar com o bloco pronto a copiar (`git add` + `git commit` + mensagem). **Não importa** o tamanho da resposta (mesmo 1 frase). **Não** omitir por resposta curta, “ajustes finos” ou follow-up. **Não** correr `git add` / `git commit` até pedido explícito. Só omitir se **não** houver mudanças no working tree nesta sessão de edição.
+8. **Verificação é do utilizador:** não abrir o browser/preview nem conduzir a
+   app para validar mudanças — o utilizador testa. Correr só checagens
+   automáticas rápidas (`tsc`, `test:*` relevantes). Ler o retorno assim:
+   - **sem comentário** sobre a mudança anterior = deu certo, seguir em frente;
+   - **pedido de alteração** sobre o mesmo ponto = o resultado ainda não foi
+     atingido — rever a abordagem, não repetir a mesma solução.
+9. **Revisão obrigatória antes de concluir:** depois de implementar e antes de
+   entregar, rever sempre o próprio diff do pedido — boas práticas
+   padronizadas, alinhadas com a lógica de negócio, sempre que possível:
+   - fluxos completos: estados de erro, carregamento, cancelamento/corrida
+     (async), reabertura, nenhuma funcionalidade perdida pela mudança;
+   - regras de negócio (versões, marcas, cores rápidas, conta) respeitadas e
+     sem efeitos surpresa noutros overlays/ecrãs;
+   - acessibilidade (roles/aria coerentes com o comportamento), i18n FR/HT
+     (a UI muda de idioma com a versão), tokens/componentes existentes;
+   - performance (renders desnecessários, reflow, efeitos com deps erradas);
+   - comentários e docs ainda verdadeiros; sem código morto nem caminho duplo.
+   Corrigir o que encontrar e listar na resposta o que foi revisto/corrigido.
+10. **Bloco final git (manual) — obrigatório:** após qualquer alteração de código/config no repo, a resposta **deve sempre** terminar com o bloco pronto a copiar (`git add` + `git commit` + mensagem). **Não importa** o tamanho da resposta (mesmo 1 frase). **Não** omitir por resposta curta, “ajustes finos” ou follow-up. **Não** correr `git add` / `git commit` até pedido explícito. Só omitir se **não** houver mudanças no working tree nesta sessão de edição.
 
 ### Formato do bloco git (sempre no fim da resposta)
 

@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -79,6 +80,12 @@ export type CircularColorEditorProps = {
   initialHex: string;
   theme: ResolvedTheme;
   onConfirm: (hex: string) => void;
+  /**
+   * `edit`: a seleção já está marcada — abre na cor da marca, o primário diz
+   * « Modifier » e há « Démarquer » (`onRemove`). `apply` (default): nova marca.
+   */
+  mode?: "apply" | "edit";
+  onRemove?: () => void;
 };
 
 function clamp01(n: number) {
@@ -273,11 +280,13 @@ function hexPath(ctx: CanvasRenderingContext2D, center: Point, radius: number) {
  * Teclado: setas mudam a cor (matiz/saturação, ou uma célula com zoom), + / − zoom,
  * Enter aplica.
  */
-export function CircularColorEditor({
+export const CircularColorEditor = memo(function CircularColorEditor({
   open,
   initialHex,
   theme,
   onConfirm,
+  mode = "apply",
+  onRemove,
 }: CircularColorEditorProps) {
   const { t } = useUiLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -286,9 +295,17 @@ export function CircularColorEditor({
   const targetV = themeTargetValue(theme);
   const maxS = themeMaxSaturation(theme);
 
-  /** Cor escolhida (mundo) e zoom pedido; espelhados em refs para o desenho. */
-  const [sel, setSel] = useState<Point>(() => polarToWorld(210, 0.7));
-  const [zoom, setZoom] = useState(1);
+  /*
+   * Fonte de verdade do motor = refs (selRef, zoomRef), escritas pelos gestos.
+   * O React só recebe um retrato por frame (paint), e só quando algo visível
+   * na UI muda (cor aplicável ou zoom) — arrastar o mapa dentro da mesma
+   * célula não re-renderiza o componente.
+   */
+  const [view, setView] = useState<{ sel: Point; zoom: number }>(() => ({
+    sel: polarToWorld(210, 0.7),
+    zoom: 1,
+  }));
+  const { sel, zoom } = view;
   const selRef = useRef(sel);
   const zoomRef = useRef(zoom);
   /** Vista animada: zoom e centro mostrados (seguem os pedidos com suavidade). */
@@ -301,13 +318,35 @@ export function CircularColorEditor({
   const cellColorsRef = useRef(new Map<number, string>());
   /** « Reduzir movimento » do sistema: a vista salta em vez de deslizar. */
   const reduceMotionRef = useRef(false);
-  /** Última seleção passada ao React (uma vez por frame, não por evento de ponteiro). */
-  const selPushedRef = useRef(sel);
+  /** Último retrato passado ao React: cor aplicável + zoom pedido. */
+  const pushedRef = useRef<{ hex: string; zoom: number }>({ hex: "", zoom: 1 });
+  /** Rect do canvas (cache): ler o layout a cada pointermove força reflow. */
+  const canvasRectRef = useRef<DOMRect | null>(null);
   /** Realce da célula ao mudar (nível 3): instante da última mudança. */
   const cellBumpRef = useRef(0);
   const lastCellRef = useRef("");
   /** Último `paint` (lê o tema actual); o ciclo de frames chama-o por aqui. */
   const paintRef = useRef<() => boolean>(() => false);
+
+  /** Gestos no disco: ponteiros activos e o gesto em curso. */
+  const pointersRef = useRef(new Map<number, Point>());
+  const gestureRef = useRef<{
+    mode: "pick" | "grab" | "pinch";
+    start: Point;
+    last: Point;
+    moved: boolean;
+    pinchDist: number;
+    pinchZoom: number;
+  } | null>(null);
+  /** Barra de zoom: pista e arrasto em curso. */
+  const zoomTrackRef = useRef<HTMLDivElement | null>(null);
+  const zoomDragRef = useRef(false);
+
+  /**
+   * Modo fixado na abertura: uma sincronização das marcas com a roda aberta
+   * não troca o botão (Appliquer ↔ Modifier) nem reinicia a cor em edição.
+   */
+  const [openMode, setOpenMode] = useState(mode);
 
   /** Cores rápidas: slots independentes (cada um guarda a sua cor). */
   const [slots, setSlots] = useState<VerseColorSlots>([]);
@@ -365,7 +404,6 @@ export function CircularColorEditor({
       const next = clampZoom(z);
       zoomRef.current = next;
       if (immediate) shownZoomRef.current = next;
-      setZoom(next);
       kick();
     },
     [kick],
@@ -393,18 +431,36 @@ export function CircularColorEditor({
     shownCenterRef.current = { x: C, y: C };
     const loaded = loadVerseColorSlots();
     setSlots(loaded);
-    /* Repouso ao abrir: a 1.ª cor rápida activa e o disco nela (vazia → cor inicial). */
-    setActiveSlot(loaded.length ? 0 : null);
-    selectHex(loaded[0] ?? initialHex);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reabre com a cor inicial
-  }, [open, initialHex, theme, maxS]);
+    setOpenMode(mode);
+    if (mode === "edit") {
+      /* Editar: o disco abre na cor da marca e nenhuma cor rápida fica activa —
+       * Modifier muda a marca, não grava por cima de uma cor rápida (só se o
+       * utilizador tocar numa). */
+      setActiveSlot(null);
+      selectHex(initialHex);
+    } else {
+      /* Repouso ao abrir: a 1.ª cor rápida activa e o disco nela (vazia → cor inicial). */
+      setActiveSlot(loaded.length ? 0 : null);
+      selectHex(loaded[0] ?? initialHex);
+    }
+    /* Retrato inicial já no 1.º render aberto (não o da sessão anterior). */
+    pushedRef.current = { hex: colorAt(selRef.current), zoom: 1 };
+    setView({ sel: selRef.current, zoom: 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir (e ao mudar de tema)
+  }, [open, theme, maxS]);
 
   /** Desenha um frame; devolve true enquanto a vista ainda está a animar. */
   function paint(): boolean {
-    /* Estado React (hex, aria, slots) acompanha a seleção ao ritmo dos frames. */
-    if (selPushedRef.current !== selRef.current) {
-      selPushedRef.current = selRef.current;
-      setSel(selRef.current);
+    /* Estado React (hex, aria, slots, barra de zoom): no máximo um render por
+     * frame, e só quando a cor aplicável ou o zoom mudam. */
+    {
+      const zNow = zoomRef.current;
+      const hexNow = colorAt(effectivePoint(selRef.current, zNow));
+      const pushed = pushedRef.current;
+      if (pushed.hex !== hexNow || pushed.zoom !== zNow) {
+        pushedRef.current = { hex: hexNow, zoom: zNow };
+        setView({ sel: selRef.current, zoom: zNow });
+      }
     }
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
@@ -576,11 +632,21 @@ export function CircularColorEditor({
     };
     motion?.addEventListener?.("change", onMotion);
     const resize = () => {
-      const shown = canvas.getBoundingClientRect().width || WHEEL_SIZE;
+      const rect = canvas.getBoundingClientRect();
+      canvasRectRef.current = rect;
+      const shown = rect.width || WHEEL_SIZE;
       const px = Math.max(1, Math.round(shown * (window.devicePixelRatio || 1)));
-      if (canvas.width !== px || !spectrumRef.current) {
+      if (canvas.width !== px) {
         canvas.width = px;
         canvas.height = px;
+      }
+      /* Gradientes vivem em coordenadas do mundo: criados uma vez por tema.
+       * Só o bitmap (WebView antiga, caro) depende da resolução. */
+      const spectrum = spectrumRef.current;
+      if (
+        !spectrum ||
+        (spectrum.kind === "bitmap" && spectrum.image.width !== px)
+      ) {
         spectrumRef.current = createSpectrum(ctx, px, targetV, maxS);
       }
       kick();
@@ -592,8 +658,14 @@ export function CircularColorEditor({
       observer.disconnect();
       motion?.removeEventListener?.("change", onMotion);
       spectrumRef.current = null;
+      canvasRectRef.current = null;
       cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
+      /* Fechar a meio de um gesto (Enter, voltar): nada fica preso para a
+       * próxima abertura (uma pinça fantasma, uma barra « a arrastar »). */
+      pointersRef.current.clear();
+      gestureRef.current = null;
+      zoomDragRef.current = false;
     };
   }, [open, targetV, maxS, kick]);
 
@@ -641,19 +713,18 @@ export function CircularColorEditor({
   }, [sel, zoom, kick]);
 
   // —— Gestos ——
-  const pointersRef = useRef(new Map<number, Point>());
-  const gestureRef = useRef<{
-    mode: "pick" | "grab" | "pinch";
-    start: Point;
-    last: Point;
-    moved: boolean;
-    pinchDist: number;
-    pinchZoom: number;
-  } | null>(null);
+
+  /** Rect do canvas: em cache durante o gesto (medido no início e no resize). */
+  function canvasRect(fresh = false): DOMRect | null {
+    if (fresh || !canvasRectRef.current) {
+      canvasRectRef.current = canvasRef.current?.getBoundingClientRect() ?? null;
+    }
+    return canvasRectRef.current;
+  }
 
   /** Ponto do ecrã (px de cliente) → unidades do disco mostrado. */
-  function toLocal(clientX: number, clientY: number): Point | null {
-    const rect = canvasRef.current?.getBoundingClientRect();
+  function toLocal(clientX: number, clientY: number, fresh = false): Point | null {
+    const rect = canvasRect(fresh);
     if (!rect || rect.width < 1) return null;
     const scale = WHEEL_SIZE / rect.width;
     return { x: (clientX - rect.left) * scale, y: (clientY - rect.top) * scale };
@@ -674,7 +745,8 @@ export function CircularColorEditor({
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
-    const local = toLocal(event.clientX, event.clientY);
+    /* Medição fresca no início do gesto (a folha pode ter mudado de lugar). */
+    const local = toLocal(event.clientX, event.clientY, pointersRef.current.size === 0);
     if (!local) return;
     pointersRef.current.set(event.pointerId, local);
     try {
@@ -709,7 +781,7 @@ export function CircularColorEditor({
       if (d > 0 && g.pinchDist > 0) setZoomTo(g.pinchZoom * (d / g.pinchDist), true);
       return;
     }
-    const rect = canvasRef.current?.getBoundingClientRect();
+    const rect = canvasRect();
     const slop = rect ? (TAP_SLOP_PX * WHEEL_SIZE) / rect.width : TAP_SLOP_PX;
     if (!g.moved && Math.hypot(local.x - g.start.x, local.y - g.start.y) > slop) g.moved = true;
     if (g.mode === "pick") {
@@ -807,8 +879,6 @@ export function CircularColorEditor({
   }
 
   // —— Barra de zoom: padrão do slider « Texte » (marcas − / +, linha, pontos, polegar) ——
-  const zoomTrackRef = useRef<HTMLDivElement | null>(null);
-  const zoomDragRef = useRef(false);
   /** Zoom ↔ posição na barra (escala logarítmica, 0–1). */
   const zoomPct = (z: number) => Math.log(z) / Math.log(ZOOM_MAX);
 
@@ -889,11 +959,11 @@ export function CircularColorEditor({
             onLostPointerCapture={endPointer}
           >
             <canvas ref={canvasRef} className="circular-color-wheel" aria-hidden />
-            {zoom >= MICRO_ZOOM ? (
-              <span ref={hexPillRef} className="circular-color-hex-pill" aria-hidden>
-                {formatVerseColorHex(hex)}
-              </span>
-            ) : null}
+            {/* Sempre montada: posição e opacidade vêm do paint (sem corrida
+                entre o mount e o frame que a posiciona). */}
+            <span ref={hexPillRef} className="circular-color-hex-pill" aria-hidden>
+              {formatVerseColorHex(hex)}
+            </span>
           </div>
 
           <div className="bible-yv-font-slider circular-color-zoom">
@@ -904,7 +974,7 @@ export function CircularColorEditor({
               title={t("color.zoomOut")}
               disabled={zoom <= ZOOM_MIN}
               onClick={() => {
-                setZoomTo(zoom / ZOOM_STEP, false);
+                setZoomTo(zoomRef.current / ZOOM_STEP, false);
                 commitCell();
               }}
             >
@@ -954,7 +1024,7 @@ export function CircularColorEditor({
               title={t("color.zoomIn")}
               disabled={zoom >= ZOOM_MAX}
               onClick={() => {
-                setZoomTo(zoom * ZOOM_STEP, false);
+                setZoomTo(zoomRef.current * ZOOM_STEP, false);
                 commitCell();
               }}
             >
@@ -1000,10 +1070,23 @@ export function CircularColorEditor({
             );
           })}
         </div>
-        <button type="button" className="circular-color-apply" onClick={apply}>
-          {t("color.apply")}
-        </button>
+        <div className="circular-color-actions">
+          {openMode === "edit" && onRemove ? (
+            <button
+              type="button"
+              className="hdr-trigger is-circle circular-color-remove"
+              aria-label={t("verse.unmark")}
+              title={t("verse.unmark")}
+              onClick={onRemove}
+            >
+              <YvIcon name="bookmark_remove" />
+            </button>
+          ) : null}
+          <button type="button" className="circular-color-apply" onClick={apply}>
+            {openMode === "edit" ? t("color.modify") : t("color.apply")}
+          </button>
+        </div>
       </div>
     </section>
   );
-}
+});

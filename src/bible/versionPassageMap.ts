@@ -130,3 +130,51 @@ export function mapPassageBetweenVersions(input: {
   }
   return { ...shifted, note: null };
 }
+
+/** Último lugar lido numa versão (persistido nas prefs do leitor). */
+export type VersionLastPlace = { bookId: string; chapter: number };
+
+export type VersionSwitchTarget = VersionPassage & {
+  /**
+   * - `mapped`: mesma passagem (ou equivalente de versificação);
+   * - `last_place`: o livro não existe no destino → volta ao último lugar lido lá;
+   * - `book_substituted`: o livro não existe e não há lugar anterior → livro substituto;
+   * - `chapter_clamped`: capítulo além do fim do livro no destino.
+   */
+  outcome: "mapped" | "last_place" | "book_substituted" | "chapter_clamped";
+};
+
+/**
+ * Destino final de uma troca de versão. Quando o livro não existe na versão de
+ * destino (deuterocanônicos ↔ S21, Hénoch ↔ cânon), o último lugar lido nessa
+ * versão é mais útil do que um livro substituto — exceto equivalente direto
+ * (Ester grega → Ester), que mantém o capítulo.
+ */
+export function resolveVersionSwitchTarget(input: {
+  mapped: VersionMapResult;
+  sourceBookId: string;
+  lastPlace: VersionLastPlace | null | undefined;
+  targetBooks: readonly VersionBookInfo[];
+}): VersionSwitchTarget {
+  const { mapped, lastPlace, targetBooks } = input;
+  const { note, ...passage } = mapped;
+  if (note === "chapter_clamped") return { ...passage, outcome: "chapter_clamped" };
+  if (note !== "book_substituted") return { ...passage, outcome: "mapped" };
+
+  const directEquivalent =
+    DC_EQUIVALENT[input.sourceBookId.toUpperCase()] === mapped.bookId;
+  if (!directEquivalent && lastPlace) {
+    const lastBook = lastPlace.bookId.toUpperCase();
+    const info = targetBooks.find((b) => b.id.toUpperCase() === lastBook);
+    if (info) {
+      const max = info.chapterCount > 0 ? info.chapterCount : lastPlace.chapter;
+      return {
+        bookId: lastBook,
+        chapter: Math.min(Math.max(1, lastPlace.chapter), max),
+        verse: null,
+        outcome: "last_place",
+      };
+    }
+  }
+  return { ...passage, outcome: "book_substituted" };
+}

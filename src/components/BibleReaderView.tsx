@@ -188,6 +188,8 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import {
   mapPassageBetweenVersions,
+  resolveVersionSwitchTarget,
+  type VersionLastPlace,
   type VersionPassage,
 } from "../bible/versionPassageMap";
 import { useNavigationFlow } from "../hooks/useNavigationFlow";
@@ -618,6 +620,7 @@ type ReaderPrefs = {
   textAlign?: BibleTextAlign;
   displayMode?: BibleDisplayMode;
   textVersion?: BibleTextVersionId;
+  lastPlaceByVersion?: Partial<Record<BibleTextVersionId, VersionLastPlace>>;
 };
 
 type BibleReaderViewProps = {
@@ -878,10 +881,22 @@ export function BibleReaderView({
   const [localCatalogLoading, setLocalCatalogLoading] =
     useState<BibleTextVersionId | null>(null);
   const [localCatalogError, setLocalCatalogError] = useState<string | null>(null);
-  /** Último lugar lido em cada versão (voltar a ele ao regressar à versão). */
+  /** Último lugar lido em cada versão (persistido nas prefs: sobrevive ao reload). */
   const lastPlaceByVersionRef = useRef<
-    Partial<Record<BibleTextVersionId, { bookId: string; chapter: number }>>
-  >({});
+    Partial<Record<BibleTextVersionId, VersionLastPlace>>
+  >(readPrefs().lastPlaceByVersion ?? {});
+  /** Última versão pedida: trocas rápidas — só a última aplica (catálogo assíncrono). */
+  const versionSwitchRequestRef = useRef<BibleTextVersionId | null>(null);
+  /**
+   * Aviso no leitor ligado à versão: livro ausente no destino (troca feita) ou
+   * versão indisponível num salto (marca, histórico, link) — fora do menu,
+   * onde o erro do catálogo não se vê.
+   */
+  const [versionNotice, setVersionNotice] = useState<
+    | { kind: "book_missing"; book: string; version: string; place: string; seq: number }
+    | { kind: "unavailable"; version: string; seq: number }
+    | null
+  >(null);
   const textVersionRef = useRef<BibleTextVersionId>(textVersion);
   /** Tela cheia do shell: mostra o pill « capítulo seguinte » no fim do texto. */
   const readerFullscreen = useReaderChromeStore((st) => st.fullscreen);
@@ -895,12 +910,14 @@ export function BibleReaderView({
     to: BibleTextVersionId;
     passage: VersionPassage;
     sourceBookOrder: string[];
+    /** Nome do livro de origem (aviso quando não existe no destino). */
+    sourceBookTitle: string;
     /** Salto (marca, histórico, link): abre este destino tal e qual, sem mapear. */
     jump?: VersionJump;
   } | null>(null);
   const switchTextVersionRef = useRef<
-    (next: BibleTextVersionId, jump?: VersionJump) => Promise<void>
-  >(async () => {});
+    (next: BibleTextVersionId, jump?: VersionJump) => Promise<boolean>
+  >(async () => false);
   const booksForVersion = (version: BibleTextVersionId): YouVersionBook[] =>
     version === "s21" ? catalogBooks : (localBooks[version] ?? NO_BOOKS);
   const books = booksForVersion(textVersion);
@@ -1071,6 +1088,9 @@ export function BibleReaderView({
   const wordSearchOpen = activeOverlay.type === "word_search";
   const bookSearchOpen = activeOverlay.type === "book_search";
   const toolsMenuOpen = activeOverlay.type === "reader_settings";
+  /** Para callbacks assíncronos: o menu ainda está aberto agora? */
+  const toolsMenuOpenRef = useRef(toolsMenuOpen);
+  toolsMenuOpenRef.current = toolsMenuOpen;
   const historyOpen = activeOverlay.type === "history";
   const marksOpen = activeOverlay.type === "marks";
   const hasActiveModalRef = useRef(hasActiveModal);
@@ -1788,6 +1808,13 @@ export function BibleReaderView({
     });
   }, [active, textVersion]);
 
+  /** Aviso de livro ausente na troca de versão: informativo, some sozinho. */
+  useEffect(() => {
+    if (!versionNotice) return;
+    const timer = window.setTimeout(() => setVersionNotice(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [versionNotice]);
+
   useEffect(() => {
     if (!isLocalVersion(textVersion) || localBooks[textVersion]) return;
     void loadLocalCatalog(textVersion);
@@ -1812,10 +1839,28 @@ export function BibleReaderView({
       textVersion,
     };
     if (isUsfmBookId(bookId)) {
-      writePrefs({ ...base, bookId, chapterId });
+      /* Lugar por versão: só quando o livro pertence à versão actual (durante a
+       * troca, o render já tem a nova versão com o livro antigo). */
+      const id = bookId.toUpperCase();
+      if (
+        !pendingVersionSwitchRef.current &&
+        books.some((b) => b.id.toUpperCase() === id)
+      ) {
+        lastPlaceByVersionRef.current = {
+          ...lastPlaceByVersionRef.current,
+          [textVersion]: { bookId: id, chapter: Number(chapterId) || 1 },
+        };
+      }
+      writePrefs({
+        ...base,
+        bookId,
+        chapterId,
+        lastPlaceByVersion: lastPlaceByVersionRef.current,
+      });
       return;
     }
     writePrefs(base);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- books só valida o lugar
   }, [bookId, chapterId, fontSize, bibleFont, textAlign, displayMode, textVersion]);
 
   useEffect(() => {
@@ -1914,7 +1959,16 @@ export function BibleReaderView({
    */
   async function jumpToReference(versionId: BibleTextVersionId, jump: VersionJump) {
     if (versionId !== textVersionRef.current) {
-      await switchTextVersion(versionId, jump);
+      const ok = await switchTextVersion(versionId, jump);
+      /* Falhou (catálogo indisponível) sem outra troca por cima: o salto não
+       * pode acontecer em silêncio. */
+      if (!ok && versionSwitchRequestRef.current == null) {
+        setVersionNotice({
+          kind: "unavailable",
+          version: bibleVersionDef(versionId).title,
+          seq: Date.now(),
+        });
+      }
       return;
     }
     void loadChapter(jump.bookId, jump.chapterId, jump.verse, jump.verseEnd ?? null);
@@ -2178,27 +2232,21 @@ export function BibleReaderView({
   /**
    * Painel do versículo: o pill dos skips [‹ | ›] passa a [Marquer | Partager]
    * (mesma geometria e superfície). Marquer abre a roda de cor e marca com a
-   * cor escolhida; com a seleção já marcada, desmarca.
+   * cor escolhida; com a seleção já marcada, abre a roda em modo edição
+   * (Modifier / Démarquer). O ícone cheio indica que já está marcada.
    */
   function renderVerseActionFabs() {
-    const markLabel = selectionHasMark ? t("verse.unmark") : t("verse.mark");
+    const markLabel = selectionHasMark ? t("verse.editMark") : t("verse.mark");
     return (
       <>
         <button
           key="mark"
           type="button"
           className="bible-chapter-fab is-prev is-verse-action"
-          aria-pressed={selectionHasMark}
-          aria-haspopup={selectionHasMark ? undefined : "dialog"}
+          aria-haspopup="dialog"
           aria-label={markLabel}
           title={markLabel}
-          onClick={() => {
-            if (selectionHasMark) {
-              clearSelectionMarks();
-              return;
-            }
-            setColorEditorOpen(true);
-          }}
+          onClick={() => setColorEditorOpen(true)}
         >
           <YvIcon name="bookmark" filled={selectionHasMark} className="bible-chapter-fab-icon" />
         </button>
@@ -2739,6 +2787,30 @@ export function BibleReaderView({
     void loadChapter(targetBook, nextChapter, null);
   }
 
+  /*
+   * Appliquer da roda de cor: marca e conclui o percurso (roda e painel
+   * fecham, volta à leitura); com conta exigida segue o fluxo de login.
+   * Callback estável (padrão « latest ref »): a roda é memo e não re-renderiza
+   * a cada render do leitor (áudio, scroll, catálogo…).
+   */
+  const colorEditorConfirmRef = useRef<(hex: string) => void>(() => {});
+  colorEditorConfirmRef.current = (hex: string) => {
+    setColorEditorOpen(false);
+    if (requestMarkSelection(hex)) closeCreateCard();
+  };
+  const onColorEditorConfirm = useCallback(
+    (hex: string) => colorEditorConfirmRef.current(hex),
+    [],
+  );
+  /* Démarquer (modo edição da roda): remove a marca e volta à leitura. */
+  const colorEditorRemoveRef = useRef<() => void>(() => {});
+  colorEditorRemoveRef.current = () => {
+    setColorEditorOpen(false);
+    clearSelectionMarks();
+    closeCreateCard();
+  };
+  const onColorEditorRemove = useCallback(() => colorEditorRemoveRef.current(), []);
+
   function closeCreateCard() {
     setShareSheetOpen(false);
     if (activeOverlay.type === "verse_actions") {
@@ -3069,8 +3141,9 @@ export function BibleReaderView({
     });
   }
 
-  function requestMarkSelection(hex: string) {
-    if (!selection?.length) return;
+  /** true = marcado já (false: sem seleção ou à espera de conta). */
+  function requestMarkSelection(hex: string): boolean {
+    if (!selection?.length) return false;
     const next = adaptVerseColorForTheme(normalizeVerseColor(hex), uiTheme);
     if (requireAccountToMark && onRequestAccountToMark) {
       onRequestAccountToMark({
@@ -3080,9 +3153,10 @@ export function BibleReaderView({
         chapterId,
         bookTitle: selectedBook?.title ?? bookId,
       });
-      return;
+      return false;
     }
     markSelection(next);
+    return true;
   }
 
   useEffect(() => {
@@ -3645,20 +3719,45 @@ export function BibleReaderView({
    * Troca de versão. Com `jump` (salto para uma referência noutra versão), o
    * capítulo que abre é esse destino — não a posição actual mapeada, que se
    * sobreporia ao salto (o capítulo só carrega depois de a versão mudar).
+   * Devolve true se a versão `next` ficou activa (false: falhou ou foi
+   * ultrapassada por outra troca).
    */
-  async function switchTextVersion(next: BibleTextVersionId, jump?: VersionJump) {
-    if (next === textVersionRef.current) return;
+  async function switchTextVersion(
+    next: BibleTextVersionId,
+    jump?: VersionJump,
+  ): Promise<boolean> {
+    if (next === textVersionRef.current) {
+      versionSwitchRequestRef.current = null;
+      return true;
+    }
+    versionSwitchRequestRef.current = next;
+    /* Troca transacional: o catálogo da versão local carrega ANTES de mudar
+     * versão, prefs e idioma da UI. Se falhar, o leitor fica onde estava (erro
+     * visível no menu) em vez de abrir uma versão vazia. */
+    if (isLocalVersion(next) && !localBooks[next]) {
+      const ok = await loadLocalCatalog(next);
+      if (versionSwitchRequestRef.current !== next) return false; // outra troca entretanto
+      if (!ok) {
+        versionSwitchRequestRef.current = null;
+        return false;
+      }
+    }
+    versionSwitchRequestRef.current = null;
+    if (next === textVersionRef.current) return true;
     const from = textVersionRef.current;
+    setVersionNotice(null);
     /* Ref já na nova versão ANTES de notifyUiLocale: o próprio leitor ouve o
      * evento (subscribeUiLocale) e, com a ref ainda antiga, chamaria
      * switchTextVersion de novo em ciclo até estourar a pilha. */
     textVersionRef.current = next;
     /* O capítulo só é carregado depois de a nova versão estar no render
      * (efeito abaixo): carregar já usaria a versão antiga no view model. */
-    lastPlaceByVersionRef.current[from] = {
-      bookId: bookId.toUpperCase(),
-      chapter: Number(chapterId) || 1,
-    };
+    if (books.some((b) => b.id.toUpperCase() === bookId.toUpperCase())) {
+      lastPlaceByVersionRef.current = {
+        ...lastPlaceByVersionRef.current,
+        [from]: { bookId: bookId.toUpperCase(), chapter: Number(chapterId) || 1 },
+      };
+    }
     pendingVersionSwitchRef.current = {
       from,
       to: next,
@@ -3668,6 +3767,7 @@ export function BibleReaderView({
         verse: firstVisibleVerse(),
       },
       sourceBookOrder: books.map((b) => b.id),
+      sourceBookTitle: resolveBookDisplay(bookId, books),
       jump,
     };
     stopBibleAudio();
@@ -3681,28 +3781,29 @@ export function BibleReaderView({
       bibleFont,
       textAlign,
       displayMode,
+      lastPlaceByVersion: lastPlaceByVersionRef.current,
     });
     notifyUiLocale(next);
-    if (isLocalVersion(next)) {
-      if (!localBooks[next]) await loadLocalCatalog(next);
-      return;
-    }
-    if (!catalogBooks.length) void refreshCatalog();
+    if (!isLocalVersion(next) && !catalogBooks.length) void refreshCatalog();
+    return true;
   }
   switchTextVersionRef.current = switchTextVersion;
 
-  /** Carrega o catálogo de uma versão local (HT98, Apocryphes). */
-  async function loadLocalCatalog(version: BibleTextVersionId) {
-    if (!isLocalVersion(version)) return;
+  /** Carrega o catálogo de uma versão local (HT98, Apocryphes). true = pronto. */
+  async function loadLocalCatalog(version: BibleTextVersionId): Promise<boolean> {
+    if (!isLocalVersion(version)) return true;
     setLocalCatalogLoading(version);
     setLocalCatalogError(null);
     try {
       const list = await localBooksForVersion(version);
+      if (!list.length) throw new Error("empty catalog");
       setLocalBooks((prev) => ({ ...prev, [version]: list }));
-    } catch (err) {
+      return true;
+    } catch {
       setLocalCatalogError(
-        err instanceof Error ? err.message : "Version indisponible",
+        t("bible.versionUnavailable", { version: bibleVersionDef(version).title }),
       );
+      return false;
     } finally {
       setLocalCatalogLoading((cur) => (cur === version ? null : cur));
     }
@@ -3726,25 +3827,34 @@ export function BibleReaderView({
       loadChapter(jumpBook, jumpChapter, verse, verseEnd ?? null);
       return;
     }
+    const targetBooks = books.map((b) => ({
+      id: b.id,
+      chapterCount: b.chapters?.length ?? 0,
+    }));
     const mapped = mapPassageBetweenVersions({
       from: pending.from,
       to: pending.to,
       passage: pending.passage,
       sourceBookOrder: pending.sourceBookOrder,
-      targetBooks: books.map((b) => ({
-        id: b.id,
-        chapterCount: b.chapters?.length ?? 0,
-      })),
+      targetBooks,
     });
-    // Livro que não existe na versão de destino (ex.: Hénoch ↔ S21): volta ao
-    // último lugar lido nessa versão, em vez de um livro substituto.
-    const last = lastPlaceByVersionRef.current[pending.to];
-    const target =
-      mapped.note === "book_substituted" &&
-      last &&
-      books.some((b) => b.id.toUpperCase() === last.bookId)
-        ? { bookId: last.bookId, chapter: last.chapter, verse: null }
-        : mapped;
+    // Livro que não existe na versão de destino (Hénoch ↔ S21, Tobit → S21):
+    // volta ao último lugar lido nessa versão, senão livro substituto — e avisa.
+    const target = resolveVersionSwitchTarget({
+      mapped,
+      sourceBookId: pending.passage.bookId,
+      lastPlace: lastPlaceByVersionRef.current[pending.to],
+      targetBooks,
+    });
+    if (target.outcome === "last_place" || target.outcome === "book_substituted") {
+      setVersionNotice({
+        kind: "book_missing",
+        book: pending.sourceBookTitle,
+        version: bibleVersionDef(pending.to).abbreviation,
+        place: `${resolveBookDisplay(target.bookId, books)} ${target.chapter}`,
+        seq: Date.now(),
+      });
+    }
     loadChapter(target.bookId, String(target.chapter), null);
     if (target.verse != null && target.verse > 1) {
       // Só scroll (sem realce): o leitor continua onde estava.
@@ -4121,8 +4231,18 @@ export function BibleReaderView({
                   disabled={busy}
                   title={version.title}
                   onClick={() => {
-                    if (on) return;
-                    void switchTextVersion(version.id);
+                    if (on) {
+                      closeToolsMenu();
+                      return;
+                    }
+                    /* Escolha feita → o menu fecha e o leitor mostra a nova
+                     * versão. Se o catálogo falhar, o menu fica aberto com o
+                     * erro (o botão mostra o estado ocupado enquanto carrega). */
+                    void switchTextVersion(version.id).then((ok) => {
+                      /* Só se o menu ainda estiver aberto: fechar outro
+                       * overlay aberto entretanto seria um efeito surpresa. */
+                      if (ok && toolsMenuOpenRef.current) closeToolsMenu();
+                    });
                   }}
                 >
                   <span className="bible-yv-tools-version-abbr">
@@ -5197,10 +5317,9 @@ export function BibleReaderView({
           open={showCreateCard && colorEditorOpen}
           initialHex={pickerColor}
           theme={uiTheme}
-          onConfirm={(hex) => {
-            setColorEditorOpen(false);
-            requestMarkSelection(hex);
-          }}
+          onConfirm={onColorEditorConfirm}
+          mode={selectionHasMark ? "edit" : "apply"}
+          onRemove={onColorEditorRemove}
         />
         <BibleShareSheet
           open={shareSheetOpen}
@@ -5265,6 +5384,32 @@ export function BibleReaderView({
         }}
       >
 
+        {versionNotice && !error ? (
+          <div
+            key={versionNotice.seq}
+            className="bible-yv-error-bar bible-yv-version-notice"
+            role="status"
+          >
+            <YvIcon name="info" className="bible-yv-error-icon" />
+            <p className="bible-yv-error">
+              {versionNotice.kind === "book_missing"
+                ? t("bible.versionBookMissing", {
+                    book: versionNotice.book,
+                    version: versionNotice.version,
+                    place: versionNotice.place,
+                  })
+                : t("bible.versionUnavailable", { version: versionNotice.version })}
+            </p>
+            <button
+              type="button"
+              className="bible-yv-version-notice-close"
+              onClick={() => setVersionNotice(null)}
+              aria-label={t("common.close")}
+            >
+              <YvIcon name="close" />
+            </button>
+          </div>
+        ) : null}
         {error && passageErrorKind !== "offline_not_cached" ? (
           <div className="bible-yv-error-bar" role="alert" aria-live="assertive">
             <YvIcon name="info" className="bible-yv-error-icon" />

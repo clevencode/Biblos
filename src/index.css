@@ -16797,6 +16797,38 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   font-size: 18px;
 }
 
+/* Aviso da troca de versão (livro ausente): mesmo cartão, tom informativo. */
+.bible-yv-error-bar.bible-yv-version-notice {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.bible-yv-version-notice .bible-yv-error-icon {
+  color: var(--muted);
+}
+
+.bible-yv-version-notice .bible-yv-error {
+  font-weight: 500;
+}
+
+.bible-yv-version-notice-close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -8px -10px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.bible-yv-version-notice-close:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
 .bible-yv-muted {
   color: var(--yv-muted);
 }
@@ -18095,6 +18127,9 @@ html[data-reader-fullscreen="true"]
 .circular-color-hex-pill {
   position: absolute;
   z-index: 1;
+  /* Sempre montada: invisível até o paint a posicionar (nível 3 do zoom). */
+  opacity: 0;
+  pointer-events: none;
   transform: translate(-50%, -100%);
   padding: 4px 9px;
   border-radius: 999px;
@@ -18221,6 +18256,20 @@ html[data-reader-fullscreen="true"]
 
 .circular-color-apply:hover {
   filter: brightness(1.06);
+}
+
+/* Ações da faixa: Démarquer (redondo, secundário, só ao editar) + primário. */
+.circular-color-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.circular-color-actions .circular-color-remove {
+  flex: none;
+  width: var(--mode-tabs-hub-size, 50px);
+  height: var(--mode-tabs-hub-size, 50px);
 }
 
 .bible-reader--yv .bible-verse-actions-ref {

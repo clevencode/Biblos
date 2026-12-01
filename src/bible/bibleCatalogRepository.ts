@@ -30,6 +30,13 @@ export type BibleReadingPrefs = {
   /** Exibição: versículos em bloco ou fluxo de parágrafos. */
   displayMode?: "verses" | "paragraphs";
   textVersion?: import("./bibleVersions").BibleTextVersionId;
+  /** Último lugar lido em cada versão (voltar a ele ao regressar à versão). */
+  lastPlaceByVersion?: Partial<
+    Record<
+      import("./bibleVersions").BibleTextVersionId,
+      import("./versionPassageMap").VersionLastPlace
+    >
+  >;
 };
 
 export type CatalogSource = "seed" | "cache" | "idb" | "network";

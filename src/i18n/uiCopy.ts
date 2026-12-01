@@ -220,6 +220,8 @@ export type UiCopyKey =
   | "bible.menuBible"
   | "bible.version"
   | "bible.versionGroup"
+  | "bible.versionUnavailable"
+  | "bible.versionBookMissing"
   | "bible.tools"
   | "bible.offlineReady"
   | "bible.offlineDownload"
@@ -322,6 +324,8 @@ export type UiCopyKey =
   | "verse.colorTitle"
   | "color.title"
   | "color.apply"
+  | "color.modify"
+  | "verse.editMark"
   | "color.wheel"
   | "color.wheelValue"
   | "color.slots"
@@ -606,6 +610,8 @@ const FR: Dict = {
   "bible.menuBible": "Menu Bible",
   "bible.version": "Version",
   "bible.versionGroup": "Version de la Bible",
+  "bible.versionUnavailable": "{version} est indisponible pour le moment. Réessayez.",
+  "bible.versionBookMissing": "{book} n'existe pas dans {version} — reprise à {place}.",
   "bible.tools": "Outils",
   "bible.offlineReady": "Bible hors ligne",
   "bible.offlineDownload": "Télécharger hors ligne",
@@ -709,6 +715,7 @@ const FR: Dict = {
   "verse.tabRefs": "Référence",
   "verse.mark": "Marquer",
   "verse.unmark": "Démarquer",
+  "verse.editMark": "Modifier la couleur",
   "verse.markDone": "Sélection marquée",
   "verse.keepOne": "Gardez au moins un verset, ou fermez avec Options",
   "verse.share": "Partager",
@@ -717,6 +724,7 @@ const FR: Dict = {
   "verse.colorTitle": "Personnaliser la couleur",
   "color.title": "Couleur",
   "color.apply": "Appliquer",
+  "color.modify": "Modifier",
   "color.wheel": "Roue de couleur",
   "color.wheelValue": "{hue} · {hex}",
   "color.slots": "Couleurs rapides",
@@ -1002,6 +1010,8 @@ const HT: Dict = {
   "bible.menuBible": "Meni Bib",
   "bible.version": "Vèsyon",
   "bible.versionGroup": "Vèsyon Bib la",
+  "bible.versionUnavailable": "{version} pa disponib kounye a. Eseye ankò.",
+  "bible.versionBookMissing": "{book} pa nan {version} — lekti a kontinye nan {place}.",
   "bible.tools": "Zouti",
   "bible.offlineReady": "Bib offline",
   "bible.offlineDownload": "Telechaje offline",
@@ -1105,6 +1115,7 @@ const HT: Dict = {
   "verse.tabRefs": "Referans",
   "verse.mark": "Make",
   "verse.unmark": "Demake",
+  "verse.editMark": "Modifye koulè a",
   "verse.markDone": "Seleksyon make",
   "verse.keepOne": "Kenbe omwen yon vèsè, oswa fèmen ak Options",
   "verse.share": "Pataje",
@@ -1113,6 +1124,7 @@ const HT: Dict = {
   "verse.colorTitle": "Personnalize koulè a",
   "color.title": "Koulè",
   "color.apply": "Aplike",
+  "color.modify": "Modifye",
   "color.wheel": "Wou koulè",
   "color.wheelValue": "{hue} · {hex}",
   "color.slots": "Koulè rapid",
