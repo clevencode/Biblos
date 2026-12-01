@@ -790,6 +790,31 @@ function overlayReserve(scroller: HTMLElement, reader: HTMLElement): { top: numb
   return { top, bottom };
 }
 
+/**
+ * 1.º versículo cujo fundo passa `topLimit` (px de cliente). Os versículos
+ * estão em ordem de documento, com fundos não decrescentes (blocos e spans
+ * em parágrafo): pesquisa binária — O(log n) leituras de layout por frame em
+ * vez de percorrer o capítulo (Salmo 119 = 176 rects).
+ */
+function topVisibleVerseNumber(root: HTMLElement, topLimit: number): number | null {
+  const nodes = root.querySelectorAll<HTMLElement>(".bible-verse[data-verse]");
+  let lo = 0;
+  let hi = nodes.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (nodes[mid]!.getBoundingClientRect().bottom > topLimit) {
+      found = mid;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  if (found < 0) return null;
+  const n = Number(nodes[found]!.dataset.verse);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 function alignVerseInScroller(
   scroller: HTMLElement,
   reader: HTMLElement,
@@ -1470,8 +1495,15 @@ export function BibleReaderView({
     setFocusDimActive(false);
   };
 
+  /* Espelho do estado: o scroll corre a cada frame e só deve marcar render
+   * quando o cabeçalho realmente muda (histerese enter/exit). */
+  const headCompactRef = useRef(headCompact);
+  headCompactRef.current = headCompact;
   const syncHeadCompact = (scrollTop: number) => {
-    setHeadCompact((prev) => nextHeadCompact(prev, scrollTop));
+    const next = nextHeadCompact(headCompactRef.current, scrollTop);
+    if (next === headCompactRef.current) return;
+    headCompactRef.current = next;
+    setHeadCompact(next);
   };
 
   useEffect(() => {
@@ -3706,13 +3738,8 @@ export function BibleReaderView({
     const topLimit =
       (readerRef.current?.querySelector(".bible-yv-top")?.getBoundingClientRect()
         .bottom ?? root.getBoundingClientRect().top) + 4;
-    for (const el of root.querySelectorAll<HTMLElement>(".bible-verse[data-verse]")) {
-      if (el.getBoundingClientRect().bottom > topLimit) {
-        const n = Number(el.dataset.verse);
-        return Number.isFinite(n) && n > 1 ? n : null;
-      }
-    }
-    return null;
+    const n = topVisibleVerseNumber(root, topLimit);
+    return n != null && n > 1 ? n : null;
   }
 
   /**
@@ -4870,19 +4897,11 @@ export function BibleReaderView({
         // Anchor Lock — topVisibleUsfmId para o Navigation Flow Engine.
         const engine = navEngineRef.current;
         if (engine) {
-          const rootRect = root.getBoundingClientRect();
-          const nodes = root.querySelectorAll<HTMLElement>("[data-verse]");
-          let topVerse: number | null = null;
-          for (const node of nodes) {
-            const rect = node.getBoundingClientRect();
-            if (rect.bottom > rootRect.top + 8) {
-              const n = Number(node.dataset.verse);
-              if (Number.isFinite(n) && n > 0) {
-                topVerse = n;
-                break;
-              }
-            }
-          }
+          const topVerse = topVisibleVerseNumber(
+            root,
+            root.getBoundingClientRect().top + 8,
+          );
+          /* O motor ignora âncoras repetidas (sem emit). */
           if (topVerse != null) {
             const bid = bookCodeToId(bookId);
             if (bid != null) {

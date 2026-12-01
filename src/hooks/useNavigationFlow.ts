@@ -13,7 +13,6 @@ import {
   createNavigationFlowEngine,
   encodeUsfmId,
   type NavigationFlowEngine,
-  type NavigationStateSnapshot,
 } from "../bible/navigation-flow";
 
 export type UseNavigationFlowOptions = {
@@ -25,9 +24,14 @@ export type UseNavigationFlowOptions = {
   verse?: number | null;
 };
 
+/**
+ * O motor vive fora do React: o hook só o cria/sincroniza. Não subscreve o
+ * snapshot — o scroll actualiza a âncora a cada frame e um setState por emit
+ * re-renderizava o leitor inteiro durante o scroll. Quem precisar do estado
+ * usa `engine.getState()` / `engine.subscribe` com selector próprio.
+ */
 export function useNavigationFlow(options: UseNavigationFlowOptions): {
   engine: NavigationFlowEngine | null;
-  state: NavigationStateSnapshot | null;
 } {
   const {
     enabled = true,
@@ -39,14 +43,15 @@ export function useNavigationFlow(options: UseNavigationFlowOptions): {
   } = options;
 
   const engineRef = useRef<NavigationFlowEngine | null>(null);
-  const [state, setState] = useState<NavigationStateSnapshot | null>(null);
+  /* Estado só para a identidade do motor (1 render ao criar/remontar). */
+  const [engine, setEngine] = useState<NavigationFlowEngine | null>(null);
 
   const manifest = useMemo(() => buildBiblosManifest(books), [books]);
 
   useEffect(() => {
     if (!enabled || manifest.length === 0) {
       engineRef.current = null;
-      setState(null);
+      setEngine(null);
       return;
     }
 
@@ -55,17 +60,17 @@ export function useNavigationFlow(options: UseNavigationFlowOptions): {
     const v = Math.max(1, Number(verse) || 1);
     const initialUsfmId = encodeUsfmId(numericBook, chapter, v);
 
-    const engine = createNavigationFlowEngine({
+    const created = createNavigationFlowEngine({
       adapter: createBiblosPassageAdapter(() => version),
       manifest,
       initialVersion: version,
       initialUsfmId,
     });
-    engineRef.current = engine;
-    const unsub = engine.subscribe(setState);
+    engineRef.current = created;
+    setEngine(created);
     return () => {
-      unsub();
       engineRef.current = null;
+      setEngine(null);
     };
     // Remonta quando manifesto/versão base mudam — sync fino de capítulo via effect abaixo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,5 +98,5 @@ export function useNavigationFlow(options: UseNavigationFlowOptions): {
     void engine.switchVersion(version);
   }, [enabled, version]);
 
-  return { engine: engineRef.current, state };
+  return { engine };
 }

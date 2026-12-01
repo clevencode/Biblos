@@ -152,12 +152,15 @@ export function createNavigationFlowEngine(
     updateScrollAnchor(topVisibleUsfmId) {
       const clampedAnchor = clampUsfmId(index, topVisibleUsfmId);
       if (clampedAnchor == null) return;
-      anchorUsfmId = clampedAnchor;
       const d = decodeUsfmId(clampedAnchor);
       const cur = decodeUsfmId(usfmId);
-      if (d.bookId === cur.bookId && d.chapter === cur.chapter) {
-        usfmId = clampedAnchor;
-      }
+      const nextUsfmId =
+        d.bookId === cur.bookId && d.chapter === cur.chapter ? clampedAnchor : usfmId;
+      /* Chamado a cada frame de scroll: nada mudou (âncora nem posição, que um
+       * jumpTo pode ter movido) → sem notificar. */
+      if (clampedAnchor === anchorUsfmId && nextUsfmId === usfmId) return;
+      anchorUsfmId = clampedAnchor;
+      usfmId = nextUsfmId;
       emit();
     },
 
