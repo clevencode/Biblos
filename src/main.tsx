@@ -12,7 +12,7 @@ import { ConsumerAuthProvider } from "./features/consumer-auth";
 import { ensureCleanSlate } from "./cleanSlate";
 import { scheduleIdle } from "./scheduleIdle";
 import { applyTheme } from "./theme";
-import { hideAppSplash } from "./boot/hideSplash";
+import { hideAppSplash, releaseBootSplash } from "./boot/hideSplash";
 import { bootPassageBarPanelLayout } from "./bible/passageBarPanelLayout";
 import { bootPassagePillLayoutTest } from "./bible/passagePillLayout";
 import { bootUiColortest } from "./ui/colortest";
@@ -86,6 +86,7 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
     /* O AppReadiness desmonta com o erro: sem isto a splash nativa tapava o
      * ecrã de erro (e o « Recharger ») para sempre. */
     void hideAppSplash();
+    releaseBootSplash();
   }
 
   render() {
@@ -161,4 +162,5 @@ boot().catch((error) => {
   /* Último recurso: nada montou — mostrar a página (vazia) em vez da splash. */
   console.error("[boot]", error);
   void hideAppSplash();
+  releaseBootSplash();
 });

@@ -266,7 +266,8 @@ function wrapTitle(ctx: CanvasRenderingContext2D, title: string, maxWidth: numbe
 // ---------------------------------------------------------------------------
 
 async function ensureShareFonts(fontFamily: string): Promise<void> {
-  await import("@fontsource/unbounded/900.css");
+  /* Unbounded 900 (marca): @font-face no index.html (public/fonts), a mesma do
+   * logo do arranque — já em cache, sem segundo download. */
   if (typeof document === "undefined" || !document.fonts) return;
   await Promise.all([
     document.fonts.load(fontSpec(400, 40, fontFamily)),

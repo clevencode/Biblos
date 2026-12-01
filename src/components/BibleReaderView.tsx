@@ -156,6 +156,7 @@ import type { BibleDisplayMode, BibleTextAlign } from "../typography/bibleLayout
 import { useReaderTypography } from "../hooks/useReaderTypography";
 import { useResolvedUiTheme } from "../hooks/useResolvedUiTheme";
 import { useBookHero } from "../hooks/useBookHero";
+import { useAppReadinessOptional } from "../context/AppReadinessContext";
 import { BibleTypefaceStrip } from "./BibleTypefaceStrip";
 import { BibleFontSizeSlider } from "./BibleFontSizeSlider";
 import { BibleLayoutOptions } from "./BibleLayoutOptions";
@@ -4851,6 +4852,24 @@ export function BibleReaderView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setReadingChrome is a render-local helper
   }, [active, bookId, chapterId]);
 
+  /*
+   * Arranque a frio: o logo de arranque cobre o leitor até haver o 1.º
+   * conteúdo (texto, gate offline, erro ou nota do dia) — aqui avisa-se a
+   * AppReadiness. Mesma condição que `coldOpenEmpty` (calculado abaixo, depois
+   * do early return, por isso não pode ser usado por um hook).
+   */
+  const coldOpenPending =
+    presentation.isOpening &&
+    !passage?.verses?.length &&
+    !passage?.content &&
+    !showOfflineChapterGateUi &&
+    !passageLoadError &&
+    !(dayNoteOpen && planReading);
+  const appReadiness = useAppReadinessOptional();
+  useEffect(() => {
+    if (active && !coldOpenPending) appReadiness?.markContentReady();
+  }, [active, coldOpenPending, appReadiness]);
+
   if (dayNoteOpen && planReading) {
     return (
       <PlanStageNotePanel
@@ -4884,12 +4903,7 @@ export function BibleReaderView({
     showCreateCard ||
     shareSheetOpen;
   /** Cold open: ecrã vazio — sem chrome/passage até haver texto. */
-  const coldOpenEmpty =
-    presentation.isOpening &&
-    !passage?.verses?.length &&
-    !passage?.content &&
-    !showOfflineChapterGateUi &&
-    !passageLoadError;
+  const coldOpenEmpty = coldOpenPending;
   /**
    * FABs de skip: fora quando há picker/modal por cima do texto. Com o painel
    * do versículo, o mesmo pill mostra Marquer / Partager (renderVerseActionFabs).

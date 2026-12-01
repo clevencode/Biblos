@@ -89,7 +89,7 @@ function isEditorialAdminRoute(): boolean {
 
 export function App() {
   useEffect(() => bootPowerGovernor(), []);
-  const { markShellReady } = useAppReadiness();
+  const { markShellReady, markContentReady } = useAppReadiness();
   const [editorialAdmin, setEditorialAdmin] = useState(() => isEditorialAdminRoute());
   useEffect(() => {
     const onHash = () => setEditorialAdmin(isEditorialAdminRoute());
@@ -100,7 +100,8 @@ export function App() {
   useLayoutEffect(() => {
     if (!editorialAdmin) return;
     markShellReady();
-  }, [editorialAdmin, markShellReady]);
+    markContentReady();
+  }, [editorialAdmin, markShellReady, markContentReady]);
 
   if (editorialAdmin) {
     return (
@@ -119,7 +120,7 @@ export function App() {
 function BiblosConsumerApp() {
   const narrow = useNarrow();
   const { t } = useUiLocale();
-  const { markShellReady } = useAppReadiness();
+  const { markShellReady, markContentReady } = useAppReadiness();
   const {
     profile,
     refreshProfile,
@@ -179,6 +180,16 @@ function BiblosConsumerApp() {
   useLayoutEffect(() => {
     markShellReady();
   }, [markShellReady]);
+
+  /*
+   * O logo de arranque espera pelo 1.º capítulo só se o leitor é o ecrã
+   * visível (ele avisa: markContentReady). Plan / conta / admin, ou sair do
+   * leitor a meio da carga → liberta já.
+   */
+  const bibleReaderVisible = tab === "bible" && !accountOpen && !adminOpen;
+  useLayoutEffect(() => {
+    if (!bibleReaderVisible) markContentReady();
+  }, [bibleReaderVisible, markContentReady]);
 
   useEffect(() => {
     if (tab === "bible") setBibleMounted(true);

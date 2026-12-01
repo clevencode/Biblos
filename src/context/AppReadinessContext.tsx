@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { hideAppSplash } from "../boot/hideSplash";
+import { hideAppSplash, releaseBootSplash } from "../boot/hideSplash";
 import { readBrowserOffline } from "../bible/bibleCatalogRepository";
 import { syncNativeChrome } from "../nativeChrome";
 import { isPrefsMirrorReady } from "../services/storage/StorageAdapter";
@@ -28,6 +28,11 @@ type AppReadinessContextValue = {
   markShellReady: () => void;
   /** Prefs reader/tema já espelhadas no boot. */
   markPrefsHydrated: () => void;
+  /**
+   * 1.º ecrã com conteúdo (texto, gate offline, erro, ou ecrã sem carga
+   * própria). Retira o logo de arranque — até lá ele cobre o ecrã vazio.
+   */
+  markContentReady: () => void;
 };
 
 const AppReadinessContext = createContext<AppReadinessContextValue | null>(null);
@@ -38,6 +43,12 @@ const AppReadinessContext = createContext<AppReadinessContextValue | null>(null)
  */
 const SPLASH_MAX_MS = 5000;
 
+/**
+ * Teto do logo de arranque à espera do 1.º conteúdo (rede lenta): depois
+ * disto sai na mesma e o ecrã segue o seu próprio estado de carga.
+ */
+const BOOT_CONTENT_MAX_MS = 10000;
+
 export function AppReadinessProvider({ children }: { children: ReactNode }) {
   const [shellReady, setShellReady] = useState(false);
   const [prefsHydrated, setPrefsHydrated] = useState(isPrefsMirrorReady);
@@ -46,6 +57,8 @@ export function AppReadinessProvider({ children }: { children: ReactNode }) {
 
   const markShellReady = useCallback(() => setShellReady(true), []);
   const markPrefsHydrated = useCallback(() => setPrefsHydrated(true), []);
+  const [contentReady, setContentReady] = useState(false);
+  const markContentReady = useCallback(() => setContentReady(true), []);
 
   const phase: AppLifecyclePhase =
     prefsHydrated && shellReady ? "local_ready" : "hydrating";
@@ -55,8 +68,9 @@ export function AppReadinessProvider({ children }: { children: ReactNode }) {
       phase,
       markShellReady,
       markPrefsHydrated,
+      markContentReady,
     }),
-    [phase, markShellReady, markPrefsHydrated],
+    [phase, markShellReady, markPrefsHydrated, markContentReady],
   );
 
   useEffect(() => {
@@ -66,8 +80,17 @@ export function AppReadinessProvider({ children }: { children: ReactNode }) {
       console.warn("[splash] shell não ficou pronto a tempo — splash escondida");
       void hideAppSplash();
     }, SPLASH_MAX_MS);
-    return () => window.clearTimeout(t);
+    const content = window.setTimeout(releaseBootSplash, BOOT_CONTENT_MAX_MS);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(content);
+    };
   }, []);
+
+  /* Logo sai só com shell estável E conteúdo — nunca antes da splash nativa. */
+  useEffect(() => {
+    if (phase === "local_ready" && contentReady) releaseBootSplash();
+  }, [phase, contentReady]);
 
   useEffect(() => {
     const onOffline = () => setBrowserOffline(true);
