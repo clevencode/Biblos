@@ -151,23 +151,11 @@ import {
   writeReadingPrefs,
   resolveBookDisplay,
 } from "../bible/bibleCatalogRepository";
-import {
-  bibleFontOption,
-  ensureBibleFontLoaded,
-  parseBibleFontId,
-  preloadBibleFonts,
-  type BibleFontId,
-} from "../typography/bibleFonts";
-import {
-  BIBLE_FONT_SIZE_DEFAULT,
-  nearestBibleFontSize,
-} from "../typography/bibleFontSize";
-import {
-  parseBibleDisplayMode,
-  parseBibleTextAlign,
-  type BibleDisplayMode,
-  type BibleTextAlign,
-} from "../typography/bibleLayout";
+import { preloadBibleFonts } from "../typography/bibleFonts";
+import type { BibleDisplayMode, BibleTextAlign } from "../typography/bibleLayout";
+import { useReaderTypography } from "../hooks/useReaderTypography";
+import { useResolvedUiTheme } from "../hooks/useResolvedUiTheme";
+import { useBookHero } from "../hooks/useBookHero";
 import { BibleTypefaceStrip } from "./BibleTypefaceStrip";
 import { BibleFontSizeSlider } from "./BibleFontSizeSlider";
 import { BibleLayoutOptions } from "./BibleLayoutOptions";
@@ -180,7 +168,7 @@ import {
   savePreferredVerseColor,
   verseMarkVars,
 } from "../verseColors";
-import { resolveTheme, type ResolvedTheme, type ThemePref } from "../theme";
+import type { ResolvedTheme, ThemePref } from "../theme";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
 import {
   useVerseMarkNeighbors,
@@ -194,7 +182,6 @@ import {
   type VersionPassage,
 } from "../bible/versionPassageMap";
 import { useNavigationFlow } from "../hooks/useNavigationFlow";
-import { bookHeroFor, warmBookHero } from "../bible/bookHero";
 import {
   bookCodeToId,
   encodeUsfmId,
@@ -218,12 +205,6 @@ type VersionJump = {
   verseEnd?: number | null;
 };
 
-/** Panneau verset : pas de Flashcard tant que l’onglet Cartes est désactivé. */
-const FONT_DEFAULT = BIBLE_FONT_SIZE_DEFAULT;
-
-function clampFontSize(n: number) {
-  return nearestBibleFontSize(n);
-}
 /**
  * Título do capítulo: estado discreto + histerese (anti-tremedeira).
  * Sem CSS variable por pixel — evita reflow/layout thrash no scroll.
@@ -869,13 +850,17 @@ export function BibleReaderView({
 }: BibleReaderViewProps) {
   const { t } = useUiLocale();
   const pwaInstall = usePwaInstall({ allowApkDownload });
-  const prefs = readPrefs();
-  const prefsBookOk = isUsfmBookId(prefs.bookId || "");
-  const initialParts = parseUsfmParts(
-    prefsBookOk && prefs.chapterId
-      ? chapterUsfm(prefs.bookId!, prefs.chapterId)
-      : initialRef,
-  );
+  /* Prefs e lugar inicial lidos 1× na montagem (antes: localStorage +
+   * JSON.parse a cada render). Só alimentam estados iniciais e o arranque. */
+  const [prefs] = useState(readPrefs);
+  const [initialParts] = useState(() => {
+    const prefsBookOk = isUsfmBookId(prefs.bookId || "");
+    return parseUsfmParts(
+      prefsBookOk && prefs.chapterId
+        ? chapterUsfm(prefs.bookId!, prefs.chapterId)
+        : initialRef,
+    );
+  });
 
   const {
     books: catalogBooks,
@@ -886,7 +871,7 @@ export function BibleReaderView({
     refreshCatalog,
   } = useBibleCatalog();
   const [textVersion, setTextVersion] = useState<BibleTextVersionId>(() => {
-    const fromPrefs = readPrefs().textVersion;
+    const fromPrefs = prefs.textVersion;
     if (isBibleTextVersionId(fromPrefs)) return fromPrefs;
     return readBibleTextVersionPref();
   });
@@ -901,7 +886,7 @@ export function BibleReaderView({
   /** Último lugar lido em cada versão (persistido nas prefs: sobrevive ao reload). */
   const lastPlaceByVersionRef = useRef<
     Partial<Record<BibleTextVersionId, VersionLastPlace>>
-  >(readPrefs().lastPlaceByVersion ?? {});
+  >(prefs.lastPlaceByVersion ?? {});
   /** Última versão pedida: trocas rápidas — só a última aplica (catálogo assíncrono). */
   const versionSwitchRequestRef = useRef<BibleTextVersionId | null>(null);
   /**
@@ -962,33 +947,17 @@ export function BibleReaderView({
   const selectionRef = useRef<VerseSelection | null>(null);
   selectionRef.current = selection;
   const [passageUiError, setPassageUiError] = useState<string | null>(null);
-  const [fontSize, setFontSize] = useState(() => {
-    const n = Number(prefs.fontSize);
-    return Number.isFinite(n) ? clampFontSize(n) : FONT_DEFAULT;
-  });
-  const [bibleFont, setBibleFont] = useState<BibleFontId>(() =>
-    parseBibleFontId(prefs.bibleFont),
-  );
-  const [textAlign, setTextAlign] = useState<BibleTextAlign>(() =>
-    parseBibleTextAlign(prefs.textAlign),
-  );
-  const [displayMode, setDisplayMode] = useState<BibleDisplayMode>(() =>
-    parseBibleDisplayMode(prefs.displayMode),
-  );
-  const bibleFontMeta = bibleFontOption(bibleFont);
-  const selectBibleFont = useCallback((id: BibleFontId) => {
-    setBibleFont(id);
-  }, []);
-  const selectTextAlign = useCallback((value: BibleTextAlign) => {
-    setTextAlign(value);
-  }, []);
-  const selectDisplayMode = useCallback((value: BibleDisplayMode) => {
-    setDisplayMode(value);
-  }, []);
-
-  useEffect(() => {
-    void ensureBibleFontLoaded(bibleFont);
-  }, [bibleFont]);
+  const {
+    fontSize,
+    bibleFont,
+    bibleFontMeta,
+    textAlign,
+    displayMode,
+    selectFontSize,
+    selectBibleFont,
+    selectTextAlign,
+    selectDisplayMode,
+  } = useReaderTypography(prefs);
   const [narrowChrome, setNarrowChrome] = useState(false);
   const [cardColor, setCardColor] = useState(() => loadPreferredVerseColor());
   const hydrateChapterMarks = useVerseMarksStore((s) => s.hydrateChapter);
@@ -996,6 +965,8 @@ export function BibleReaderView({
   const [chromeHidden, setChromeHidden] = useState(false);
   /** Fade do texto ao trocar de capítulo. */
   const [passageFadeIn, setPassageFadeIn] = useState(false);
+  const passageFadeTimerRef = useRef(0);
+  useEffect(() => () => window.clearTimeout(passageFadeTimerRef.current), []);
   /** Test: entrada cold open — esvanecimento gradual do passage. */
   const [entryFadeIn, setEntryFadeIn] = useState(false);
   const entryFadePlayedRef = useRef(false);
@@ -1361,94 +1332,26 @@ export function BibleReaderView({
   const [offlineBusy, setOfflineBusy] = useState(false);
   const offlineAbortRef = useRef<AbortController | null>(null);
   const [colorEditorOpen, setColorEditorOpen] = useState(false);
-  const [uiTheme, setUiTheme] = useState<ResolvedTheme>(() => resolveTheme());
+  const uiTheme = useResolvedUiTheme();
   const statusId = useId();
   const highlightRef = useRef<HTMLElement | null>(null);
   const passageScrollRef = useRef<HTMLElement | null>(null);
 
-  /* Hero full-bleed da categoria do livro (`bookHero`), só em tela cheia. */
-  const bookHero = useMemo(() => bookHeroFor(bookId), [bookId]);
-  const hasHero = bookHero != null;
-  const showHero = readerFullscreen && hasHero;
-  /* Pré-carrega a imagem do livro aberto em idle → tela cheia instantânea. */
-  useEffect(() => {
-    if (!active || !hasHero) return;
-    const id = bookId;
-    const t = window.setTimeout(() => warmBookHero(id), 1500);
-    return () => window.clearTimeout(t);
-  }, [active, hasHero, bookId]);
-  /** Imagem do hero pronta (decodificada) → só então entra com o fade. */
-  const [heroLoadedSrc, setHeroLoadedSrc] = useState<string | null>(null);
-  /*
-   * Fases do hero: shown (tela cheia) → leaving (a recolher ao sair da tela
-   * cheia, se estiver à vista) → hidden. Derivado no render: ao mudar de
-   * capítulo ou entrar na tela cheia salta logo para a fase certa.
-   */
-  const [heroPhase, setHeroPhase] = useState<"hidden" | "shown" | "leaving">(
-    showHero ? "shown" : "hidden",
-  );
-  if (showHero && heroPhase !== "shown") setHeroPhase("shown");
-  else if (!hasHero && heroPhase !== "hidden") setHeroPhase("hidden");
-  else if (!showHero && heroPhase === "shown") setHeroPhase("leaving");
-  const heroRendered = heroPhase !== "hidden";
-  /** Espaço que o hero acrescenta antes do texto (altura + margens negativas). */
-  const heroShiftRef = useRef(0);
-  /** Saída instantânea (hero fora de vista): compensar o scroll ao remover. */
-  const heroCompensateOutRef = useRef(false);
-  const heroPrevRef = useRef({ rendered: heroRendered, chapter: `${bookId}.${chapterId}` });
-
-  /*
-   * A sair da tela cheia: se o hero está à vista, recolhe (CSS .is-leaving;
-   * no fim ocupa 0px, nada a compensar). Se já passou do topo do ecrã (a meio
-   * do capítulo) ou com movimento reduzido, sai já e compensa o scroll.
-   */
-  useLayoutEffect(() => {
-    if (heroPhase !== "leaving") return;
-    const root = passageScrollRef.current;
-    const hero = root?.querySelector<HTMLElement>(".bible-passage-hero");
-    const visible =
-      Boolean(root && hero) &&
-      hero!.getBoundingClientRect().bottom > root!.getBoundingClientRect().top + 1;
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (!visible || reduceMotion) {
-      heroCompensateOutRef.current = true;
-      setHeroPhase("hidden");
-      return;
-    }
-    // Rede de segurança: sem frames (app em segundo plano a meio do
-    // recolher) o animationend só chega ao voltar — termina na mesma.
-    const fallback = window.setTimeout(() => setHeroPhase("hidden"), 500);
-    return () => window.clearTimeout(fallback);
-  }, [heroPhase]);
-
-  /*
-   * Hero entra/sai por cima do texto a meio do capítulo: compensa o scroll
-   * para o versículo que se lê não saltar. No topo não compensa ao entrar
-   * (o hero deve ficar à vista).
-   */
-  useLayoutEffect(() => {
-    const root = passageScrollRef.current;
-    const chapter = `${bookId}.${chapterId}`;
-    const prev = heroPrevRef.current;
-    heroPrevRef.current = { rendered: heroRendered, chapter };
-    const compensateOut = heroCompensateOutRef.current;
-    heroCompensateOutRef.current = false;
-    if (!root || prev.rendered === heroRendered || prev.chapter !== chapter) return;
-    if (heroRendered) {
-      const hero = root.querySelector<HTMLElement>(".bible-passage-hero");
-      const head = root.querySelector<HTMLElement>(".bible-passage-head");
-      if (!hero) return;
-      heroShiftRef.current =
-        hero.offsetHeight +
-        (parseFloat(getComputedStyle(hero).marginTop) || 0) +
-        (head ? parseFloat(getComputedStyle(head).marginTop) || 0 : 0);
-      if (root.scrollTop > 8) root.scrollTop += heroShiftRef.current;
-    } else if (compensateOut && heroShiftRef.current) {
-      root.scrollTop = Math.max(0, root.scrollTop - heroShiftRef.current);
-    }
-  }, [heroRendered, bookId, chapterId]);
+  const {
+    bookHero,
+    hasHero,
+    phase: heroPhase,
+    rendered: heroRendered,
+    loadedSrc: heroLoadedSrc,
+    onImageReady: setHeroLoadedSrc,
+    onLeaveEnd: onHeroLeaveEnd,
+  } = useBookHero({
+    active,
+    bookId,
+    chapterId,
+    readerFullscreen,
+    scrollRef: passageScrollRef,
+  });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioBookRef = useRef<string>("");
@@ -1819,17 +1722,6 @@ export function BibleReaderView({
     textVersion === "apoc" ? true : textVersion === "ht98" ? htOfflineReady : offlineReady;
 
   useEffect(() => {
-    const sync = () => setUiTheme(resolveTheme());
-    sync();
-    const obs = new MutationObserver(sync);
-    obs.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    return () => obs.disconnect();
-  }, []);
-
-  useEffect(() => {
     textVersionRef.current = textVersion;
   }, [textVersion]);
 
@@ -2030,6 +1922,8 @@ export function BibleReaderView({
     const skipFade = skipNextChapterFadeRef.current;
     if (skipFade) skipNextChapterFadeRef.current = false;
     else setPassageFadeIn(true);
+    /* Navegação rápida: o timer do capítulo anterior não corta o fade deste. */
+    window.clearTimeout(passageFadeTimerRef.current);
     setBookId(nextBook);
     setChapterId(nextChapter);
     setHighlightVerse(verse);
@@ -2041,7 +1935,10 @@ export function BibleReaderView({
     setPassageUiError(null);
     void commitPassageLoad(nextBook, nextChapter, verse, verseEnd);
     if (!skipFade) {
-      window.setTimeout(() => setPassageFadeIn(false), 200);
+      passageFadeTimerRef.current = window.setTimeout(
+        () => setPassageFadeIn(false),
+        200,
+      );
     }
   }
 
@@ -4345,7 +4242,7 @@ export function BibleReaderView({
         ) : null}
         <BibleFontSizeSlider
           value={fontSize}
-          onChange={(size) => setFontSize(clampFontSize(size))}
+          onChange={selectFontSize}
         />
         <BibleTypefaceStrip selected={bibleFont} onSelect={selectBibleFont} />
         <BibleLayoutOptions
@@ -5495,9 +5392,7 @@ export function BibleReaderView({
             aria-hidden="true"
             onAnimationEnd={(event) => {
               // Só o fim do recolher (não a entrada da imagem, que borbulha).
-              if (event.target === event.currentTarget && heroPhase === "leaving") {
-                setHeroPhase("hidden");
-              }
+              if (event.target === event.currentTarget) onHeroLeaveEnd();
             }}
           >
             {/* key: ao mudar de categoria a nova imagem entra com a mesma animação. */}

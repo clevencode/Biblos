@@ -142,14 +142,46 @@ function chapterLayoutsFromBook(book: S21BookJson): ChapterLayoutRow[] {
   });
 }
 
+/*
+ * Livros S21 já lidos (promessa partilhada, LRU pequeno). Abrir um capítulo
+ * pede o livro 2× (layout + texto) e o prefetch pede os vizinhos — sem isto,
+ * cada pedido voltava a descarregar e a fazer JSON.parse do livro inteiro.
+ * Só sucessos ficam guardados; os JSON são só lidos (nunca mutados).
+ */
+const S21_BOOK_CACHE_MAX = 4;
+const s21BookCache = new Map<string, Promise<S21BookJson | null>>();
+
 /** Livro: assets embarcados → (web) API. Sem escrita IndexedDB. */
-export async function resolveS21Book(usfm: string): Promise<S21BookJson | null> {
+export function resolveS21Book(usfm: string): Promise<S21BookJson | null> {
   const key = String(usfm || "")
     .trim()
     .toUpperCase()
     .split(".")[0];
-  if (!key) return null;
+  if (!key) return Promise.resolve(null);
 
+  const hit = s21BookCache.get(key);
+  if (hit) {
+    /* LRU: o mais recente vai para o fim. */
+    s21BookCache.delete(key);
+    s21BookCache.set(key, hit);
+    return hit;
+  }
+  const pending = loadS21Book(key)
+    .catch(() => null)
+    .then((book) => {
+      if (!book && s21BookCache.get(key) === pending) s21BookCache.delete(key);
+      return book;
+    });
+  s21BookCache.set(key, pending);
+  while (s21BookCache.size > S21_BOOK_CACHE_MAX) {
+    const oldest = s21BookCache.keys().next().value;
+    if (oldest === undefined) break;
+    s21BookCache.delete(oldest);
+  }
+  return pending;
+}
+
+async function loadS21Book(key: string): Promise<S21BookJson | null> {
   const bundled = await fetchBundledBookJson(key);
   if (bundled) return bundled;
 
@@ -169,6 +201,7 @@ export async function resolveS21Book(usfm: string): Promise<S21BookJson | null> 
  * invalidateSearchIndexInWorker("s21").
  */
 export async function clearOfflineBible(): Promise<void> {
+  s21BookCache.clear();
   const { invalidateVerseIndex } = await import("./bible/verseIndexCache");
   invalidateVerseIndex("s21");
 }

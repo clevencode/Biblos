@@ -28,6 +28,9 @@ export type PassageLoadOutcome = {
   label: string;
 };
 
+/** Argumentos de `loadChapter` (livro, capítulo, versículo, fim). */
+type LoadRequest = [string, string, number | null, number | null];
+
 export type UsePassageViewModelOptions = {
   active: boolean;
   textVersion: BibleTextVersionId;
@@ -58,13 +61,12 @@ export function usePassageViewModel(options: UsePassageViewModelOptions) {
 
   const [viewState, dispatch] = useReducer(passageReducer, initialPassageViewState);
   const loadGen = useRef(0);
+  /** Pedido em curso — retomado se o leitor for escondido a meio (ver abaixo). */
+  const inFlightRef = useRef<LoadRequest | null>(null);
+  /** Pedido cancelado por `active=false` antes de resolver. */
+  const interruptedRef = useRef<LoadRequest | null>(null);
 
   const loading = isPassageLoading(viewState);
-
-  useEffect(() => {
-    if (active) return;
-    loadGen.current += 1;
-  }, [active]);
 
   const passage = displayPassageFromViewState(viewState);
 
@@ -85,15 +87,22 @@ export function usePassageViewModel(options: UsePassageViewModelOptions) {
       nextBook: string,
       nextChapter: string,
       verse: number | null,
-      _verseEnd: number | null,
+      verseEnd: number | null,
     ) => {
       const gen = ++loadGen.current;
+      const request: LoadRequest = [nextBook, nextChapter, verse, verseEnd];
+      inFlightRef.current = request;
+      interruptedRef.current = null;
+      const settle = () => {
+        if (inFlightRef.current === request) inFlightRef.current = null;
+      };
       const version = textVersionRef.current;
       const bookTitle = resolveBookTitleRef.current(nextBook);
 
       const cached = peekPassageWindow(version, nextBook, nextChapter);
       if (cached) {
         if (gen !== loadGen.current) return;
+        settle();
         dispatch({ type: "NAVIGATE", schema: cached.schema });
         dispatch({
           type: "RESOLVE_OK",
@@ -146,6 +155,7 @@ export function usePassageViewModel(options: UsePassageViewModelOptions) {
       });
 
       if (gen !== loadGen.current) return;
+      settle();
 
       if (result.status === "success") {
         putPassageWindow(version, nextBook, nextChapter, result);
@@ -192,6 +202,27 @@ export function usePassageViewModel(options: UsePassageViewModelOptions) {
     },
     [catalogOffline, offlineReady, onResolved],
   );
+
+  /*
+   * Esconder o leitor cancela o pedido em curso (sem setState em segundo
+   * plano). Sem retoma, o estado ficava em `loading` para sempre — barra de
+   * carga infinita com o texto do capítulo anterior sob o novo título — porque
+   * o arranque do leitor ignora `loading`. Ao voltar, o pedido é refeito.
+   */
+  const loadChapterRef = useRef(loadChapter);
+  loadChapterRef.current = loadChapter;
+  useEffect(() => {
+    if (!active) {
+      loadGen.current += 1;
+      if (inFlightRef.current) interruptedRef.current = inFlightRef.current;
+      inFlightRef.current = null;
+      return;
+    }
+    const interrupted = interruptedRef.current;
+    if (!interrupted) return;
+    interruptedRef.current = null;
+    void loadChapterRef.current(...interrupted);
+  }, [active]);
 
   const retryChapter = useCallback(
     (bookId: string, chapterId: string) => {
