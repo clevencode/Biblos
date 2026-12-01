@@ -22189,3 +22189,26 @@ html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs
   opacity: 1;
   transition: none;
 }
+
+/*
+ * Toques em controlos escondidos. A navbar (hub + tela cheia) e o dock do
+ * áudio escondem-se com `opacity: 0; pointer-events: none`, mas alguns botões
+ * têm `pointer-events: auto` próprio, que fura o do pai: ficavam INVISÍVEIS
+ * MAS CLICÁVEIS — ex. o ✕ da barra « Retour à l'historique » carregava no
+ * botão de tela cheia por baixo; com o Menu aberto, o canto inferior direito
+ * também. Nestes estados nenhum descendente recebe toques.
+ * (Mesmos estados das regras que escondem a navbar / o dock.)
+ */
+html:has(.bible-yv-passage-scroll-panel.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+html:has(.bible-reader--yv.is-menu-journey-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+html:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
+.app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating *,
+.app.is-bible-mode.is-narrow .bible-reader--yv.has-study-return .bible-yv-dock.is-floating *,
+.app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating * {
+  pointer-events: none !important;
+}
