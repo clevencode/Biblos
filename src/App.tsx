@@ -55,6 +55,7 @@ import {
   type ThemePref,
 } from "./theme";
 import { syncNativeChrome } from "./nativeChrome";
+import { scheduleIdleTask } from "./bible/power-governor/scheduler/idle.scheduler";
 import { loadShellTab, saveShellTab, type ShellTab } from "./shellNav";
 import type { BibleTextVersionId } from "./bible/bibleVersions";
 import {
@@ -388,14 +389,17 @@ function BiblosConsumerApp() {
   }) {
     const { color, verses } = payload;
     if (!verses.length) return;
-    // Persistência + store: já feitos no leitor (`applyMarks`).
+    // Persistência + store: já feitos no leitor (`applyMarks`); o tick da
+    // actividade vem da revisão das marcas (agrupado, em idle).
     if (color) {
-      appendActivity(
-        "verse.mark",
-        { color, verseCount: verses.length },
-        profile.id,
+      const userId = profile.id;
+      const verseCount = verses.length;
+      scheduleIdleTask(
+        () => {
+          appendActivity("verse.mark", { color, verseCount }, userId);
+        },
+        { timeoutMs: 1500 },
       );
-      setActivityTick((n) => n + 1);
     }
   }
 
@@ -447,11 +451,32 @@ function BiblosConsumerApp() {
     }
   }
 
+  /*
+   * Marcar um versículo emite a revisão de forma síncrona, no meio do toque.
+   * Re-renderizar aqui o App inteiro (leitor incluído) nesse instante trava o
+   * scroll logo a seguir — quota e tick ficam para quando o browser estiver
+   * ocioso, numa transição e agrupados (várias revisões → 1 render).
+   */
   useEffect(() => {
-    return subscribeVerseMarksRevision(() => {
-      setMarkQuotaHit(isOverFreeMarkQuota());
-      setActivityTick((n) => n + 1);
+    let cancel: (() => void) | null = null;
+    const unsubscribe = subscribeVerseMarksRevision(() => {
+      if (cancel) return;
+      cancel = scheduleIdleTask(
+        () => {
+          cancel = null;
+          const hit = isOverFreeMarkQuota();
+          startTransition(() => {
+            setMarkQuotaHit(hit);
+            setActivityTick((n) => n + 1);
+          });
+        },
+        { timeoutMs: 600 },
+      );
     });
+    return () => {
+      cancel?.();
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

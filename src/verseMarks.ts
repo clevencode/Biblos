@@ -138,14 +138,7 @@ export function loadChapterMarks(
   bookId: string,
   chapterId: string,
 ): ReadonlyMap<number, string> {
-  const chapter = readStore()[chapterKey(bookId, chapterId)] ?? {};
-  const map = new Map<number, string>();
-  for (const [verse, hex] of Object.entries(chapter)) {
-    const n = Number(verse);
-    if (!Number.isFinite(n) || n < 1) continue;
-    map.set(n, normalizeVerseColor(hex));
-  }
-  return map;
+  return chapterToMap(readStore()[chapterKey(bookId, chapterId)] ?? {});
 }
 
 export function setVerseMarks(
@@ -177,7 +170,18 @@ export function setVerseMarks(
   writeMarkedAt(markedAt);
   /* UI já actualizada; o user-sync data a mudança e envia em background. */
   writeStore(store);
-  return loadChapterMarks(bookId, chapterId);
+  /* Sem reler/parsear o localStorage outra vez: o capítulo já está em memória. */
+  return chapterToMap(chapter);
+}
+
+function chapterToMap(chapter: Record<string, string>): Map<number, string> {
+  const map = new Map<number, string>();
+  for (const [verse, hex] of Object.entries(chapter)) {
+    const n = Number(verse);
+    if (!Number.isFinite(n) || n < 1) continue;
+    map.set(n, normalizeVerseColor(hex));
+  }
+  return map;
 }
 
 export type SavedVerseMark = {
@@ -194,8 +198,19 @@ export type SavedVerseMark = {
 /** Nombre de versets uniques surlignés (cote soft-auth). */
 export const FREE_MARK_QUOTA = 10;
 
+/** Só conta (sem montar/ordenar a lista) — corre após cada marca. */
 export function countMarkedVerses(): number {
-  return listAllVerseMarks().length;
+  let count = 0;
+  for (const [chapter, verses] of Object.entries(readStore())) {
+    /* Mesmo filtro de `listAllVerseMarks` (livro e capítulo não vazios). */
+    const dot = chapter.indexOf(".");
+    if (dot < 1 || dot === chapter.length - 1) continue;
+    for (const verse of Object.keys(verses ?? {})) {
+      const n = Number(verse);
+      if (Number.isFinite(n) && n >= 1) count += 1;
+    }
+  }
+  return count;
 }
 
 export function isOverFreeMarkQuota(quota = FREE_MARK_QUOTA): boolean {

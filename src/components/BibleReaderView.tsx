@@ -3312,7 +3312,12 @@ export function BibleReaderView({
   }, [showCreateCard]);
   useEffect(() => {
     if (!verseHubSwap || verseJourneyOpen) return;
-    const id = window.setTimeout(() => setVerseHubSwap(false), 400);
+    /* Cai quando o utilizador já voltou a fazer scroll (ex. depois de marcar):
+     * render do leitor inteiro em transição para não bloquear o gesto. */
+    const id = window.setTimeout(
+      () => startTransition(() => setVerseHubSwap(false)),
+      400,
+    );
     return () => window.clearTimeout(id);
   }, [verseHubSwap, verseJourneyOpen]);
   /* Histórico / surlignages abertos: sem barra de retorno em baixo (o ‹ da
