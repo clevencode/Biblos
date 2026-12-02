@@ -21,6 +21,7 @@ const STEPS = [
   ["dict-rebuild", "npm run -s test:dict-rebuild"],
   ["henoch-import", "npm run -s test:henoch-import"],
   ["henoch-integrity", "npm run -s test:henoch-integrity"],
+  ["bible-audio", "npm run -s test:bible-audio"],
 ];
 
 const results = [];

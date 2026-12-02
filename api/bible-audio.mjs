@@ -79,6 +79,7 @@ const TITLE_TO_USFM = {
 
 let cache = null;
 const CACHE_MS = 30 * 60_000;
+const RSS_TIMEOUT_MS = 10_000;
 
 function normalizeTitle(raw) {
   return String(raw || "")
@@ -97,7 +98,26 @@ function cdataOrText(block, tag) {
   return plain ? plain[1].replace(/<[^>]+>/g, "").trim() : "";
 }
 
-function parseRssItems(xml) {
+/**
+ * URL de áudio tocável. O RSS do Anchor embrulha o ficheiro do CDN num
+ * redirecionamento (`anchor.fm/s/…/podcast/play/<id>/https%3A%2F%2F…mp3`):
+ * se o anchor.fm falhar, o áudio não toca. Desembrulha para o CDN direto e
+ * força HTTPS (cleartext bloqueado no Android e conteúdo misto na web).
+ */
+export function directAudioUrl(raw) {
+  let url = String(raw || "").trim().replace(/&amp;/g, "&");
+  const wrapped = url.match(/\/podcast\/play\/[^/]+\/(https?(?::|%3A).+)$/i);
+  if (wrapped) {
+    try {
+      url = decodeURIComponent(wrapped[1]);
+    } catch {
+      /* fica o URL original (redirecionamento) */
+    }
+  }
+  return url.replace(/^http:\/\//i, "https://");
+}
+
+export function parseRssItems(xml) {
   const items = [];
   const re = /<item>([\s\S]*?)<\/item>/gi;
   let match;
@@ -110,7 +130,7 @@ function parseRssItems(xml) {
     if (!title || !enc?.[1]) continue;
     items.push({
       title,
-      audioUrl: enc[1],
+      audioUrl: directAudioUrl(enc[1]),
       duration,
       guid,
     });
@@ -118,7 +138,7 @@ function parseRssItems(xml) {
   return items;
 }
 
-function buildCatalog(items) {
+export function buildCatalog(items) {
   /** @type {Record<string, { usfm: string, title: string, audioUrl: string, duration: string | null, guid: string | null }>} */
   const byUsfm = {};
   for (const item of items) {
@@ -136,17 +156,35 @@ function buildCatalog(items) {
   return byUsfm;
 }
 
+async function fetchRss() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), RSS_TIMEOUT_MS);
+  try {
+    const response = await fetch(RSS_URL, {
+      headers: { Accept: "application/rss+xml, application/xml, text/xml, */*" },
+      redirect: "follow",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`RSS audio HTTP ${response.status}`);
+    }
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function loadCatalog() {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.data;
-  const response = await fetch(RSS_URL, {
-    headers: { Accept: "application/rss+xml, application/xml, text/xml, */*" },
-  });
-  if (!response.ok) {
-    throw new Error(`RSS audio HTTP ${response.status}`);
+  let byUsfm;
+  try {
+    byUsfm = buildCatalog(parseRssItems(await fetchRss()));
+    if (!Object.keys(byUsfm).length) throw new Error("RSS audio sans épisodes");
+  } catch (err) {
+    /* RSS em baixo / lento: o último catálogo bom continua a servir. */
+    if (cache) return cache.data;
+    throw err;
   }
-  const xml = await response.text();
-  const items = parseRssItems(xml);
-  const byUsfm = buildCatalog(items);
   const data = {
     source: RSS_URL,
     podcast: "Bible | Podcast.s21",
@@ -179,6 +217,8 @@ export async function handleBibleAudio(req, res) {
 
   try {
     const catalog = await loadCatalog();
+    /* CDN da Vercel guarda o catálogo: menos arranques a frio e RSS. */
+    res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=86400");
     send(200, { ok: true, ...catalog });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

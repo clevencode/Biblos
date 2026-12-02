@@ -36,6 +36,7 @@
     "test:bible-overlay": "npx --yes tsx scripts/test-bible-overlay-controller.ts",
     "test:verse-colors-theme": "npx --yes tsx scripts/test-verse-colors-theme.ts",
     "test:regression": "node scripts/test-regression.mjs",
+    "test:bible-audio": "npx --yes tsx scripts/test-bible-audio-catalog.ts",
     "test:user-sync": "node scripts/test-user-sync/run.mjs",
     "bench:search": "npx --yes tsx scripts/search-bench/bench.ts",
     "bench:search-forms": "npx --yes tsx scripts/search-bench/forms.ts",

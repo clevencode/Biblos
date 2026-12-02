@@ -49,6 +49,7 @@ import {
 import {
   fetchBibleAudioCatalog,
   loadAudioPositions,
+  loadCachedAudioCatalog,
   saveAudioPosition,
   type BibleAudioEpisode,
 } from "../youversion/audio";
@@ -970,8 +971,17 @@ export function BibleReaderView({
   /** Test: entrada cold open — esvanecimento gradual do passage. */
   const [entryFadeIn, setEntryFadeIn] = useState(false);
   const entryFadePlayedRef = useRef(false);
-  const [audioByUsfm, setAudioByUsfm] = useState<Record<string, BibleAudioEpisode>>({});
-  const [audioPodcast, setAudioPodcast] = useState("Bible | Podcast.s21");
+  const [audioByUsfm, setAudioByUsfm] = useState<Record<string, BibleAudioEpisode>>(
+    () => loadCachedAudioCatalog()?.books ?? {},
+  );
+  const [audioPodcast, setAudioPodcast] = useState(
+    () => loadCachedAudioCatalog()?.podcast ?? "Bible | Podcast.s21",
+  );
+  /** Catálogo confirmado pela API nesta sessão (senão o play tenta de novo). */
+  const [audioCatalogFresh, setAudioCatalogFresh] = useState(false);
+  const audioCatalogRef = useRef(audioByUsfm);
+  audioCatalogRef.current = audioByUsfm;
+  const audioCatalogLoadRef = useRef<Promise<Record<string, BibleAudioEpisode>> | null>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioActiveUsfm, setAudioActiveUsfm] = useState<string | null>(null);
@@ -1407,18 +1417,37 @@ export function BibleReaderView({
     setHeadCompact(next);
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
+  /** Catálogo de áudio: um pedido de cada vez; falha → fica o último bom. */
+  const loadAudioCatalog = useCallback((): Promise<Record<string, BibleAudioEpisode>> => {
+    if (audioCatalogLoadRef.current) return audioCatalogLoadRef.current;
+    const run = (async () => {
       const result = await fetchBibleAudioCatalog();
-      if (cancelled || !result.ok || !result.books) return;
-      setAudioByUsfm(result.books);
-      if (result.podcast) setAudioPodcast(result.podcast);
+      if (result.ok && result.books) {
+        audioCatalogRef.current = result.books;
+        setAudioByUsfm(result.books);
+        if (result.podcast) setAudioPodcast(result.podcast);
+        setAudioCatalogFresh(true);
+      }
+      return audioCatalogRef.current;
     })();
-    return () => {
-      cancelled = true;
-    };
+    audioCatalogLoadRef.current = run;
+    void run.finally(() => {
+      audioCatalogLoadRef.current = null;
+    });
+    return run;
   }, []);
+
+  useEffect(() => {
+    void loadAudioCatalog();
+  }, [loadAudioCatalog]);
+
+  /* Sem catálogo (arranque offline / API lenta): tenta de novo ao voltar a rede. */
+  useEffect(() => {
+    if (audioCatalogFresh) return;
+    const retry = () => void loadAudioCatalog();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [audioCatalogFresh, loadAudioCatalog]);
 
   useEffect(() => {
     /* Android: ExoPlayer nativo — sem HTMLAudio / Capgo. */
@@ -4592,12 +4621,22 @@ export function BibleReaderView({
   ]);
 
   const bookAudio = audioByUsfm[bookId.toUpperCase()] ?? null;
-  const canPlayBookAudio = textVersion === "s21" && Boolean(bookAudio?.audioUrl);
+  /* Sem catálogo confirmado o play fica ativo: o toque volta a pedi-lo. */
+  const canPlayBookAudio =
+    textVersion === "s21" && (Boolean(bookAudio?.audioUrl) || !audioCatalogFresh);
 
   async function playUsfmAudio(targetUsfm: string) {
     const usfm = targetUsfm.toUpperCase();
-    const episode = audioByUsfm[usfm];
-    if (!episode?.audioUrl) return;
+    let episode = audioCatalogRef.current[usfm];
+    if (!episode?.audioUrl && !audioCatalogFresh) {
+      setAudioBusy(true);
+      episode = (await loadAudioCatalog())[usfm];
+      setAudioBusy(false);
+    }
+    if (!episode?.audioUrl) {
+      setPassageUiError("Audio indisponible pour le moment.");
+      return;
+    }
 
     // Aligne le sélecteur Livre/chapitre sur le livre audio choisi.
     if (usfm !== bookId.toUpperCase() && isUsfmBookId(usfm)) {
@@ -4744,7 +4783,7 @@ export function BibleReaderView({
   function handleAudioTransport() {
     const usfm = bookId.toUpperCase();
     setAudioActiveUsfm(audioBookRef.current || usfm);
-    if (!canPlayBookAudio && !audioByUsfm[usfm]) return;
+    if (!canPlayBookAudio && !audioCatalogRef.current[usfm]) return;
 
     if (isNativeBibleAudio()) {
       if (audioBookRef.current === usfm && getNativePreparedUrl()) {

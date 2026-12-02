@@ -72,8 +72,9 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
 | Sync Firestore (marcas, notas, planos, atividade) | `test:user-sync` |
 | Dicionário crioulo | `test:dict-rebuild` |
 | Livro de Hénoch (import / integridade) | `test:henoch-import`, `test:henoch-integrity` |
+| Catálogo de áudio S21 (RSS → episódios) | `test:bible-audio` |
 | **Tudo de uma vez** | `test:regression` |
 
-Áreas sem teste automático (arranque/splash, CSS/layout, nativo Android, áudio,
+Áreas sem teste automático (arranque/splash, CSS/layout, nativo Android, reprodução de áudio,
 scroll/performance): verificar pelo diff + `validated.md` e dizer ao utilizador
 exatamente o que testar manualmente.
