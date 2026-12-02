@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { deriveAudioViewState } from "../bible/viewState/audioViewState";
+import { useAudioTimeStore } from "../store/useAudioTimeStore";
 import { YvIcon } from "./YvIcon";
 
 function formatAudioClock(seconds: number): string {
@@ -17,7 +18,6 @@ export type BibleAudioFloatProps = {
   hasAudio: boolean;
   playing: boolean;
   busy: boolean;
-  currentTime: number;
   duration: number;
   onTogglePlay: () => void;
   onSeek: (seconds: number) => void;
@@ -27,11 +27,12 @@ export function BibleAudioFloat({
   hasAudio,
   playing,
   busy,
-  currentTime,
   duration,
   onTogglePlay,
   onSeek,
 }: BibleAudioFloatProps) {
+  /* Tempo vem da store (só esta pill re-renderiza a cada tick do áudio). */
+  const currentTime = useAudioTimeStore((s) => s.time);
   const [seeking, setSeeking] = useState(false);
   const [seekValue, setSeekValue] = useState(0);
 

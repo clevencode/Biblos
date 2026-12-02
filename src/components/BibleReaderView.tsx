@@ -57,6 +57,7 @@ import { ChapterHeader } from "./ChapterHeader";
 import { BibleBookSearchField } from "./BibleBookSearchField";
 import { estimateReadingMinutes } from "../bible/readingTime";
 import { BibleAudioFloat } from "./BibleAudioFloat";
+import { useAudioTimeStore } from "../store/useAudioTimeStore";
 import { BibleHistorySheet } from "./BibleHistorySheet";
 import { BibleMarksSheet } from "./BibleMarksSheet";
 import { BibleShareSheet } from "./BibleShareSheet";
@@ -217,6 +218,11 @@ const BIBLE_HEAD_COMPACT_EXIT_PX = 14;
 
 /** Lock curto ao forçar show do chrome (modal / restore). Hide-on-scroll desactivado. */
 const CHROME_SHOW_LOCK_MS = 120;
+/**
+ * Scroll parado há este tempo → trabalho que não precisa de correr a cada
+ * frame (aparar o espaço reservado, versículo do topo para o motor).
+ */
+const SCROLL_IDLE_MS = 120;
 const CHROME_PROGRAMMATIC_LOCK_MS = 320;
 /** Scroll do utilizador (px) para desligar o texto opaco do verso focado. */
 const FOCUS_DIM_CLEAR_PX = 6;
@@ -978,7 +984,9 @@ export function BibleReaderView({
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioActiveUsfm, setAudioActiveUsfm] = useState<string | null>(null);
-  const [audioTime, setAudioTime] = useState(0);
+  /* Tempo do áudio numa store própria: os ticks (~4×/s) só re-renderizam a
+   * pill do áudio, não o leitor inteiro (scroll fluido a ouvir). */
+  const setAudioTime = useAudioTimeStore((s) => s.setTime);
   const [audioDuration, setAudioDuration] = useState(0);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [shareMode] = useState<"verse" | "plan">("verse");
@@ -1555,9 +1563,11 @@ export function BibleReaderView({
       album: "Segond 21",
       isPlaying: audioPlaying,
       duration: audioDuration,
-      elapsed: audioTime,
+      /* Sem dependência do tempo: re-sync a cada tick era desnecessário (o
+       * intervalo abaixo mantém o tempo decorrido durante a reprodução). */
+      elapsed: useAudioTimeStore.getState().time,
     });
-  }, [audioPlaying, audioActiveUsfm, audioDuration, audioPodcast, audioByUsfm, audioTime]);
+  }, [audioPlaying, audioActiveUsfm, audioDuration, audioPodcast, audioByUsfm]);
 
   useEffect(() => {
     if (isNativeBibleAudio() || !audioPlaying) return;
@@ -4859,25 +4869,6 @@ export function BibleReaderView({
         const delta = top - lastScrollTop.current;
         lastScrollTop.current = top;
         syncHeadCompact(top);
-        maybeReleaseVerseTailHold(root);
-
-        // Anchor Lock — topVisibleUsfmId para o Navigation Flow Engine.
-        const engine = navEngineRef.current;
-        if (engine) {
-          const topVerse = topVisibleVerseNumber(
-            root,
-            root.getBoundingClientRect().top + 8,
-          );
-          /* O motor ignora âncoras repetidas (sem emit). */
-          if (topVerse != null) {
-            const bid = bookCodeToId(bookId);
-            if (bid != null) {
-              engine.updateScrollAnchor(
-                encodeUsfmId(bid, Number(chapterId) || 1, topVerse),
-              );
-            }
-          }
-        }
 
         // 1.º scroll do utilizador: desliga o texto opaco.
         if (
@@ -4893,9 +4884,40 @@ export function BibleReaderView({
       });
     };
 
+    /*
+     * Fora do frame de scroll (só quando o scroll pára): aparar o espaço
+     * reservado após fechar o painel do versículo e o versículo do topo para
+     * o motor. Por frame, a escrita de --verse-tail-hold na raiz do leitor
+     * seguida das leituras de layout forçava estilo + layout síncronos do
+     * capítulo inteiro (o scroll travava). O resultado final é o mesmo: o
+     * espaço só é aparado fora do ecrã e a âncora fica atualizada.
+     */
+    let idleTimer = 0;
+    const onScrollIdle = () => {
+      idleTimer = 0;
+      maybeReleaseVerseTailHold(root);
+      // Anchor Lock — topVisibleUsfmId para o Navigation Flow Engine.
+      const engine = navEngineRef.current;
+      if (!engine) return;
+      const topVerse = topVisibleVerseNumber(root, root.getBoundingClientRect().top + 8);
+      /* O motor ignora âncoras repetidas (sem emit). */
+      if (topVerse == null) return;
+      const bid = bookCodeToId(bookId);
+      if (bid != null) {
+        engine.updateScrollAnchor(encodeUsfmId(bid, Number(chapterId) || 1, topVerse));
+      }
+    };
+    const onScrollForIdle = () => {
+      if (idleTimer) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(onScrollIdle, SCROLL_IDLE_MS);
+    };
+
     root.addEventListener("scroll", onScroll, { passive: true });
+    root.addEventListener("scroll", onScrollForIdle, { passive: true });
     return () => {
       root.removeEventListener("scroll", onScroll);
+      root.removeEventListener("scroll", onScrollForIdle);
+      if (idleTimer) window.clearTimeout(idleTimer);
       if (scrollRaf.current) {
         window.cancelAnimationFrame(scrollRaf.current);
         scrollRaf.current = 0;
@@ -5592,7 +5614,6 @@ export function BibleReaderView({
               hasAudio={canPlayBookAudio}
               playing={audioPlaying}
               busy={audioBusy}
-              currentTime={audioTime}
               duration={audioDuration}
               onTogglePlay={() => handleAudioTransport()}
               onSeek={(seconds) => seekAudio(seconds)}

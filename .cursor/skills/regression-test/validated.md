@@ -25,3 +25,5 @@ Formato: `data · área · comportamento · commit`.
 ## Superfície de leitura (pendente de validação do utilizador)
 - 2026-12-01 · scroll · Fechar o painel do versículo (após marcar/desmarcar) não faz saltar o scroll no fim do capítulo: espaço `--verse-tail-hold` entra quando a clearance sai e é aparado fora do ecrã
 - 2026-12-01 · renders · Selecionar/fechar versículo só re-renderiza os versículos que mudam (`hasSelection` só com intervalo de deep link)
+- 2026-12-02 · scroll · Por frame de scroll só corre o barato (cabeçalho compacto, chrome, foco); aparar `--verse-tail-hold` e o versículo do topo para o motor correm quando o scroll pára (120 ms) — sem estilo/layout síncronos por frame
+- 2026-12-02 · áudio · Tempo do áudio numa store própria (`useAudioTimeStore`): os ticks só re-renderizam a pill do áudio, não o leitor; MediaSession sem re-sync por tick
