@@ -18,6 +18,10 @@
   o pedido (simples / médio / complexo) e aplicar a metodologia proporcional:
   ciclo leve, PDCA compacto ou PDCA completo (PLAN → DO → CHECK → ACT),
   combinado com as regras de `biblos-app`.
+- Anti-legado: em **toda** mudança de arquitetura/engenharia, código morto e
+  legado não se consideram — na área tocada saem na mesma mudança (provado com
+  `grep` por leitores reais); exceção só para migração de dados do utilizador.
+  Regra completa: `.cursor/skills/architecture/SKILL.md` (linha vermelha 2).
 - Não-regressão: `.cursor/skills/regression-test/SKILL.md` — cada pedido novo
   não pode quebrar o que já foi validado (`validated.md`). Portão completo:
   `npm run test:regression` (tsc + todos os testes); mapa área → teste na skill.

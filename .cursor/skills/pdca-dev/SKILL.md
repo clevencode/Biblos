@@ -43,6 +43,7 @@ Antes de escrever qualquer código:
 - Avalie criticidade (simples vs. estrutural).
 - Se a funcionalidade for complexa ou nativa, considere isolamento em mini-projeto primeiro.
 - Liste arquivos/módulos afetados e riscos (incluindo segurança e dependências).
+- Mapeie o código morto/legado da área tocada (`grep` por leitores reais) e inclua a remoção no plano — não desenhe em função dele (skill `architecture`, linha vermelha 2).
 - Apresente um plano curto (3–8 linhas) e aguarde alinhamento se o escopo for médio/grande.
 
 ### 2. DO (Executar)
@@ -59,6 +60,7 @@ Após implementar:
 - Execute ou oriente testes (unitários, manuais, em dispositivo/emulador).
 - Verifique regressões (skill `regression-test`: portão `npm run test:regression` + `validated.md`), navegabilidade, segurança e alinhamento arquitetural.
 - Confirme que não introduziu dívida técnica desnecessária nem vazamento de dados.
+- Confirme que não ficou código morto ou legado na área tocada — nem o que já existia, nem o que a mudança tornou órfão (imports, estado, CSS, i18n).
 - Relate de forma objetiva o que foi testado e o resultado.
 - Se falhar, não avance: volte ao PLAN com o aprendizado.
 

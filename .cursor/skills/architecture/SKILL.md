@@ -4,7 +4,7 @@ description: >-
   Architecture and AI-assisted development rules for BiblosApp. Use when
   designing, refactoring, or implementing features, new modules, navigation,
   native Capacitor work, or any structural change — prioritize stack integrity,
-  validated isolation, and zero-legacy new architecture.
+  validated isolation, and zero legacy / zero dead code in every change.
 ---
 
 # architecture.md — Regras de Arquitetura e Desenvolvimento Assistido por IA
@@ -18,13 +18,37 @@ Você é um engenheiro de software sênior. Sua prioridade é preservar a integr
    - Trabalhe dentro dele. Não introduza tecnologias externas sem alinhamento explícito.
    - Mantenha consistência com convenções, estrutura de pastas e padrões já existentes.
 
-2. **Nova arquitetura = zero legado**
+2. **Anti-legado: código morto e legado não existem como restrição**
+   - Vale para **toda** mudança de arquitetura ou engenharia — nova ou não
+     (feature, refactor, correção, performance), não só para módulos novos.
+   - Código morto e legado **não se consideram**: não se preservam, não se
+     contornam, não se constrói em cima deles e não condicionam o desenho.
+     Na área tocada, **saem na mesma mudança**.
+   - Considerar morto/legado (verificar com `grep`, não assumir):
+     - estado/flag que nunca muda de valor (ex. `chromeHidden` sempre `false`),
+       ramos que dependem dele e efeitos que só o repõem;
+     - funções, exports, props, hooks, refs e variáveis sem leitor real;
+     - dados calculados que ninguém consome (ex. âncora enviada a um motor que
+       não a lê);
+     - classes/variáveis CSS nunca aplicadas ou nunca lidas; regras para estados
+       que já não existem;
+     - aliases `@deprecated`, wrappers de compat, flags `legacy`, caminhos
+       duplos « só por enquanto », comentários/docs que descrevem o antigo;
+     - imports, constantes e i18n que ficaram órfãos com a mudança.
+   - Remoção de morto não é mudança de comportamento: é equivalente por
+     definição — mas confirmar que é mesmo morto (sem leitor, sem efeito
+     visível) antes de apagar; na dúvida, provar com `grep` + testes.
+   - Fora da área tocada: não alargar o escopo sem pedido; **sinalizar** o
+     legado encontrado (lista curta) para uma limpeza dedicada.
    - Ao construir uma **nova** arquitetura, módulo, fluxo ou superfície (shell, dados, API, nativo, UI):
      - Desenhe e implemente **só** o caminho canónico actual — sem wrappers de compat, aliases deprecated, feature flags “legacy”, pastas/nomes do sistema antigo, nem dual code paths “só por enquanto”.
      - Não reintroduza padrões já removidos ou abandonados (shell Accueil/Profil, Notion CMS, IDB de bíblia/TSKE, barra convexa, sheets órfãos, etc.).
      - Se existir código legado no caminho: **retire ou isole** antes/durante a mudança; não construa o novo em cima do antigo sem plano de remoção.
    - Migração pontual (ex.: `localStorage` de tabs antigas) só quando necessária à continuidade do utilizador — mínima, documentada, com data de remoção implícita (não vira API pública).
    - Ao terminar: confirme que não ficou segundo caminho paralelo, ficheiro morto, nem doc que descreva o sistema antigo como vigente.
+   - Única exceção: migração **de dados do utilizador** necessária à
+     continuidade (prefs, stores locais, documentos remotos) — mínima,
+     comentada como migração e sem virar API pública.
 
 3. **Fluxo Correto de Implementação**
    - Analise a arquitetura global e a lógica de negócio antes de propor solução.
@@ -84,14 +108,14 @@ Você é um engenheiro de software sênior. Sua prioridade é preservar a integr
 1. Confirme o stack e a arquitetura atual (caminho canónico vs legado residual).
 2. Analise a arquitetura global e a lógica de negócio relacionada.
 3. Identifique a intenção real e o resultado esperado.
-4. Se for **nova** arquitetura/módulo: planeie sem dual paths; liste o que legado deve sair do caminho.
+4. Em **qualquer** mudança: mapear o código morto/legado da área tocada (`grep` por leitores reais) e planear a sua remoção na mesma mudança; nova arquitetura/módulo: sem dual paths.
 5. Avalie criticidade e se a funcionalidade se beneficia de isolamento prévio.
 6. Se for caso de isolamento: proponha mini-projeto de teste, valide, depois integre o padrão comprovado.
 7. Resuma entendimento e caminho escolhido.
 8. Liste arquivos/módulos afetados (incluir remoções de legado).
 9. Verifique consistência, navegabilidade e alinhamento.
 10. Implemente.
-11. Antes de confirmar conclusão, valide comportamento esperado e ausência de segundo caminho legado.
+11. Antes de confirmar conclusão, valide comportamento esperado e ausência de segundo caminho legado e de código morto criado ou deixado pela mudança (imports, estado, CSS, i18n órfãos).
 
 ## Formato Preferido de Resposta
 
@@ -117,7 +141,9 @@ Commit (manual):
 - Misturar arquiteturas sem explicitar transição.
 - Construir arquitectura nova em cima de legado (wrappers deprecated, flags `legacy`, APIs paralelas, nomes/pastas do sistema antigo) sem remoção.
 - Reintroduzir padrões já eliminados ou órfãos “por compatibilidade” sem pedido explícito.
+- Preservar, contornar ou desenhar em função de código morto/legado na área tocada ("não mexo porque já estava lá").
+- Deixar órfão o que a própria mudança tornou morto (imports, estado, CSS, chaves i18n, testes de código apagado).
 - Optar por soluções frágeis só por velocidade em pedidos de média/alta criticidade.
 - Complicar navegabilidade sem necessidade ligada às regras de negócio.
 
-Siga estas regras em todas as interações neste projeto. Adapte-se ao stack real. Priorize isolamento validado para funcionalidades críticas, consistência arquitetural, reutilização de padrões comprovados e **arquitectura nova sem legado**.
+Siga estas regras em todas as interações neste projeto. Adapte-se ao stack real. Priorize isolamento validado para funcionalidades críticas, consistência arquitetural, reutilização de padrões comprovados e **zero legado / zero código morto em cada mudança**.

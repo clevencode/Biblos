@@ -54,7 +54,7 @@ Scripts úteis: `bible:s21`, `bible:study:export`, `bible:study:stage`, `icons:g
 
 1. Mudanças mínimas e alinhadas ao código existente (componentes, tokens, i18n).
 2. Abas principais: Plan e Bible (não reintroduzir shell antigo sem pedido).
-3. **Nova arquitectura / módulo:** só o caminho canónico — sem legado, dual paths nem wrappers deprecated (ver skill `architecture`).
+3. **Anti-legado em toda mudança de arquitetura/engenharia:** só o caminho canónico — código morto e legado não são restrição; na área tocada saem na mesma mudança (sem dual paths nem wrappers deprecated). Ver skill `architecture` (linha vermelha 2).
 4. Mobile: `build:mobile` + `cap sync` antes de APK; não commitar `.env` / `google-services` secrets.
 5. Não misturar pasta `Downloads\Archiv1\Bible` (arquivo pessoal) com o repo — só importar via scripts/`data/`.
 6. Commits só quando o utilizador pedir; push a `master` só com pedido explícito.

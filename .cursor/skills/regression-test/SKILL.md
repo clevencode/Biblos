@@ -25,6 +25,11 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
 ## 2. Durante (DO)
 - Mudar só o que o pedido pede; nada de "aproveitar" para alterar comportamento
   vizinho. Refactors de passagem: só se forem 100% equivalentes.
+- Remover código morto/legado da área tocada **é** equivalente (skill
+  `architecture`): não é regressão — mas prova-se morto (`grep` por leitores,
+  nenhum efeito visível) e o portão tem de continuar verde. Testes que só
+  cobrem código apagado saem com ele; nenhum teste de comportamento vivo é
+  enfraquecido.
 - Alterar algo partilhado → rever cada consumidor encontrado no mapa.
 - Reverter algo (ex. uma feature de teste) → repor exatamente o estado anterior
   validado (`git revert`, comparar com o commit de antes), sem sobras.
