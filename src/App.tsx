@@ -31,7 +31,6 @@ import {
   isOverFreeMarkQuota,
   subscribeVerseMarksRevision,
 } from "./verseMarks";
-import { useReaderChromeStore } from "./store/useReaderChromeStore";
 import {
   completeOnboarding,
   isClevencodeAdminEmail,
@@ -135,7 +134,6 @@ function BiblosConsumerApp() {
   const [tab, setTab] = useState<ShellTab>(() => loadShellTab());
   const [bibleMounted, setBibleMounted] = useState(() => loadShellTab() === "bible");
   const [navHidden, setNavHidden] = useState(false);
-  const readerChromeHidden = useReaderChromeStore((s) => s.chromeHidden);
   const [themePref, setThemePref] = useState<ThemePref>(() => loadThemePref());
   const [bibleFocusRef, setBibleFocusRef] = useState<string | null>(null);
   const [bibleFocusVersion, setBibleFocusVersion] =
@@ -716,7 +714,7 @@ function BiblosConsumerApp() {
               (bibleMode &&
                 !accountOpen &&
                 !adminOpen &&
-                (navHidden || readerChromeHidden))
+                navHidden)
             }
             accountOpen={accountOpen}
             onToggleAccount={toggleAccount}

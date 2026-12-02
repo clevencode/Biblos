@@ -1115,8 +1115,7 @@ html[data-theme] .mode-tabs {
   transition: opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
 }
 
-/* Imersivo / tela cheia / modal: barra sai junto com o chrome. */
-.app.is-bible-mode .bible-reader--yv.is-chrome-hidden::after,
+/* Tela cheia / modal: barra sai junto com o chrome. */
 .app.is-bible-mode .bible-reader--yv.is-overlay-active::after,
 html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::after {
   opacity: 0;
@@ -11322,7 +11321,6 @@ ul.plan-yv-day-note-ref {
   --yv-dock: color-mix(in srgb, var(--surface) 92%, var(--bg));
   --yv-chrome-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --yv-chrome-ms: 240ms;
-  --yv-dock-hide-y: calc(100% + 28px);
   /* L1 chrome — search / menu / chip (surface leitor) */
   --yv-chrome-surface: var(--surface);
   --yv-hairline: var(--stroke-elevated);
@@ -11418,7 +11416,6 @@ ul.plan-yv-day-note-ref {
 }
 
 .app.is-bible-mode.is-narrow .bible-reader--yv {
-  --yv-dock-hide-y: calc(100% + var(--mobile-tabbar-h, 58px) + 14px + env(safe-area-inset-bottom, 0px));
   /* --bible-passage-bar-h / --bible-top-chrome: herdados de .app.is-bible-mode.is-narrow */
 }
 
@@ -20099,23 +20096,6 @@ html[data-reader-fullscreen="true"]
   }
 }
 
-/* Hide-on-scroll: dock no leitor (play-only flutuante fica fixo) */
-.bible-reader--yv.is-chrome-hidden .bible-yv-dock:not(.is-play-only) {
-  transform: translate3d(0, var(--yv-dock-hide-y), 0);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.app.is-bible-mode.is-narrow .bible-reader--yv.is-chrome-hidden .bible-yv-dock.is-floating:not(.is-play-only) {
-  transform: translate3d(0, 18px, 0);
-}
-
-.app.is-bible-mode.is-narrow .bible-reader--yv.is-chrome-hidden .bible-yv-dock.is-floating.is-play-only {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-  pointer-events: none;
-}
-
 .app.is-bible-mode.is-narrow .bible-reader--yv .bible-yv-passage-roll {
   max-width: none;
 }
@@ -20232,10 +20212,6 @@ html[data-passage-bar-panel="test"]
   .bible-reader--yv.is-share-open .bible-yv-read-surface.is-overlay-occluding .bible-passage {
     transition: none;
     transform: none;
-  }
-
-  .bible-reader--yv.is-chrome-hidden .bible-yv-dock:not(.is-play-only) {
-    opacity: 0;
   }
 }
 

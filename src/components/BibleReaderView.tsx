@@ -10,7 +10,6 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { flushSync } from "react-dom";
 import { HeaderTriggerButton } from "./HeaderTriggerButton";
 import { YvIcon } from "./YvIcon";
 import { usePwaInstall } from "../hooks/usePwaInstall";
@@ -216,13 +215,12 @@ const BIBLE_HEAD_COMPACT_ENTER_PX = 52;
 const VERSE_TAIL_HOLD_EXTRA_PX = 200;
 const BIBLE_HEAD_COMPACT_EXIT_PX = 14;
 
-/** Lock curto ao forçar show do chrome (modal / restore). Hide-on-scroll desactivado. */
-const CHROME_SHOW_LOCK_MS = 120;
 /**
  * Scroll parado há este tempo → trabalho que não precisa de correr a cada
  * frame (aparar o espaço reservado, versículo do topo para o motor).
  */
 const SCROLL_IDLE_MS = 120;
+/** Após scroll programático: o 1.º « scroll » não conta como gesto do utilizador. */
 const CHROME_PROGRAMMATIC_LOCK_MS = 320;
 /** Scroll do utilizador (px) para desligar o texto opaco do verso focado. */
 const FOCUS_DIM_CLEAR_PX = 6;
@@ -746,14 +744,11 @@ type PendingVerseScroll = { number: number; mode: VerseScrollMode; seq: number }
 
 function overlayReserve(scroller: HTMLElement, reader: HTMLElement): { top: number; bottom: number } {
   const sRect = scroller.getBoundingClientRect();
-  const chromeHidden = reader.classList.contains("is-chrome-hidden");
   let top = 8;
-  if (!chromeHidden) {
-    const topBar = reader.querySelector(".bible-yv-top");
-    if (topBar) {
-      const t = topBar.getBoundingClientRect();
-      top = Math.max(top, t.bottom - sRect.top + 8);
-    }
+  const topBar = reader.querySelector(".bible-yv-top");
+  if (topBar) {
+    const t = topBar.getBoundingClientRect();
+    top = Math.max(top, t.bottom - sRect.top + 8);
   }
   let bottom = 16;
   const selectors = [
@@ -764,7 +759,6 @@ function overlayReserve(scroller: HTMLElement, reader: HTMLElement): { top: numb
   for (const sel of selectors) {
     const el = reader.querySelector(sel);
     if (!el || !(el instanceof HTMLElement)) continue;
-    if (sel === ".bible-yv-dock" && chromeHidden) continue;
     const r = el.getBoundingClientRect();
     if (r.bottom <= sRect.top || r.top >= sRect.bottom) continue;
     bottom = Math.max(bottom, sRect.bottom - r.top + 12);
@@ -911,8 +905,6 @@ export function BibleReaderView({
   const textVersionRef = useRef<BibleTextVersionId>(textVersion);
   /** Tela cheia do shell: mostra o pill « capítulo seguinte » no fim do texto. */
   const readerFullscreen = useReaderChromeStore((st) => st.fullscreen);
-  /** Tela cheia: o último versículo já está no ecrã (capítulo a terminar). */
-  const [nearChapterEnd, setNearChapterEnd] = useState(false);
   /** Troca de versão à espera do render da nova versão (ver efeito em switchTextVersion). */
   /** A troca de versão pendente acabou de carregar o capítulo (ver efeitos abaixo). */
   const versionSwitchAppliedRef = useRef(false);
@@ -971,7 +963,6 @@ export function BibleReaderView({
   const [cardColor, setCardColor] = useState(() => loadPreferredVerseColor());
   const hydrateChapterMarks = useVerseMarksStore((s) => s.hydrateChapter);
   const applyChapterMarks = useVerseMarksStore((s) => s.applyMarks);
-  const [chromeHidden, setChromeHidden] = useState(false);
   /** Fade do texto ao trocar de capítulo. */
   const [passageFadeIn, setPassageFadeIn] = useState(false);
   const passageFadeTimerRef = useRef(0);
@@ -1092,8 +1083,6 @@ export function BibleReaderView({
   toolsMenuOpenRef.current = toolsMenuOpen;
   const historyOpen = activeOverlay.type === "history";
   const marksOpen = activeOverlay.type === "marks";
-  const hasActiveModalRef = useRef(hasActiveModal);
-  hasActiveModalRef.current = hasActiveModal;
 
   useEffect(() => {
     if (!wordSearchOpen) sheetEnterFromMenuRef.current = false;
@@ -1367,11 +1356,8 @@ export function BibleReaderView({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioBookRef = useRef<string>("");
   const lastScrollTop = useRef(0);
-  const chromeHiddenRef = useRef(false);
-  const chromeLockUntil = useRef(0);
   /** Bloqueia limpar focus-dim durante scroll programático (independente do chrome). */
   const suppressFocusDimClearUntil = useRef(0);
-  const forceChromeRef = useRef(false);
   const scrollRaf = useRef(0);
   const readerRef = useRef<HTMLElement | null>(null);
   const verseActionsSheetRef = useRef<HTMLDivElement | null>(null);
@@ -2233,16 +2219,14 @@ export function BibleReaderView({
     const destLabel = planSkips ? null : adjacentPassageLabel(1);
     const fullLabel = destLabel ? `${actionLabel} · ${destLabel}` : actionLabel;
     return (
-      <div
-        className={`bible-chapter-end-next-wrap${
-          nearChapterEnd ? " is-near-end" : ""
-        }`}
-        aria-hidden={!nearChapterEnd || undefined}
-      >
+      /* Visibilidade (is-near-end, aria-hidden, tabIndex) gerida no DOM pelo
+       * IntersectionObserver abaixo — sem re-render do leitor no fim do
+       * capítulo. Os props aqui são o estado inicial (escondido). */
+      <div className="bible-chapter-end-next-wrap" aria-hidden="true">
         <button
           type="button"
           className="bible-chapter-end-next"
-          tabIndex={nearChapterEnd ? undefined : -1}
+          tabIndex={-1}
           disabled={
             planSkips ? presentation.inFlight : pickerChrome.controlsDisabled
           }
@@ -2920,28 +2904,54 @@ export function BibleReaderView({
    * versículo entra no ecrã (capítulo prestes a terminar), sem esperar
    * pelo fundo do scroll; volta a esconder-se se o leitor subir.
    */
+  const chapterEndNextShown =
+    readerFullscreen && !pickerOpen && !hasActiveModal && (Boolean(planReading) || canNext);
   useEffect(() => {
-    setNearChapterEnd(false);
-    if (!readerFullscreen) return;
+    if (!chapterEndNextShown) return;
     const root = passageScrollRef.current;
     if (!root || typeof IntersectionObserver === "undefined") return;
-    const target = root.querySelector(
-      ".bible-verses > :last-child, .bible-text",
-    );
-    if (!target) return;
-    const observer = new IntersectionObserver(
+    const wrap = root.querySelector<HTMLElement>(".bible-chapter-end-next-wrap");
+    const button = wrap?.querySelector<HTMLButtonElement>(".bible-chapter-end-next");
+    const target = root.querySelector(".bible-verses > :last-child, .bible-text");
+    if (!wrap || !button || !target) return;
+    /*
+     * Direto no DOM (sem estado React): antes, cada entrada/saída do último
+     * versículo re-renderizava o leitor inteiro — com scroll lento sobre a
+     * borda isso repetia-se e travava o fim do capítulo em tela cheia.
+     */
+    let near = false;
+    const setNear = (next: boolean) => {
+      if (next === near) return;
+      near = next;
+      wrap.classList.toggle("is-near-end", next);
+      if (next) wrap.removeAttribute("aria-hidden");
+      else wrap.setAttribute("aria-hidden", "true");
+      button.tabIndex = next ? 0 : -1;
+    };
+    setNear(false);
+    const passedTop = (entry: IntersectionObserverEntry) =>
+      entry.rootBounds != null && entry.boundingClientRect.bottom < entry.rootBounds.top;
+    /* Histerese: aparece quando o último versículo entra no ecrã; só esconde
+     * quando volta a ficar 80 px abaixo da borda (não oscila na borda). */
+    const showObserver = new IntersectionObserver(
       ([entry]) => {
-        if (!entry) return;
-        const passed =
-          entry.rootBounds != null &&
-          entry.boundingClientRect.bottom < entry.rootBounds.top;
-        setNearChapterEnd(entry.isIntersecting || passed);
+        if (entry && (entry.isIntersecting || passedTop(entry))) setNear(true);
       },
       { root, threshold: 0 },
     );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [readerFullscreen, passage, bookId, chapterId, displayMode]);
+    const hideObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry && !entry.isIntersecting && !passedTop(entry)) setNear(false);
+      },
+      { root, threshold: 0, rootMargin: "0px 0px 80px 0px" },
+    );
+    showObserver.observe(target);
+    hideObserver.observe(target);
+    return () => {
+      showObserver.disconnect();
+      hideObserver.disconnect();
+    };
+  }, [chapterEndNextShown, passage, bookId, chapterId, displayMode]);
 
   /** Gate / erro sem versos: não esperar scroll para marcar alinhamento inicial. */
   useEffect(() => {
@@ -3540,9 +3550,6 @@ export function BibleReaderView({
     }
   }
 
-  const forceChrome = surfaceChrome.forceChromeVisible;
-  const hideChrome = chromeHidden && !forceChrome;
-  forceChromeRef.current = forceChrome;
 
   useEffect(() => {
     if (!toolsMenuOpen) return;
@@ -3584,12 +3591,10 @@ export function BibleReaderView({
   useEffect(() => {
     return subscribeShellRadial((radialOpen) => {
       if (!radialOpen) return;
-      setReadingChrome(false, true);
       setShareSheetOpen(false);
       closeAll();
       closeOverlay();
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setReadingChrome is a render-local helper
   }, [closeAll, closeOverlay]);
 
   /** Back / Esc da shell: roda de cor → day-note → overlays → study pop → plan back. */
@@ -3638,10 +3643,6 @@ export function BibleReaderView({
       }
       if (planReading) {
         handlePlanBack();
-        return true;
-      }
-      if (chromeHiddenRef.current) {
-        setReadingChrome(false, true);
         return true;
       }
       return false;
@@ -4534,9 +4535,7 @@ export function BibleReaderView({
         root.scrollTop = restoreTop;
         pendingPassageScrollRestoreRef.current = null;
         lastScrollTop.current = root.scrollTop;
-        const lockUntil = performance.now() + CHROME_PROGRAMMATIC_LOCK_MS;
-        chromeLockUntil.current = lockUntil;
-        suppressFocusDimClearUntil.current = lockUntil;
+        suppressFocusDimClearUntil.current = performance.now() + CHROME_PROGRAMMATIC_LOCK_MS;
         syncHeadCompact(root.scrollTop);
         lastAppliedVerseScroll.current = restoreKey;
       }
@@ -4576,9 +4575,7 @@ export function BibleReaderView({
       });
     }
     lastScrollTop.current = root.scrollTop;
-    const lockUntil = performance.now() + CHROME_PROGRAMMATIC_LOCK_MS;
-    chromeLockUntil.current = lockUntil;
-    suppressFocusDimClearUntil.current = lockUntil;
+    suppressFocusDimClearUntil.current = performance.now() + CHROME_PROGRAMMATIC_LOCK_MS;
     syncHeadCompact(root.scrollTop);
     lastAppliedVerseScroll.current = key;
     markBootAligned();
@@ -4792,48 +4789,24 @@ export function BibleReaderView({
     if (audioBookRef.current) saveAudioPosition(audioBookRef.current, audio.currentTime);
   }
 
-  function setReadingChrome(hidden: boolean, force = false) {
-    if (chromeHiddenRef.current === hidden) return;
-    const now = performance.now();
-    // Lock após toggle: não aceitar o sentido contrário imediatamente.
-    if (!force && now < chromeLockUntil.current) return;
-    chromeHiddenRef.current = hidden;
-    /* Hide-on-scroll off: só show forçado / restore; nav some via modal + CSS :has. */
-    chromeLockUntil.current = now + CHROME_SHOW_LOCK_MS;
-
-    // flushSync: leitor + shell no mesmo paint — evita race classList vs className.
-    flushSync(() => {
-      setChromeHidden(hidden);
-      useReaderChromeStore.getState().setChromeHidden(hidden);
-      onReadingChromeChange?.(hasActiveModalRef.current || hidden);
-    });
-  }
-
+  /*
+   * Navbar: escondida só com um painel/modal aberto. (O antigo « esconder o
+   * chrome ao rolar » foi removido — o scroll não mexe no chrome.)
+   */
   useEffect(() => {
-    if (!forceChrome) return;
-    chromeLockUntil.current = 0;
-    setReadingChrome(false, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setReadingChrome is a render-local helper
-  }, [forceChrome]);
-
-  /** Navbar: modal aberto mantém hide mesmo com top chrome forçado visível. */
-  useEffect(() => {
-    onReadingChromeChange?.(hasActiveModal || chromeHidden);
-  }, [hasActiveModal, chromeHidden, onReadingChromeChange]);
+    onReadingChromeChange?.(hasActiveModal);
+  }, [hasActiveModal, onReadingChromeChange]);
 
   useEffect(() => {
     return () => {
-      useReaderChromeStore.getState().setChromeHidden(false);
       onReadingChromeChange?.(false);
     };
   }, [onReadingChromeChange]);
 
   useEffect(() => {
-    setReadingChrome(false, true);
     lastScrollTop.current = passageScrollRef.current?.scrollTop ?? 0;
-    chromeLockUntil.current = performance.now() + CHROME_PROGRAMMATIC_LOCK_MS;
     syncHeadCompact(passageScrollRef.current?.scrollTop ?? 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setReadingChrome is a render-local helper
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- syncHeadCompact is a render-local helper
   }, [bookId, chapterId, planReading?.label]);
 
   useEffect(() => {
@@ -4842,10 +4815,7 @@ export function BibleReaderView({
   }, [planReading?.label, planReading?.verseStart, planReading?.verseEnd, onPlanStep]);
 
   useEffect(() => {
-    if (!active) {
-      setReadingChrome(false, true);
-      return;
-    }
+    if (!active) return;
 
     const root = passageScrollRef.current;
     if (!root) return;
@@ -4878,38 +4848,25 @@ export function BibleReaderView({
         ) {
           clearFocusDimOnUserScroll();
         }
-
-        /* Chrome/nav: estáveis no scroll; hide só por modal / :has. */
-        if (chromeHiddenRef.current) setReadingChrome(false, true);
       });
     };
 
     /*
-     * Fora do frame de scroll (só quando o scroll pára): aparar o espaço
-     * reservado após fechar o painel do versículo e o versículo do topo para
-     * o motor. Por frame, a escrita de --verse-tail-hold na raiz do leitor
-     * seguida das leituras de layout forçava estilo + layout síncronos do
-     * capítulo inteiro (o scroll travava). O resultado final é o mesmo: o
-     * espaço só é aparado fora do ecrã e a âncora fica atualizada.
+     * Espaço reservado após fechar o painel do versículo: aparado só quando o
+     * scroll pára (e só se existir). Por frame, a escrita de --verse-tail-hold
+     * na raiz do leitor forçava estilo + layout do capítulo inteiro. O
+     * resultado final é o mesmo: o espaço só é aparado fora do ecrã.
+     * (A antiga « âncora » do versículo do topo para o motor de navegação foi
+     * removida: ninguém a lia — o motor só pré-carrega capítulos.)
      */
     let idleTimer = 0;
-    const onScrollIdle = () => {
-      idleTimer = 0;
-      maybeReleaseVerseTailHold(root);
-      // Anchor Lock — topVisibleUsfmId para o Navigation Flow Engine.
-      const engine = navEngineRef.current;
-      if (!engine) return;
-      const topVerse = topVisibleVerseNumber(root, root.getBoundingClientRect().top + 8);
-      /* O motor ignora âncoras repetidas (sem emit). */
-      if (topVerse == null) return;
-      const bid = bookCodeToId(bookId);
-      if (bid != null) {
-        engine.updateScrollAnchor(encodeUsfmId(bid, Number(chapterId) || 1, topVerse));
-      }
-    };
     const onScrollForIdle = () => {
+      if (!verseTailHoldPxRef.current) return;
       if (idleTimer) window.clearTimeout(idleTimer);
-      idleTimer = window.setTimeout(onScrollIdle, SCROLL_IDLE_MS);
+      idleTimer = window.setTimeout(() => {
+        idleTimer = 0;
+        maybeReleaseVerseTailHold(root);
+      }, SCROLL_IDLE_MS);
     };
 
     root.addEventListener("scroll", onScroll, { passive: true });
@@ -4923,7 +4880,7 @@ export function BibleReaderView({
         scrollRaf.current = 0;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setReadingChrome is a render-local helper
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers render-local (syncHeadCompact, maybeReleaseVerseTailHold)
   }, [active, bookId, chapterId]);
 
   /*
@@ -4989,7 +4946,7 @@ export function BibleReaderView({
   return (
     <section
       ref={readerRef}
-      className={`bible-reader bible-reader--yv${hideChrome ? " is-chrome-hidden" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
+      className={`bible-reader bible-reader--yv${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
       data-bible-font={bibleFont}
       data-bible-align={textAlign}
       data-bible-display={displayMode}
@@ -5468,10 +5425,8 @@ export function BibleReaderView({
         aria-hidden={surfaceChrome.passageInputBlocked || undefined}
         inert={surfaceChrome.passageInputBlocked || undefined}
         onClick={() => {
-          if (takeOverlayDismissSwallow()) return;
-          if (surfaceChrome.passageInputBlocked) return;
-          // Tap to reveal chrome (YouVersion).
-          if (chromeHiddenRef.current) setReadingChrome(false, true);
+          /* Consome o toque que fechou um overlay (não abre nada por trás). */
+          takeOverlayDismissSwallow();
         }}
       >
         {heroRendered && bookHero ? (
