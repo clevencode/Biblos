@@ -197,6 +197,14 @@ export function PlanWorkspacePanel({
   const days = useMemo(() => planDaysFromReadingPlan(plan), [plan]);
   const stages = useMemo(() => stagesFromReadingPlan(plan), [plan]);
   const scheduleTotal = days.length;
+  /** Progresso global do plano (todas as etapas) — barra sob o título. */
+  const planDoneCount = useMemo(
+    () => days.reduce((n, day) => n + (completedJours.has(day.jour) ? 1 : 0), 0),
+    [days, completedJours],
+  );
+  const planDonePct = scheduleTotal
+    ? Math.round((planDoneCount / scheduleTotal) * 100)
+    : 0;
   const planComplete = isPlanComplete(plan, progress);
   const hasDescription = Boolean(plan.description?.trim());
   const hasStages = stages.length > 0;
@@ -209,11 +217,11 @@ export function PlanWorkspacePanel({
       (day) => day.jour >= selectedStage.fromJour && day.jour <= selectedStage.toJour,
     );
   }, [days, hasStages, selectedStage]);
-  /** Progresso por etapa pré-calculado (negócio: done/total → anel --stage-pct). */
+  /** Progresso por etapa pré-calculado (done/total → ✓ e rótulo da etapa). */
   const stageProgressById = useMemo(() => {
     const map = new Map<
       number,
-      { done: number; total: number; pct: number; complete: boolean }
+      { done: number; total: number; complete: boolean }
     >();
     for (const stage of stages) {
       let done = 0;
@@ -226,7 +234,6 @@ export function PlanWorkspacePanel({
       map.set(stage.id, {
         done,
         total,
-        pct: total > 0 ? Math.min(1, done / total) : 0,
         complete: total > 0 && done === total,
       });
     }
@@ -521,6 +528,27 @@ export function PlanWorkspacePanel({
       />
       <div className="plan-yv-main">
       {days.length ? (
+        <div
+          className="plan-yv-progress"
+          role="progressbar"
+          aria-label={t("plan.progressLabel")}
+          aria-valuemin={0}
+          aria-valuemax={scheduleTotal}
+          aria-valuenow={planDoneCount}
+          aria-valuetext={`${planDoneCount}/${scheduleTotal} · ${planDonePct} %`}
+        >
+          <span className="plan-yv-progress-track" aria-hidden>
+            <span
+              className="plan-yv-progress-fill"
+              style={{ ["--plan-pct" as string]: String(planDonePct / 100) }}
+            />
+          </span>
+          <span className="plan-yv-progress-text" aria-hidden>
+            {planDoneCount}/{scheduleTotal} · {planDonePct} %
+          </span>
+        </div>
+      ) : null}
+      {days.length ? (
         <section
           className={`plan-yv-timeline${hasStages ? " has-stages" : ""}`}
           aria-label={hasStages ? t("plan.stages") : t("plan.days")}
@@ -539,7 +567,6 @@ export function PlanWorkspacePanel({
                   const stageDoneCountLocal = stats?.done ?? 0;
                   const stageTotalLocal = stats?.total ?? 0;
                   const stageDone = Boolean(stats?.complete);
-                  const stagePct = stats?.pct ?? 0;
                   const stageLabel = t("bible.planStage", { n: stage.id });
                   return (
                     <button
@@ -555,7 +582,6 @@ export function PlanWorkspacePanel({
                       ]
                         .filter(Boolean)
                         .join(" ")}
-                      style={{ ["--stage-pct" as string]: String(stagePct) }}
                       onClick={() => selectStage(stage)}
                       title={`${stage.title} · ${stageDoneCountLocal}/${stageTotalLocal}`}
                       aria-label={`${stageLabel} · ${stage.title} · ${stageDoneCountLocal}/${stageTotalLocal}`}
@@ -637,16 +663,16 @@ export function PlanWorkspacePanel({
                       .filter(Boolean)
                       .join(", ")}
                   >
+                    {/* Lido = ✓ no lugar do número (o número fica no aria-label). */}
                     {read ? (
-                      <span className="plan-yv-day-check" aria-hidden="true">
-                        <YvIcon
-                          name="check"
-                          opsz={20}
-                          className="plan-yv-day-check-icon"
-                        />
-                      </span>
-                    ) : null}
-                    <span className="plan-yv-day-num">{tileNum}</span>
+                      <YvIcon
+                        name="check"
+                        opsz={20}
+                        className="plan-yv-day-check-icon"
+                      />
+                    ) : (
+                      <span className="plan-yv-day-num">{tileNum}</span>
+                    )}
                   </button>
                 );
               })}
@@ -714,7 +740,8 @@ export function PlanWorkspacePanel({
               }
               onClick={startReading}
             >
-              {primaryCtaLabel}
+              <span className="plan-yv-start-label">{primaryCtaLabel}</span>
+              <YvIcon name="arrow_forward" className="plan-yv-start-icon" />
             </button>
             {hasDefinedChapter ? (
               <button

@@ -9955,6 +9955,52 @@ html[data-theme="dark"] .home-pill.is-accent {
   line-height: 1;
 }
 
+/* Progresso global do plano, sob o título. */
+.plan-yv-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 2px;
+}
+
+.plan-yv-progress-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.plan-yv-progress-fill {
+  --plan-pct: 0;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scaleX(var(--plan-pct));
+  transform-origin: left center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.plan-yv-progress-text {
+  flex: none;
+  font-family: var(--font-ui);
+  font-size: var(--type-caption-size);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-yv-progress-fill {
+    transition: none;
+  }
+}
+
 .plan-yv-timeline {
   display: grid;
   gap: 18px;
@@ -9980,61 +10026,53 @@ html[data-theme="dark"] .home-pill.is-accent {
   min-width: 0;
 }
 
+/*
+ * Etapas = um só controlo segmentado (uma trilha, segmentos sem contorno):
+ * ativo sólido (paper no escuro / ink no claro), concluído com ✓ atenuado.
+ * O progresso fica na barra global do plano, não em anéis por etapa.
+ */
 .plan-yv-stages {
   display: flex;
-  gap: 10px;
+  gap: 2px;
   width: 100%;
   min-width: 0;
+  margin: 0;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding: 2px 2px 4px;
-  scroll-padding-inline: 2px;
+  scroll-padding-inline: 4px;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
-@property --stage-pct {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
+.plan-yv-stages::-webkit-scrollbar {
+  display: none;
 }
 
-/*
- * Etapas: pills iguais (activo branco / inactivo cinza)
- * Contorno = progresso dos dias (--stage-pct). Alvo ≥44px.
- */
 .plan-yv-stage {
-  --stage-pct: 0;
-  --plan-stage-h: var(--plan-touch, 44px);
-  --plan-stage-w: 6.5rem;
-  --plan-stage-ring: 2.5px;
-  --stage-track: color-mix(in srgb, var(--text) 16%, transparent);
-  --stage-progress: color-mix(in srgb, var(--paper, #fff) 72%, var(--text));
-  flex: 0 0 var(--plan-stage-w);
-  width: var(--plan-stage-w);
-  min-width: var(--plan-stage-w);
-  max-width: var(--plan-stage-w);
-  height: var(--plan-stage-h);
-  min-height: var(--plan-stage-h);
-  max-height: var(--plan-stage-h);
+  flex: 1 0 auto;
+  min-width: 5.5rem;
+  height: 40px;
   margin: 0;
-  padding: var(--plan-stage-ring);
-  display: grid;
-  place-items: stretch;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   border-radius: 999px;
-  background: conic-gradient(
-    from -90deg,
-    var(--stage-progress) calc(var(--stage-pct) * 100%),
-    var(--stage-track) 0
-  );
-  color: var(--text);
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 72%, var(--muted));
   font-family: var(--font-ui);
   cursor: pointer;
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   transition:
-    filter 140ms ease,
-    --stage-pct 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    background 160ms ease,
+    color 160ms ease;
 }
 
 .plan-yv-stage-face {
@@ -10043,15 +10081,6 @@ html[data-theme="dark"] .home-pill.is-accent {
   justify-content: center;
   gap: 4px;
   min-width: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0 12px;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--elevated) 94%, var(--surface));
-  color: color-mix(in srgb, var(--text) 88%, var(--muted));
-  box-sizing: border-box;
-  /* Micro-gap visual entre face e anel */
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--bg, #000) 55%, transparent);
 }
 
 .plan-yv-stage-label {
@@ -10088,60 +10117,34 @@ html[data-theme="dark"] .home-pill.is-accent {
   height: 13px;
 }
 
-/* Seleccionado: anel de progresso continua legível (claro no fundo escuro). */
-.plan-yv-stage.is-active {
-  --stage-progress: var(--paper, #fff);
-  --stage-track: color-mix(in srgb, var(--paper, #fff) 26%, transparent);
-  --plan-stage-ring: 2.75px;
+.plan-yv-stage.is-done:not(.is-active) {
+  color: color-mix(in srgb, var(--text) 55%, var(--muted));
 }
 
-.plan-yv-stage.is-active .plan-yv-stage-face {
+.plan-yv-stage.is-active {
   background: var(--paper, #fff);
   color: var(--ink, #0d1117);
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--bg, #000) 35%, transparent);
-}
-
-.plan-yv-stage.is-done {
-  --stage-progress: color-mix(in srgb, var(--paper, #fff) 78%, var(--text));
-}
-
-.plan-yv-stage.is-done.is-active {
-  --stage-progress: var(--paper, #fff);
-  --stage-track: color-mix(in srgb, var(--paper, #fff) 26%, transparent);
-}
-
-html[data-theme="light"] .plan-yv-stage {
-  --stage-track: color-mix(in srgb, var(--text) 16%, transparent);
-  --stage-progress: var(--text);
 }
 
 html[data-theme="light"] .plan-yv-stage.is-active {
-  --stage-progress: var(--text);
-  --stage-track: color-mix(in srgb, var(--text) 22%, transparent);
-  --plan-stage-ring: 2.75px;
-}
-
-html[data-theme="light"] .plan-yv-stage.is-active .plan-yv-stage-face {
   background: var(--ink, #0d1117);
   color: var(--paper, #fff);
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--bg) 40%, transparent);
 }
 
-html[data-theme="light"] .plan-yv-stage.is-done.is-active {
-  --stage-progress: var(--text);
-}
-
-.plan-yv-stage.is-done:not(.is-active) .plan-yv-stage-face {
-  color: color-mix(in srgb, var(--text) 72%, var(--muted));
-}
-
-.plan-yv-stage:hover {
-  filter: brightness(1.04);
+.plan-yv-stage:not(.is-active):hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 .plan-yv-stage:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-yv-stage,
+  .plan-yv-stage-check-slot {
+    transition: none;
+  }
 }
 
 .plan-yv-days-block {
@@ -10263,73 +10266,50 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
   color: inherit;
 }
 
-/* Aujourd'hui non sélectionné = contour discret. */
-.plan-yv-day.is-today:not(.is-selected) {
-  border-color: color-mix(in srgb, var(--text) 28%, var(--line));
-  background: transparent;
-  color: var(--text);
-}
-
-.plan-yv-day.is-today:not(.is-selected) .plan-yv-day-label {
-  color: var(--muted);
-}
-
-/* Fait = même boîte; check no canto. */
-.plan-yv-day.is-read {
-  border-color: color-mix(in srgb, var(--line) 55%, transparent);
-  background: transparent;
-  color: color-mix(in srgb, var(--text) 58%, var(--muted));
-}
-
-.plan-yv-day.is-read .plan-yv-day-label {
-  color: var(--muted);
-}
-
-/* Sélection = fill elevado + borda clara (sem anel extra). */
-.plan-yv-day.is-selected {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
-  background: var(--elevated);
-  color: var(--text);
-  box-shadow: none;
-}
-
-.plan-yv-day.is-selected .plan-yv-day-label {
-  color: color-mix(in srgb, var(--text) 68%, var(--muted));
-}
-
-.plan-yv-day.is-selected.is-read {
-  background: var(--elevated);
-  color: var(--text);
-}
-
-.plan-yv-day-check {
+/* Hoje (não selecionado): ponto por baixo do número, sem contorno extra. */
+.plan-yv-day.is-today:not(.is-selected)::after {
+  content: "";
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 14px;
-  height: 14px;
-  display: grid;
-  place-items: center;
+  left: 50%;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--muted) 40%, var(--surface));
-  color: var(--text);
-  line-height: 1;
+  background: currentColor;
   pointer-events: none;
 }
 
+.plan-yv-day.is-today:not(.is-selected) {
+  color: var(--text);
+}
+
+/* Lido: ✓ no lugar do número, fundo suave. */
+.plan-yv-day.is-read {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: color-mix(in srgb, var(--text) 70%, var(--muted));
+}
+
+/* Selecionado: sólido de alto contraste (mesmo contrato da etapa ativa). */
+.plan-yv-day.is-selected,
+.plan-yv-day.is-selected.is-read {
+  border-color: transparent;
+  background: var(--paper, #fff);
+  color: var(--ink, #0d1117);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .plan-yv-day.is-selected,
+html[data-theme="light"] .plan-yv-day.is-selected.is-read {
+  background: var(--ink, #0d1117);
+  color: var(--paper, #fff);
+}
+
 .plan-yv-day-check-icon {
-  font-size: 10px;
-  width: 10px;
-  height: 10px;
-}
-
-.plan-yv-day.is-read .plan-yv-day-check {
-  background: color-mix(in srgb, var(--text) 55%, transparent);
-  color: var(--bg, #0b0b0b);
-}
-
-.plan-yv-day.is-selected.is-read .plan-yv-day-check {
-  background: color-mix(in srgb, var(--text) 70%, transparent);
+  font-size: 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .plan-yv-day-num {
@@ -10668,21 +10648,44 @@ ul.plan-yv-hero-title {
   padding: 16px 14px;
 }
 
+/* CTA único do ecrã: mesma superfície da etapa ativa (paper no escuro, ink no claro). */
 .plan-yv-start {
   width: 100%;
   min-height: 52px;
   margin-top: 4px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--paper, #fff);
-  font-size: 1.02rem;
+  background: var(--paper, #fff);
+  color: var(--ink, #0d1117);
+  font-family: var(--font-ui);
+  font-size: 1rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   cursor: pointer;
 }
 
-html[data-theme="dark"] .plan-yv-start {
-  color: var(--ink, #0b0b0b);
+html[data-theme="light"] .plan-yv-start {
+  background: var(--ink, #0d1117);
+  color: var(--paper, #fff);
+}
+
+.plan-yv-start-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-yv-start-icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  font-size: 1.15rem;
 }
 
 .plan-yv-start:hover:not(:disabled) {

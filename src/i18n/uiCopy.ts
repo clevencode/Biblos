@@ -65,6 +65,7 @@ export type UiCopyKey =
   | "plan.resume"
   | "plan.start"
   | "plan.inProgress"
+  | "plan.progressLabel"
   | "plan.all"
   | "plan.emptyHint"
   | "plan.emptyPublishedHint"
@@ -441,6 +442,7 @@ const FR: Dict = {
   "plan.resume": "Reprendre",
   "plan.start": "Commencer",
   "plan.inProgress": "En cours",
+  "plan.progressLabel": "Progression du plan",
   "plan.all": "Tous les plans",
   "plan.emptyHint":
     "Les parcours guidés apparaîtront ici dès qu’ils seront publiés.",
@@ -849,6 +851,7 @@ const HT: Dict = {
   "plan.resume": "Rekòmanse",
   "plan.start": "Kòmanse",
   "plan.inProgress": "An kou",
+  "plan.progressLabel": "Pwogrè plan an",
   "plan.all": "Tout plan yo",
   "plan.emptyHint": "Parcours gide yo ap parèt isit lè yo pibliye.",
   "plan.emptyPublishedHint":
