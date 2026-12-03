@@ -1,4 +1,5 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { ChapterHeader } from "../../../components/ChapterHeader";
 import { ShellPageTopbar } from "../../../components/ShellPageTopbar";
 import { YvIcon } from "../../../components/YvIcon";
 import { isPassageRef } from "../../../youversion/usfm";
@@ -527,6 +528,16 @@ export function PlanWorkspacePanel({
         }
       />
       <div className="plan-yv-main">
+      {/* Mesmo cabeçalho editorial do leitor: título serifado + kicker. */}
+      <ChapterHeader
+        className="plan-yv-header"
+        titulo={planTitle}
+        tempoLeitura={
+          days.length
+            ? `${planDoneCount}/${scheduleTotal} · ${planDonePct} %`
+            : undefined
+        }
+      />
       {days.length ? (
         <div
           className="plan-yv-progress"
@@ -542,9 +553,6 @@ export function PlanWorkspacePanel({
               className="plan-yv-progress-fill"
               style={{ ["--plan-pct" as string]: String(planDonePct / 100) }}
             />
-          </span>
-          <span className="plan-yv-progress-text" aria-hidden>
-            {planDoneCount}/{scheduleTotal} · {planDonePct} %
           </span>
         </div>
       ) : null}
