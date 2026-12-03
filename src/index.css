@@ -1363,11 +1363,9 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
 }
 
 
-/* Plan workspace aberto: shell navbar oculta (retorno via plan-workspace-return-nav). */
+/* Plan workspace aberto: shell navbar oculta (saída pelo ✕ do topo). */
 .app:has(.plan-workspace-host) .mode-tabs,
-.app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden,
-html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
-.app:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) {
+.app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1379,10 +1377,9 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 }
 
 /*
- * Contrato único das barras inferiores (workspace / plan / history / study).
+ * Contrato único das barras inferiores (plan / history / study).
  * Altura = hub; tipografia e ícone fixos (sem shrink dinâmico).
  */
-.plan-workspace-return-nav,
 .bible-plan-return-nav,
 .bible-study-return-nav {
   --return-nav-pill-h: var(--mode-tabs-hub-size, 50px);
@@ -1404,26 +1401,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   );
 }
 
-.plan-workspace-return-nav {
-  position: relative;
-  z-index: 2;
-  flex: none;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0 var(--return-nav-inset-inline-end) var(--return-nav-inset-block-end)
-    var(--return-nav-inset-inline-start);
-  border: 0;
-  background: transparent;
-  display: flex;
-  justify-content: stretch;
-  align-items: flex-end;
-  box-sizing: border-box;
-  font-family: var(--font-ui);
-  color: var(--yv-text, var(--text));
-}
-
-.plan-workspace-return-nav::before,
 .bible-plan-return-nav::before {
   content: "";
   position: absolute;
@@ -1442,8 +1419,7 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   );
 }
 
-/* Chrome partilhado: workspace / plan / history-marks return. */
-.plan-workspace-return-nav-pill,
+/* Chrome partilhado: plan / history-marks return. */
 .bible-plan-return-nav-pill {
   position: relative;
   z-index: 1;
@@ -1474,7 +1450,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   pointer-events: auto;
 }
 
-.plan-workspace-return-nav-main,
 .bible-plan-return-nav-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -1491,7 +1466,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   -webkit-tap-highlight-color: transparent;
 }
 
-.plan-workspace-return-nav-main,
 .bible-plan-return-nav-main {
   /* Contrato único: ícone · copy (verb+ref) · badge opcional. */
   box-sizing: border-box;
@@ -1504,30 +1478,20 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   padding: 0 8px 0 12px;
 }
 
-.bible-plan-return-nav-main:not(:has(.bible-plan-return-nav-progress)),
-.plan-workspace-return-nav-main {
+.bible-plan-return-nav-main:not(:has(.bible-plan-return-nav-progress)) {
   padding-right: 14px;
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-/* X só no topo — navbar de retorno sem dismiss. */
-.plan-workspace-return-nav-pill:not(:has(.plan-workspace-return-nav-dismiss)),
-.bible-plan-return-nav-pill:not(:has(.bible-plan-return-nav-dismiss)) {
-  padding: 4px;
-}
-
-.plan-workspace-return-nav-main:hover,
 .bible-plan-return-nav-main:hover {
   filter: brightness(1.06);
 }
 
-.plan-workspace-return-nav-main:focus-visible,
 .bible-plan-return-nav-main:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.plan-workspace-return-nav-copy,
 .bible-plan-return-nav-copy {
   display: flex;
   flex-direction: column;
@@ -1539,7 +1503,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   text-align: left;
 }
 
-.plan-workspace-return-nav-verb,
 .bible-plan-return-nav-verb,
 .bible-study-return-nav-verb {
   flex: none;
@@ -1551,7 +1514,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   line-height: 1;
 }
 
-.plan-workspace-return-nav-ref,
 .bible-plan-return-nav-ref,
 .bible-study-return-nav-ref {
   min-width: 0;
@@ -1567,7 +1529,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   line-height: 1.15;
 }
 
-.plan-workspace-return-nav-icon,
 .bible-plan-return-nav-icon,
 .bible-study-return-nav-icon {
   width: var(--return-nav-icon);
@@ -1576,50 +1537,10 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   opacity: 0.92;
 }
 
-.plan-workspace-return-nav-sep,
-.bible-plan-return-nav-sep {
-  flex: none;
-  width: 1px;
-  height: 1.35rem;
-  margin: 0 2px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 16%, transparent);
-}
 
-.plan-workspace-return-nav-dismiss,
-.bible-plan-return-nav-dismiss {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(var(--return-nav-pill-h) - 8px);
-  height: calc(var(--return-nav-pill-h) - 8px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
 
-.plan-workspace-return-nav-dismiss:hover,
-.bible-plan-return-nav-dismiss:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
 
-.plan-workspace-return-nav-dismiss:focus-visible,
-.bible-plan-return-nav-dismiss:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 
-.plan-workspace-return-nav-dismiss-icon,
-.bible-plan-return-nav-dismiss-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: none;
-}
 
 .plan-yv--workspace .shell-topbar-actions {
   margin-left: auto;
@@ -9918,17 +9839,35 @@ html[data-theme="dark"] .home-pill.is-accent {
   padding-right: var(--plan-gutter-inline-end);
 }
 
+/* Título do topo = pill do leitor (mesma superfície, altura e tipografia);
+ * o título completo vive no cabeçalho editorial por baixo. */
 .plan-yv--workspace .shell-topbar-title {
-  white-space: normal;
+  display: block;
+  width: fit-content;
+  max-width: var(--bible-top-pill-w, 11rem);
+  height: var(--bible-top-pill-h, 44px);
+  margin: 0;
+  padding: 0 16px;
+  box-sizing: border-box;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--bible-top-pill-font-size, 0.8125rem);
+  font-weight: var(--bible-top-pill-font-weight, 600);
+  letter-spacing: var(--bible-top-pill-tracking, 0.02em);
+  line-height: var(--bible-top-pill-h, 44px);
+  white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.028em;
-  line-height: 1.22;
+}
+
+/* Cabeçalho editorial (ChapterHeader): alinhado à grelha do plano; a barra
+ * de progresso faz de filete por baixo. */
+.plan-yv--workspace .plan-yv-header {
+  margin: 0;
+  padding: 6px 2px 0;
+  border-bottom: 0;
 }
 
 
@@ -10034,6 +9973,41 @@ html[data-theme="dark"] .home-pill.is-accent {
   line-height: 1;
 }
 
+/* Progresso global do plano, sob o título. */
+.plan-yv-progress {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: -4px 0 4px;
+  padding-inline: 2px;
+}
+
+.plan-yv-progress-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.plan-yv-progress-fill {
+  --plan-pct: 0;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scaleX(var(--plan-pct));
+  transform-origin: left center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-yv-progress-fill {
+    transition: none;
+  }
+}
+
 .plan-yv-timeline {
   display: grid;
   gap: 18px;
@@ -10059,61 +10033,53 @@ html[data-theme="dark"] .home-pill.is-accent {
   min-width: 0;
 }
 
+/*
+ * Etapas = um só controlo segmentado (uma trilha, segmentos sem contorno):
+ * ativo sólido (paper no escuro / ink no claro), concluído com ✓ atenuado.
+ * O progresso fica na barra global do plano, não em anéis por etapa.
+ */
 .plan-yv-stages {
   display: flex;
-  gap: 10px;
+  gap: 2px;
   width: 100%;
   min-width: 0;
+  margin: 0;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 999px;
+  background: var(--surface);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding: 2px 2px 4px;
-  scroll-padding-inline: 2px;
+  scroll-padding-inline: 4px;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
-@property --stage-pct {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
+.plan-yv-stages::-webkit-scrollbar {
+  display: none;
 }
 
-/*
- * Etapas: pills iguais (activo branco / inactivo cinza)
- * Contorno = progresso dos dias (--stage-pct). Alvo ≥44px.
- */
 .plan-yv-stage {
-  --stage-pct: 0;
-  --plan-stage-h: var(--plan-touch, 44px);
-  --plan-stage-w: 6.5rem;
-  --plan-stage-ring: 2.5px;
-  --stage-track: color-mix(in srgb, var(--text) 16%, transparent);
-  --stage-progress: color-mix(in srgb, var(--paper, #fff) 72%, var(--text));
-  flex: 0 0 var(--plan-stage-w);
-  width: var(--plan-stage-w);
-  min-width: var(--plan-stage-w);
-  max-width: var(--plan-stage-w);
-  height: var(--plan-stage-h);
-  min-height: var(--plan-stage-h);
-  max-height: var(--plan-stage-h);
+  flex: 1 0 auto;
+  min-width: 5.5rem;
+  height: 40px;
   margin: 0;
-  padding: var(--plan-stage-ring);
-  display: grid;
-  place-items: stretch;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   border-radius: 999px;
-  background: conic-gradient(
-    from -90deg,
-    var(--stage-progress) calc(var(--stage-pct) * 100%),
-    var(--stage-track) 0
-  );
-  color: var(--text);
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 72%, var(--muted));
   font-family: var(--font-ui);
   cursor: pointer;
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   transition:
-    filter 140ms ease,
-    --stage-pct 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    background 160ms ease,
+    color 160ms ease;
 }
 
 .plan-yv-stage-face {
@@ -10122,15 +10088,6 @@ html[data-theme="dark"] .home-pill.is-accent {
   justify-content: center;
   gap: 4px;
   min-width: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0 12px;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--elevated) 94%, var(--surface));
-  color: color-mix(in srgb, var(--text) 88%, var(--muted));
-  box-sizing: border-box;
-  /* Micro-gap visual entre face e anel */
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--bg, #000) 55%, transparent);
 }
 
 .plan-yv-stage-label {
@@ -10167,60 +10124,34 @@ html[data-theme="dark"] .home-pill.is-accent {
   height: 13px;
 }
 
-/* Seleccionado: anel de progresso continua legível (claro no fundo escuro). */
-.plan-yv-stage.is-active {
-  --stage-progress: var(--paper, #fff);
-  --stage-track: color-mix(in srgb, var(--paper, #fff) 26%, transparent);
-  --plan-stage-ring: 2.75px;
+.plan-yv-stage.is-done:not(.is-active) {
+  color: color-mix(in srgb, var(--text) 55%, var(--muted));
 }
 
-.plan-yv-stage.is-active .plan-yv-stage-face {
+.plan-yv-stage.is-active {
   background: var(--paper, #fff);
   color: var(--ink, #0d1117);
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--bg, #000) 35%, transparent);
-}
-
-.plan-yv-stage.is-done {
-  --stage-progress: color-mix(in srgb, var(--paper, #fff) 78%, var(--text));
-}
-
-.plan-yv-stage.is-done.is-active {
-  --stage-progress: var(--paper, #fff);
-  --stage-track: color-mix(in srgb, var(--paper, #fff) 26%, transparent);
-}
-
-html[data-theme="light"] .plan-yv-stage {
-  --stage-track: color-mix(in srgb, var(--text) 16%, transparent);
-  --stage-progress: var(--text);
 }
 
 html[data-theme="light"] .plan-yv-stage.is-active {
-  --stage-progress: var(--text);
-  --stage-track: color-mix(in srgb, var(--text) 22%, transparent);
-  --plan-stage-ring: 2.75px;
-}
-
-html[data-theme="light"] .plan-yv-stage.is-active .plan-yv-stage-face {
   background: var(--ink, #0d1117);
   color: var(--paper, #fff);
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--bg) 40%, transparent);
 }
 
-html[data-theme="light"] .plan-yv-stage.is-done.is-active {
-  --stage-progress: var(--text);
-}
-
-.plan-yv-stage.is-done:not(.is-active) .plan-yv-stage-face {
-  color: color-mix(in srgb, var(--text) 72%, var(--muted));
-}
-
-.plan-yv-stage:hover {
-  filter: brightness(1.04);
+.plan-yv-stage:not(.is-active):hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 .plan-yv-stage:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-yv-stage,
+  .plan-yv-stage-check-slot {
+    transition: none;
+  }
 }
 
 .plan-yv-days-block {
@@ -10270,7 +10201,6 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
 
 .plan-yv-days {
   --plan-day-size: var(--plan-touch, 44px);
-  --plan-day-radius: 12px;
   display: flex;
   gap: 8px;
   width: 100%;
@@ -10311,9 +10241,9 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
-  border-radius: var(--plan-day-radius);
-  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--surface);
   color: color-mix(in srgb, var(--text) 78%, var(--muted));
   cursor: pointer;
   box-sizing: border-box;
@@ -10326,7 +10256,7 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
 }
 
 .plan-yv-day:hover {
-  border-color: color-mix(in srgb, var(--text) 22%, var(--line));
+  background: color-mix(in srgb, var(--surface) 92%, var(--text) 8%);
 }
 
 .plan-yv-day:focus-visible {
@@ -10335,80 +10265,55 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
 }
 
 .plan-yv-day:active {
-  background: color-mix(in srgb, var(--elevated) 55%, transparent);
+  background: var(--elevated);
 }
 
 .plan-yv-day .plan-yv-day-num {
   color: inherit;
 }
 
-/* Aujourd'hui non sélectionné = contour discret. */
-.plan-yv-day.is-today:not(.is-selected) {
-  border-color: color-mix(in srgb, var(--text) 28%, var(--line));
-  background: transparent;
-  color: var(--text);
-}
-
-.plan-yv-day.is-today:not(.is-selected) .plan-yv-day-label {
-  color: var(--muted);
-}
-
-/* Fait = même boîte; check no canto. */
-.plan-yv-day.is-read {
-  border-color: color-mix(in srgb, var(--line) 55%, transparent);
-  background: transparent;
-  color: color-mix(in srgb, var(--text) 58%, var(--muted));
-}
-
-.plan-yv-day.is-read .plan-yv-day-label {
-  color: var(--muted);
-}
-
-/* Sélection = fill elevado + borda clara (sem anel extra). */
-.plan-yv-day.is-selected {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
-  background: var(--elevated);
-  color: var(--text);
-  box-shadow: none;
-}
-
-.plan-yv-day.is-selected .plan-yv-day-label {
-  color: color-mix(in srgb, var(--text) 68%, var(--muted));
-}
-
-.plan-yv-day.is-selected.is-read {
-  background: var(--elevated);
-  color: var(--text);
-}
-
-.plan-yv-day-check {
+/* Hoje (não selecionado): ponto por baixo do número, sem contorno extra. */
+.plan-yv-day.is-today:not(.is-selected)::after {
+  content: "";
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 14px;
-  height: 14px;
-  display: grid;
-  place-items: center;
+  left: 50%;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--muted) 40%, var(--surface));
-  color: var(--text);
-  line-height: 1;
+  background: currentColor;
   pointer-events: none;
 }
 
+.plan-yv-day.is-today:not(.is-selected) {
+  color: var(--text);
+}
+
+/* Lido: ✓ no lugar do número, mesma superfície, tinta atenuada. */
+.plan-yv-day.is-read {
+  color: color-mix(in srgb, var(--text) 62%, var(--muted));
+}
+
+/* Selecionado: sólido de alto contraste (mesmo contrato da etapa ativa). */
+.plan-yv-day.is-selected,
+.plan-yv-day.is-selected.is-read {
+  border-color: transparent;
+  background: var(--paper, #fff);
+  color: var(--ink, #0d1117);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .plan-yv-day.is-selected,
+html[data-theme="light"] .plan-yv-day.is-selected.is-read {
+  background: var(--ink, #0d1117);
+  color: var(--paper, #fff);
+}
+
 .plan-yv-day-check-icon {
-  font-size: 10px;
-  width: 10px;
-  height: 10px;
-}
-
-.plan-yv-day.is-read .plan-yv-day-check {
-  background: color-mix(in srgb, var(--text) 55%, transparent);
-  color: var(--bg, #0b0b0b);
-}
-
-.plan-yv-day.is-selected.is-read .plan-yv-day-check {
-  background: color-mix(in srgb, var(--text) 70%, transparent);
+  font-size: 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .plan-yv-day-num {
@@ -10490,8 +10395,8 @@ html[data-theme="light"] .plan-yv-stage.is-done.is-active {
   margin: 0;
   padding: var(--plan-space-3, 16px);
   border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-  border-radius: 18px;
-  background: var(--elevated);
+  border-radius: 20px;
+  background: var(--surface);
   box-shadow: none;
 }
 
@@ -10706,10 +10611,10 @@ ul.plan-yv-hero-title {
   padding: 0;
   display: grid;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  color: var(--muted);
+  background: var(--elevated);
+  color: var(--text);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -10719,9 +10624,7 @@ ul.plan-yv-hero-title {
 }
 
 .plan-yv-note-btn:hover {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background: color-mix(in srgb, var(--elevated) 88%, transparent);
+  background: color-mix(in srgb, var(--elevated) 90%, var(--text) 10%);
 }
 
 .plan-yv-note-btn:focus-visible {
@@ -10747,21 +10650,44 @@ ul.plan-yv-hero-title {
   padding: 16px 14px;
 }
 
+/* CTA único do ecrã: mesma superfície da etapa ativa (paper no escuro, ink no claro). */
 .plan-yv-start {
   width: 100%;
   min-height: 52px;
   margin-top: 4px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--paper, #fff);
-  font-size: 1.02rem;
+  background: var(--paper, #fff);
+  color: var(--ink, #0d1117);
+  font-family: var(--font-ui);
+  font-size: 1rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   cursor: pointer;
 }
 
-html[data-theme="dark"] .plan-yv-start {
-  color: var(--ink, #0b0b0b);
+html[data-theme="light"] .plan-yv-start {
+  background: var(--ink, #0d1117);
+  color: var(--paper, #fff);
+}
+
+.plan-yv-start-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-yv-start-icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  font-size: 1.15rem;
 }
 
 .plan-yv-start:hover:not(:disabled) {
@@ -12222,6 +12148,22 @@ html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   box-sizing: border-box;
   font-family: var(--font-ui);
   color: var(--yv-text, var(--text));
+}
+
+/*
+ * Leitura de plano: navbar = [‹ Retour  n/n]  [‹ | ›]. A barra cede o
+ * lugar do pill dos skips (mesma linha, mesmo chão) e os skips sobem acima do
+ * mat da barra para continuarem tocáveis.
+ */
+.bible-reader--yv.has-plan-return .bible-plan-return-nav {
+  padding-right: calc(
+    var(--bible-bottom-right-x, var(--return-nav-inset-inline-end)) +
+      2 * var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px)
+  );
+}
+
+.bible-reader--yv.has-plan-return .bible-chapter-fabs {
+  z-index: calc(var(--bible-z-top-sheet, 70) + 11);
 }
 
 .bible-study-return-nav::before {
@@ -22194,7 +22136,6 @@ html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:n
 html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
-html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-study-return .bible-yv-dock.is-floating *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating * {

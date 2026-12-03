@@ -4149,9 +4149,10 @@ export function BibleReaderView({
               name="chevron_left"
               className="bible-plan-return-nav-icon"
             />
-            <span className="bible-plan-return-nav-copy">
-              <span className="bible-plan-return-nav-verb">{actionLabel}</span>
-              <span className="bible-plan-return-nav-ref">{planLabel}</span>
+            {/* Só « Retour » + progresso: o nome do plano fica no aria-label
+             * (a barra partilha a linha com os skips ‹ ›). Saída = ✕ do topo. */}
+            <span className="bible-plan-return-nav-copy" aria-hidden>
+              <span className="bible-plan-return-nav-ref">{actionLabel}</span>
             </span>
             {progressInline ? (
               <span className="bible-plan-return-nav-progress" aria-hidden>
