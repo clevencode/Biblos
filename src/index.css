@@ -22200,3 +22200,84 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) 
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating * {
   pointer-events: none !important;
 }
+
+/*
+ * Fluxo « Retourner à Surlignages »: pill [‹ | ›] ao lado da barra, na mesma
+ * linha e altura — salta para a marca anterior / seguinte da lista (mesma
+ * ordem do painel). A barra encolhe; o pill copia a superfície dela.
+ */
+.bible-study-return-nav.has-mark-skips {
+  gap: 8px;
+}
+
+.bible-study-return-nav.has-mark-skips .bible-study-return-nav-pill {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.bible-study-return-nav-skips {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--return-nav-pill-h);
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid
+    var(
+      --mode-tabs-outline,
+      var(--yv-outline, color-mix(in srgb, var(--line) 70%, transparent))
+    );
+  border-radius: 999px;
+  background: var(--bible-nav-surface, var(--bg));
+  color: inherit;
+  pointer-events: auto;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent),
+    0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.bible-study-return-nav-skip {
+  display: grid;
+  place-items: center;
+  width: calc(var(--return-nav-pill-h) - 8px);
+  height: calc(var(--return-nav-pill-h) - 8px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bible-study-return-nav-skip:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.bible-study-return-nav-skip:active:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.bible-study-return-nav-skip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.bible-study-return-nav-skip:disabled {
+  cursor: default;
+}
+
+.bible-study-return-nav-skip:disabled .bible-study-return-nav-skip-icon {
+  opacity: 0.3;
+}
+
+.bible-study-return-nav-skip-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}

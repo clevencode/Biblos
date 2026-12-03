@@ -41,6 +41,16 @@ import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub } from "./VerseTabsHub";
 import { versionForMarkedBook } from "../bible/markVersion";
 import {
+  markSkipKey,
+  markSkipNeighbors,
+  type MarkSkipRef,
+} from "../bible/viewState/markSkip";
+import {
+  listAllVerseMarks,
+  subscribeVerseMarksRevision,
+  type SavedVerseMark,
+} from "../verseMarks";
+import {
   clearHt1998Offline,
   downloadHt1998Offline,
   isHt1998OfflineReady,
@@ -1007,6 +1017,10 @@ export function BibleReaderView({
   } = useStudyJumpStack();
   const [pendingStudyReturn, setPendingStudyReturn] =
     useState<PendingStudyReturn | null>(null);
+  /** Marca aberta a partir de Surlignages: cursor dos skips ‹ › entre marcas. */
+  const [markCursorKey, setMarkCursorKey] = useState<string | null>(null);
+  const markCursorIndexRef = useRef(-1);
+  const [markSkipList, setMarkSkipList] = useState<SavedVerseMark[]>([]);
   /** Scroll da lista Référence a forçar após pop (até Options fechar). */
   const [refsRestoreScrollTop, setRefsRestoreScrollTop] = useState<
     number | null
@@ -2714,6 +2728,7 @@ export function BibleReaderView({
   function returnFromStudyJump() {
     const step = popStudyJump();
     if (!step) return;
+    setMarkCursorKey(null);
     setPendingStudyReturn({ step });
     setShareSheetOpen(false);
     setPassageUiError(null);
@@ -2726,6 +2741,7 @@ export function BibleReaderView({
   }
 
   function dismissStudyJumpStack() {
+    setMarkCursorKey(null);
     clearStudyJump();
     setPendingStudyReturn(null);
     setRefsRestoreScrollTop(null);
@@ -3275,6 +3291,21 @@ export function BibleReaderView({
   const showStudyReturnNav = Boolean(
     studyJumpDepth > 0 && !showCreateCard && !pendingStudyReturn && !libraryOpen,
   );
+  /** Skips entre marcas: só no fluxo « Retourner à Surlignages ». */
+  const markSkipActive =
+    showStudyReturnNav && studyJumpTop?.returnTo === "marks" && markCursorKey != null;
+  useEffect(() => {
+    if (!markSkipActive) return;
+    const load = () => setMarkSkipList(listAllVerseMarks());
+    load();
+    return subscribeVerseMarksRevision(load);
+  }, [markSkipActive]);
+  const markSkips = markSkipNeighbors(
+    markSkipList,
+    markCursorKey,
+    markCursorIndexRef.current,
+  );
+  if (markSkips.index >= 0) markCursorIndexRef.current = markSkips.index;
   /** Navbar inferior → ecrã de planos (workspace), não resync de capítulo. */
   const showPlanReturnNav = Boolean(
     planReading && onBack && !showStudyReturnNav && !showCreateCard && !libraryOpen,
@@ -3963,6 +3994,69 @@ export function BibleReaderView({
     openOverlay({ type: "marks" });
   }
 
+  /** Abre uma marca (lista Surlignages ou skips ‹ ›) e guarda-a como cursor. */
+  async function openMarkedVerse(ref: {
+    bookId: string;
+    chapterId: string;
+    verse: number | null;
+  }) {
+    if (ref.verse != null) {
+      setMarkCursorKey(
+        markSkipKey({ bookId: ref.bookId, chapterId: ref.chapterId, verse: ref.verse }),
+      );
+    }
+    /* A marca não guarda a versão: decide aqui (HT98 / Apócrifos / S21). */
+    const markVersion = await versionForMarkedBook(
+      ref.bookId,
+      textVersionRef.current,
+      books,
+    );
+    preferJumpFocusRef.current = ref.verse != null;
+    if (ref.verse != null) setFocusDim(true);
+    await jumpToReference(markVersion, ref);
+  }
+
+  function markSkipLabel(mark: MarkSkipRef): string {
+    return `${resolveBookTitleActive(mark.bookId)} ${mark.chapterId}.${mark.verse}`;
+  }
+
+  /** Pill [‹ | ›] ao lado da barra « Retourner à Surlignages ». */
+  function renderMarkSkips() {
+    const { prev, next } = markSkips;
+    const button = (delta: -1 | 1, target: SavedVerseMark | null) => {
+      const action = t(delta < 0 ? "study.prevMark" : "study.nextMark");
+      const label = target ? `${action} · ${markSkipLabel(target)}` : action;
+      return (
+        <button
+          type="button"
+          className={`bible-study-return-nav-skip${delta < 0 ? " is-prev" : " is-next"}`}
+          disabled={!target}
+          aria-label={label}
+          title={label}
+          onClick={() => {
+            if (!target) return;
+            void openMarkedVerse({
+              bookId: target.bookId,
+              chapterId: target.chapterId,
+              verse: target.verse,
+            });
+          }}
+        >
+          <YvIcon
+            name={delta < 0 ? "chevron_left" : "chevron_right"}
+            className="bible-study-return-nav-skip-icon"
+          />
+        </button>
+      );
+    };
+    return (
+      <div className="bible-study-return-nav-skips" role="group">
+        {button(-1, prev)}
+        {button(1, next)}
+      </div>
+    );
+  }
+
   function studyReturnSurfaceLabel(returnTo: StudyJumpReturnTo): string {
     switch (returnTo) {
       case "history":
@@ -3990,7 +4084,10 @@ export function BibleReaderView({
         : null;
     const navLabel = depthLabel ? `${fullLabel}. ${depthLabel}` : fullLabel;
     return (
-      <nav className="bible-study-return-nav" aria-label={navLabel}>
+      <nav
+        className={`bible-study-return-nav${markSkipActive ? " has-mark-skips" : ""}`}
+        aria-label={navLabel}
+      >
         <div className="bible-study-return-nav-pill" role="group">
           <button
             type="button"
@@ -4025,6 +4122,7 @@ export function BibleReaderView({
             <YvIcon name="close" className="bible-study-return-nav-dismiss-icon" />
           </button>
         </div>
+        {markSkipActive ? renderMarkSkips() : null}
       </nav>
     );
   }
@@ -5309,21 +5407,11 @@ export function BibleReaderView({
                 verse: verse ?? null,
               },
             });
-            void (async () => {
-              /* A marca não guarda a versão: decide aqui (HT98 / Apócrifos / S21). */
-              const markVersion = await versionForMarkedBook(
-                destBookId,
-                textVersionRef.current,
-                books,
-              );
-              preferJumpFocusRef.current = verse != null;
-              if (verse != null) setFocusDim(true);
-              await jumpToReference(markVersion, {
-                bookId: destBookId,
-                chapterId: destChapterId,
-                verse: verse ?? null,
-              });
-            })();
+            void openMarkedVerse({
+              bookId: destBookId,
+              chapterId: destChapterId,
+              verse: verse ?? null,
+            });
           }}
         />
         {/* Menu header: na layer (como search/history) — microinteração de abertura */}

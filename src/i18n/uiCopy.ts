@@ -310,6 +310,8 @@ export type UiCopyKey =
   | "study.returnAction"
   | "study.returnStackDepth"
   | "study.dismissStudyJump"
+  | "study.prevMark"
+  | "study.nextMark"
   | "verse.actions"
   | "verse.passageOptions"
   | "verse.selectTitle"
@@ -715,6 +717,8 @@ const FR: Dict = {
   "study.returnAction": "Retourner à",
   "study.returnStackDepth": "{n} niveaux dans la chaîne d’étude",
   "study.dismissStudyJump": "Quitter la chaîne d’étude",
+  "study.prevMark": "Surlignage précédent",
+  "study.nextMark": "Surlignage suivant",
   "verse.actions": "Actions du verset",
   "verse.passageOptions": "Options",
   "verse.selectTitle": "Versets",
@@ -1121,6 +1125,8 @@ const HT: Dict = {
   "study.returnAction": "Tounen nan",
   "study.returnStackDepth": "{n} nivo nan chèn etid la",
   "study.dismissStudyJump": "Kite chèn etid la",
+  "study.prevMark": "Make anvan an",
+  "study.nextMark": "Pwochen make a",
   "verse.actions": "Aksyon vèsè",
   "verse.passageOptions": "Options",
   "verse.selectTitle": "Vèsè",
