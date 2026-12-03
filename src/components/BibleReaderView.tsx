@@ -4061,6 +4061,16 @@ export function BibleReaderView({
               </span>
             ) : null}
           </button>
+          <span className="bible-plan-return-nav-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className="bible-plan-return-nav-dismiss"
+            onClick={() => (onExitPlanToHub ?? onBack)()}
+            aria-label={t("common.close")}
+            title={t("common.close")}
+          >
+            <YvIcon name="close" className="bible-plan-return-nav-dismiss-icon" />
+          </button>
         </div>
       </nav>
     );
