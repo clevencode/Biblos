@@ -500,10 +500,6 @@ export function PlanWorkspacePanel({
     );
   }
 
-  const returnAction = t("plan.returnAction");
-  const returnDestination = t("plan.returnToPlans");
-  const returnLabel = `${returnAction} - ${returnDestination}`;
-
   return (
     <div className="today-view panel-nota-content plan-yv plan-yv--workspace">
       <ShellPageTopbar
@@ -754,29 +750,6 @@ export function PlanWorkspacePanel({
         </p>
       )}
       </div>
-      <nav className="plan-workspace-return-nav" aria-label={returnLabel}>
-        <div className="plan-workspace-return-nav-pill" role="group">
-          <button
-            type="button"
-            className="plan-workspace-return-nav-main"
-            onClick={() => onLeave?.()}
-            aria-label={returnLabel}
-          >
-            <YvIcon
-              name="chevron_left"
-              className="plan-workspace-return-nav-icon"
-            />
-            <span className="plan-workspace-return-nav-copy">
-              <span className="plan-workspace-return-nav-verb">
-                {returnAction}
-              </span>
-              <span className="plan-workspace-return-nav-ref">
-                {returnDestination}
-              </span>
-            </span>
-          </button>
-        </div>
-      </nav>
     </div>
   );
 }

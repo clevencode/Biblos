@@ -1363,11 +1363,9 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
 }
 
 
-/* Plan workspace aberto: shell navbar oculta (retorno via plan-workspace-return-nav). */
+/* Plan workspace aberto: shell navbar oculta (saída pelo ✕ do topo). */
 .app:has(.plan-workspace-host) .mode-tabs,
-.app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden,
-html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
-.app:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) {
+.app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1379,10 +1377,9 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 }
 
 /*
- * Contrato único das barras inferiores (workspace / plan / history / study).
+ * Contrato único das barras inferiores (plan / history / study).
  * Altura = hub; tipografia e ícone fixos (sem shrink dinâmico).
  */
-.plan-workspace-return-nav,
 .bible-plan-return-nav,
 .bible-study-return-nav {
   --return-nav-pill-h: var(--mode-tabs-hub-size, 50px);
@@ -1404,26 +1401,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   );
 }
 
-.plan-workspace-return-nav {
-  position: relative;
-  z-index: 2;
-  flex: none;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0 var(--return-nav-inset-inline-end) var(--return-nav-inset-block-end)
-    var(--return-nav-inset-inline-start);
-  border: 0;
-  background: transparent;
-  display: flex;
-  justify-content: stretch;
-  align-items: flex-end;
-  box-sizing: border-box;
-  font-family: var(--font-ui);
-  color: var(--yv-text, var(--text));
-}
-
-.plan-workspace-return-nav::before,
 .bible-plan-return-nav::before {
   content: "";
   position: absolute;
@@ -1442,8 +1419,7 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   );
 }
 
-/* Chrome partilhado: workspace / plan / history-marks return. */
-.plan-workspace-return-nav-pill,
+/* Chrome partilhado: plan / history-marks return. */
 .bible-plan-return-nav-pill {
   position: relative;
   z-index: 1;
@@ -1474,7 +1450,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   pointer-events: auto;
 }
 
-.plan-workspace-return-nav-main,
 .bible-plan-return-nav-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -1491,7 +1466,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   -webkit-tap-highlight-color: transparent;
 }
 
-.plan-workspace-return-nav-main,
 .bible-plan-return-nav-main {
   /* Contrato único: ícone · copy (verb+ref) · badge opcional. */
   box-sizing: border-box;
@@ -1504,30 +1478,20 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   padding: 0 8px 0 12px;
 }
 
-.bible-plan-return-nav-main:not(:has(.bible-plan-return-nav-progress)),
-.plan-workspace-return-nav-main {
+.bible-plan-return-nav-main:not(:has(.bible-plan-return-nav-progress)) {
   padding-right: 14px;
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-/* X só no topo — navbar de retorno sem dismiss. */
-.plan-workspace-return-nav-pill:not(:has(.plan-workspace-return-nav-dismiss)),
-.bible-plan-return-nav-pill:not(:has(.bible-plan-return-nav-dismiss)) {
-  padding: 4px;
-}
-
-.plan-workspace-return-nav-main:hover,
 .bible-plan-return-nav-main:hover {
   filter: brightness(1.06);
 }
 
-.plan-workspace-return-nav-main:focus-visible,
 .bible-plan-return-nav-main:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.plan-workspace-return-nav-copy,
 .bible-plan-return-nav-copy {
   display: flex;
   flex-direction: column;
@@ -1539,7 +1503,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   text-align: left;
 }
 
-.plan-workspace-return-nav-verb,
 .bible-plan-return-nav-verb,
 .bible-study-return-nav-verb {
   flex: none;
@@ -1551,7 +1514,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   line-height: 1;
 }
 
-.plan-workspace-return-nav-ref,
 .bible-plan-return-nav-ref,
 .bible-study-return-nav-ref {
   min-width: 0;
@@ -1567,7 +1529,6 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   line-height: 1.15;
 }
 
-.plan-workspace-return-nav-icon,
 .bible-plan-return-nav-icon,
 .bible-study-return-nav-icon {
   width: var(--return-nav-icon);
@@ -1576,50 +1537,10 @@ html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   opacity: 0.92;
 }
 
-.plan-workspace-return-nav-sep,
-.bible-plan-return-nav-sep {
-  flex: none;
-  width: 1px;
-  height: 1.35rem;
-  margin: 0 2px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 16%, transparent);
-}
 
-.plan-workspace-return-nav-dismiss,
-.bible-plan-return-nav-dismiss {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(var(--return-nav-pill-h) - 8px);
-  height: calc(var(--return-nav-pill-h) - 8px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
 
-.plan-workspace-return-nav-dismiss:hover,
-.bible-plan-return-nav-dismiss:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
 
-.plan-workspace-return-nav-dismiss:focus-visible,
-.bible-plan-return-nav-dismiss:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 
-.plan-workspace-return-nav-dismiss-icon,
-.bible-plan-return-nav-dismiss-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: none;
-}
 
 .plan-yv--workspace .shell-topbar-actions {
   margin-left: auto;
@@ -22210,7 +22131,6 @@ html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:n
 html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
-html:has(.plan-workspace-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-study-return .bible-yv-dock.is-floating *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating * {
