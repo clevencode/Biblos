@@ -47,7 +47,7 @@ import {
 } from "../bible/viewState/markSkip";
 import {
   readerBottomScope,
-  readerBottomShowsChapterSkips,
+  readerBottomShowsReadingControls,
 } from "../bible/viewState/readerBottomScope";
 import {
   listAllVerseMarks,
@@ -3289,15 +3289,14 @@ export function BibleReaderView({
     );
     return () => window.clearTimeout(id);
   }, [verseHubSwap, verseJourneyOpen]);
-  /* Histórico / surlignages abertos: sem barra de retorno em baixo (o ‹ da
-   * topbar já volta ao Menu). */
-  const libraryOpen = historyOpen || marksOpen;
   /* Rodapé: uma só superfície dona da linha de baixo (Partager, painel,
-   * biblioteca, retorno de estudo, retorno ao plano ou leitura). */
+   * overlay do leitor, retorno de estudo, retorno ao plano ou leitura). Com
+   * um overlay aberto (seletor, pesquisa, menu, Histórico, Surlignages) não
+   * há barras de retorno por cima: o fluxo dele tem a sua própria saída. */
   const bottomScope = readerBottomScope({
     shareOpen: shareSheetOpen,
     versePanelOpen: showCreateCard,
-    libraryOpen,
+    overlayOpen: hasActiveModal,
     studyReturnReady: studyJumpDepth > 0 && !pendingStudyReturn,
     planReturnReady: Boolean(planReading && onBack),
   });
@@ -4278,13 +4277,11 @@ export function BibleReaderView({
     );
   }
 
-  function renderToolsPopover(floatAnchor = false) {
+  function renderToolsPopover() {
     if (!toolsMenuOpen) return null;
     return (
       <div
-        className={`bible-yv-tools-popover top-floating-sheet is-open${
-          floatAnchor ? " is-float-anchor" : ""
-        }`}
+        className="bible-yv-tools-popover top-floating-sheet is-open"
         role="menu"
         aria-label={t("bible.menuBible")}
       >
@@ -4598,17 +4595,12 @@ export function BibleReaderView({
       idleMenu
     );
 
-    /* Float: sheet no FAB. Header: só trigger — sheet na top-sheet-layer. */
+    /* Float: só o gatilho (só existe sem jornada aberta). O menu abre na
+     * top-sheet-layer e o retorno passa para o topbar (header). */
     if (isFloat) {
       return (
-        <div
-          className={`bible-yv-tools-menu is-float-br${
-            menuSheetOpen ? " is-section-flow" : ""
-          }`}
-          ref={toolsMenuRef}
-        >
-          {cluster}
-          {renderToolsPopover(true)}
+        <div className="bible-yv-tools-menu is-float-br" ref={toolsMenuRef}>
+          {idleMenu}
         </div>
       );
     }
@@ -5083,17 +5075,20 @@ export function BibleReaderView({
   /** Cold open: ecrã vazio — sem chrome/passage até haver texto. */
   const coldOpenEmpty = coldOpenPending;
   /**
-   * FABs de skip: fora quando há picker/modal por cima do texto. Com o painel
-   * do versículo, o mesmo pill mostra Marquer / Partager (renderVerseActionFabs).
+   * Controlos de leitura (skips ‹ › e ▶ via CSS `.has-reading-controls`): só
+   * no escopo de leitura do rodapé (escondidos no Partager e com overlay
+   * aberto) e nunca no cold open. Com o painel do versículo, o mesmo pill
+   * mostra Marquer / Partager (renderVerseActionFabs).
    */
-  const chapterFabsHidden = pickerOpen || hasActiveModal || coldOpenEmpty;
+  const readingControlsShown = readerBottomShowsReadingControls(bottomScope);
+  const chapterFabsHidden = !readingControlsShown || coldOpenEmpty;
   const deeplinkRangeActive =
     deeplinkEnabled && focusVerseLo != null && focusVerseHi != null;
 
   return (
     <section
       ref={readerRef}
-      className={`bible-reader bible-reader--yv${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
+      className={`bible-reader bible-reader--yv${readingControlsShown ? " has-reading-controls" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
       data-bible-font={bibleFont}
       data-bible-align={textAlign}
       data-bible-display={displayMode}
@@ -5426,7 +5421,7 @@ export function BibleReaderView({
         />
         {/* Menu header: na layer (como search/history) — microinteração de abertura */}
         {!compactToolsMenu || isPassageBarPanelCompactTopbar()
-          ? renderToolsPopover(false)
+          ? renderToolsPopover()
           : null}
         {showCreateCard ? renderVerseActionsSheet() : null}
         {/* Roda de cor: folha por cima do painel (título na topbar, ações na faixa). */}
@@ -5673,24 +5668,21 @@ export function BibleReaderView({
       </article>
       </div>
 
-      {compactToolsMenu &&
-      !isPassageBarPanelCompactTopbar() &&
-      !pickerOpen &&
-      !menuJourneyOpen &&
-      !showCreateCard &&
-      !shareSheetOpen
+      {/* ≡ flutuante = gatilho do menu na leitura: mesmo escopo dos ‹ › e ▶.
+        * Com uma jornada aberta, o retorno vive no topbar (placement header). */}
+      {compactToolsMenu && !isPassageBarPanelCompactTopbar() && readingControlsShown
         ? renderTopToolsMenu("float")
         : null}
 
       <div className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}`}>
         {bottomScope === "verse_panel" ? (
           colorEditorOpen ? null : renderVerseActionFabs()
-        ) : readerBottomShowsChapterSkips(bottomScope) ? (
+        ) : (
           <>
             {renderChapterFab(-1, chapterFabsHidden)}
             {renderChapterFab(1, chapterFabsHidden)}
           </>
-        ) : null}
+        )}
       </div>
 
       {(() => {

@@ -1506,6 +1506,11 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
 .bible-plan-return-nav-verb,
 .bible-study-return-nav-verb {
   flex: none;
+  /* Rótulo de uma linha: nunca parte « RETOURNER / À » em duas. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--return-nav-verb-size);
   font-weight: 650;
   letter-spacing: 0.06em;
@@ -1896,42 +1901,12 @@ html[data-theme="dark"] {
 }
 
 /*
- * Play (e tools float) cedem com modais de contextual backdrop. Com a pilha do
- * hub aberta ficam visíveis (sem backdrop). verse_actions: sheet próprio.
+ * Play: controlo de leitura — só no escopo de leitura do rodapé
+ * (`readerBottomShowsReadingControls` → `.has-reading-controls`). Cede no
+ * Partager, no painel do versículo e com qualquer overlay do leitor aberto.
  */
-.bible-reader--yv:is(
-    .is-top-sheet-open,
-    .is-passage-roll-open,
-    .is-tools-menu-open,
-    .is-history-open,
-    .is-share-open
-  )
-  .bible-yv-dock.is-play-only,
-.bible-reader--yv:is(
-    .is-top-sheet-open,
-    .is-passage-roll-open,
-    .is-tools-menu-open,
-    .is-history-open,
-    .is-share-open
-  )
-  .bible-yv-dock.is-floating {
-  opacity: 0 !important;
-  transform: scale(0.92);
-  pointer-events: none !important;
-  visibility: hidden;
-  transition:
-    opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease),
-    transform var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease),
-    visibility var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
-}
-
-/* Outros modais: esconde FAB tools (single modal). Tools aberto mantém o trigger. */
-.bible-reader--yv:is(
-    .is-passage-roll-open,
-    .is-history-open,
-    .is-share-open
-  ):not(.is-tools-menu-open)
-  .bible-yv-tools-menu.is-float-br {
+.bible-reader--yv:not(.has-reading-controls) .bible-yv-dock.is-play-only,
+.bible-reader--yv:not(.has-reading-controls) .bible-yv-dock.is-floating {
   opacity: 0 !important;
   transform: scale(0.92);
   pointer-events: none !important;
@@ -2358,26 +2333,8 @@ html[data-keyboard="open"] .panel-nota-body {
   .bible-passage-end-skip,
   .hdr-icon-idle,
   .hdr-icon-exit,
-  .bible-reader--yv:is(
-      .is-top-sheet-open,
-      .is-passage-roll-open,
-      .is-tools-menu-open,
-      .is-history-open,
-      .is-share-open
-    )
-    .bible-yv-dock.is-play-only,
-  .bible-reader--yv:is(
-      .is-top-sheet-open,
-      .is-passage-roll-open,
-      .is-tools-menu-open,
-      .is-history-open,
-      .is-share-open
-    )
-    .bible-yv-dock.is-floating,
-  .bible-reader--yv:is(.is-passage-roll-open, .is-history-open, .is-share-open):not(
-      .is-tools-menu-open
-    )
-    .bible-yv-tools-menu.is-float-br {
+  .bible-reader--yv:not(.has-reading-controls) .bible-yv-dock.is-play-only,
+  .bible-reader--yv:not(.has-reading-controls) .bible-yv-dock.is-floating {
     transition: none !important;
     animation: none !important;
   }
@@ -11865,7 +11822,8 @@ html[data-theme="dark"] .top-sheet-backdrop {
  * ═══════════════════════════════════════════════════════════════════════════
  * CONTRATO ÚNICO — top-floating-sheet (search | book | history | menu)
  * Montar em .top-sheet-layer (irmão do scrim). Sem duplicar por modal.
- * Exceção: .is-float-anchor (menu FAB compact).
+ * (Os `:not(.is-float-anchor)` abaixo já não excluem nada — o FAB ≡ só é
+ *  gatilho — e ficam só para não mudar a especificidade destas regras.)
  * ═══════════════════════════════════════════════════════════════════════════
  */
 .bible-reader--yv {
@@ -12315,31 +12273,6 @@ html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   flex: none;
 }
 
-/* Menu float (compact FAB) — única exceção card flutuante */
-.bible-yv-tools-menu.is-float-br .bible-yv-tools-popover.top-floating-sheet.is-float-anchor {
-  position: absolute !important;
-  top: auto !important;
-  bottom: calc(100% + 10px) !important;
-  left: auto !important;
-  right: 0 !important;
-  width: min(290px, calc(100vw - 32px)) !important;
-  max-width: calc(100vw - 32px) !important;
-  max-height: min(58dvh, 26rem) !important;
-  height: auto !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 10px 10px 12px !important;
-  overflow: auto !important;
-  transform-origin: bottom right;
-  z-index: var(--bible-z-popover) !important;
-  border-radius: var(--top-sheet-radius) !important;
-  border: var(--yv-overlay-border);
-  box-shadow: var(--top-sheet-shadow) !important;
-  background: var(--yv-overlay-surface, var(--surface)) !important;
-  animation: top-sheet-float-in var(--mode-tabs-open-ms, 180ms)
-    var(--mode-tabs-open-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
-}
-
 .hdr-trigger-caret {
   margin-left: 0.2em;
   font-size: 0.85em;
@@ -12475,8 +12408,7 @@ button.bible-yv-passage-chip.hdr-trigger.is-pill.is-open:hover:not(:disabled) {
   .top-sheet-layer
     > .top-floating-sheet:not(.bible-yv-passage-word-search-panel):not(
       .bible-yv-passage-scroll-panel
-    ):not(.bible-yv-history-panel):not(.bible-yv-tools-popover):not(.bible-verse-actions),
-  .bible-yv-tools-menu.is-float-br .bible-yv-tools-popover.top-floating-sheet.is-float-anchor {
+    ):not(.bible-yv-history-panel):not(.bible-yv-tools-popover):not(.bible-verse-actions) {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -13341,7 +13273,7 @@ html[data-passage-bar-panel="test"] .bible-yv-tool-icon {
   font-size: var(--bible-chrome-trigger-icon);
 }
 
-/* Legacy tools absolute/frost — header herança ganha com !important; float usa is-float-anchor */
+/* Legacy tools absolute/frost — header herança ganha com !important */
 html[data-passage-bar-panel="test"] .bible-yv-tools-item {
   min-height: 44px;
   padding: 8px 4px;
@@ -16047,11 +15979,6 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   color: var(--yv-text, var(--text)) !important;
 }
 
-.bible-yv-tools-menu.is-float-br.is-section-flow {
-  /* Jornada aberta usa a navbar no topbar — float não mostra retorno. */
-  display: none;
-}
-
 /* Mobile unificado : hamburger alinhado ao FAB play (canto inf. direito). */
 .bible-yv-tools-menu.is-float-br {
   position: fixed;
@@ -16090,18 +16017,6 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   box-shadow: 0 6px 18px rgba(17, 19, 24, 0.16);
   outline: none;
   border-color: transparent;
-}
-
-.bible-reader--yv.is-compact-tools .bible-yv-tools-menu.is-float-br .bible-yv-tools-popover {
-  top: auto;
-  bottom: calc(100% + 10px);
-  right: 0;
-  left: auto;
-  max-height: min(58dvh, 26rem);
-}
-
-.bible-reader--yv.is-tools-menu-open .bible-yv-tools-menu.is-float-br {
-  z-index: var(--bible-z-popover);
 }
 
 .bible-yv-tools-menu-btn {
@@ -16147,10 +16062,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 .bible-reader--yv.is-top-sheet-open
   .bible-yv-tools-menu-btn.hdr-trigger.is-pill.is-section-pill,
 .bible-reader--yv.is-top-sheet-open
-  .bible-yv-tools-menu-btn.hdr-trigger.is-pill.is-section-pill.is-on,
-.bible-reader--yv.is-compact-tools
-  .bible-yv-tools-menu.is-float-br
-  .bible-yv-tools-menu-btn.is-section-pill.is-on {
+  .bible-yv-tools-menu-btn.hdr-trigger.is-pill.is-section-pill.is-on {
   background: var(--yv-chrome-surface, var(--surface)) !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -16160,10 +16072,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 
 .bible-yv-tools-menu-btn.hdr-trigger.is-pill.is-section-pill:hover:not(:disabled),
 .bible-reader--yv.is-top-sheet-open
-  .bible-yv-tools-menu-btn.hdr-trigger.is-pill.is-section-pill:hover:not(:disabled),
-.bible-reader--yv.is-compact-tools
-  .bible-yv-tools-menu.is-float-br
-  .bible-yv-tools-menu-btn.is-section-pill.is-on:hover:not(:disabled) {
+  .bible-yv-tools-menu-btn.hdr-trigger.is-pill.is-section-pill:hover:not(:disabled) {
   background: var(--yv-chrome-hover) !important;
 }
 
@@ -22155,6 +22064,14 @@ html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
+}
+
+/* Barra encolhida: o destino (« Surlignages ») tem prioridade sobre o
+ * espaçamento — ícone mais junto ao texto e margens laterais mais curtas. */
+.bible-study-return-nav.has-mark-skips .bible-study-return-nav-main {
+  padding-left: 8px;
+  padding-right: 8px;
+  column-gap: 4px;
 }
 
 .bible-study-return-nav-skips {

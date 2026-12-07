@@ -74,7 +74,7 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
 | Livro de Hénoch (import / integridade) | `test:henoch-import`, `test:henoch-integrity` |
 | Catálogo de áudio S21 (RSS → episódios) | `test:bible-audio` |
 | Skips entre marcas (fluxo Surlignages) | `test:mark-skip` |
-| Escopo do rodapé do leitor (Partager / painel / retornos / skips) | `test:reader-bottom-scope` |
+| Escopo do rodapé do leitor (Partager / painel / overlays / retornos / skips) | `test:reader-bottom-scope` |
 | **Tudo de uma vez** | `test:regression` |
 
 Áreas sem teste automático (arranque/splash, CSS/layout, nativo Android, reprodução de áudio,

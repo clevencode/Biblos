@@ -1,7 +1,7 @@
 /** Escopo do rodapé do leitor. Uso: `npm run test:reader-bottom-scope`. */
 import {
   readerBottomScope,
-  readerBottomShowsChapterSkips,
+  readerBottomShowsReadingControls,
   type ReaderBottomScopeInput,
 } from "../src/bible/viewState/readerBottomScope";
 
@@ -13,7 +13,7 @@ function check(name: string, ok: boolean, detail = "") {
 const none: ReaderBottomScopeInput = {
   shareOpen: false,
   versePanelOpen: false,
-  libraryOpen: false,
+  overlayOpen: false,
   studyReturnReady: false,
   planReturnReady: false,
 };
@@ -33,19 +33,21 @@ check(
   scope({ versePanelOpen: true, studyReturnReady: true, planReturnReady: true }) === "verse_panel",
 );
 check(
-  "biblioteca aberta esconde os retornos",
-  scope({ libraryOpen: true, studyReturnReady: true, planReturnReady: true }) === "library",
+  "overlay aberto (seletor, pesquisa, menu, biblioteca) esconde os retornos",
+  scope({ overlayOpen: true, studyReturnReady: true, planReturnReady: true }) === "overlay",
 );
 check(
   "retorno de estudo ganha ao do plano",
   scope({ studyReturnReady: true, planReturnReady: true }) === "study_return",
 );
 check("só plano: retorno ao plano", scope({ planReturnReady: true }) === "plan_return");
-check("skips de capítulo fora no Partager", !readerBottomShowsChapterSkips("share"));
-check("skips de capítulo fora no painel", !readerBottomShowsChapterSkips("verse_panel"));
 check(
-  "skips de capítulo na leitura e nos retornos",
-  (["reading", "study_return", "plan_return"] as const).every(readerBottomShowsChapterSkips),
+  "controlos de leitura (‹ › e ▶) fora no Partager, painel e overlay",
+  (["share", "verse_panel", "overlay"] as const).every((s) => !readerBottomShowsReadingControls(s)),
+);
+check(
+  "controlos de leitura na leitura e nos retornos",
+  (["reading", "study_return", "plan_return"] as const).every(readerBottomShowsReadingControls),
 );
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

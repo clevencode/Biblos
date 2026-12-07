@@ -4,15 +4,17 @@
  *
  * - share        → só o ecrã Partager (sem retornos nem skips do leitor)
  * - verse_panel  → pill [Marquer | Partager] do painel do versículo
- * - library      → Histórico / Surlignages abertos (o ‹ da topbar volta)
- * - study_return → « Retourner à … » (+ skips entre marcas) + skips de capítulo
- * - plan_return  → « Retour » ao plano + skips de capítulo
- * - reading      → só os skips de capítulo
+ * - overlay      → um overlay do leitor aberto (seletor de passagem, pesquisa,
+ *                  menu, Histórico, Surlignages): o fluxo dele manda, sem
+ *                  retornos nem skips por cima
+ * - study_return → « Retourner à … » (+ skips entre marcas) + controlos de leitura
+ * - plan_return  → « Retour » ao plano + controlos de leitura
+ * - reading      → só os controlos de leitura (skips ‹ › de capítulo e ▶)
  */
 export type ReaderBottomScope =
   | "share"
   | "verse_panel"
-  | "library"
+  | "overlay"
   | "study_return"
   | "plan_return"
   | "reading";
@@ -20,7 +22,8 @@ export type ReaderBottomScope =
 export type ReaderBottomScopeInput = {
   shareOpen: boolean;
   versePanelOpen: boolean;
-  libraryOpen: boolean;
+  /** Algum overlay do leitor aberto (o painel do versículo já ganhou antes). */
+  overlayOpen: boolean;
   /** Pilha de saltos de estudo com destino pronto (não pendente). */
   studyReturnReady: boolean;
   /** Leitura de plano com saída para o ecrã do plano. */
@@ -30,16 +33,16 @@ export type ReaderBottomScopeInput = {
 export function readerBottomScope(i: ReaderBottomScopeInput): ReaderBottomScope {
   if (i.shareOpen) return "share";
   if (i.versePanelOpen) return "verse_panel";
-  if (i.libraryOpen) return "library";
+  if (i.overlayOpen) return "overlay";
   if (i.studyReturnReady) return "study_return";
   if (i.planReturnReady) return "plan_return";
   return "reading";
 }
 
 /**
- * Skips ‹ › de capítulo: pertencem à leitura. Fora no Partager e no painel
- * do versículo (aí o mesmo pill é [Marquer | Partager]).
+ * Controlos de leitura (skips ‹ › de capítulo e play ▶): pertencem à leitura
+ * (sozinhos ou ao lado de um retorno). Noutro escopo ficam escondidos.
  */
-export function readerBottomShowsChapterSkips(scope: ReaderBottomScope): boolean {
-  return scope !== "share" && scope !== "verse_panel";
+export function readerBottomShowsReadingControls(scope: ReaderBottomScope): boolean {
+  return scope === "reading" || scope === "study_return" || scope === "plan_return";
 }
