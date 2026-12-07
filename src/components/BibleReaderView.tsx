@@ -46,6 +46,10 @@ import {
   type MarkSkipRef,
 } from "../bible/viewState/markSkip";
 import {
+  readerBottomScope,
+  readerBottomShowsChapterSkips,
+} from "../bible/viewState/readerBottomScope";
+import {
   listAllVerseMarks,
   subscribeVerseMarksRevision,
   type SavedVerseMark,
@@ -3288,9 +3292,16 @@ export function BibleReaderView({
   /* Histórico / surlignages abertos: sem barra de retorno em baixo (o ‹ da
    * topbar já volta ao Menu). */
   const libraryOpen = historyOpen || marksOpen;
-  const showStudyReturnNav = Boolean(
-    studyJumpDepth > 0 && !showCreateCard && !pendingStudyReturn && !libraryOpen,
-  );
+  /* Rodapé: uma só superfície dona da linha de baixo (Partager, painel,
+   * biblioteca, retorno de estudo, retorno ao plano ou leitura). */
+  const bottomScope = readerBottomScope({
+    shareOpen: shareSheetOpen,
+    versePanelOpen: showCreateCard,
+    libraryOpen,
+    studyReturnReady: studyJumpDepth > 0 && !pendingStudyReturn,
+    planReturnReady: Boolean(planReading && onBack),
+  });
+  const showStudyReturnNav = bottomScope === "study_return";
   /** Skips entre marcas: só no fluxo « Retourner à Surlignages ». */
   const markSkipActive =
     showStudyReturnNav && studyJumpTop?.returnTo === "marks" && markCursorKey != null;
@@ -3307,9 +3318,7 @@ export function BibleReaderView({
   );
   if (markSkips.index >= 0) markCursorIndexRef.current = markSkips.index;
   /** Navbar inferior → ecrã de planos (workspace), não resync de capítulo. */
-  const showPlanReturnNav = Boolean(
-    planReading && onBack && !showStudyReturnNav && !showCreateCard && !libraryOpen,
-  );
+  const showPlanReturnNav = bottomScope === "plan_return";
   /** Ranges pré-calculados — evita min/max por verso no map. */
   const planVerseRangeFull = Boolean(
     planReading &&
@@ -5674,14 +5683,14 @@ export function BibleReaderView({
         : null}
 
       <div className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}`}>
-        {showCreateCard ? (
+        {bottomScope === "verse_panel" ? (
           colorEditorOpen ? null : renderVerseActionFabs()
-        ) : (
+        ) : readerBottomShowsChapterSkips(bottomScope) ? (
           <>
             {renderChapterFab(-1, chapterFabsHidden)}
             {renderChapterFab(1, chapterFabsHidden)}
           </>
-        )}
+        ) : null}
       </div>
 
       {(() => {

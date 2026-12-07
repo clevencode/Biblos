@@ -23,6 +23,7 @@ const STEPS = [
   ["henoch-integrity", "npm run -s test:henoch-integrity"],
   ["bible-audio", "npm run -s test:bible-audio"],
   ["mark-skip", "npm run -s test:mark-skip"],
+  ["reader-bottom-scope", "npm run -s test:reader-bottom-scope"],
 ];
 
 const results = [];
