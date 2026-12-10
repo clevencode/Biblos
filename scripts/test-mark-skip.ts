@@ -1,5 +1,5 @@
 /** Skips entre marcas (fluxo Surlignages). Uso: `npm run test:mark-skip`. */
-import { markSkipKey, markSkipNeighbors } from "../src/bible/viewState/markSkip";
+import { markSkipHasTarget, markSkipKey, markSkipNeighbors } from "../src/bible/viewState/markSkip";
 
 let fails = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -25,6 +25,8 @@ s = markSkipNeighbors([], k(0), 0);
 check("lista vazia: nada", s.prev === null && s.next === null);
 s = markSkipNeighbors(list, null);
 check("sem marca actual: nada", s.prev === null && s.next === null);
+check("uma marca só: sem pill", !markSkipHasTarget(markSkipNeighbors([list[0]!], k(0))));
+check("com vizinha: pill", markSkipHasTarget(markSkipNeighbors(list, k(0))));
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

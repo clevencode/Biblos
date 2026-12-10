@@ -40,3 +40,8 @@ export function markSkipNeighbors<T extends MarkSkipRef>(
     next: at < list.length ? list[at]! : null,
   };
 }
+
+/** Pill [‹ | ›] só faz sentido com pelo menos um destino (uma marca só → sem pill). */
+export function markSkipHasTarget(state: MarkSkipState<MarkSkipRef>): boolean {
+  return state.prev !== null || state.next !== null;
+}

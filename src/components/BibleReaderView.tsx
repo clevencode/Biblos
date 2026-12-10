@@ -42,6 +42,7 @@ import { VerseTabsHub } from "./VerseTabsHub";
 import { versionForMarkedBook } from "../bible/markVersion";
 import {
   markSkipKey,
+  markSkipHasTarget,
   markSkipNeighbors,
   type MarkSkipRef,
 } from "../bible/viewState/markSkip";
@@ -3304,7 +3305,9 @@ export function BibleReaderView({
   /** Skips entre marcas: só no fluxo « Retourner à Surlignages ». */
   const markSkipActive =
     showStudyReturnNav && studyJumpTop?.returnTo === "marks" && markCursorKey != null;
-  useEffect(() => {
+  /* Layout effect: a lista chega antes da pintura — a pill (só com destino)
+   * não aparece um frame depois a fazer saltar a largura da barra. */
+  useLayoutEffect(() => {
     if (!markSkipActive) return;
     const load = () => setMarkSkipList(listAllVerseMarks());
     load();
@@ -3316,6 +3319,8 @@ export function BibleReaderView({
     markCursorIndexRef.current,
   );
   if (markSkips.index >= 0) markCursorIndexRef.current = markSkips.index;
+  /** Pill [‹ | ›] visível só com destino: uma marca sozinha não ocupa a linha. */
+  const markSkipsShown = markSkipActive && markSkipHasTarget(markSkips);
   /** Navbar inferior → ecrã de planos (workspace), não resync de capítulo. */
   const showPlanReturnNav = bottomScope === "plan_return";
   /** Ranges pré-calculados — evita min/max por verso no map. */
@@ -4093,7 +4098,7 @@ export function BibleReaderView({
     const navLabel = depthLabel ? `${fullLabel}. ${depthLabel}` : fullLabel;
     return (
       <nav
-        className={`bible-study-return-nav${markSkipActive ? " has-mark-skips" : ""}`}
+        className={`bible-study-return-nav${markSkipsShown ? " has-mark-skips" : ""}`}
         aria-label={navLabel}
       >
         <div className="bible-study-return-nav-pill" role="group">
@@ -4130,7 +4135,7 @@ export function BibleReaderView({
             <YvIcon name="close" className="bible-study-return-nav-dismiss-icon" />
           </button>
         </div>
-        {markSkipActive ? renderMarkSkips() : null}
+        {markSkipsShown ? renderMarkSkips() : null}
       </nav>
     );
   }
