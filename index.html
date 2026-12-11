@@ -29,7 +29,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0d1117" />
+    <meta name="theme-color" content="#000000" />
     <meta name="application-name" content="Biblos" />
     <meta name="apple-mobile-web-app-title" content="Biblos" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -49,8 +49,8 @@
               window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           var theme = dark ? "dark" : "light";
-          var color = dark ? "#0d1117" : "#FFFFFF";
-          var ink = dark ? "#ffffff" : "#0d1117";
+          var color = dark ? "#000000" : "#FFFFFF";
+          var ink = dark ? "#ffffff" : "#000000";
           var root = document.documentElement;
           root.dataset.theme = theme;
           root.style.colorScheme = theme;
@@ -115,14 +115,14 @@
         margin: 0;
         height: 100%;
         height: 100dvh;
-        background: #0d1117;
+        background: #000000;
         color: #ffffff;
       }
       html[data-theme="light"],
       html[data-theme="light"] body,
       html[data-theme="light"] #root {
         background: #ffffff;
-        color: #0d1117;
+        color: #000000;
       }
       /*
        * Ecrã de arranque: logo « BIBLOS » igual à marca do cartão de partilha
@@ -138,13 +138,13 @@
         z-index: 2147483000;
         display: grid;
         place-items: center;
-        background: #0d1117;
-        color: #f0f6fc;
+        background: #000000;
+        color: #ffffff;
         transition: opacity 180ms ease;
       }
       html[data-theme="light"] #boot-splash {
         background: #ffffff;
-        color: #0d1117;
+        color: #000000;
       }
       #boot-splash.is-leaving {
         opacity: 0;

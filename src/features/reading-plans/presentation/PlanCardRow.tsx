@@ -53,9 +53,6 @@ export function PlanCardRow({
     >
       <span
         className="plan-card-swatch"
-        style={{
-          background: `linear-gradient(145deg, color-mix(in srgb, var(--accent) 78%, var(--elevated)), color-mix(in srgb, var(--accent) 32%, var(--surface)))`,
-        }}
         aria-hidden
       >
         <span className="plan-card-mark">

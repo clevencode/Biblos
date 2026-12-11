@@ -11,7 +11,7 @@ export type ResolvedTheme = "light" | "dark";
 export const THEME_STORAGE_KEY = STORAGE_PREF_KEYS.theme;
 
 /** Âncoras do color system (CSS: --ink / --paper). */
-export const BRAND_INK = "#0D1117";
+export const BRAND_INK = "#000000";
 export const BRAND_PAPER = "#FFFFFF";
 
 export const THEME_COLORS: Record<ResolvedTheme, string> = {

@@ -106,8 +106,8 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
             padding: 24,
             textAlign: "center",
             fontFamily: '"Outfit Variable", Outfit, "Avenir Next", "Segoe UI", sans-serif',
-            background: dark ? "#0d1117" : "#ffffff",
-            color: dark ? "#f0f6fc" : "#0d1117",
+            background: dark ? "#000000" : "#ffffff",
+            color: dark ? "#ffffff" : "#000000",
           }}
         >
           <p style={{ margin: 0, fontSize: "1.4rem", fontWeight: 700 }}>
@@ -140,9 +140,9 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
               padding: "10px 16px",
               borderRadius: 10,
               /* Paleta oficial (index.css): border / surface / text. */
-              border: dark ? "1px solid #30363d" : "1px solid #d0d7de",
-              background: dark ? "#161b22" : "#f6f8fa",
-              color: dark ? "#f0f6fc" : "#0d1117",
+              border: dark ? "1px solid #2a2a2a" : "1px solid #e0e0e0",
+              background: dark ? "#121212" : "#f5f5f5",
+              color: dark ? "#ffffff" : "#000000",
               font: "inherit",
               fontWeight: 600,
               cursor: "pointer",
