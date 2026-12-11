@@ -24,6 +24,7 @@ const STEPS = [
   ["bible-audio", "npm run -s test:bible-audio"],
   ["mark-skip", "npm run -s test:mark-skip"],
   ["reader-bottom-scope", "npm run -s test:reader-bottom-scope"],
+  ["reader-nav", "npm run -s test:reader-nav"],
 ];
 
 const results = [];

@@ -38,6 +38,7 @@
     "test:regression": "node scripts/test-regression.mjs",
     "test:mark-skip": "npx --yes tsx scripts/test-mark-skip.ts",
     "test:reader-bottom-scope": "npx --yes tsx scripts/test-reader-bottom-scope.ts",
+    "test:reader-nav": "npx --yes tsx scripts/test-reader-nav.ts",
     "test:bible-audio": "npx --yes tsx scripts/test-bible-audio-catalog.ts",
     "test:user-sync": "node scripts/test-user-sync/run.mjs",
     "bench:search": "npx --yes tsx scripts/search-bench/bench.ts",

@@ -51,6 +51,13 @@ import {
   readerBottomShowsReadingControls,
 } from "../bible/viewState/readerBottomScope";
 import {
+  readerBackTarget,
+  readerCloseTarget,
+  readerJourneyOpen,
+  readerTopBar,
+  type ReaderNavInput,
+} from "../bible/viewState/readerNav";
+import {
   listAllVerseMarks,
   subscribeVerseMarksRevision,
   type SavedVerseMark,
@@ -3296,6 +3303,22 @@ export function BibleReaderView({
     );
     return () => window.clearTimeout(id);
   }, [verseHubSwap, verseJourneyOpen]);
+  /** Estado de navegação: entrada única das regras de voltar / ✕ / topo. */
+  const navInput: ReaderNavInput = {
+    colorEditorOpen,
+    verseHubOpen,
+    dayNoteOpen,
+    shareOpen: shareSheetOpen,
+    historyOpen,
+    marksOpen,
+    wordSearchOpen,
+    pickerOpen,
+    bookSearchOpen,
+    toolsMenuOpen,
+    versePanelOpen: showCreateCard,
+    studyJumpOpen: studyJumpDepth > 0,
+    planReading: Boolean(planReading),
+  };
   /* Rodapé: uma só superfície dona da linha de baixo (Partager, painel,
    * overlay do leitor, retorno de estudo, retorno ao plano ou leitura). Com
    * um overlay aberto (seletor, pesquisa, menu, Histórico, Surlignages) não
@@ -3574,7 +3597,6 @@ export function BibleReaderView({
         marksOpen,
         shareSheetOpen,
         verseActionsOpen: showCreateCard,
-        verseStudyOpen: false,
       }),
     [
       pickerOpen,
@@ -3601,7 +3623,6 @@ export function BibleReaderView({
       marksOpen,
       shareSheetOpen,
       verseActionsOpen: showCreateCard,
-      verseStudyOpen: false,
     });
     if (target === "picker") {
       closePicker();
@@ -3648,19 +3669,9 @@ export function BibleReaderView({
       markOverlayDismissSwallow();
       closeToolsMenu();
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      markOverlayDismissSwallow();
-      closeToolsMenu();
-    };
+    /* Escape: voltar único da shell (`readerBack`), não um listener próprio. */
     window.addEventListener("pointerdown", onPointer, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onPointer, true);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("pointerdown", onPointer, true);
   }, [toolsMenuOpen, closeToolsMenu, markOverlayDismissSwallow]);
 
   /**
@@ -3676,73 +3687,85 @@ export function BibleReaderView({
     });
   }, [closeAll, closeOverlay]);
 
-  /** Back / Esc da shell: roda de cor → day-note → overlays → study pop → plan back. */
-  useEffect(() => {
-    if (!active) return undefined;
-    return subscribeReaderShellBack(() => {
-      /* Camadas de cima (por cima do painel do versículo): fecham sozinhas. */
-      if (colorEditorOpen) {
+  /**
+   * Voltar um nível (Android, navegador, Escape, pill ‹ do topo): a camada de
+   * cima fecha primeiro — ordem em `readerBackTarget`. Devolve false sem nada
+   * a fechar (a shell segue para conta / plano / workspace).
+   */
+  function readerBack(): boolean {
+    const target = readerBackTarget(navInput);
+    switch (target) {
+      case "colorEditor":
         setColorEditorOpen(false);
         return true;
-      }
-      if (verseHubOpen) {
+      case "verseHub":
         setVerseHubOpen(false);
         return true;
-      }
-      if (dayNoteOpen) {
+      case "dayNote":
         finishPlanDayNote();
         return true;
-      }
-      if (shareSheetOpen) {
+      case "share":
         setShareSheetOpen(false);
         return true;
-      }
-      /* Submenus do menu: voltar = ‹ da topbar (regressa ao menu, um nível). */
-      if (historyOpen || marksOpen) {
+      case "historyOrMarks":
         leaveHistoryOrMarks("back");
         return true;
-      }
-      if (wordSearchOpen) {
+      case "wordSearch":
+        /* Submenu do menu: voltar regressa ao menu. */
         restoreHistoryFocusRef.current = false;
         openOverlay({ type: "reader_settings" });
         return true;
-      }
-      if (pickerOpen || bookSearchOpen || toolsMenuOpen) {
-        dismissPassageSurfaceOverlay();
+      case "picker":
+        closePicker();
         return true;
-      }
-      if (showCreateCard) {
+      case "bookSearch":
+        restoreHistoryFocusRef.current = false;
+        closeOverlay();
+        return true;
+      case "tools":
+        closeToolsMenu({ restoreFocus: true });
+        return true;
+      case "versePanel":
         closeCreateCard();
         return true;
-      }
-      /* Back = pop LIFO (igual à pill); ✕ da pill = dismissStudyJumpStack. */
-      if (studyJumpDepth > 0) {
+      case "studyJump":
+        /* Pop LIFO (igual à pill de retorno); ✕ da pill = dismissStudyJumpStack. */
         returnFromStudyJump();
         return true;
-      }
-      if (planReading) {
+      case "plan":
         handlePlanBack();
         return true;
-      }
-      return false;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers locais do render
-  }, [
-    active,
-    colorEditorOpen,
-    verseHubOpen,
-    dayNoteOpen,
-    shareSheetOpen,
-    pickerOpen,
-    wordSearchOpen,
-    bookSearchOpen,
-    toolsMenuOpen,
-    historyOpen,
-    marksOpen,
-    showCreateCard,
-    studyJumpDepth,
-    planReading,
-  ]);
+      default:
+        return false;
+    }
+  }
+
+  /** ✕ do topo numa jornada: saída total — ordem em `readerCloseTarget`. */
+  function readerClose() {
+    switch (readerCloseTarget(navInput)) {
+      case "verseJourney":
+        closeCreateCard();
+        return;
+      case "historyOrMarks":
+        leaveHistoryOrMarks("dismiss");
+        return;
+      case "wordSearch":
+        closeWordSearch();
+        return;
+      case "tools":
+        closeToolsMenu({ restoreFocus: true });
+        return;
+    }
+  }
+
+  const readerBackRef = useRef(readerBack);
+  readerBackRef.current = readerBack;
+
+  /** Back / Esc da shell → `readerBack` (sempre o estado da render actual). */
+  useEffect(() => {
+    if (!active) return undefined;
+    return subscribeReaderShellBack(() => readerBackRef.current());
+  }, [active]);
 
   function stopBibleAudio() {
     if (isNativeBibleAudio()) {
@@ -4465,15 +4488,14 @@ export function BibleReaderView({
 
   function renderTopToolsMenu(placement: "header" | "float" = "header") {
     const isFloat = placement === "float";
-    const nestedFromMenu = wordSearchOpen || historyOpen || marksOpen;
     const verseOptionsOpen = showCreateCard;
-    const menuSheetOpen =
-      toolsMenuOpen || nestedFromMenu || verseOptionsOpen || shareSheetOpen;
+    const menuSheetOpen = readerJourneyOpen(navInput);
     /**
      * Navbar de retorno (menu / search / history / marks / options):
-     * pill à esquerda (voltar) · ✕ à direita (saída total).
+     * pill à esquerda (voltar = `readerBack`) · ✕ à direita (saída total =
+     * `readerClose`).
      */
-    const showRightClose = Boolean(menuSheetOpen);
+    const showRightClose = menuSheetOpen;
     /* Folha da roda de cor (por cima do painel): « ‹ Couleur ». */
     const colorSheetOpen = verseOptionsOpen && colorEditorOpen;
     const sectionPillLabel = colorSheetOpen
@@ -4489,52 +4511,6 @@ export function BibleReaderView({
           : wordSearchOpen
             ? t("word.short")
             : t("bible.menu");
-
-    /** Pill: retorno (submenu → menu; menu/options → fechar). */
-    function handleSectionBack() {
-      if (colorSheetOpen) {
-        setColorEditorOpen(false);
-        return;
-      }
-      if (shareSheetOpen) {
-        setShareSheetOpen(false);
-        return;
-      }
-      if (historyOpen || marksOpen) {
-        leaveHistoryOrMarks("back");
-        return;
-      }
-      if (wordSearchOpen) {
-        restoreHistoryFocusRef.current = false;
-        openOverlay({ type: "reader_settings" });
-        return;
-      }
-      if (verseOptionsOpen) {
-        closeCreateCard();
-        return;
-      }
-      restoreToolsFocusRef.current = true;
-      toggleOverlay("reader_settings");
-    }
-
-    /** ✕: saída total da jornada (fecha tudo). */
-    function handleSectionClose() {
-      /* Partilha: verseOptionsOpen é falso por baixo dela; fecha a seleção também. */
-      if (shareSheetOpen || verseOptionsOpen) {
-        closeCreateCard();
-        return;
-      }
-      if (historyOpen || marksOpen) {
-        leaveHistoryOrMarks("dismiss");
-        return;
-      }
-      if (wordSearchOpen) {
-        closeWordSearch();
-        return;
-      }
-      restoreToolsFocusRef.current = true;
-      toggleOverlay("reader_settings");
-    }
 
     /** Hamburger idle: só abre o menu (não misturar com dismiss). */
     function handleOpenToolsMenu() {
@@ -4561,7 +4537,7 @@ export function BibleReaderView({
         <button
           type="button"
           className="bible-yv-section-return"
-          onClick={handleSectionBack}
+          onClick={() => readerBack()}
           aria-label={
             verseOptionsOpen && !colorSheetOpen
               ? `${t("common.back")} — ${formatSelectionRef(bookTitle, chapterId, selectedVerses)}`
@@ -4588,7 +4564,7 @@ export function BibleReaderView({
           className={`bible-yv-top-passage-arrow is-next is-pick-side${
             showRightClose ? " is-shown" : " is-hidden-slot"
           }`}
-          onClick={handleSectionClose}
+          onClick={() => readerClose()}
           disabled={!showRightClose}
           tabIndex={showRightClose ? undefined : -1}
           aria-hidden={!showRightClose}
@@ -5075,6 +5051,13 @@ export function BibleReaderView({
 
   const menuJourneyOpen =
     toolsMenuOpen || wordSearchOpen || historyOpen || marksOpen;
+  /** Topo: passagem ou navbar da jornada à esquerda; botão da direita. */
+  const topBar = readerTopBar({
+    ...navInput,
+    pickerRollOpen: passageRollOpen,
+    planExitAvailable: Boolean(planReading && (onExitPlanToHub || onBack)),
+    menuInHeader: !compactToolsMenu || isPassageBarPanelCompactTopbar(),
+  });
   const topSheetOpen =
     wordSearchOpen ||
     surfaceChrome.passagePickerRollOpen ||
@@ -5113,106 +5096,30 @@ export function BibleReaderView({
       aria-busy={coldOpenEmpty || undefined}
       aria-hidden={coldOpenEmpty || undefined}
       onKeyDown={(event) => {
-        /* Escape deve fechar overlays mesmo com focus no input (padrão dialog). */
-        if (
-          (event.target instanceof HTMLInputElement ||
-            event.target instanceof HTMLSelectElement) &&
-          event.key !== "Escape"
-        ) {
+        /* Escape fora de campos de texto: a shell já o trata (voltar único →
+         * `readerBack`). Num campo de texto a shell não o toca, por isso o
+         * leitor aplica o mesmo voltar (padrão dialog). */
+        const target = event.target;
+        const inTextField =
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement ||
+          target instanceof HTMLSelectElement ||
+          (target instanceof HTMLElement && target.isContentEditable);
+        if (inTextField) {
+          if (event.key === "Escape" && readerBack()) event.preventDefault();
           return;
         }
-        if (planReading) {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            if (shareSheetOpen) {
-              setShareSheetOpen(false);
-              return;
-            }
-            if (historyOpen || marksOpen) {
-              leaveHistoryOrMarks("dismiss");
-              return;
-            }
-            if (wordSearchOpen) {
-              closeWordSearch();
-              return;
-            }
-            if (toolsMenuOpen) {
-              closeOverlay();
-              return;
-            }
-            if (pickerOpen) {
-              closeAll();
-              return;
-            }
-            if (showCreateCard) {
-              closeCreateCard();
-              return;
-            }
-            if (studyJumpDepth > 0) {
-              returnFromStudyJump();
-              return;
-            }
-            handlePlanBack();
-            return;
-          }
-          if (
-            pickerOpen ||
-            showCreateCard ||
-            toolsMenuOpen ||
-            historyOpen ||
-            marksOpen ||
-            shareSheetOpen ||
-            wordSearchOpen
-          ) {
-            return;
-          }
-          if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            planOrChapterSkip(-1);
-          } else if (event.key === "ArrowRight" || event.key === "Enter") {
-            event.preventDefault();
-            planOrChapterSkip(1);
-          }
-          return;
-        }
-        if (event.key === "Escape") {
-          event.preventDefault();
-          if (shareSheetOpen) {
-            setShareSheetOpen(false);
-            return;
-          }
-          if (historyOpen || marksOpen) {
-            leaveHistoryOrMarks("dismiss");
-            return;
-          }
-          if (wordSearchOpen) {
-            closeWordSearch();
-            return;
-          }
-          if (toolsMenuOpen) {
-            closeOverlay();
-            return;
-          }
-          if (pickerOpen) {
-            closeAll();
-            return;
-          }
-          if (showCreateCard) {
-            closeCreateCard();
-            return;
-          }
-          if (studyJumpDepth > 0) {
-            returnFromStudyJump();
-            return;
-          }
-        }
-        if (topSheetOpen || pickerOpen || wordSearchOpen || marksOpen) return;
+        /* Setas: só na leitura, sem folha nem seletor por cima. */
+        if (topSheetOpen || pickerOpen) return;
         if (event.key === "ArrowLeft") {
           event.preventDefault();
-          goAdjacent(-1);
-        } else if (event.key === "ArrowRight") {
+          planOrChapterSkip(-1);
+        } else if (
+          event.key === "ArrowRight" ||
+          (planReading && event.key === "Enter")
+        ) {
           event.preventDefault();
-          goAdjacent(1);
+          planOrChapterSkip(1);
         }
       }}
       tabIndex={-1}
@@ -5235,7 +5142,7 @@ export function BibleReaderView({
             : undefined
         }
       >
-        {!menuJourneyOpen && !showCreateCard && !shareSheetOpen ? (
+        {topBar.showPassage ? (
           discoverySplitSearch ? (
             <div className="bible-yv-passage-chrome-cluster">
               {onBack && !planReading ? (
@@ -5273,7 +5180,7 @@ export function BibleReaderView({
               <YvIcon name="search" className="bible-yv-top-passage-arrow-icon" />
             </button>
           ) : null}
-          {passageRollOpen ? (
+          {topBar.tools === "pickerDismiss" ? (
             <button
               type="button"
               className="bible-yv-top-passage-arrow is-next is-pick-side is-shown is-pick-dismiss"
@@ -5283,12 +5190,7 @@ export function BibleReaderView({
             >
               <YvIcon name="close" className="bible-yv-top-passage-arrow-icon" />
             </button>
-          ) : planReading &&
-            (onExitPlanToHub || onBack) &&
-            !pickerOpen &&
-            !menuJourneyOpen &&
-            !showCreateCard &&
-            !shareSheetOpen ? (
+          ) : topBar.tools === "planExit" ? (
             <button
               type="button"
               className="bible-yv-plan-exit"
@@ -5298,12 +5200,7 @@ export function BibleReaderView({
             >
               <YvIcon name="close" className="bible-yv-plan-exit-icon" />
             </button>
-          ) : !pickerOpen &&
-            (menuJourneyOpen ||
-              showCreateCard ||
-              shareSheetOpen ||
-              !compactToolsMenu ||
-              isPassageBarPanelCompactTopbar()) ? (
+          ) : topBar.tools === "journey" || topBar.tools === "menu" ? (
             renderTopToolsMenu("header")
           ) : null}
         </div>
@@ -5494,22 +5391,6 @@ export function BibleReaderView({
           if (!takeOverlayDismissSwallow()) return;
           event.preventDefault();
           event.stopPropagation();
-        }}
-        onPointerDownCapture={(event) => {
-          if (!surfaceChrome.toolsMenuPassThroughDismiss) return;
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (toolsMenuRef.current?.contains(target)) return;
-          if (
-            !target.closest(".bible-passage") &&
-            !target.classList.contains("bible-yv-read-surface")
-          ) {
-            return;
-          }
-          event.preventDefault();
-          event.stopPropagation();
-          markOverlayDismissSwallow();
-          closeToolsMenu();
         }}
       >
 

@@ -152,7 +152,6 @@ const surfaceTools = readerSurfaceChrome({
 });
 assert.equal(surfaceTools.passageInputBlocked, true);
 assert.equal(surfaceTools.passageSurfaceScrimOpen, false);
-assert.equal(surfaceTools.toolsMenuPassThroughDismiss, false);
 assert.equal(surfaceTools.scrimIsTools, true);
 assert.equal(surfaceTools.scrimIsPickerDismiss, true);
 assert.equal(surfaceTools.rootClassPassageRollOpen, false);
