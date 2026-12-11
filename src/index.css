@@ -407,7 +407,6 @@ html[data-theme="dark"] .biblos-shell {
   display: none;
 }
 
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -661,19 +660,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
   display: none !important;
 }
 
-
-@media (prefers-reduced-motion: reduce) {
-  .flash-inner {
-    transition: none;
-  }
-
-  
-
-  
-
-  
-}
-
 .workspace {
   min-height: 0;
   min-width: 0;
@@ -711,7 +697,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
   min-height: 0;
 }
 
-
 .panel-nota-body {
   padding: 16px var(--panel-gutter) 20px;
   overflow: auto;
@@ -725,7 +710,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
   min-height: 0;
   overflow: hidden;
 }
-
 
 .panel-nota > .panel-nota-body {
   flex: 1;
@@ -742,7 +726,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
   overflow: auto;
   padding: 16px var(--panel-gutter) 20px;
 }
-
 
 .graph-pane {
   position: relative;
@@ -778,7 +761,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
   animation: shell-pane-enter var(--shell-pane-enter-ms, 260ms)
     var(--shell-pane-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
-
 
 .plan-discover-head-actions {
   flex: none;
@@ -957,7 +939,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
   border-radius: 50%;
   background: var(--accent);
 }
-
 
 /* Shell nav — hub radial + fade de leitura (sem barra convexa) */
 .mode-tabs {
@@ -1358,7 +1339,6 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   display: none !important;
 }
 
-
 /* Plan workspace aberto: shell navbar oculta (saída pelo ✕ do topo). */
 .app:has(.plan-workspace-host) .mode-tabs,
 .app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden {
@@ -1535,11 +1515,6 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   flex: none;
   opacity: 0.92;
 }
-
-
-
-
-
 
 .plan-yv--workspace .shell-topbar-actions {
   margin-left: auto;
@@ -2309,508 +2284,6 @@ html[data-power-mode="eco-background"] .bible-yv-dock-play-spinner {
   animation: none !important;
 }
 
-.flash {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: 20px;
-  padding: 20px 24px 24px;
-}
-
-.flash--solo {
-  gap: 0;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-}
-
-.flash--solo .flash-main {
-  flex: 1 1 auto;
-  max-width: 480px;
-  width: 100%;
-}
-
-/* —— Session de cartes (protótipo) —— */
-.flash--session {
-  --card-tint: transparent;
-  /* Peek: affordance de swipe (~7–9% por lado). Fallback fixo; slidable usa cqw. */
-  --flash-peek: 32px;
-  --flash-peek-gap: 10px;
-  --flash-peek-radius: 24px;
-  --flash-peek-inset: 10px;
-  gap: 0;
-  padding: 0 0 12px;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--card-tint) 12%, var(--bg)) 0%,
-      color-mix(in srgb, var(--card-tint) 4%, var(--bg)) 20%,
-      var(--bg) 46%
-    );
-}
-
-.flash-session-top {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 6px 10px 4px;
-  box-sizing: border-box;
-  background: transparent;
-  border-bottom: 0;
-}
-
-.flash-session-back,
-.flash-session-top-slot {
-  flex: none;
-  width: 40px;
-  height: 40px;
-}
-
-.flash-session-top-center {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.flash-session-back {
-  display: grid;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  border-radius: 999px;
-  background: var(--elevated);
-  color: var(--text);
-  font: inherit;
-  font-size: 1.15rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: none;
-}
-
-.flash-session-back-icon {
-  width: 1.35rem;
-  height: 1.35rem;
-  font-size: 1.35rem;
-  line-height: 1;
-}
-
-.flash-session-back:hover {
-  background: color-mix(in srgb, var(--card-tint) 6%, var(--elevated));
-  border-color: color-mix(in srgb, var(--card-tint) 22%, var(--line));
-}
-
-.flash-session-top .flash-card-menu {
-  position: relative;
-  top: auto;
-  right: auto;
-}
-
-.flash-session-top .flash-card-menu-trigger {
-  width: 40px;
-  height: 40px;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  background: var(--elevated);
-  border-radius: 999px;
-  color: var(--text);
-  box-shadow: none;
-}
-
-.flash-session-top .flash-card-menu-trigger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--card-tint) 6%, var(--elevated));
-  border-color: color-mix(in srgb, var(--card-tint) 22%, var(--line));
-  color: var(--text);
-}
-
-.flash--session .flash-main {
-  gap: 12px;
-  justify-content: flex-start;
-  max-width: 400px;
-  margin: 0 auto;
-  padding: 8px 16px 8px;
-  box-sizing: border-box;
-}
-
-.flash--session .flash-session-meter {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-}
-
-.flash--session .flash-session-count {
-  margin: 0;
-  flex: none;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 1px;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.92rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  line-height: 1;
-}
-
-.flash--session .flash-session-current {
-  color: var(--text);
-  font-size: 0.98rem;
-  font-weight: 700;
-}
-
-.flash--session .flash-session-of,
-.flash--session .flash-session-total {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-/* Respiro: a barra ocupa o espaço flexível entre contador e Data */
-.flash--session .flash-session-meter-respiro {
-  flex: 1 1 auto;
-  min-width: 40px;
-  display: flex;
-  align-items: center;
-}
-
-.flash--session .flash-progress {
-  width: 100%;
-  height: 5px;
-  margin: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card-tint) 10%, var(--line));
-  overflow: hidden;
-}
-
-.flash--session .flash-progress i {
-  display: block;
-  height: 100%;
-  min-width: 0;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--card-tint) 82%, var(--text));
-  opacity: 1;
-  transition: width 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.flash--session .flash-session-rappel {
-  flex: none;
-  margin: 0;
-  max-width: 42%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 6px 11px;
-  border-radius: 999px;
-  background: var(--elevated);
-  border: 1px solid color-mix(in srgb, var(--card-tint) 24%, var(--line));
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  color: color-mix(in srgb, var(--card-tint) 22%, var(--text));
-  text-align: center;
-}
-
-.flash--session .flash-session-rappel.is-set {
-  color: var(--text);
-  background: color-mix(in srgb, var(--card-tint) 12%, var(--elevated));
-  border-color: color-mix(in srgb, var(--card-tint) 30%, var(--line));
-}
-
-.flash--session .flash-nav-row {
-  flex: 1 1 auto;
-  min-height: 0;
-  align-items: stretch;
-  width: 100%;
-  margin-inline: 0;
-  background: transparent;
-}
-
-.flash--session .flash-viewport {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  overflow: hidden;
-  /* Peek radius: clip arredondado alinhado ao cartão */
-  border-radius: var(--flash-peek-radius);
-  padding: 2px 0 4px;
-  box-sizing: border-box;
-  background: transparent;
-  container-type: inline-size;
-  container-name: flash-peek;
-}
-
-/* Peek relativo ao container: legível em telas estreitas, sem roubar foco do card ativo */
-.flash--session .flash-viewport.is-slidable {
-  --flash-peek: clamp(22px, 8cqw, 40px);
-  --flash-peek-gap: clamp(8px, 2.5cqw, 12px);
-}
-
-.flash--session .flash-track {
-  display: flex;
-  width: max-content;
-  max-width: none;
-  gap: var(--flash-peek-gap);
-  will-change: transform;
-  transition: transform 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.flash--session .flash-track.is-dragging {
-  transition: none;
-}
-
-.flash--session .flash-slide {
-  flex: 0 0 calc(100cqw - 2 * var(--flash-peek));
-  width: calc(100cqw - 2 * var(--flash-peek));
-  max-width: calc(100cqw - 2 * var(--flash-peek));
-  min-width: 0;
-}
-
-.flash--session .flash-viewport:not(.is-slidable) .flash-track {
-  width: 100%;
-  max-width: 100%;
-  gap: 0;
-  transform: none !important;
-}
-
-.flash--session .flash-viewport:not(.is-slidable) .flash-slide {
-  flex: 0 0 100%;
-  width: 100%;
-  max-width: 100%;
-  min-width: 100%;
-}
-
-.flash--session .flash-stage {
-  padding: 6px 0 10px;
-  overflow: visible;
-  box-sizing: border-box;
-  transition:
-    opacity 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.flash--session .flash-slide:not(.is-active) .flash-stage {
-  /* Hierarquia leve: vizinho reconhecível, card ativo dominante */
-  opacity: 0.72;
-  transform: scale(0.985);
-  transform-origin: center center;
-  pointer-events: none;
-}
-
-.flash--session .flash-viewport:not(.is-slidable) .flash-stage {
-  padding: 6px var(--flash-peek-inset) 10px;
-}
-
-.flash--session .flash-viewport:not(.is-slidable) .flash-slide:not(.is-active) .flash-stage {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-
-.flash--session .flash-face {
-  /* Fundo: gradiente suave + tema; outline 3px em gradiente */
-  --card-outline: var(--card-tint, var(--accent));
-  border: 3px solid transparent;
-  border-radius: var(--flash-peek-radius);
-  background:
-    linear-gradient(
-      165deg,
-      var(--elevated) 0%,
-      color-mix(in srgb, var(--card-outline) 7%, var(--elevated)) 48%,
-      color-mix(in srgb, var(--card-outline) 14%, var(--elevated)) 100%
-    )
-      padding-box,
-    linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--card-outline) 92%, var(--elevated)) 0%,
-      color-mix(in srgb, var(--card-outline) 30%, var(--elevated)) 48%,
-      color-mix(in srgb, var(--card-outline) 78%, var(--line)) 100%
-    )
-      border-box;
-  box-shadow: none;
-  overflow: hidden;
-}
-
-.flash--session .flash-back {
-  background:
-    linear-gradient(
-      165deg,
-      var(--elevated) 0%,
-      color-mix(in srgb, var(--card-outline) 7%, var(--elevated)) 48%,
-      color-mix(in srgb, var(--card-outline) 14%, var(--elevated)) 100%
-    )
-      padding-box,
-    linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--card-outline) 92%, var(--elevated)) 0%,
-      color-mix(in srgb, var(--card-outline) 30%, var(--elevated)) 48%,
-      color-mix(in srgb, var(--card-outline) 78%, var(--line)) 100%
-    )
-      border-box;
-  box-shadow: none;
-}
-
-/* Sheen ao virar: so transform/opacity (GPU) */
-.flash--session .flash-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 32%,
-    color-mix(in srgb, var(--sheen) 62%, transparent) 50%,
-    transparent 68%
-  );
-  transform: translate3d(-140%, 0, 0);
-  opacity: 0;
-  /* Evita que o sheen force scroll horizontal */
-  contain: paint;
-}
-
-.flash--session .flash-slide.is-active .flash-inner.is-flipped .flash-back::after {
-  animation: flash-card-sheen 0.52s cubic-bezier(0.22, 0.7, 0.25, 1) 0.16s both;
-}
-
-@keyframes flash-card-sheen {
-  from {
-    transform: translate3d(-140%, 0, 0);
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-  to {
-    transform: translate3d(140%, 0, 0);
-    opacity: 0;
-  }
-}
-
-.flash--session .flash-actions {
-  margin-top: auto;
-  width: 100%;
-  max-width: none;
-  gap: 10px;
-}
-
-.flash--session .flash-mark {
-  border-radius: 999px;
-  min-height: 48px;
-  padding: 12px 16px;
-  gap: 0;
-  background: var(--elevated);
-  color: var(--text);
-  border: 1px solid color-mix(in srgb, var(--line) 88%, var(--elevated));
-  box-shadow: none;
-}
-
-.flash--session .flash-mark-label {
-  font-size: 0.94rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: inherit;
-}
-
-.flash--session .flash-mark small {
-  display: none;
-}
-
-.flash--session .flash-mark-when {
-  display: none;
-}
-
-.flash--session .flash-mark:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--card-tint) 6%, var(--elevated));
-  border-color: color-mix(in srgb, var(--card-tint) 24%, var(--line));
-  box-shadow: none;
-}
-
-.flash--session .flash-mark.is-on,
-.flash--session .flash-mark:disabled.is-on {
-  background: color-mix(in srgb, var(--card-tint) 12%, var(--elevated));
-  border-color: color-mix(in srgb, var(--card-tint) 32%, var(--line));
-  box-shadow: none;
-  color: var(--text);
-}
-
-.flash--session .flash-mark.is-default:not(:disabled):not(.is-on) {
-  border-color: color-mix(in srgb, var(--line) 88%, var(--elevated));
-  box-shadow: none;
-}
-
-.flash--session .flash-reveal-btn {
-  background: color-mix(in srgb, var(--card-tint) 68%, #111);
-  color: #fff;
-  box-shadow: none;
-}
-
-.flash--session .flash-reveal-btn:hover {
-  background: color-mix(in srgb, var(--card-tint) 55%, #111);
-  opacity: 1;
-}
-
-.flash--session .flash-reveal-btn kbd {
-  color: color-mix(in srgb, #fff 78%, transparent);
-  border-color: color-mix(in srgb, #fff 30%, transparent);
-  background: color-mix(in srgb, #fff 14%, transparent);
-}
-
-.flash--session .flash-closed-status {
-  border: 1px solid color-mix(in srgb, var(--card-tint) 26%, var(--line));
-  background: color-mix(in srgb, var(--card-tint) 8%, var(--elevated));
-  color: color-mix(in srgb, var(--card-tint) 28%, var(--text));
-  box-shadow: none;
-}
-
-.flash--session .flash-sync {
-  text-align: center;
-  margin: 2px 0 0;
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-/* Expanded (≥1280): master–detail — lista à esquerda, cartão à direita */
-.flash-split {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: var(--split-cols);
-  align-items: stretch;
-  gap: 0;
-}
-
-.flash-split .flash {
-  min-width: 0;
-  min-height: 0;
-  order: 2;
-}
-
-.flash-split .flash-list-pane--side {
-  order: 1;
-  flex: none;
-  max-width: none;
-  margin-inline: 0;
-  border-left: 0;
-  border-right: 1px solid var(--line);
-  padding: 16px 14px 20px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.flash-split .flash--solo .flash-main {
-  max-width: min(520px, 100%);
-}
-
-/* Medium: sem .flash-split no JS — lista↔cartão a ecrã cheio na vista */
-
 .flash-list-back {
   justify-self: start;
   margin: 0 0 2px;
@@ -2840,901 +2313,6 @@ html[data-power-mode="eco-background"] .bible-yv-dock-play-spinner {
   color: var(--text);
 }
 
-.flash-review-back {
-  flex-shrink: 0;
-  align-self: stretch;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 280px;
-  margin: auto auto 0;
-  min-height: 48px;
-  padding: 12px 18px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-}
-
-.flash-review-back:hover {
-  border-color: var(--muted);
-  background: var(--surface);
-  color: var(--text);
-}
-
-.flash-list-pane {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 20px 24px 28px;
-}
-
-.flash-list-pane .flash-list {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: none;
-  width: 100%;
-  border-left: none;
-  padding-left: 0;
-  gap: 12px;
-}
-
-.flash-list-head {
-  flex-shrink: 0;
-  display: grid;
-  gap: 10px;
-  margin: 0 0 10px;
-}
-
-.flash-list-heading {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--type-title-size);
-  font-weight: var(--type-title-weight);
-  letter-spacing: var(--type-title-tracking);
-  line-height: var(--type-title-lh);
-}
-
-.flash-list-meta-line {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.flash-deck-tabs {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  max-width: 28rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
-  background: transparent;
-  gap: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  scroll-padding-inline: 4px;
-}
-
-.flash-deck-tab {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: max-content;
-  min-height: 44px;
-  margin: 0 0 -1px;
-  padding: 10px 12px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: color-mix(in srgb, var(--text) 55%, transparent);
-  font-family: var(--font-ui);
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-eyebrow-weight);
-  letter-spacing: var(--type-eyebrow-tracking);
-  text-transform: uppercase;
-  line-height: var(--type-label-lh);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    color 0.14s ease,
-    border-color 0.14s ease,
-    background 0.14s ease;
-}
-
-.flash-deck-tab:hover {
-  color: color-mix(in srgb, var(--text) 82%, transparent);
-}
-
-.flash-deck-tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.flash-deck-tab.is-on {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-
-.flash-deck-tab.is-empty:not(.is-on) {
-  opacity: 0.55;
-}
-
-.flash-deck-tab-label {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: nowrap;
-}
-
-.flash-deck-tab-count {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-caption-weight);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: none;
-  color: inherit;
-  line-height: 1;
-}
-
-.flash-deck-tab.is-on .flash-deck-tab-count {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-}
-
-.flash-list--plan {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-}
-
-.flash-list--deck {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-}
-
-.flash-list--deck > .flash-list-scroller {
-  flex: 1;
-  gap: 6px;
-  padding-bottom: 8px;
-}
-
-.flash-cal {
-  flex-shrink: 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0 0 14px;
-  padding: 4px 0 14px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  touch-action: pan-y;
-  user-select: none;
-}
-
-.flash-day-nav-btn {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-}
-
-.flash-day-nav-btn:hover:not(:disabled) {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-}
-
-.flash-day-nav-btn:disabled {
-  opacity: 0.38;
-  color: color-mix(in srgb, var(--text) 45%, transparent);
-  box-shadow: none;
-  cursor: default;
-}
-
-.flash-day-nav-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.flash-day-nav-icon {
-  width: 1.35rem;
-  height: 1.35rem;
-  font-size: 1.35rem;
-}
-
-.flash-cal-day {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 5px;
-  min-width: 0;
-  min-height: 58px;
-  margin: 0;
-  padding: 8px 2px 6px;
-  border: 0;
-  border-radius: 16px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.flash-cal-day:hover {
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-}
-
-.flash-cal-day:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.flash-cal-day.is-selected {
-  background: color-mix(in srgb, var(--text) 4.5%, var(--panel));
-}
-
-.flash-cal-dow {
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-transform: lowercase;
-  color: var(--muted);
-}
-
-.flash-cal-day.is-selected .flash-cal-dow {
-  color: color-mix(in srgb, var(--text) 78%, var(--muted));
-}
-
-.flash-cal-num {
-  min-width: 2rem;
-  min-height: 2rem;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 0 0 0 transparent;
-}
-
-/* Aujourd’hui = anneau ; sélection = remplissage (distincts). */
-.flash-cal-day.is-today .flash-cal-num {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 85%, transparent);
-  color: var(--accent);
-}
-
-.flash-cal-day.is-selected .flash-cal-num {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: none;
-}
-
-.flash-cal-markers {
-  display: grid;
-  place-items: center;
-  min-height: 1rem;
-}
-
-.flash-cal-count {
-  min-width: 1.1rem;
-  height: 1.1rem;
-  padding: 0 4px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: color-mix(in srgb, var(--accent) 75%, var(--text));
-  font-size: 0.6rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.flash-cal-count.is-overdue {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  color: var(--danger);
-}
-
-.flash-cal-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.flash-cal-day.has-cards .flash-cal-dot {
-  display: none;
-}
-
-.flash-cal-day.is-overdue .flash-cal-dow,
-.flash-cal-day.is-overdue .flash-cal-num {
-  color: var(--danger);
-}
-
-.flash-cal-day.is-overdue.is-today .flash-cal-num {
-  box-shadow: inset 0 0 0 1.5px var(--danger);
-}
-
-.flash-cal-day.is-overdue.is-selected .flash-cal-num {
-  background: var(--danger);
-  color: #fff;
-  box-shadow: none;
-}
-
-.flash-list--plan .flash-plan-scroller {
-  flex: 1;
-  margin: 0;
-  padding: 2px 0 8px;
-  list-style: none;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.flash-plan-empty {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--muted);
-}
-
-.flash-plan-empty-block {
-  display: grid;
-  gap: 12px;
-  justify-items: start;
-  padding: 8px 2px 4px;
-}
-
-.flash-plan-jump {
-  margin: 0;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-}
-
-.flash-plan-jump:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  text-decoration: none;
-}
-
-.flash-day-cards {
-  display: grid;
-  gap: 12px;
-}
-
-.flash-day-cards-head {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--text);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.flash-day-cards-copy {
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 10px;
-  text-align: center;
-}
-
-.flash-day-cards-copy time {
-  text-transform: none;
-}
-
-.flash-day-cards.is-overdue .flash-day-cards-head time {
-  color: var(--danger);
-}
-
-.flash-nodate {
-  display: grid;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.flash-nodate-label {
-  margin: 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.flash-plan-events {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.flash-plan-row {
-  display: grid;
-  min-width: 0;
-}
-
-.flash-plan-event {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--card-tint, var(--line)) 22%, var(--line));
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--card-tint, var(--text)) 10%, var(--elevated));
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.flash-plan-event:hover {
-  background: color-mix(in srgb, var(--card-tint, var(--text)) 14%, var(--elevated));
-  border-color: color-mix(in srgb, var(--card-tint, var(--line)) 32%, var(--line));
-}
-
-.flash-plan-event.is-active {
-  outline: none;
-  border-color: color-mix(in srgb, var(--card-tint, var(--text)) 48%, var(--line));
-  background: color-mix(in srgb, var(--card-tint, var(--text)) 16%, var(--elevated));
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--card-tint, var(--text)) 70%, transparent);
-}
-
-.flash-plan-event.is-closed {
-  opacity: 0.7;
-}
-
-.flash-plan-event.is-overdue {
-  border-color: color-mix(in srgb, var(--danger) 28%, var(--line));
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--danger) 70%, transparent);
-}
-
-.flash-plan-event.is-active.is-overdue {
-  border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
-}
-
-.flash-plan-event-title {
-  flex: 1 1 auto;
-  font-size: 0.94rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.flash-list-status {
-  flex: 0 0 auto;
-  max-width: 42%;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--muted);
-  text-align: right;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.flash-list-status.is-nouveau {
-  color: color-mix(in srgb, var(--accent) 70%, var(--muted));
-}
-
-.flash-list-status.is-estudo {
-  color: color-mix(in srgb, var(--text) 55%, var(--muted));
-}
-
-.flash-list-status.is-closed {
-  color: color-mix(in srgb, #027a48 80%, var(--muted));
-  font-weight: 600;
-}
-
-.flash-list-status.is-overdue {
-  color: var(--danger);
-  font-weight: 700;
-}
-
-.flash-list-pane .flash-list-scroller {
-  gap: 8px;
-}
-
-
-.flash-list-row {
-  display: flex;
-  align-items: stretch;
-  gap: 6px;
-}
-
-
-.flash-list-remove {
-  flex: none;
-  align-self: center;
-  appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.flash-list-remove:hover {
-  color: var(--text);
-  background: var(--hover);
-  border-color: var(--line);
-}
-
-.flash-remove-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  padding: 4px 0;
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.flash-remove-btn:hover:not(:disabled) {
-  color: var(--text);
-}
-
-.flash-remove-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.flash-list-pane .flash-list-body {
-  flex: 1;
-}
-
-
-.flash-empty-state {
-  margin: auto;
-  padding: 24px;
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-}
-
-.flash-empty-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.flash-main {
-  flex: 0 1 400px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-
-.flash-head {
-  width: min(100%, 400px);
-  display: grid;
-  gap: 8px;
-}
-
-.flash-nav-row {
-  width: min(100%, 480px);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-}
-
-.flash-nav-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.flash-nav-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-  font-size: 1.25rem;
-  line-height: 1;
-  display: block;
-}
-
-.flash-list {
-  flex: 0 1 280px;
-  min-width: 180px;
-  max-width: 320px;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px 0;
-  border-left: 1px solid var(--line);
-  padding-left: 16px;
-}
-
-.flash-list-label {
-  margin: 0;
-  flex-shrink: 0;
-  font-size: 0.7rem;
-  letter-spacing: var(--type-eyebrow-tracking);
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.flash-list-scroller {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-
-.flash-list-num {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
-.flash-list-body {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.flash-list-title {
-  font-size: 0.84rem;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.flash-list-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  color: var(--muted);
-  font-size: 0.72rem;
-  line-height: 1.35;
-}
-
-.flash-list-materia {
-  color: var(--text);
-  font-weight: 500;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.flash-list-meta time.is-late {
-  color: var(--danger);
-  font-weight: 600;
-}
-
-.flash-session-meter {
-  display: grid;
-  gap: 8px;
-}
-
-.flash-progress {
-  width: 100%;
-  height: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--line) 80%, transparent);
-  overflow: hidden;
-}
-
-.flash-progress i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-  opacity: 0.55;
-  transition: width 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.flash-session-meta {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  text-align: center;
-}
-
-.flash-viewport {
-  width: min(100%, 400px);
-  overflow: hidden;
-  touch-action: pan-y;
-  user-select: none;
-}
-
-.flash-viewport.is-slidable {
-  cursor: grab;
-}
-
-.flash-viewport.is-slidable.is-dragging {
-  cursor: grabbing;
-}
-
-.flash-track {
-  display: flex;
-  width: 100%;
-  transition: transform 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
-  will-change: transform;
-}
-
-.flash-track.is-dragging {
-  transition: none;
-}
-
-.flash-slide {
-  flex: 0 0 100%;
-  min-width: 0;
-}
-
-.flash-nav {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.flash-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  cursor: pointer;
-  font-size: 1.05rem;
-  display: grid;
-  place-items: center;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.flash-btn:hover:not(:disabled) {
-  border-color: var(--muted);
-}
-
-.flash-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.flash-session-context {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.flash-session-pos {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  font-size: 1.2rem;
-  font-weight: 700;
-  letter-spacing: var(--type-headline-tracking);
-  line-height: 1.1;
-}
-
-.flash-session-current {
-  font-size: 1.35rem;
-}
-
-.flash-session-of {
-  color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 500;
-  margin-inline: 1px;
-}
-
-.flash-session-total {
-  font-weight: 600;
-  color: color-mix(in srgb, var(--text) 72%, var(--muted));
-}
-
-.flash-session-hint {
-  margin: 0;
-  font-size: 0.74rem;
-  line-height: 1.35;
-  color: var(--muted);
-}
-
-.flash-due {
-  color: var(--danger);
-  font-weight: 500;
-}
-
 .inbox-view {
   flex: 1;
   min-height: 0;
@@ -3742,25 +2320,6 @@ html[data-power-mode="eco-background"] .bible-yv-dock-play-spinner {
   flex-direction: column;
   width: 100%;
   padding: 20px 24px 28px;
-}
-
-.flash-list--inbox {
-  flex: 1 1 auto;
-  gap: 12px;
-  max-width: none;
-  width: 100%;
-  min-width: 0;
-  border-left: none;
-  padding-left: 0;
-}
-
-.flash-list--inbox .inbox-head {
-  margin: 0;
-}
-
-.flash-list--inbox .inbox-scroller {
-  flex: 1;
-  min-height: 0;
 }
 
 .inbox-empty {
@@ -4733,8 +3292,6 @@ html[data-theme="dark"] .profile-download-btn {
 .profile-font-seg {
   align-items: center;
 }
-
-
 
 .profile-font-size-value {
   min-width: 2.4em;
@@ -6109,7 +4666,6 @@ html[data-theme="dark"] .profile-download-btn {
   width: 100%;
 }
 
-
 .calendar-view {
   flex: 1;
   min-height: 0;
@@ -6136,7 +4692,6 @@ html[data-theme="dark"] .profile-download-btn {
   width: 100%;
   margin: 0 auto;
 }
-
 
 .calendar-view--month .calendar-body {
   grid-template-columns: minmax(0, 1fr);
@@ -6216,7 +4771,6 @@ html[data-theme="dark"] .profile-download-btn {
   gap: 10px;
 }
 
-
 .calendar-plan-progress {
   margin: 0;
   color: var(--muted);
@@ -6232,7 +4786,6 @@ html[data-theme="dark"] .profile-download-btn {
   text-align: center;
   margin-bottom: 8px;
 }
-
 
 .calendar-legend {
   display: flex;
@@ -6267,7 +4820,6 @@ html[data-theme="dark"] .profile-download-btn {
   color: var(--accent);
 }
 
-
 .calendar-dow {
   text-align: center;
   font-size: 0.62rem;
@@ -6275,7 +4827,6 @@ html[data-theme="dark"] .profile-download-btn {
   text-transform: uppercase;
   padding: 2px 0 4px;
 }
-
 
 .calendar-count {
   min-width: 14px;
@@ -6332,14 +4883,6 @@ html[data-theme="dark"] .profile-download-btn {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.calendar-agenda > .flash-review-back {
-  flex-shrink: 0;
-  width: 100%;
-  max-width: none;
-  margin-top: auto;
-  margin-bottom: 0;
 }
 
 .calendar-agenda-head {
@@ -6572,638 +5115,6 @@ html[data-theme="dark"] .profile-download-btn {
   color: var(--text);
 }
 
-.flash-stage {
-  position: relative;
-  width: 100%;
-  height: min(320px, 48dvh);
-  min-height: 260px;
-  box-sizing: border-box;
-  /* Reserve corner chrome outside the card face. */
-  padding: 8px 40px 4px 6px;
-  border: 0;
-  background: transparent;
-  perspective: 1400px;
-  outline: none;
-  overflow: visible;
-}
-
-.flash-card-menu {
-  position: absolute;
-  top: 4px;
-  right: 2px;
-  z-index: 4;
-}
-
-.flash-card-menu-trigger {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.flash-card-menu-trigger:hover:not(:disabled) {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.flash-card-menu-trigger:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.flash-card-menu-list {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 5;
-  min-width: 12.5rem;
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow: none;
-  display: grid;
-  gap: 2px;
-}
-
-.flash-card-menu-item {
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.flash-card-menu-item:hover {
-  background: var(--hover);
-}
-
-.flash-card-menu-item.is-danger {
-  color: var(--danger);
-}
-
-.flash-help-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  padding:
-    max(16px, env(safe-area-inset-top, 0px))
-    16px
-    max(16px, env(safe-area-inset-bottom, 0px));
-  background: color-mix(in srgb, var(--text) 28%, transparent);
-  box-sizing: border-box;
-  overflow: auto;
-}
-
-.flash-help-dialog {
-  width: min(100%, 22rem);
-  max-height: min(100%, calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
-  display: grid;
-  gap: 14px;
-  align-content: start;
-  margin: auto;
-  padding: 18px 16px 16px;
-  border-radius: 18px;
-  background: var(--panel);
-  box-shadow: none;
-  color: var(--text);
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-.flash-help-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
-}
-
-.flash-help-title {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.flash-help-exit {
-  flex: none;
-  box-sizing: border-box;
-  width: 36px;
-  height: 36px;
-  margin: -6px -4px 0 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 1.45rem;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.flash-help-exit:hover {
-  background: color-mix(in srgb, var(--muted) 14%, transparent);
-  color: var(--text);
-}
-
-.flash-help-exit:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.flash-help-body {
-  display: grid;
-  gap: 10px;
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.flash-help-body p {
-  margin: 0;
-}
-
-.flash-help-marks {
-  margin: 0;
-  padding: 0 0 0 1.1rem;
-  display: grid;
-  gap: 6px;
-}
-
-.flash-help-foot {
-  font-size: 0.82rem;
-}
-
-.flash-help-close {
-  margin: 0;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-@media (min-width: 720px) {
-  .flash-help-dialog {
-    width: min(100%, 24rem);
-  }
-}
-
-.flash-viewport:focus-visible .flash-face {
-  border-color: var(--text);
-}
-
-.flash-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  /* Só anima flip no slide activo e quando não é reset de navegação. */
-  transition: none;
-}
-
-.flash-slide.is-active .flash-inner:not(.is-instant) {
-  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.flash-inner.is-flipped {
-  transform: rotateY(180deg);
-}
-
-.flash-card-meta {
-  display: block;
-  flex: none;
-  margin-top: auto;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.flash-card-meta time {
-  font-variant-numeric: tabular-nums;
-}
-
-.flash-face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 28px 24px 22px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
-  background: var(--panel);
-  box-shadow: inset 3px 0 0 var(--card-tint, transparent);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-.flash-fit-slot {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.flash-fit-slot > .flash-back-text {
-  overflow: hidden;
-}
-
-.flash-kicker {
-  flex: none;
-  font-family: var(--font-ui);
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-caption-weight);
-  letter-spacing: var(--type-eyebrow-tracking);
-  text-transform: uppercase;
-  color: var(--muted);
-  line-height: var(--type-caption-lh);
-}
-
-.flash-kicker.is-answer {
-  color: var(--muted);
-}
-
-.flash-kicker.is-passage-ref {
-  text-transform: none;
-  letter-spacing: 0.01em;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.flash-face p {
-  margin: 0;
-  font-size: 1.22rem;
-  line-height: 1.45;
-  color: var(--text);
-}
-
-.flash-face p.flash-front-ref {
-  font-size: inherit;
-  line-height: inherit;
-}
-
-.flash-reveal {
-  display: none;
-}
-
-.flash-reveal-touch {
-  display: none;
-}
-
-.flash-back {
-  transform: rotateY(180deg);
-  background: color-mix(in srgb, var(--surface) 70%, var(--panel));
-}
-
-.flash-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  width: min(100%, 420px);
-  min-height: 0;
-  align-items: stretch;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-.flash-nouveau-hint {
-  grid-column: 1 / -1;
-  margin: 0 0 4px;
-  text-align: center;
-  font-size: 0.78rem;
-  line-height: 1.35;
-  letter-spacing: 0.01em;
-  color: var(--muted);
-}
-
-.flash-actions--reveal {
-  display: flex;
-  min-height: 52px;
-}
-
-.flash-reveal-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  margin: 0;
-  padding: 15px 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease,
-    background 0.15s ease;
-}
-
-.flash-reveal-btn:hover {
-  opacity: 0.92;
-}
-
-.flash-reveal-btn:active {
-  transform: translateY(1px);
-}
-
-.flash-reveal-btn kbd {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, #fff 72%, transparent);
-  border: 1px solid color-mix(in srgb, #fff 28%, transparent);
-  border-radius: 999px;
-  padding: 3px 8px;
-  background: color-mix(in srgb, #fff 12%, transparent);
-}
-
-.flash.is-revealed .flash-actions {
-  animation: flash-actions-in 0.22s ease-out;
-}
-
-@keyframes flash-actions-in {
-  from {
-    opacity: 0.55;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.flash-sync {
-  margin: 8px 0 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-
-.flash-sync.is-error {
-  color: var(--danger);
-}
-
-.flash-actions--closed {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  min-height: 0;
-}
-
-.flash-closed-status {
-  margin: 0;
-  width: 100%;
-  padding: 15px 24px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
-  background: var(--elevated);
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-align: center;
-  box-sizing: border-box;
-}
-
-.flash-closed-banner {
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, #12b76a 12%, var(--panel));
-  border: 1px solid color-mix(in srgb, #12b76a 28%, var(--line));
-  color: color-mix(in srgb, #027a48 72%, var(--text));
-  font-size: 0.86rem;
-  font-weight: 600;
-  text-align: center;
-}
-
-.flash-closed-copy {
-  margin: 0;
-  font-size: 0.84rem;
-  color: var(--muted);
-  text-align: center;
-  line-height: 1.35;
-}
-
-.flash-restart-btn {
-  appearance: none;
-  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
-  background: var(--elevated);
-  color: var(--text);
-  border-radius: 999px;
-  padding: 12px 18px;
-  font: inherit;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  cursor: pointer;
-}
-
-.flash-restart-btn:hover:not(:disabled) {
-  background: var(--hover);
-}
-
-.flash-restart-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.flash-mark {
-  position: relative;
-  min-width: 0;
-  width: 100%;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  border-radius: 14px;
-  padding: 14px 6px 12px;
-  cursor: pointer;
-  font: inherit;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.flash-mark--encore {
-  --mark-tint: #e11d48;
-}
-
-.flash-mark--dificil {
-  --mark-tint: #d97706;
-}
-
-.flash-mark--medio {
-  --mark-tint: var(--text);
-}
-
-.flash-mark--facil {
-  --mark-tint: #059669;
-}
-
-.flash-mark-key {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  font-size: 0.58rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  opacity: 0.7;
-}
-
-.flash-mark-label {
-  font-weight: 700;
-  font-size: 0.9rem;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.flash-mark small {
-  display: block;
-  font-size: 0.68rem;
-  color: var(--muted);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.flash-mark:disabled:not(.is-on) {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.flash-mark:disabled.is-on {
-  opacity: 1;
-  cursor: default;
-}
-
-.flash-mark:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--mark-tint, var(--text)) 6%, var(--panel));
-  border-color: color-mix(in srgb, var(--mark-tint, var(--text)) 28%, var(--line));
-}
-
-.flash-mark.is-on {
-  border-color: color-mix(in srgb, var(--mark-tint, var(--text)) 55%, var(--line));
-  color: var(--text);
-  background: color-mix(in srgb, var(--mark-tint, var(--text)) 10%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark-tint, var(--text)) 18%, transparent);
-}
-
-.flash-mark.is-default:not(:disabled):not(.is-on) {
-  border-color: color-mix(in srgb, var(--text) 28%, var(--line));
-  box-shadow: none;
-}
-
-.flash-mark.is-default .flash-mark-label {
-  font-weight: 700;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flash-slide.is-active .flash-inner:not(.is-instant),
-  .flash-track,
-  .flash-progress i,
-  .flash.is-revealed .flash-actions {
-    transition: none !important;
-    animation: none !important;
-  }
-
-  .flash-inner.is-flipped {
-    transition: none !important;
-  }
-
-  .flash--session .flash-face::after {
-    content: none;
-    animation: none !important;
-  }
-
-  .flash--session .flash-stage {
-    transition: none !important;
-  }
-}
-
-.flash-props {
-  margin: 0;
-  width: min(100%, 400px);
-  display: grid;
-  gap: 2px;
-}
-
-.flash-props div {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.flash-props dt {
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.flash-props dd {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.88rem;
-}
-
-.flash-props.is-late dd strong {
-  color: var(--danger);
-}
-
-
 .control-group {
   z-index: 2;
   display: flex;
@@ -7215,7 +5126,6 @@ html[data-theme="dark"] .profile-download-btn {
   background: var(--panel);
   box-shadow: var(--menu-shadow);
 }
-
 
 .panel {
   overflow: auto;
@@ -7263,11 +5173,6 @@ html[data-theme="dark"] .profile-download-btn {
   border-bottom: 1px solid var(--line);
 }
 
-.page-session-head .flash-list-back {
-  justify-self: start;
-  margin-bottom: 2px;
-}
-
 .page-session-head .page-title {
   margin: 0;
 }
@@ -7295,7 +5200,6 @@ html[data-theme="dark"] .profile-download-btn {
   letter-spacing: var(--type-headline-tracking);
   line-height: var(--type-headline-lh);
 }
-
 
 .page-open {
   display: inline;
@@ -7706,10 +5610,6 @@ html[data-theme="dark"] .profile-download-btn {
     gap: 10px;
   }
 
-  .calendar-view--day .flash-review-back {
-    margin-top: 8px;
-  }
-
   .calendar-body {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -7721,13 +5621,6 @@ html[data-theme="dark"] .profile-download-btn {
 
   .calendar-agenda-head h2 {
     font-size: 1.15rem;
-  }
-
-  .calendar-agenda-day-nav .flash-btn {
-    width: var(--mobile-touch);
-    height: var(--mobile-touch);
-    min-width: var(--mobile-touch);
-    min-height: var(--mobile-touch);
   }
 
   .calendar-agenda-item {
@@ -7783,289 +5676,12 @@ html[data-theme="dark"] .profile-download-btn {
     padding: 14px 16px 28px;
   }
 
-  /* —— Flash / Inbox: revisão SRS = cartão + grade; lista secundária —— */
-  .flash {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 0;
-    padding: var(--mobile-chrome-gap) var(--mobile-gutter) var(--mobile-chrome-gap);
-    min-height: 0;
-  }
-
-  .flash--solo .flash-main {
-    max-width: none;
-  }
-
-  .flash-list-pane {
-    padding: var(--mobile-chrome-gap) var(--mobile-gutter) var(--mobile-chrome-gap);
-  }
-
   .flash-list-back {
     font-size: 0.92rem;
     min-height: var(--mobile-touch);
     padding: 0 4px;
     display: inline-flex;
     align-items: center;
-  }
-
-  .flash-review-back {
-    width: 100%;
-    max-width: none;
-    margin-top: auto;
-    margin-bottom: 0;
-    min-height: var(--mobile-touch);
-    padding: 12px 16px;
-    border-radius: 12px;
-    font-size: 1rem;
-  }
-
-  .flash-main {
-    flex: 1 1 auto;
-    width: 100%;
-    min-height: 0;
-    justify-content: flex-start;
-    gap: 12px;
-    padding-bottom: 2px;
-  }
-
-  .flash--session {
-    /* Mobile: peek/inset coerentes; card único também respira */
-    --flash-peek-radius: 20px;
-    --flash-peek-inset: 14px;
-    padding-inline: 0;
-    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-  }
-
-  .flash--session .flash-main {
-    gap: 10px;
-    max-width: none;
-    width: 100%;
-    /* Cartão com gutter via stage inset; meter/ações mantêm gutter abaixo */
-    padding-inline: 0;
-  }
-
-  .flash--session .flash-session-meter,
-  .flash--session .flash-actions {
-    padding-inline: var(--mobile-gutter, 12px);
-    box-sizing: border-box;
-  }
-
-  .flash--session .flash-actions {
-    max-width: none;
-  }
-
-  /* Card único: inset + cantos (sem full-bleed) */
-  .flash--session .flash-viewport:not(.is-slidable) {
-    --flash-peek: 0;
-    --flash-peek-gap: 0;
-    --flash-peek-radius: 20px;
-    --flash-peek-inset: max(14px, env(safe-area-inset-left, 0px));
-    border-radius: 0;
-  }
-
-  .flash--session .flash-viewport:not(.is-slidable) .flash-face {
-    border-radius: var(--flash-peek-radius);
-  }
-
-  /* Várias cartas: peek ~7–9% — affordance de swipe sem setas */
-  .flash--session .flash-viewport.is-slidable {
-    --flash-peek: clamp(22px, 8cqw, 34px);
-    --flash-peek-gap: 10px;
-    --flash-peek-radius: 20px;
-    border-radius: var(--flash-peek-radius);
-  }
-
-  .flash-session-top {
-    max-width: none;
-    width: 100%;
-    padding-inline: max(10px, env(safe-area-inset-left, 0px))
-      max(10px, env(safe-area-inset-right, 0px));
-  }
-
-  .flash-session-meter {
-    gap: 8px;
-  }
-
-  .flash-nav-row {
-    width: 100%;
-    flex: 1 1 auto;
-    min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-
-  /* Em mobile o swipe + lista cobrem a navegação; setas só ocupavam largura. */
-  .flash-nav-row > .flash-nav-btn {
-    display: none;
-  }
-
-  .flash-viewport {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-
-  .flash-track,
-  .flash-slide {
-    height: 100%;
-  }
-
-  .flash-stage {
-    height: 100%;
-    min-height: min(220px, 38dvh);
-    max-height: min(380px, 48dvh);
-    padding: 6px 36px 4px 2px;
-  }
-
-  .flash--session .flash-stage {
-    padding: 4px 0 8px;
-    min-height: min(200px, 36dvh);
-    max-height: min(360px, 46dvh);
-  }
-
-  .flash--session .flash-viewport:not(.is-slidable) .flash-stage {
-    padding: 4px max(14px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
-      8px;
-  }
-
-  .flash-card-menu {
-    top: 2px;
-    right: 0;
-  }
-
-  .flash-face {
-    padding: 22px 18px 16px;
-    gap: 12px;
-    border-radius: 16px;
-  }
-
-  .flash--session .flash-face {
-    border-radius: var(--flash-peek-radius);
-  }
-
-  .flash--session .flash-ref-book {
-    font-size: clamp(1.25rem, 5.2vw, 1.55rem);
-  }
-
-  .flash--session .flash-ref-num {
-    font-size: clamp(1.05rem, 3.8vw, 1.25rem);
-  }
-
-  .flash--session .flash-front-ref {
-    gap: 0.55rem;
-  }
-
-  .flash-face p {
-    font-size: clamp(1.02rem, 4vw, 1.16rem);
-    line-height: 1.42;
-  }
-
-  .flash-kicker.is-passage-ref {
-    font-size: 0.84rem;
-  }
-
-  .flash-actions {
-    width: 100%;
-    min-height: 0;
-    flex-shrink: 0;
-    gap: 6px;
-    padding: 0;
-  }
-
-  .flash-nouveau-hint {
-    font-size: 0.72rem;
-    margin: 0 0 2px;
-  }
-
-  .flash-actions--reveal {
-    display: flex;
-    min-height: 0;
-  }
-
-  .flash-mark {
-    min-width: 0;
-    min-height: var(--mobile-touch);
-    padding: 11px 2px 9px;
-    border-radius: 13px;
-    gap: 4px;
-  }
-
-  .flash-mark-key {
-    display: none;
-  }
-
-  .flash-mark-label {
-    font-size: 0.84rem;
-  }
-
-  .flash-mark small {
-    font-size: 0.64rem;
-  }
-
-  .flash-mark-when {
-    display: none;
-  }
-
-  .flash-reveal-btn {
-    max-width: none;
-    width: 100%;
-    min-height: var(--mobile-touch);
-    border-radius: 999px;
-    box-shadow: none;
-  }
-
-  .flash-reveal-btn kbd {
-    display: none;
-  }
-
-  .flash-sync {
-    margin: 4px 0 0;
-    flex-shrink: 0;
-  }
-
-  .flash-list {
-    flex: 0 0 auto;
-    max-width: none;
-    min-width: 0;
-    max-height: min(168px, 26dvh);
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding: 10px 0 0;
-    margin-top: 8px;
-  }
-
-  .flash-list-pane {
-    width: 100%;
-    padding: var(--mobile-gutter);
-  }
-
-  .flash-list-pane .flash-list {
-    flex: 1 1 auto;
-    max-width: none;
-    width: 100%;
-    max-height: none;
-    border-top: 0;
-    padding: 0;
-    margin-top: 0;
-  }
-
-  .flash-list--inbox {
-    flex: 1 1 auto;
-    max-width: none;
-    width: 100%;
-    max-height: none;
-    border-top: 0;
-    padding: 0;
-    margin-top: 0;
-  }
-
-  .flash-list-label {
-    margin-bottom: 4px;
-  }
-
-  .flash-list-pane .flash-list-label {
-    margin-bottom: 10px;
   }
 
   
@@ -8075,10 +5691,6 @@ html[data-theme="dark"] .profile-download-btn {
   .inbox-view {
     width: 100%;
     padding: var(--mobile-gutter);
-  }
-
-  .flash-list--inbox .inbox-head {
-    margin-bottom: 10px;
   }
 
   .inbox-head h2 {
@@ -8093,35 +5705,6 @@ html[data-theme="dark"] .profile-download-btn {
 
   /* Só botões icónicos: não forçar largura fixa em labels (ex. Exportar). */
   
-
-  @media (max-height: 560px) {
-    .flash-stage {
-      min-height: min(180px, 36dvh);
-      max-height: min(260px, 42dvh);
-    }
-
-    .flash-list {
-      max-height: min(120px, 22dvh);
-    }
-
-    .flash-list-pane .flash-list,
-    .flash-list--inbox {
-      max-height: none;
-    }
-
-    .flash-mark {
-      min-height: var(--mobile-touch);
-      padding: 8px 4px 6px;
-    }
-
-    .flash-face p {
-      font-size: 1.02rem;
-    }
-
-    .flash-list-label {
-      display: none;
-    }
-  }
 
   /* —— Mobile-first polish: gutters + sem safe-area duplicada —— */
   .profile-view {
@@ -8176,7 +5759,6 @@ html[data-theme="dark"] .profile-download-btn {
   grid-template-columns: minmax(0, 1fr);
 }
 
-
 .plan-discover {
   display: flex;
   flex-direction: column;
@@ -8196,7 +5778,6 @@ html[data-theme="dark"] .profile-download-btn {
   background: var(--bg);
 }
 
-.plan-discover-head .flash-deck-tabs,
 .plan-discover-tabs {
   flex: 1;
   max-width: none;
@@ -8207,12 +5788,6 @@ html[data-theme="dark"] .profile-download-btn {
 .plan-discover-tabs {
   gap: 0;
   border-bottom-color: color-mix(in srgb, var(--text) 10%, transparent);
-}
-
-.plan-discover-tabs .flash-deck-tab {
-  flex: 1 1 0;
-  padding: 10px 12px 12px;
-  min-width: 0;
 }
 
 .plan-discover-title {
@@ -8398,7 +5973,6 @@ html[data-theme="dark"] .profile-download-btn {
   align-self: center;
 }
 
-
 .plan-card-mark {
   position: relative;
   z-index: 1;
@@ -8580,9 +6154,6 @@ html[data-theme="dark"] .profile-download-btn {
 }
 
 @media (max-width: 860px) {
-  .plan-discover-tabs .flash-deck-tab {
-    padding: 10px 10px 12px;
-  }
 
   .plan-card {
     grid-template-columns: 64px minmax(0, 1fr) auto;
@@ -9213,18 +6784,6 @@ html[data-theme="dark"] .home-pill.is-accent {
   min-width: 0;
 }
 
-.notif-head .flash-list-back {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: 0;
-  padding: 0;
-  font-size: 1.05rem;
-  line-height: 1;
-}
-
 .notif-head-copy {
   min-width: 0;
   flex: 1;
@@ -9721,7 +7280,6 @@ html[data-theme="dark"] .home-pill.is-accent {
   padding: 6px 2px 0;
   border-bottom: 0;
 }
-
 
 .plan-yv--workspace .plan-yv-timeline,
 .plan-yv--workspace .plan-yv-hero {
@@ -11029,19 +8587,6 @@ ul.plan-yv-day-note-ref {
   }
 }
 
-.flash-btn--primary {
-  justify-self: start;
-  margin-top: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-
-.flash-btn--primary:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
 .bible-reader {
   height: 100%;
   min-height: 0;
@@ -11448,7 +8993,6 @@ button.bible-yv-passage-chip.hdr-trigger.is-open {
 .hdr-trigger.is-open.is-exit-back .hdr-icon-exit.is-shown {
   transform: none;
 }
-
 
 /* Pílula aberta: label + ✕ lado a lado (não esconde o rótulo) */
 .hdr-trigger.is-pill.is-open .hdr-trigger-swap {
@@ -11897,7 +9441,6 @@ html[data-theme="dark"] .top-sheet-backdrop {
 .bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor) > * {
   flex-shrink: 0;
 }
-
 
 /* Pesquisa, histórico e surlignages: sem animação de entrada (abrem já no sítio). */
 
@@ -13855,7 +11398,6 @@ html[data-passage-bar-panel="test"]
     var(--bible-passage-bar-title-h);
 }
 
-
 html[data-passage-bar-panel="test"] .bible-yv-top-passage-bar.is-chip-trigger,
 html[data-passage-bar-panel="test"]
   .bible-yv-passage-roll.is-open
@@ -14271,7 +11813,6 @@ html[data-passage-bar-panel="test"]
   min-height: var(--hdr-size, var(--mobile-touch, 44px));
   max-height: var(--hdr-size, var(--mobile-touch, 44px));
 }
-
 
 .bible-yv-top-passage-segments.is-roll-open {
   display: inline-flex;
@@ -17155,7 +14696,6 @@ html[data-reader-fullscreen="true"]
 .bible-reader--yv[data-bible-display="paragraphs"] .bible-verse.is-selected + .bible-verse.is-selected {
   border-radius: 0;
 }
-
 
 /*
  * Contrato de marcação (canónico, zero legado em bloco):
@@ -20612,85 +18152,6 @@ html[data-passage-bar-panel="test"]
   font-variant-ligatures: common-ligatures;
   text-rendering: optimizeLegibility;
   white-space: pre-wrap;
-}
-
-.flash-front-ref {
-  margin: 0;
-  display: grid;
-  gap: 0.7rem;
-  font-weight: 400;
-  text-transform: none;
-  text-wrap: balance;
-}
-
-.flash-front-ref.is-plain {
-  font-family: var(--font-ui);
-  font-size: var(--type-title-size);
-  font-weight: var(--type-title-weight);
-  letter-spacing: var(--type-title-tracking);
-  line-height: var(--type-title-lh);
-  color: var(--text);
-}
-
-.flash-ref-book {
-  font-family: var(--font-ui);
-  font-size: var(--type-headline-size);
-  font-weight: var(--type-headline-weight);
-  letter-spacing: var(--type-headline-tracking);
-  line-height: var(--type-headline-lh);
-  color: var(--text);
-}
-
-.flash-ref-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.45rem 0.75rem;
-}
-
-.flash-ref-pair {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.flash-ref-label {
-  font-family: var(--font-ui);
-  font-size: var(--type-caption-size);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  line-height: 1;
-}
-
-.flash-ref-num {
-  font-family: var(--font-ui);
-  font-size: var(--type-title-size);
-  font-weight: var(--type-title-weight);
-  font-variant-numeric: lining-nums;
-  letter-spacing: var(--type-title-tracking);
-  line-height: 1;
-  color: var(--text);
-}
-
-.flash-ref-sep {
-  color: color-mix(in srgb, var(--muted) 70%, transparent);
-  font-size: 0.95rem;
-  line-height: 1;
-  user-select: none;
-}
-
-.flash-back-text {
-  margin: 0;
-  font-family: var(--font-read);
-  font-weight: var(--type-body-weight);
-  text-transform: none;
-  /* Tamanho base; FlashFitText ajusta via inline style para caber no card */
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-lh);
-  letter-spacing: var(--type-body-tracking);
 }
 
 .bible-hint {
