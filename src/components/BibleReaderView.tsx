@@ -3106,6 +3106,12 @@ export function BibleReaderView({
     t,
   ]);
   const canShareVerse = Boolean(shareUsfm && shareVerseText);
+  /* Partager vive da seleção e do leitor em cena: o leitor fica montado ao
+   * sair para o plano (✕) e o salto de referência ao voltar limpa a seleção —
+   * sem isto a folha reaparecia vazia com « Impossible de générer l’image ». */
+  useLayoutEffect(() => {
+    if (shareSheetOpen && (!active || !canShareVerse)) setShareSheetOpen(false);
+  }, [shareSheetOpen, active, canShareVerse]);
   const selectedVerseCardId = useMemo(() => {
     if (!selection?.length) return null;
     return verseCardId(selectionUsfm(bookId, chapterId, selection));
@@ -5281,7 +5287,8 @@ export function BibleReaderView({
             (onExitPlanToHub || onBack) &&
             !pickerOpen &&
             !menuJourneyOpen &&
-            !showCreateCard ? (
+            !showCreateCard &&
+            !shareSheetOpen ? (
             <button
               type="button"
               className="bible-yv-plan-exit"
