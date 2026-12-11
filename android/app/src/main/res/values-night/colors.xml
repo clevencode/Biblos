@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Arranque com o sistema em modo escuro (ver values/colors.xml). -->
-    <color name="statusBarColor">#0D1117</color>
-    <color name="navigationBarColor">#0D1117</color>
-    <color name="splashBackground">#0D1117</color>
+    <color name="statusBarColor">#000000</color>
+    <color name="navigationBarColor">#000000</color>
+    <color name="splashBackground">#000000</color>
 </resources>

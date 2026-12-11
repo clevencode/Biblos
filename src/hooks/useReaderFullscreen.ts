@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { setSystemBarsHidden } from "../native/immersiveMode";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
 
 /** Duração da transição do chrome (ver CSS `data-reader-fs-anim`). */
@@ -13,8 +12,10 @@ const HINT_MS = 2800;
  *
  * Nunca usa a Fullscreen API do navegador: ela impõe o aviso do Chrome
  * (« <domínio> - Faites glisser… »), que não é personalizável. Mostra sempre
- * o aviso próprio (`hintVisible`). Barras do sistema: só no APK (plugin
- * nativo). Esc e « voltar » saem via `useShellBackHandler` (1.ª prioridade).
+ * o aviso próprio (`hintVisible`). Barras do sistema (APK e Chrome) ficam
+ * visíveis e fundidas com o fundo do leitor — ver `syncNativeChrome` e a meta
+ * `theme-color`. Esc e « voltar » saem via `useShellBackHandler` (1.ª
+ * prioridade).
  *
  * Montar uma única vez (AppShellNav) — é dono dos atributos no `<html>`.
  * Suspensa (`fullscreenSuspended`, percurso do versículo): o chrome é o do modo
@@ -56,9 +57,9 @@ export function useReaderFullscreen(enabled: boolean) {
   }, []);
 
   /*
-   * Entrar/sair = só mudar o estado. Os efeitos (animação, barras do
-   * sistema, aviso) reagem à mudança — iguais venham do botão, de Esc,
-   * do « voltar » do Android/navegador ou de sair do leitor.
+   * Entrar/sair = só mudar o estado. Os efeitos (animação, aviso) reagem à
+   * mudança — iguais venham do botão, de Esc, do « voltar » do
+   * Android/navegador ou de sair do leitor.
    */
   const enter = useCallback(() => setActive(true), [setActive]);
   const exit = useCallback(() => setActive(false), [setActive]);
@@ -77,8 +78,6 @@ export function useReaderFullscreen(enabled: boolean) {
     if (wasActive.current !== active) {
       wasActive.current = active;
       pulseChromeAnim();
-      /* APK: barras do sistema (estado + navegação) totalmente ocultas. */
-      void setSystemBarsHidden(active);
       if (active) showHint();
       else hideHint();
     }
