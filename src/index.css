@@ -14895,19 +14895,14 @@ html[data-reader-fullscreen="true"]
   color: color-mix(in srgb, var(--yv-text) 72%, var(--yv-muted));
 }
 
-/* Panneau verset : assombrir seulement les versets non sélectionnés (pas l’écran). */
-.bible-reader--yv.has-verse-actions .bible-verses.is-dimming .bible-verse:not(.is-selected) {
+/*
+ * Panneau verset : assombrir seulement les versets non sélectionnés (pas
+ * l’écran) — no leitor e na lista do painel, marcados incluídos.
+ */
+.bible-reader--yv.has-verse-actions .bible-verses.is-dimming .bible-verse:not(.is-selected),
+.bible-verse-select-list.is-dimming .bible-verse-select-item:not(.is-on) {
   opacity: 0.36;
   color: color-mix(in srgb, var(--yv-text) 68%, var(--yv-muted));
-}
-
-.bible-reader--yv.has-verse-actions
-  .bible-verses.is-dimming
-  .bible-verse.is-marked:not(.is-selected) {
-  opacity: 1;
-  color: var(--yv-text);
-  background: transparent;
-  box-shadow: none;
 }
 
 .bible-reader--yv.has-verse-actions .bible-verses.is-dimming .bible-verse.is-selected {
@@ -15341,7 +15336,7 @@ html[data-reader-fullscreen="true"]
   list-style: none;
 }
 
-/* Herda tipografia / underline do `.bible-verse` pai (sem esbatido nos outros). */
+/* Herda tipografia / underline do `.bible-verse` pai (esbatido: .is-dimming na lista). */
 .bible-verse-select-item {
   width: 100%;
   margin: 0;
