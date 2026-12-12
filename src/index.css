@@ -1009,11 +1009,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
   --mode-tabs-canvas: var(--bible-nav-surface, var(--bg));
   --mode-tabs-fg: var(--text);
   --mode-tabs-fg-muted: var(--muted);
-  /* Outline = top bar (--yv-separator / --yv-outline) */
-  --mode-tabs-outline: var(
-    --yv-outline,
-    color-mix(in srgb, var(--line) 70%, transparent)
-  );
   --mode-tabs-hover: color-mix(
     in srgb,
     var(--mode-tabs-canvas) 92%,
@@ -1117,7 +1112,7 @@ html[data-theme] .mode-tabs {
 }
 
 /*
- * Barra inferior (espelho da topbar): mesma superfície e separador, sem sombra.
+ * Barra inferior (espelho da topbar): mesma superfície, sem contorno nem sombra.
  * Vive no leitor (`isolation: isolate`) para ficar SOB o play (dock, z 40);
  * pill + tela cheia (.mode-tabs, fora do leitor) pintam por cima.
  */
@@ -1132,8 +1127,7 @@ html[data-theme] .mode-tabs {
     var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px)
   );
   background: var(--bible-nav-surface, var(--yv-bg));
-  border-top: var(--yv-separator);
-  /* Sem fade: corte limpo no separador (igual à topbar). */
+  /* Sem contorno nem fade (igual à topbar). */
   box-shadow: none;
   pointer-events: none;
   transition: opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
@@ -1446,11 +1440,7 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   margin: 0;
   padding: 4px;
   box-sizing: border-box;
-  border: 1px solid
-    var(
-      --mode-tabs-outline,
-      var(--yv-outline, color-mix(in srgb, var(--line) 70%, transparent))
-    );
+  border: 0;
   border-radius: 999px;
   background: var(--bible-nav-surface, var(--bg));
   color: inherit;
@@ -8684,9 +8674,6 @@ ul.plan-yv-day-note-ref {
   --yv-chrome-border: var(--yv-hairline);
   --yv-chrome-hover: color-mix(in srgb, var(--yv-chrome-surface) 92%, var(--yv-text) 8%);
   --yv-chrome-active-border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--yv-line));
-  /* Outline chrome partilhado (top bar border + navbar stroke) */
-  --yv-outline: color-mix(in srgb, var(--yv-line) 70%, transparent);
-  --yv-separator: 1px solid var(--yv-outline);
   /* L2 overlay — painéis (picker / word-search / tools) */
   --yv-overlay-surface: color-mix(in srgb, var(--surface) 86%, var(--elevated));
   --yv-overlay-border: var(--yv-hairline);
@@ -8819,8 +8806,8 @@ html[data-theme="dark"] .bible-reader--yv {
   padding: 6px var(--bible-chrome-inset-x);
   /* Superfície = navbar (--bible-nav-surface / mode-tabs-canvas) */
   background: var(--bible-nav-surface, var(--yv-bg));
-  border-bottom: var(--yv-separator);
-  /* Sem sombra/fade: corte limpo no separador. */
+  /* Sem contorno, sombra nem fade. */
+  border-bottom: 0;
   box-shadow: none !important;
   transform: translate3d(0, 0, 0);
   opacity: 1;
@@ -9625,11 +9612,7 @@ html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
   margin: 0;
   padding: 4px;
   box-sizing: border-box;
-  border: 1px solid
-    var(
-      --mode-tabs-outline,
-      var(--yv-outline, color-mix(in srgb, var(--line) 70%, transparent))
-    );
+  border: 0;
   border-radius: 999px;
   background: var(--bible-nav-surface, var(--bg));
   color: inherit;
@@ -11109,11 +11092,7 @@ html[data-passage-bar-panel="test"] .bible-yv-pick-search-trigger.is-bare.is-on 
   padding: 0 14px 0 16px;
   box-sizing: border-box;
   border-radius: 999px;
-  border: 1px solid
-    var(
-      --mode-tabs-outline,
-      var(--yv-outline, color-mix(in srgb, var(--line) 70%, transparent))
-    );
+  border: 0;
   background: var(--bible-nav-surface, var(--bg));
   color: inherit;
   box-shadow: none;
@@ -16620,7 +16599,7 @@ html[data-reader-fullscreen="true"]
 /*
  * Faixa de ações das folhas do percurso do versículo (partilha, roda de cor) =
  * a MESMA faixa da barra da Bíblia (.bible-reader--yv::after): altura,
- * superfície e separador; os botões assentam como os pills da barra (altura do
+ * superfície sem contorno; os botões assentam como os pills da barra (altura do
  * hub, mesmo chão). Sem pill próprio (borda / sombra).
  */
 .bible-sheet-band {
@@ -16633,7 +16612,6 @@ html[data-reader-fullscreen="true"]
   margin: 0 calc(-1 * var(--bible-chrome-inset-x, 14px));
   padding: 0 var(--bible-chrome-inset-x, 14px)
     calc(var(--bible-audio-float-bottom, 22px) + env(safe-area-inset-bottom, 0px));
-  border-top: var(--yv-separator);
   background: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
 }
 
@@ -18539,7 +18517,7 @@ button.bible-study-ref-modal-title.is-jump:focus-visible {
 .bible-yv-top.is-top-sheet-open {
   z-index: var(--bible-z-top-chrome, var(--bible-z-hdr-active, 80)) !important;
   background: var(--bible-nav-surface, var(--yv-bg)) !important;
-  border-bottom: var(--yv-separator, 1px solid var(--line)) !important;
+  border-bottom: 0 !important;
   /* Telas (search, surlignages, historique, livros): padrão da topbar sem sombra. */
   box-shadow: none !important;
   opacity: 1 !important;
@@ -19177,7 +19155,7 @@ html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs
 
 /*
  * Painel do versículo: a MESMA barra inferior do ecrã da Bíblia
- * (.app.is-bible-mode .bible-reader--yv::after) — superfície + separador, sem
+ * (.app.is-bible-mode .bible-reader--yv::after) — superfície sem contorno, sem
  * fade — por baixo do pill « Verset » e dos ‹ ›, que pintam por cima.
  */
 .bible-verse-actions.top-floating-sheet.is-open::after {
@@ -19191,7 +19169,6 @@ html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs
     var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px)
   );
   background: var(--bible-nav-surface, var(--yv-bg));
-  border-top: var(--yv-separator);
   box-shadow: none;
   pointer-events: none;
 }
@@ -19257,11 +19234,7 @@ html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
   height: var(--return-nav-pill-h);
   padding: 4px;
   box-sizing: border-box;
-  border: 1px solid
-    var(
-      --mode-tabs-outline,
-      var(--yv-outline, color-mix(in srgb, var(--line) 70%, transparent))
-    );
+  border: 0;
   border-radius: 999px;
   background: var(--bible-nav-surface, var(--bg));
   color: inherit;
