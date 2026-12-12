@@ -198,43 +198,6 @@ html[data-theme="light"] {
   --sheen: var(--paper);
 }
 
-/*
- * Tema e-ink (ThemePref "eink"): assenta em data-theme="light" e reescreve-o.
- * Papel cinzento (#EFEFEF, como o fundo de um leitor de tinta eletrónica),
- * tinta preta, cinzentos escuros (os claros desaparecem no ecrã e-ink),
- * contornos mais marcados e nenhum movimento (cada animação = refresh/ghosting).
- */
-html[data-theme="light"][data-eink] {
-  --paper: #efefef;
-  --bg: #efefef;
-  --panel: #efefef;
-  --surface: #e3e3e3;
-  --elevated: #d6d6d6;
-  --sheet-bg: #e3e3e3;
-  --sheet-bg-mid: #d6d6d6;
-  --sheet-bg-deep: #bdbdbd;
-  --line: #8c8c8c;
-  --text: #000000;
-  --muted: #333333;
-  --fg-subtle: #333333;
-  --accent: #000000;
-  --accent-soft: #d6d6d6;
-  --on-accent: #efefef;
-  --hover: color-mix(in srgb, var(--ink) 10%, transparent);
-  --sheen: var(--paper);
-  scroll-behavior: auto;
-}
-
-html[data-eink] *,
-html[data-eink] *::before,
-html[data-eink] *::after {
-  animation-duration: 0s !important;
-  animation-delay: 0s !important;
-  transition-duration: 0s !important;
-  transition-delay: 0s !important;
-  scroll-behavior: auto !important;
-}
-
 /* Utilitários tipográficos — UI sans + leitura serif */
 .type-display,
 .type-headline,
@@ -13972,7 +13935,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 /* Menu do leitor: tema (Clair / Sombre / Système), 3 colunas. */
 .bible-yv-tools-theme-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px 8px;
 }
 

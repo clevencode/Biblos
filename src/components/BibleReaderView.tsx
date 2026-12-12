@@ -420,8 +420,6 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
   verseNumber,
   preview,
   selected,
-  /** Cor do seletor circular — só passar quando `selected` (memo dos off). */
-  pickColor,
   uiTheme,
   trailingGap,
   onSelect,
@@ -429,7 +427,6 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
   verseNumber: number;
   preview: string;
   selected: boolean;
-  pickColor?: string;
   uiTheme: ResolvedTheme;
   /** Espaço até ao versículo seguinte (= leitor, modo parágrafo). */
   trailingGap: boolean;
@@ -441,17 +438,17 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
     () => (raw ? adaptVerseColorForTheme(raw, uiTheme) : null),
     [raw, uiTheme],
   );
-  /* Seleccionado: tinta = swatch circular; senão: cor da marca guardada. */
-  const inkColor = selected && pickColor ? pickColor : markDisplay;
   const titleLike = isLikelyVerseTitle(preview, verseNumber);
   /* V. 1 = capitular, como no leitor (sem número). */
   const dropCap = useMemo(
     () => (verseNumber === 1 && !titleLike ? splitDropCap(preview) : null),
     [verseNumber, preview, titleLike],
   );
+  /* Cada versículo mostra a SUA marca (= leitor): selecionar outro não lhe
+   * empresta a cor do primeiro marcado da seleção. */
   const markStyle = useMemo(
-    () => verseMarkVars(inkColor, uiTheme) as CSSProperties | undefined,
-    [inkColor, uiTheme],
+    () => verseMarkVars(markDisplay, uiTheme) as CSSProperties | undefined,
+    [markDisplay, uiTheme],
   );
   const runClass = markRunEdgeClass(markRunEdge);
   /*
@@ -4313,7 +4310,6 @@ export function BibleReaderView({
                             verseNumber={verse.number}
                             preview={preview}
                             selected={on}
-                            pickColor={on ? pickerColor : undefined}
                             uiTheme={uiTheme}
                             trailingGap={index < verses.length - 1}
                             onSelect={selectVerse}
@@ -4491,7 +4487,6 @@ export function BibleReaderView({
                   ["light", "light_mode", "profile.themeLight"],
                   ["dark", "dark_mode", "profile.themeDark"],
                   ["system", "routine", "profile.themeSystem"],
-                  ["eink", "menu_book", "profile.themeEink"],
                 ] as const
               ).map(([pref, icon, labelKey]) => {
                 const on = themePref === pref;
