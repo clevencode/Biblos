@@ -19,7 +19,6 @@ export type BibleShareSheetProps = {
   refLabel: string;
   verseText: string;
   usfm: string;
-  accentHex?: string | null;
   /**
    * Modo `verse`: imagem gerada com as preferências atuais do leitor (tema,
    * fonte, alinhamento, exibição, marcas) — sem opções de estilo na folha.
@@ -38,7 +37,6 @@ export function BibleShareSheet({
   refLabel,
   verseText,
   usfm,
-  accentHex,
   verseCard = null,
   planTitle = "",
   planDescription = "",
@@ -118,7 +116,6 @@ export function BibleShareSheet({
             description: planDescription,
             meta: planMeta,
             planId,
-            accentHex,
           });
           blob = result.blob;
           planTextRef.current = result.text;
@@ -155,7 +152,6 @@ export function BibleShareSheet({
     refLabel,
     verseText,
     usfm,
-    accentHex,
     verseCard,
     planTitle,
     planDescription,

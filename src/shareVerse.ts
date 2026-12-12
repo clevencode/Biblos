@@ -190,7 +190,6 @@ export type SharePlanInput = {
   meta?: string;
   /** Id local du plan (deep link app). */
   planId?: string | null;
-  accentHex?: string | null;
 };
 
 export async function renderPlanShareBlob(
@@ -201,7 +200,6 @@ export async function renderPlanShareBlob(
     title: input.title,
     description: input.description,
     meta: input.meta,
-    accentHex: input.accentHex,
     shareUrl: url,
   });
   return {

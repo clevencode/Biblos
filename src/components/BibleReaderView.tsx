@@ -3256,7 +3256,6 @@ export function BibleReaderView({
   /* Cor inicial do editor: a da marca ou a preferida, já adaptada ao tema. */
   const pickerColor = selectionMarkColor ?? activeVerseColor;
   /** Accent marque (cartão PNG) — or brand, pas la couleur de surlignage. */
-  const shareAccentHex = "#C4A574";
 
   const showCreateCard = Boolean(
     activeOverlay.type === "verse_actions" &&
@@ -5349,7 +5348,6 @@ export function BibleReaderView({
           refLabel={shareRefLabel}
           verseText={shareVerseText}
           usfm={shareUsfm}
-          accentHex={shareAccentHex}
           verseCard={shareVerseCard}
           planTitle={
             planReading?.planShareTitle?.trim() ||

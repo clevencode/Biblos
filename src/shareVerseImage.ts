@@ -163,11 +163,10 @@ function mix(a: string, b: string, p: number): string {
 }
 
 function paletteFor(theme: ShareCardTheme): Palette {
-  const ink = "#0d1117";
+  const ink = "#000000";
   const paper = "#ffffff";
   if (theme === "dark") {
-    const text = "#f0f6fc";
-    return { bg: ink, text, title: "#eaeaea", meta: "#8e929b", rule: "#2a2d35" };
+    return { bg: ink, text: paper, title: paper, meta: "#a3a3a3", rule: "#2a2a2a" };
   }
   return {
     bg: paper,
