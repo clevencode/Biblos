@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { THEME_COLORS, type ResolvedTheme } from "./theme";
+import type { ResolvedTheme } from "./theme";
 
 type SystemBarsColorNative = {
   apply(options: { color: string; dark: boolean }): Promise<void>;
@@ -13,11 +13,14 @@ const systemBars = registerPlugin<SystemBarsColorNative>("SystemBarsColor");
  * ícones do tema — sempre visíveis, também na tela cheia do leitor (só em
  * Capacitor nativo; no navegador vale a meta `theme-color`).
  */
-export async function syncNativeChrome(resolved: ResolvedTheme = "light"): Promise<void> {
+export async function syncNativeChrome(
+  resolved: ResolvedTheme,
+  color: string,
+): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await systemBars.apply({
-      color: THEME_COLORS[resolved],
+      color,
       dark: resolved === "dark",
     });
   } catch (error) {

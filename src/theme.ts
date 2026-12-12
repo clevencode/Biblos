@@ -1,11 +1,16 @@
-/** Thème CLEVENCODE — light | dark | system. */
+/** Thème CLEVENCODE — light | dark | system | eink. */
 
 import {
   getStorageAdapter,
   STORAGE_PREF_KEYS,
 } from "./services/storage/StorageAdapter";
 
-export type ThemePref = "light" | "dark" | "system";
+/**
+ * `eink`: monocromático para ecrãs de tinta eletrónica — assenta no tema claro
+ * (`data-theme="light"`) e reescreve-o via `data-eink` (papel cinzento,
+ * contraste alto, sem animações).
+ */
+export type ThemePref = "light" | "dark" | "system" | "eink";
 export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = STORAGE_PREF_KEYS.theme;
@@ -13,6 +18,8 @@ export const THEME_STORAGE_KEY = STORAGE_PREF_KEYS.theme;
 /** Âncoras do color system (CSS: --ink / --paper). */
 export const BRAND_INK = "#000000";
 export const BRAND_PAPER = "#FFFFFF";
+/** Papel do tema e-ink (CSS: html[data-eink] --paper / --bg). */
+export const EINK_PAPER = "#EFEFEF";
 
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
   light: BRAND_PAPER,
@@ -20,7 +27,7 @@ export const THEME_COLORS: Record<ResolvedTheme, string> = {
 };
 
 export function isThemePref(value: unknown): value is ThemePref {
-  return value === "light" || value === "dark" || value === "system";
+  return value === "light" || value === "dark" || value === "system" || value === "eink";
 }
 
 /** Leitura síncrona (localStorage / espelho Preferences). */
@@ -53,21 +60,17 @@ export function systemPrefersDark(): boolean {
 
 export function resolveTheme(pref: ThemePref = loadThemePref()): ResolvedTheme {
   if (pref === "system") return systemPrefersDark() ? "dark" : "light";
+  if (pref === "eink") return "light";
   return pref;
 }
 
-/** Toggle d’apparence : uniquement clair ↔ sombre (quitte `system` si besoin). */
-export function nextThemePref(pref: ThemePref): ThemePref {
-  return resolveTheme(pref) === "light" ? "dark" : "light";
+/** Cor do fundo da app (meta theme-color, barras do sistema, arranque). */
+export function themeChromeColor(pref: ThemePref = loadThemePref()): string {
+  if (pref === "eink") return EINK_PAPER;
+  return THEME_COLORS[resolveTheme(pref)];
 }
 
-export function themePrefLabel(pref: ThemePref): string {
-  const resolved = resolveTheme(pref);
-  return resolved === "light" ? "Thème clair" : "Thème sombre";
-}
-
-export function updateThemeColorMeta(resolved: ResolvedTheme): void {
-  const color = THEME_COLORS[resolved];
+function updateThemeColorMeta(resolved: ResolvedTheme, color: string): void {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", color);
   const apple = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -80,14 +83,16 @@ export function updateThemeColorMeta(resolved: ResolvedTheme): void {
 export function applyTheme(pref: ThemePref = loadThemePref()): ResolvedTheme {
   const resolved = resolveTheme(pref);
   const root = document.documentElement;
-  const bg = THEME_COLORS[resolved];
+  const bg = themeChromeColor(pref);
   const fg = resolved === "dark" ? BRAND_PAPER : BRAND_INK;
   root.dataset.theme = resolved;
+  if (pref === "eink") root.dataset.eink = "";
+  else delete root.dataset.eink;
   root.style.colorScheme = resolved;
   /* Mantém inline até o CSS do tema estar activo — evita flash/CLS no relançamento. */
   root.style.backgroundColor = bg;
   root.style.color = fg;
-  updateThemeColorMeta(resolved);
+  updateThemeColorMeta(resolved, bg);
   return resolved;
 }
 

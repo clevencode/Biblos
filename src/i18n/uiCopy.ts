@@ -140,6 +140,7 @@ export type UiCopyKey =
   | "profile.themeLight"
   | "profile.themeDark"
   | "profile.themeSystem"
+  | "profile.themeEink"
   | "profile.storage"
   | "profile.storageCache"
   | "profile.download"
@@ -535,6 +536,7 @@ const FR: Dict = {
   "profile.themeLight": "Clair",
   "profile.themeDark": "Sombre",
   "profile.themeSystem": "Système",
+  "profile.themeEink": "E-ink",
   "profile.storage": "Stockage",
   "profile.storageCache": "Cache",
   "profile.download": "Télécharger",
@@ -944,6 +946,7 @@ const HT: Dict = {
   "profile.themeLight": "Klè",
   "profile.themeDark": "Fènwa",
   "profile.themeSystem": "Sistèm",
+  "profile.themeEink": "E-ink",
   "profile.storage": "Depo",
   "profile.storageCache": "Cache",
   "profile.download": "Telechaje",

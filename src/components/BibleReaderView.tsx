@@ -4447,6 +4447,7 @@ export function BibleReaderView({
                   ["light", "light_mode", "profile.themeLight"],
                   ["dark", "dark_mode", "profile.themeDark"],
                   ["system", "routine", "profile.themeSystem"],
+                  ["eink", "menu_book", "profile.themeEink"],
                 ] as const
               ).map(([pref, icon, labelKey]) => {
                 const on = themePref === pref;

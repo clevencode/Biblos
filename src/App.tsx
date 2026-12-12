@@ -50,6 +50,7 @@ import {
   applyTheme,
   loadThemePref,
   saveThemePref,
+  themeChromeColor,
   watchSystemTheme,
   type ThemePref,
 } from "./theme";
@@ -201,7 +202,7 @@ function BiblosConsumerApp() {
   }, [themePref]);
 
   useEffect(() => {
-    void syncNativeChrome(applyTheme(themePref));
+    void syncNativeChrome(applyTheme(themePref), themeChromeColor(themePref));
   }, [themePref]);
 
   useEffect(() => {

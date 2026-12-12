@@ -13,7 +13,7 @@ import { hideAppSplash, releaseBootSplash } from "../boot/hideSplash";
 import { readBrowserOffline } from "../bible/bibleCatalogRepository";
 import { syncNativeChrome } from "../nativeChrome";
 import { isPrefsMirrorReady } from "../services/storage/StorageAdapter";
-import { applyTheme } from "../theme";
+import { applyTheme, themeChromeColor } from "../theme";
 
 /**
  * Boot leve: prefs + shell.
@@ -115,7 +115,7 @@ export function AppReadinessProvider({ children }: { children: ReactNode }) {
 
     const reveal = async () => {
       try {
-        await syncNativeChrome(applyTheme());
+        await syncNativeChrome(applyTheme(), themeChromeColor());
       } catch {
         /* ignore */
       }
