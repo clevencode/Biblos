@@ -423,6 +423,7 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
   /** Cor do seletor circular — só passar quando `selected` (memo dos off). */
   pickColor,
   uiTheme,
+  trailingGap,
   onSelect,
 }: {
   verseNumber: number;
@@ -430,6 +431,8 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
   selected: boolean;
   pickColor?: string;
   uiTheme: ResolvedTheme;
+  /** Espaço até ao versículo seguinte (= leitor, modo parágrafo). */
+  trailingGap: boolean;
   onSelect: (number: number) => void;
 }) {
   const { raw, prev, next } = useVerseMarkNeighbors(verseNumber);
@@ -440,23 +443,26 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
   );
   /* Seleccionado: tinta = swatch circular; senão: cor da marca guardada. */
   const inkColor = selected && pickColor ? pickColor : markDisplay;
+  const titleLike = isLikelyVerseTitle(preview, verseNumber);
   /* V. 1 = capitular, como no leitor (sem número). */
   const dropCap = useMemo(
-    () =>
-      verseNumber === 1 && !isLikelyVerseTitle(preview, verseNumber)
-        ? splitDropCap(preview)
-        : null,
-    [verseNumber, preview],
+    () => (verseNumber === 1 && !titleLike ? splitDropCap(preview) : null),
+    [verseNumber, preview, titleLike],
   );
   const markStyle = useMemo(
     () => verseMarkVars(inkColor, uiTheme) as CSSProperties | undefined,
     [inkColor, uiTheme],
   );
   const runClass = markRunEdgeClass(markRunEdge);
+  /*
+   * `span` (não `button`): um botão é sempre uma caixa atómica, mesmo com
+   * `display: inline`; no modo parágrafo o versículo tem de correr no texto
+   * como no leitor (`span role="button"`).
+   */
   return (
-    <button
-      type="button"
+    <span
       role="option"
+      tabIndex={0}
       data-verse-select={verseNumber}
       aria-selected={selected}
       className={[
@@ -464,11 +470,17 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
         selected ? "is-on" : "",
         markDisplay ? "is-marked" : "",
         runClass,
+        titleLike ? "is-title" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       style={markStyle}
       onClick={() => onSelect(verseNumber)}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onSelect(verseNumber);
+      }}
     >
       <span className="bible-verse-select-ink">
         {dropCap ? null : (
@@ -486,7 +498,8 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
           </span>
         )}
       </span>
-    </button>
+      {trailingGap ? <span className="bible-verse-gap"> </span> : null}
+    </span>
   );
 });
 
@@ -4285,13 +4298,14 @@ export function BibleReaderView({
                     <li className="bible-verse-select-head" role="presentation" aria-hidden="true">
                       {renderChapterHeader()}
                     </li>
-                    {passage.verses.map((verse) => {
+                    {passage.verses.map((verse, index, verses) => {
                       const on = selectedVerseSet.has(verse.number);
                       const preview = String(verse.text || "").trim();
                       return (
                         <li
                           key={verse.number}
                           className="bible-verse-select-row"
+                          role="presentation"
                         >
                           <VerseSelectMarkButton
                             verseNumber={verse.number}
@@ -4299,6 +4313,7 @@ export function BibleReaderView({
                             selected={on}
                             pickColor={on ? pickerColor : undefined}
                             uiTheme={uiTheme}
+                            trailingGap={index < verses.length - 1}
                             onSelect={selectVerse}
                           />
                         </li>

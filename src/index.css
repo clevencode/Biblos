@@ -14681,6 +14681,11 @@ html[data-reader-fullscreen="true"]
 .bible-reader--yv .bible-verses {
   display: grid;
   gap: 0.2em;
+}
+
+/* Lista do painel do versículo = mesmo fluxo (as linhas partem nos mesmos sítios). */
+.bible-reader--yv .bible-verses,
+.bible-verse-select-list {
   -webkit-hyphens: auto;
   hyphens: auto;
   hyphenate-limit-chars: 6 3 2;
@@ -14688,7 +14693,15 @@ html[data-reader-fullscreen="true"]
   text-wrap: pretty;
 }
 
-.bible-reader--yv[data-bible-align="justify"] .bible-verse {
+/*
+ * Justificado: no modo versículo o bloco é o versículo; no modo parágrafo os
+ * versículos são inline e quem alinha é o contentor.
+ */
+.bible-reader--yv[data-bible-align="justify"] .bible-verse,
+.bible-reader--yv[data-bible-align="justify"] .bible-verse-select-item,
+.bible-reader--yv[data-bible-align="justify"][data-bible-display="paragraphs"] .bible-verses,
+.bible-reader--yv[data-bible-align="justify"][data-bible-display="paragraphs"]
+  .bible-verse-select-list {
   text-align: justify;
   text-justify: inter-word;
 }
@@ -14702,7 +14715,9 @@ html[data-reader-fullscreen="true"]
 }
 
 .bible-reader--yv .bible-verse.is-marked.is-mark-run-start:not(.is-mark-run-end) .bible-verse-gap,
-.bible-reader--yv .bible-verse.is-marked.is-mark-run-mid .bible-verse-gap {
+.bible-reader--yv .bible-verse.is-marked.is-mark-run-mid .bible-verse-gap,
+.bible-verse-select-item.is-marked.is-mark-run-start:not(.is-mark-run-end) .bible-verse-gap,
+.bible-verse-select-item.is-marked.is-mark-run-mid .bible-verse-gap {
   background: var(--verse-mark, var(--accent));
 }
 
@@ -14738,6 +14753,67 @@ html[data-reader-fullscreen="true"]
 
 .bible-reader--yv[data-bible-display="paragraphs"] .bible-verse.is-selected + .bible-verse.is-selected {
   border-radius: 0;
+}
+
+/*
+ * Modo parágrafo — lista do painel do versículo = leitor: o texto corre em
+ * parágrafo, com a mesma métrica de linha no contentor (o versículo tocado
+ * fica no mesmo sítio ao abrir o painel).
+ */
+.bible-reader--yv[data-bible-display="paragraphs"] .bible-verses,
+.bible-reader--yv[data-bible-display="paragraphs"] .bible-verse-select-list {
+  font-family: var(--font-bible);
+  font-size: var(--bible-font-size, var(--type-body-size));
+  line-height: var(--type-bible-lh);
+}
+
+.bible-reader--yv[data-bible-display="paragraphs"] .bible-verse-select-list {
+  display: block;
+}
+
+.bible-reader--yv[data-bible-display="paragraphs"] .bible-verse-select-head {
+  margin: 0;
+}
+
+.bible-reader--yv[data-bible-display="paragraphs"] .bible-verse-select-row {
+  display: inline;
+}
+
+.bible-reader--yv[data-bible-display="paragraphs"] .bible-verse-select-item {
+  display: inline;
+  width: auto;
+  padding: 0;
+}
+
+.bible-reader--yv[data-bible-display="paragraphs"] .bible-verse-select-item.is-title {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.55em;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+/* Runs contíguas na horizontal (= leitor). */
+.bible-reader--yv[data-bible-display="paragraphs"]
+  .bible-verse-select-item.is-marked.is-mark-run-start:not(.is-mark-run-end)
+  .bible-verse-select-ink {
+  border-radius: 0.15em 0 0 0.15em;
+  padding-right: 0.04em;
+}
+
+.bible-reader--yv[data-bible-display="paragraphs"]
+  .bible-verse-select-item.is-marked.is-mark-run-end:not(.is-mark-run-start)
+  .bible-verse-select-ink {
+  border-radius: 0 0.15em 0.15em 0;
+  padding-left: 0.04em;
+}
+
+.bible-reader--yv[data-bible-display="paragraphs"]
+  .bible-verse-select-item.is-marked.is-mark-run-mid
+  .bible-verse-select-ink {
+  border-radius: 0;
+  padding-left: 0.04em;
+  padding-right: 0.04em;
 }
 
 /*
@@ -14849,7 +14925,8 @@ html[data-reader-fullscreen="true"]
   opacity: 0.55;
 }
 
-.bible-reader--yv .bible-verse.is-title .bible-verse-text {
+.bible-reader--yv .bible-verse.is-title .bible-verse-text,
+.bible-verse-select-item.is-title .bible-verse-select-text {
   font-style: italic;
   color: var(--yv-muted);
 }
