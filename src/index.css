@@ -14694,15 +14694,42 @@ html[data-reader-fullscreen="true"]
   display: none;
 }
 
+/*
+ * Fluxo do texto: medida estreita (letra grande no telemóvel) → hifenização
+ * no idioma da versão (`lang` no contentor: fr / ht) e equilíbrio das últimas
+ * linhas (`text-wrap: pretty`: sem palavra órfã), em qualquer alinhamento.
+ */
 .bible-reader--yv .bible-verses {
   display: grid;
   gap: 0.2em;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 2;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .bible-reader--yv[data-bible-align="justify"] .bible-verse {
   text-align: justify;
   text-justify: inter-word;
-  hyphens: auto;
+}
+
+/*
+ * Espaço real entre versículos (modo parágrafo). Fora da tinta da marca; numa
+ * run contígua da mesma marca leva a cor, para a faixa continuar fundida.
+ */
+.bible-reader--yv[data-bible-display="verses"] .bible-verse-gap {
+  display: none;
+}
+
+.bible-reader--yv .bible-verse.is-marked.is-mark-run-start:not(.is-mark-run-end) .bible-verse-gap,
+.bible-reader--yv .bible-verse.is-marked.is-mark-run-mid .bible-verse-gap {
+  background: var(--verse-mark, var(--accent));
+}
+
+/* 1.ª palavra inteira só para o leitor de ecrã: fora da seleção / cópia. */
+.bible-verse-dropcap-sr {
+  user-select: none;
 }
 
 .bible-reader--yv[data-bible-display="paragraphs"] .bible-verses {
@@ -18124,71 +18151,6 @@ html[data-passage-bar-panel="test"]
 
 .bible-loading {
   margin: 12px 0 0;
-}
-
-.bible-verses {
-  display: grid;
-  gap: 0.55em;
-}
-
-.bible-verse {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  font-family: var(--font-bible);
-  font-size: var(--bible-font-size, 18px);
-  font-weight: var(--type-bible-weight);
-  line-height: var(--type-bible-lh);
-  letter-spacing: var(--type-bible-tracking);
-  font-kerning: normal;
-  font-variant-ligatures: common-ligatures;
-  text-rendering: optimizeLegibility;
-  color: var(--text);
-}
-
-.bible-verse.is-focus {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-.bible-verse.is-selected {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.bible-verse-num {
-  display: inline-block;
-  margin-right: 0.4em;
-  min-width: 1.1em;
-  font-family: inherit;
-  font-size: 0.68em;
-  font-weight: 500;
-  color: var(--accent);
-  vertical-align: super;
-  line-height: 1;
-  user-select: none;
-}
-
-.bible-verse-text {
-  font: inherit;
-}
-
-.bible-text {
-  margin: 0;
-  font-family: var(--font-bible);
-  font-size: var(--bible-font-size, 18px);
-  font-weight: var(--type-bible-weight);
-  line-height: var(--type-bible-lh);
-  letter-spacing: var(--type-bible-tracking);
-  font-kerning: normal;
-  font-variant-ligatures: common-ligatures;
-  text-rendering: optimizeLegibility;
-  white-space: pre-wrap;
 }
 
 .bible-hint {

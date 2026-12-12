@@ -407,6 +407,11 @@ type BibleVerseButtonProps = {
   /** Tema para adaptar a cor da marca (selector Zustand por versículo). */
   uiTheme: ResolvedTheme;
   hasFlashcard: boolean;
+  /**
+   * Espaço real até ao versículo seguinte (modo parágrafo: quebra de linha,
+   * cópia e leitor de ecrã). Fora da tinta; numa run de marca leva a cor.
+   */
+  trailingGap: boolean;
   highlightRef: { current: HTMLElement | null };
   onSelect: (number: number) => void;
 };
@@ -473,8 +478,7 @@ const VerseSelectMarkButton = memo(function VerseSelectMarkButton({
         )}
         {dropCap ? (
           <span className="bible-verse-select-text">
-            <span className="bible-verse-dropcap">{dropCap.initial}</span>
-            {dropCap.rest}
+            <DropCapText initial={dropCap.initial} rest={dropCap.rest} />
           </span>
         ) : (
           <span className="bible-verse-select-text">
@@ -499,6 +503,25 @@ function splitDropCap(text: string): { initial: string; rest: string } | null {
   return { initial, rest: text.slice(match[0].length) };
 }
 
+/**
+ * Capitular acessível: a letra separada da palavra (« A » + « u … ») fica
+ * `aria-hidden`; o leitor de ecrã ouve a 1.ª palavra inteira (texto sr-only,
+ * fora da seleção para a cópia não a duplicar).
+ */
+function DropCapText({ initial, rest }: { initial: string; rest: string }) {
+  const tail = /^\S*/.exec(rest)![0];
+  return (
+    <>
+      <span className="sr-only bible-verse-dropcap-sr">{`${initial}${tail}`}</span>
+      <span aria-hidden="true">
+        <span className="bible-verse-dropcap">{initial}</span>
+        {tail}
+      </span>
+      {rest.slice(tail.length)}
+    </>
+  );
+}
+
 const BibleVerseButton = memo(function BibleVerseButton({
   verse,
   selected,
@@ -515,6 +538,7 @@ const BibleVerseButton = memo(function BibleVerseButton({
   planVerseRangeHi,
   uiTheme,
   hasFlashcard,
+  trailingGap,
   highlightRef,
   onSelect,
 }: BibleVerseButtonProps) {
@@ -604,13 +628,13 @@ const BibleVerseButton = memo(function BibleVerseButton({
         ) : null}
         {dropCap ? (
           <span className="bible-verse-text">
-            <span className="bible-verse-dropcap">{dropCap.initial}</span>
-            {dropCap.rest}
+            <DropCapText initial={dropCap.initial} rest={dropCap.rest} />
           </span>
         ) : (
           <span className="bible-verse-text">{verse.text}</span>
         )}
       </span>
+      {trailingGap ? <span className="bible-verse-gap"> </span> : null}
     </span>
   );
 });
@@ -901,6 +925,8 @@ export function BibleReaderView({
     if (isBibleTextVersionId(fromPrefs)) return fromPrefs;
     return readBibleTextVersionPref();
   });
+  /** Idioma do texto bíblico (da versão, não da UI): hifenização e leitor de ecrã. */
+  const textLang = bibleVersionDef(textVersion).languageCode;
   /** Catálogos das versões locais em JSON (HT98, Apocryphes), por versão. */
   const [localBooks, setLocalBooks] = useState<
     Partial<Record<BibleTextVersionId, YouVersionBook[]>>
@@ -3094,7 +3120,7 @@ export function BibleReaderView({
       lineHeight: bibleFontMeta.lineHeight,
       align: textAlign,
       display: displayMode,
-      lang: bibleVersionDef(textVersion).languageCode,
+      lang: textLang,
       moreLabel: (n, range) =>
         t(n > 1 ? "share.cardMore" : "share.cardMoreOne", { n, range }),
     };
@@ -4250,6 +4276,7 @@ export function BibleReaderView({
                   <ul
                     ref={verseSelectListRef}
                     className="bible-verse-select-list"
+                    lang={textLang}
                     role="listbox"
                     aria-multiselectable="true"
                     aria-label={t("verse.selectTitle")}
@@ -5496,6 +5523,7 @@ export function BibleReaderView({
           />
         ) : passage?.verses?.length ? (
           <div
+            lang={textLang}
             className={[
               "bible-verses",
               entryFadeIn ? "is-entry-fade" : "",
@@ -5510,7 +5538,7 @@ export function BibleReaderView({
               .filter(Boolean)
               .join(" ")}
           >
-            {passage.verses.map((verse) => {
+            {passage.verses.map((verse, index, verses) => {
               /* `hasSelection` só conta com intervalo de deep link (inDeeplink);
                * sem ele passa sempre false — selecionar/fechar não re-renderiza
                * os N versículos, só os que mudam. */
@@ -5542,6 +5570,7 @@ export function BibleReaderView({
                   planVerseRangeHi={planVerseRangeHi}
                   uiTheme={uiTheme}
                   hasFlashcard={chapterCardVerses.has(verse.number)}
+                  trailingGap={index < verses.length - 1}
                   highlightRef={highlightRef}
                   onSelect={selectVerse}
                 />
@@ -5549,7 +5578,9 @@ export function BibleReaderView({
             })}
           </div>
         ) : passage?.content ? (
-          <p className="bible-text">{passage.content}</p>
+          <p className="bible-text" lang={textLang}>
+            {passage.content}
+          </p>
         ) : !presentation.inFlight && !isUsfmBookId(bookId) ? (
           <p className="bible-yv-muted">{t("passage.empty")}</p>
         ) : null}
