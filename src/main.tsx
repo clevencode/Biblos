@@ -10,6 +10,7 @@ import {
 } from "./features/reading-plans";
 import { ConsumerAuthProvider } from "./features/consumer-auth";
 import { ensureCleanSlate } from "./cleanSlate";
+import { UI_FONT_STACK } from "./typography/uiFont";
 import { scheduleIdle } from "./scheduleIdle";
 import { applyTheme } from "./theme";
 import { hideAppSplash, releaseBootSplash } from "./boot/hideSplash";
@@ -105,7 +106,7 @@ class BootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
             gap: 6,
             padding: 24,
             textAlign: "center",
-            fontFamily: '"Outfit Variable", Outfit, "Avenir Next", "Segoe UI", sans-serif',
+            fontFamily: UI_FONT_STACK,
             background: dark ? "#000000" : "#ffffff",
             color: dark ? "#ffffff" : "#000000",
           }}

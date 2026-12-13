@@ -3,7 +3,7 @@
  * UI géometrica + Inter; Source Serif (partilha); Literata = default leitura.
  * Restantes famílias bíblicas: lazy em `bibleFonts.ensureBibleFontLoaded`.
  */
-/* Outfit (UI / marca): @font-face no index.html a partir de public/fonts —
+/* UI (Activ Grotesk / Hanken Grotesk): @font-face no index.html a partir de public/fonts —
  * pré-carregada para o logo do arranque; não importar o pacote aqui
  * (duplicaria o download com outro URL). */
 import "@fontsource-variable/inter";

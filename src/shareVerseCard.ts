@@ -1,5 +1,7 @@
 /** Cartão PNG do plano de leitura (canvas). O do versículo está em shareVerseImage.ts. */
 
+import { UI_FONT_STACK } from "./typography/uiFont";
+
 export type PlanShareCardInput = {
   brand?: string;
   /** Titre du plan (thème). */
@@ -71,8 +73,8 @@ async function ensurePlanCardFonts(): Promise<void> {
   if (typeof document === "undefined" || !document.fonts?.load) return;
   try {
     await Promise.all([
-      document.fonts.load("700 64px Outfit"),
-      document.fonts.load("500 36px Outfit"),
+      document.fonts.load(`700 64px ${UI_FONT_STACK}`),
+      document.fonts.load(`500 36px ${UI_FONT_STACK}`),
       document.fonts.load("400 48px Source Serif 4"),
       document.fonts.load("italic 400 48px Source Serif 4"),
     ]);
@@ -104,18 +106,18 @@ export async function renderPlanShareCard(
   ctx.fillStyle = CARD_TEXT;
   ctx.fillRect(PAD_X, PAD_TOP, 72, 6);
 
-  ctx.font = "700 56px Outfit, Avenir Next, Segoe UI, sans-serif";
+  ctx.font = "700 56px " + UI_FONT_STACK;
   ctx.textBaseline = "top";
   ctx.fillText(brand, PAD_X, PAD_TOP + 28);
 
   const maxTextWidth = W - PAD_X * 2;
 
   ctx.fillStyle = CARD_META;
-  ctx.font = "600 28px Outfit, Avenir Next, Segoe UI, sans-serif";
+  ctx.font = "600 28px " + UI_FONT_STACK;
   ctx.fillText("PLAN DE LECTURE", PAD_X, PAD_TOP + 110);
 
   ctx.fillStyle = CARD_TEXT;
-  ctx.font = "700 52px Outfit, Avenir Next, Segoe UI, sans-serif";
+  ctx.font = "700 52px " + UI_FONT_STACK;
   let titleLines = wrapLines(ctx, title, maxTextWidth);
   titleLines = truncateLines(titleLines, 3);
   let y = PAD_TOP + 160;
@@ -127,7 +129,7 @@ export async function renderPlanShareCard(
   if (meta) {
     y += 12;
     ctx.fillStyle = CARD_META;
-    ctx.font = "500 28px Outfit, Avenir Next, Segoe UI, sans-serif";
+    ctx.font = "500 28px " + UI_FONT_STACK;
     ctx.fillText(meta, PAD_X, y);
     y += 48;
   }

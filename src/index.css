@@ -86,12 +86,12 @@
 
   /*
    * Tipografia (OFL via Fontsource)
-   * UI → Outfit Variable — traços arredondados, par com coolicons line/round
+   * UI → Activ Grotesk (se instalada no aparelho) · Hanken Grotesk Variable (OFL)
    * Leitura / Bible → --font-bible (Literata…Newsreader; override no leitor)
    * Código → JetBrains Mono Variable
    */
   /* Fallbacks com métricas próximas — reduz FOUT/CLS tipográfico no cold start. */
-  --font-ui: "Outfit Variable", "Outfit", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Activ Grotesk", "Hanken Grotesk Variable", "Segoe UI", system-ui, sans-serif;
   --font-read: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
   --font-bible: "Literata Variable", Literata, Georgia, serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
@@ -104,7 +104,7 @@
   /*
    * Escala (Display → Caption)
    * Pesos: 400 body · 500 label/caption · 600 títulos
-   * Tracking calibrado para Outfit (UI) + Inter (leitura)
+   * Tracking calibrado para a UI grotesca + Inter (leitura)
    */
   --type-display-size: clamp(2.5rem, 7vw, 3.6rem);
   --type-display-weight: 700;

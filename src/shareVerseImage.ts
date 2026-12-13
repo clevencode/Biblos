@@ -12,6 +12,7 @@
  * As funções de layout são puras (testáveis em Node); o desenho usa canvas.
  */
 import type { BibleDisplayMode, BibleTextAlign } from "./typography/bibleLayout";
+import { UI_FONT_STACK } from "./typography/uiFont";
 
 export type ShareCardTheme = "light" | "dark";
 export type ShareCardFormat = "square" | "portrait" | "story";
@@ -68,7 +69,6 @@ const FOOTER_PAD_TOP = 36;
 const BRAND_PX = 45;
 const NOTE_PX = 33;
 const VERSE_GAP_EM = 0.45;
-const UI_FONT = '"Outfit Variable", Outfit, "Segoe UI", system-ui, sans-serif';
 const BRAND_FONT = 'Unbounded, "Archivo Black", "Arial Black", sans-serif';
 
 // ---------------------------------------------------------------------------
@@ -273,7 +273,7 @@ async function ensureShareFonts(fontFamily: string): Promise<void> {
     document.fonts.load(fontSpec(600, 40, fontFamily)),
     document.fonts.load(fontSpec(700, 40, fontFamily)),
     document.fonts.load(fontSpec(900, 40, BRAND_FONT)),
-    document.fonts.load(fontSpec(500, 40, UI_FONT)),
+    document.fonts.load(fontSpec(500, 40, UI_FONT_STACK)),
   ]).catch(() => undefined);
 }
 
@@ -381,7 +381,7 @@ export async function renderVerseShareImage(input: VerseShareImageInput): Promis
   const brandW = ctx.measureText(brand).width;
   ctx.fillText(brand, W - PAD_X - brandW, footerBaseline);
   if (hidden > 0) {
-    ctx.font = fontSpec(500, NOTE_PX, UI_FONT);
+    ctx.font = fontSpec(500, NOTE_PX, UI_FONT_STACK);
     ctx.fillStyle = palette.meta;
     ctx.fillText(input.moreLabel(hidden, hiddenRange(verses, plan.shown)), PAD_X, footerBaseline);
   }
