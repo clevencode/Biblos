@@ -42,6 +42,28 @@ export function markSkipNeighbors<T extends MarkSkipRef>(
 }
 
 /** Pill [‹ | ›] só faz sentido com pelo menos um destino (uma marca só → sem pill). */
-export function markSkipHasTarget(state: MarkSkipState<MarkSkipRef>): boolean {
+export function markSkipHasTarget(state: { prev: unknown; next: unknown }): boolean {
   return state.prev !== null || state.next !== null;
+}
+
+/**
+ * Skips entre leituras (fluxo « Retourner à l’historique »): percorrem uma
+ * FOTOGRAFIA da lista tirada ao escolher a leitura — ler acrescenta entradas
+ * ao histórico, e a lista viva mudaria a ordem por baixo dos skips. A lista
+ * vem como o painel a mostra (mais recente primeiro); os skips seguem o
+ * tempo: ‹ = leitura anterior (mais antiga), › = seguinte (mais recente).
+ */
+export type HistorySkipState<T> = {
+  prev: (T & { index: number }) | null;
+  next: (T & { index: number }) | null;
+};
+
+export function historySkipNeighbors<T>(
+  queue: readonly T[],
+  index: number,
+): HistorySkipState<T> {
+  if (index < 0 || index >= queue.length) return { prev: null, next: null };
+  const at = (i: number) =>
+    i >= 0 && i < queue.length ? { ...queue[i]!, index: i } : null;
+  return { prev: at(index + 1), next: at(index - 1) };
 }

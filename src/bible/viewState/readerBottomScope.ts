@@ -9,7 +9,8 @@
  *                  retornos nem skips por cima
  * - study_return → controlos de leitura (o « Retourner à … » e o ✕ vivem no
  *                  topo — `readerTopBar`); no retorno às Surlignages o pill
- *                  ‹ › salta entre marcas em vez de capítulos
+ *                  ‹ › salta entre marcas, e no retorno ao Histórico entre
+ *                  leituras, em vez de capítulos
  * - plan_return  → « Retour » ao plano + controlos de leitura
  * - reading      → só os controlos de leitura (skips ‹ › de capítulo e ▶)
  */

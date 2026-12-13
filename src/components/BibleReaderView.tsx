@@ -41,6 +41,7 @@ import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub } from "./VerseTabsHub";
 import { versionForMarkedBook } from "../bible/markVersion";
 import {
+  historySkipNeighbors,
   markSkipKey,
   markSkipHasTarget,
   markSkipNeighbors,
@@ -80,7 +81,11 @@ import { BibleBookSearchField } from "./BibleBookSearchField";
 import { estimateReadingMinutes } from "../bible/readingTime";
 import { BibleAudioFloat } from "./BibleAudioFloat";
 import { useAudioTimeStore } from "../store/useAudioTimeStore";
-import { BibleHistorySheet } from "./BibleHistorySheet";
+import {
+  BibleHistorySheet,
+  type BibleHistoryQueue,
+  type BibleHistorySelect,
+} from "./BibleHistorySheet";
 import { BibleMarksSheet } from "./BibleMarksSheet";
 import { BibleShareSheet } from "./BibleShareSheet";
 import { SearchBooksModal } from "./SearchBooksModal";
@@ -1069,6 +1074,8 @@ export function BibleReaderView({
   const [markCursorKey, setMarkCursorKey] = useState<string | null>(null);
   const markCursorIndexRef = useRef(-1);
   const [markSkipList, setMarkSkipList] = useState<SavedVerseMark[]>([]);
+  /** Leitura aberta a partir do Histórico: fotografia da lista + posição (skips ‹ ›). */
+  const [historySkip, setHistorySkip] = useState<BibleHistoryQueue | null>(null);
   /** Scroll da lista Référence a forçar após pop (até Options fechar). */
   const [refsRestoreScrollTop, setRefsRestoreScrollTop] = useState<
     number | null
@@ -2777,6 +2784,7 @@ export function BibleReaderView({
     const step = popStudyJump();
     if (!step) return;
     setMarkCursorKey(null);
+    setHistorySkip(null);
     setPendingStudyReturn({ step });
     setShareSheetOpen(false);
     setPassageUiError(null);
@@ -2790,6 +2798,7 @@ export function BibleReaderView({
 
   function dismissStudyJumpStack() {
     setMarkCursorKey(null);
+    setHistorySkip(null);
     clearStudyJump();
     setPendingStudyReturn(null);
     setRefsRestoreScrollTop(null);
@@ -3385,6 +3394,12 @@ export function BibleReaderView({
   if (markSkips.index >= 0) markCursorIndexRef.current = markSkips.index;
   /** Pill [‹ | ›] visível só com destino: uma marca sozinha não ocupa a linha. */
   const markSkipsShown = markSkipActive && markSkipHasTarget(markSkips);
+  /** Skips entre leituras: só no fluxo « Retourner à l’historique ». */
+  const historySkips =
+    showStudyReturnNav && studyJumpTop?.returnTo === "history" && historySkip
+      ? historySkipNeighbors(historySkip.queue, historySkip.index)
+      : null;
+  const historySkipsShown = historySkips != null && markSkipHasTarget(historySkips);
   /** Navbar inferior → ecrã de planos (workspace), não resync de capítulo. */
   const showPlanReturnNav = bottomScope === "plan_return";
   /** Ranges pré-calculados — evita min/max por verso no map. */
@@ -4093,8 +4108,39 @@ export function BibleReaderView({
     await jumpToReference(markVersion, ref);
   }
 
+  /** Abre uma leitura do Histórico (lista ou skips ‹ ›). */
+  function openHistoryReading(ref: BibleHistorySelect) {
+    preferJumpFocusRef.current = ref.verse != null;
+    if (ref.verse != null) setFocusDim(true);
+    void jumpToReference(ref.versionId, {
+      bookId: ref.bookId,
+      chapterId: ref.chapterId,
+      verse: ref.verse,
+    });
+  }
+
   function markSkipLabel(mark: MarkSkipRef): string {
     return `${resolveBookTitleActive(mark.bookId)} ${mark.chapterId}.${mark.verse}`;
+  }
+
+  /** Um skip ‹ / › do pill do rodapé com destino próprio (marca, leitura). */
+  function renderSkipFab(delta: -1 | 1, label: string, onGo: (() => void) | null) {
+    return (
+      <button
+        key={delta < 0 ? "prev" : "next"}
+        type="button"
+        className={`bible-chapter-fab${delta < 0 ? " is-prev" : " is-next"}`}
+        disabled={!onGo}
+        aria-label={label}
+        title={label}
+        onClick={() => onGo?.()}
+      >
+        <YvIcon
+          name={delta < 0 ? "chevron_left" : "chevron_right"}
+          className="bible-chapter-fab-icon"
+        />
+      </button>
+    );
   }
 
   /**
@@ -4103,38 +4149,60 @@ export function BibleReaderView({
    * geometria, como o [Marquer | Partager] do painel do versículo.
    */
   function renderMarkSkipFabs() {
-    const { prev, next } = markSkips;
-    const button = (delta: -1 | 1, target: SavedVerseMark | null) => {
+    const fab = (delta: -1 | 1, target: SavedVerseMark | null) => {
       const action = t(delta < 0 ? "study.prevMark" : "study.nextMark");
-      const label = target ? `${action} · ${markSkipLabel(target)}` : action;
-      return (
-        <button
-          key={delta < 0 ? "prev" : "next"}
-          type="button"
-          className={`bible-chapter-fab${delta < 0 ? " is-prev" : " is-next"}`}
-          disabled={!target}
-          aria-label={label}
-          title={label}
-          onClick={() => {
-            if (!target) return;
-            void openMarkedVerse({
-              bookId: target.bookId,
-              chapterId: target.chapterId,
-              verse: target.verse,
-            });
-          }}
-        >
-          <YvIcon
-            name={delta < 0 ? "chevron_left" : "chevron_right"}
-            className="bible-chapter-fab-icon"
-          />
-        </button>
+      return renderSkipFab(
+        delta,
+        target ? `${action} · ${markSkipLabel(target)}` : action,
+        target
+          ? () =>
+              void openMarkedVerse({
+                bookId: target.bookId,
+                chapterId: target.chapterId,
+                verse: target.verse,
+              })
+          : null,
       );
     };
     return (
       <>
-        {button(-1, prev)}
-        {button(1, next)}
+        {fab(-1, markSkips.prev)}
+        {fab(1, markSkips.next)}
+      </>
+    );
+  }
+
+  /**
+   * Retorno ao Histórico: o mesmo pill [‹ | ›] avança e recua entre as
+   * leituras da lista (‹ = anterior, mais antiga; › = seguinte, mais recente).
+   */
+  function renderHistorySkipFabs() {
+    if (!historySkip || !historySkips) return null;
+    const fab = (
+      delta: -1 | 1,
+      target: (BibleHistorySelect & { index: number }) | null,
+    ) => {
+      const action = t(delta < 0 ? "study.prevReading" : "study.nextReading");
+      const ref = target
+        ? `${resolveBookTitleActive(target.bookId)} ${target.chapterId}${
+            target.verse != null ? `.${target.verse}` : ""
+          }`
+        : null;
+      return renderSkipFab(
+        delta,
+        ref ? `${action} · ${ref}` : action,
+        target
+          ? () => {
+              setHistorySkip({ queue: historySkip.queue, index: target.index });
+              openHistoryReading(target);
+            }
+          : null,
+      );
+    };
+    return (
+      <>
+        {fab(-1, historySkips.prev)}
+        {fab(1, historySkips.next)}
       </>
     );
   }
@@ -5316,25 +5384,20 @@ export function BibleReaderView({
         {ACTIVITY_UI_ENABLED ? (
           <BibleHistorySheet
             open={historyOpen}
-            onSelect={({ versionId, bookId: destBookId, chapterId: destChapterId, verse }) => {
+            onSelect={(ref, at) => {
               /* Mantém libraryOverlayOriginRef — Retour após o salto volta à origem. */
               restoreHistoryFocusRef.current = false;
               closeOverlay();
               pushStudyOriginFromCurrent({
                 returnTo: "history",
                 dest: {
-                  bookId: destBookId,
-                  chapterId: destChapterId,
-                  verse: verse ?? null,
+                  bookId: ref.bookId,
+                  chapterId: ref.chapterId,
+                  verse: ref.verse,
                 },
               });
-              preferJumpFocusRef.current = verse != null;
-              if (verse != null) setFocusDim(true);
-              void jumpToReference(versionId, {
-                bookId: destBookId,
-                chapterId: destChapterId,
-                verse: verse ?? null,
-              });
+              setHistorySkip(at.index >= 0 ? at : null);
+              openHistoryReading(ref);
             }}
             onHistoryChange={onReadingHistoryChange}
           />
@@ -5608,6 +5671,8 @@ export function BibleReaderView({
           colorEditorOpen ? null : renderVerseActionFabs()
         ) : markSkipsShown ? (
           renderMarkSkipFabs()
+        ) : historySkipsShown ? (
+          renderHistorySkipFabs()
         ) : (
           <>
             {renderChapterFab(-1, chapterFabsHidden)}

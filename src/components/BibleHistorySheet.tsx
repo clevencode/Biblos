@@ -17,9 +17,15 @@ import { useUiLocale } from "../i18n/UiLocaleContext";
 
 export type BibleHistorySelect = HistorySelectPayload;
 
+/** Lista como o painel a mostra (mais recente primeiro) e a posição escolhida. */
+export type BibleHistoryQueue = {
+  queue: readonly BibleHistorySelect[];
+  index: number;
+};
+
 export type BibleHistorySheetProps = {
   open: boolean;
-  onSelect: (ref: BibleHistorySelect) => void;
+  onSelect: (ref: BibleHistorySelect, at: BibleHistoryQueue) => void;
   onHistoryChange?: () => void;
 };
 
@@ -184,7 +190,12 @@ export function BibleHistorySheet({
                   <button
                     type="button"
                     className="bible-yv-history-panel-item"
-                    onClick={() => onSelect(toSelect(item))}
+                    onClick={() =>
+                      onSelect(toSelect(item), {
+                        queue: rows.map((row) => toSelect(row.item)),
+                        index: rows.findIndex((row) => row.eventId === eventId),
+                      })
+                    }
                   >
                     <span className="bible-yv-history-panel-ref">
                       <span

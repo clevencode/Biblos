@@ -312,6 +312,8 @@ export type UiCopyKey =
   | "study.dismissStudyJump"
   | "study.prevMark"
   | "study.nextMark"
+  | "study.prevReading"
+  | "study.nextReading"
   | "verse.actions"
   | "verse.passageOptions"
   | "verse.selectTitle"
@@ -719,6 +721,8 @@ const FR: Dict = {
   "study.dismissStudyJump": "Quitter la chaîne d’étude",
   "study.prevMark": "Surlignage précédent",
   "study.nextMark": "Surlignage suivant",
+  "study.prevReading": "Lecture précédente",
+  "study.nextReading": "Lecture suivante",
   "verse.actions": "Actions du verset",
   "verse.passageOptions": "Options",
   "verse.selectTitle": "Versets",
@@ -1127,6 +1131,8 @@ const HT: Dict = {
   "study.dismissStudyJump": "Kite chèn etid la",
   "study.prevMark": "Make anvan an",
   "study.nextMark": "Pwochen make a",
+  "study.prevReading": "Lekti anvan an",
+  "study.nextReading": "Pwochen lekti a",
   "verse.actions": "Aksyon vèsè",
   "verse.passageOptions": "Options",
   "verse.selectTitle": "Vèsè",
