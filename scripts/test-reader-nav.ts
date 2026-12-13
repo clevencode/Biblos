@@ -89,10 +89,10 @@ check(
   top({ versePanelOpen: true, planExitAvailable: true }).tools === "journey",
 );
 check(
-  "plano sem jornada: ✕ de saída do plano + passagem",
+  "plano sem jornada: pill ‹ do plano + ✕ no topo, sem passagem",
   (() => {
     const t = top({ planReading: true, planExitAvailable: true });
-    return t.tools === "planExit" && t.showPassage;
+    return t.tools === "planReturn" && !t.showPassage;
   })(),
 );
 check("leitura livre: gatilho do menu", top({}).tools === "menu");

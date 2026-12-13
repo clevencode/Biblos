@@ -14,7 +14,7 @@
  * (`readerCloseTarget`). O retorno de estudo (leitura aberta a partir do
  * Histórico, das Marcas, da Pesquisa ou das referências) usa o mesmo padrão:
  * [‹ Retourner à …] · [✕ sai da cadeia]. Sem nada disto, numa leitura de
- * plano, o ✕ sai do plano.
+ * plano: [‹ Retourner à <plano> n/n] · [✕ sai do plano].
  */
 
 export type ReaderNavInput = {
@@ -120,8 +120,8 @@ export type ReaderTopBarTools =
   | "journey"
   /** Retorno de estudo: [‹ Retourner à …] · [✕ sai da cadeia]. */
   | "studyReturn"
-  /** ✕ de saída do plano (sem jornada aberta). */
-  | "planExit"
+  /** Retorno ao plano: [‹ Retourner à <plano> n/n] · [✕ sai do plano]. */
+  | "planReturn"
   /** Gatilho ☰ do menu. */
   | "menu";
 
@@ -143,9 +143,12 @@ export function readerTopBar(i: ReaderTopBarInput): ReaderTopBar {
         : studyReturn
           ? "studyReturn"
           : i.planExitAvailable
-            ? "planExit"
+            ? "planReturn"
             : i.menuInHeader
               ? "menu"
               : null;
-  return { showPassage: !journey && !studyReturn, tools };
+  return {
+    showPassage: tools !== "journey" && tools !== "studyReturn" && tools !== "planReturn",
+    tools,
+  };
 }

@@ -3400,8 +3400,6 @@ export function BibleReaderView({
       ? historySkipNeighbors(historySkip.queue, historySkip.index)
       : null;
   const historySkipsShown = historySkips != null && markSkipHasTarget(historySkips);
-  /** Navbar inferior → ecrã de planos (workspace), não resync de capítulo. */
-  const showPlanReturnNav = bottomScope === "plan_return";
   /** Ranges pré-calculados — evita min/max por verso no map. */
   const planVerseRangeFull = Boolean(
     planReading &&
@@ -4246,7 +4244,7 @@ export function BibleReaderView({
           <YvIcon name="chevron_left" className="bible-yv-section-return-icon" />
           <span className="bible-yv-section-return-label">{fullLabel}</span>
           {depthLabel ? (
-            <span className="bible-yv-section-return-depth" aria-hidden="true">
+            <span className="bible-yv-section-return-badge" aria-hidden="true">
               {studyJumpDepth}
             </span>
           ) : null}
@@ -4264,41 +4262,44 @@ export function BibleReaderView({
     );
   }
 
-  function renderPlanReturnNav() {
-    if (!planReading || !onBack) return null;
-    const actionLabel = t("plan.returnAction");
+  /**
+   * Retorno ao plano no topo — o mesmo padrão do retorno de estudo:
+   * [‹ Retourner à <plano> n/n] (ecrã do plano) · [✕] (sai do plano).
+   * Regra: `readerTopBar` → « planReturn ».
+   */
+  function renderPlanReturnTop() {
+    if (!planReading) return null;
     const planLabel =
       planReading.planName?.trim() || t("plan.returnToPlans");
-    const progressInline = formatPlanProgressBadge(planReading);
-    const fullLabel = [actionLabel, planLabel, progressInline]
-      .filter(Boolean)
-      .join(" · ");
+    const fullLabel = t("study.returnToLabel", { label: planLabel });
+    const progress = formatPlanProgressBadge(planReading);
+    const exit = onExitPlanToHub ?? onBack;
     return (
-      <nav className="bible-plan-return-nav" aria-label={fullLabel}>
-        <div className="bible-plan-return-nav-pill" role="group">
-          <button
-            type="button"
-            className="bible-plan-return-nav-main"
-            onClick={() => onBack()}
-            aria-label={fullLabel}
-          >
-            <YvIcon
-              name="chevron_left"
-              className="bible-plan-return-nav-icon"
-            />
-            {/* Só « Retour » + progresso: o nome do plano fica no aria-label
-             * (a barra partilha a linha com os skips ‹ ›). Saída = ✕ do topo. */}
-            <span className="bible-plan-return-nav-copy" aria-hidden>
-              <span className="bible-plan-return-nav-ref">{actionLabel}</span>
+      <div className="bible-yv-tools-menu is-section-flow">
+        <button
+          type="button"
+          className="bible-yv-section-return"
+          onClick={() => (onBack ?? exit)?.()}
+          aria-label={progress ? `${fullLabel} · ${progress}` : fullLabel}
+        >
+          <YvIcon name="chevron_left" className="bible-yv-section-return-icon" />
+          <span className="bible-yv-section-return-label">{fullLabel}</span>
+          {progress ? (
+            <span className="bible-yv-section-return-badge" aria-hidden="true">
+              {progress}
             </span>
-            {progressInline ? (
-              <span className="bible-plan-return-nav-progress" aria-hidden>
-                {progressInline}
-              </span>
-            ) : null}
-          </button>
-        </div>
-      </nav>
+          ) : null}
+        </button>
+        <button
+          type="button"
+          className="bible-yv-top-passage-arrow is-next is-pick-side is-shown"
+          onClick={() => exit?.()}
+          aria-label={t("common.close")}
+          title={t("common.close")}
+        >
+          <YvIcon name="close" className="bible-yv-top-passage-arrow-icon" />
+        </button>
+      </div>
     );
   }
 
@@ -5182,7 +5183,7 @@ export function BibleReaderView({
   return (
     <section
       ref={readerRef}
-      className={`bible-reader bible-reader--yv${readingControlsShown ? " has-reading-controls" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${topBar.tools === "studyReturn" ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
+      className={`bible-reader bible-reader--yv${readingControlsShown ? " has-reading-controls" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${topBar.tools === "studyReturn" ? " has-study-return" : ""}${topBar.tools === "planReturn" ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
       data-bible-font={bibleFont}
       data-bible-align={textAlign}
       data-bible-display={displayMode}
@@ -5292,16 +5293,8 @@ export function BibleReaderView({
             </button>
           ) : topBar.tools === "studyReturn" ? (
             renderStudyReturnTop()
-          ) : topBar.tools === "planExit" ? (
-            <button
-              type="button"
-              className="bible-yv-plan-exit"
-              onClick={() => (onExitPlanToHub ?? onBack)?.()}
-              aria-label={t("common.close")}
-              title={t("common.close")}
-            >
-              <YvIcon name="close" className="bible-yv-plan-exit-icon" />
-            </button>
+          ) : topBar.tools === "planReturn" ? (
+            renderPlanReturnTop()
           ) : topBar.tools === "journey" || topBar.tools === "menu" ? (
             renderTopToolsMenu("header")
           ) : null}
@@ -5468,7 +5461,6 @@ export function BibleReaderView({
           closeLabel={t("common.close")}
         />
       ) : null}
-      {showPlanReturnNav ? renderPlanReturnNav() : null}
       <div id={statusId} className="sr-only" aria-live="polite">
         {passageLiveStatusLabel({
           presentation,

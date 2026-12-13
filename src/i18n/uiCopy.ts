@@ -54,7 +54,6 @@ export type UiCopyKey =
   | "plan.mineEmpty"
   | "plan.continue"
   | "plan.review"
-  | "plan.returnAction"
   | "plan.returnToPlans"
   | "plan.stages"
   | "plan.days"
@@ -434,7 +433,6 @@ const FR: Dict = {
   "plan.mineEmpty": "Vous n’avez pas encore de plan en cours.",
   "plan.continue": "Continuer",
   "plan.review": "Revoir",
-  "plan.returnAction": "Retour",
   "plan.returnToPlans": "Plan",
   "plan.stages": "Étapes",
   "plan.days": "Jours",
@@ -846,7 +844,6 @@ const HT: Dict = {
   "plan.mineEmpty": "Ou poko gen plan an kou.",
   "plan.continue": "Kontinye",
   "plan.review": "Revize",
-  "plan.returnAction": "Tounen",
   "plan.returnToPlans": "Plan",
   "plan.stages": "Etap",
   "plan.days": "Jou",

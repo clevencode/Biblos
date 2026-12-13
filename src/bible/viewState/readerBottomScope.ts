@@ -11,7 +11,8 @@
  *                  topo — `readerTopBar`); no retorno às Surlignages o pill
  *                  ‹ › salta entre marcas, e no retorno ao Histórico entre
  *                  leituras, em vez de capítulos
- * - plan_return  → « Retour » ao plano + controlos de leitura
+ * - plan_return  → controlos de leitura (o retorno ao plano e o ✕ vivem no
+ *                  topo — `readerTopBar` « planReturn »)
  * - reading      → só os controlos de leitura (skips ‹ › de capítulo e ▶)
  */
 export type ReaderBottomScope =

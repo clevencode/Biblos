@@ -1078,6 +1078,8 @@ html[data-theme] .mode-tabs {
  * Barra inferior (espelho da topbar): mesma superfície, sem contorno nem sombra.
  * Vive no leitor (`isolation: isolate`) para ficar SOB o play (dock, z 40);
  * pill + tela cheia (.mode-tabs, fora do leitor) pintam por cima.
+ * A superfície APARA os toques (como a topbar): só os botões por cima
+ * respondem — um toque na barra não atravessa até ao versículo por baixo.
  */
 .app.is-bible-mode .bible-reader--yv::after {
   content: "";
@@ -1092,7 +1094,7 @@ html[data-theme] .mode-tabs {
   background: var(--bible-nav-surface, var(--yv-bg));
   /* Sem contorno nem fade (igual à topbar). */
   box-shadow: none;
-  pointer-events: none;
+  pointer-events: auto;
   transition: opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
 }
 
@@ -1100,6 +1102,7 @@ html[data-theme] .mode-tabs {
 .app.is-bible-mode .bible-reader--yv.is-overlay-active::after,
 html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::after {
   opacity: 0;
+  pointer-events: none;
 }
 
 .mode-tabs-chrome {
@@ -1346,162 +1349,6 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   opacity: 0;
 }
 
-/*
- * Barra inferior de retorno ao plano.
- * Altura = hub; tipografia e ícone fixos (sem shrink dinâmico).
- */
-.bible-plan-return-nav {
-  --return-nav-pill-h: var(--mode-tabs-hub-size, 50px);
-  --return-nav-icon: 1.25rem;
-  --return-nav-verb-size: 0.62rem;
-  --return-nav-ref-size: 0.94rem;
-  --return-nav-progress-h: 28px;
-  --return-nav-progress-size: 0.68rem;
-  --return-nav-inset-inline-start: max(
-    var(--mode-tabs-inset-x, 12px),
-    env(safe-area-inset-left, 0px)
-  );
-  --return-nav-inset-inline-end: max(
-    var(--mode-tabs-inset-x, 12px),
-    env(safe-area-inset-right, 0px)
-  );
-  --return-nav-inset-block-end: calc(
-    var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px)
-  );
-}
-
-.bible-plan-return-nav::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: calc(-1 * var(--mode-tabs-mat-fade, 32px));
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    var(--mode-tabs-mat-bg, var(--bible-nav-surface, var(--bg))) 0%,
-    var(--mode-tabs-mat-bg, var(--bible-nav-surface, var(--bg)))
-      calc(100% - var(--mode-tabs-mat-fade, 32px)),
-    transparent 100%
-  );
-}
-
-/* Chrome partilhado: plan / history-marks return. */
-.bible-plan-return-nav-pill {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  max-width: none;
-  height: var(--return-nav-pill-h);
-  min-height: var(--return-nav-pill-h);
-  max-height: var(--return-nav-pill-h);
-  margin: 0;
-  padding: 4px;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: 999px;
-  background: var(--bible-nav-surface, var(--bg));
-  color: inherit;
-  box-shadow: none;
-}
-
-.bible-plan-return-nav-pill {
-  pointer-events: auto;
-}
-
-.bible-plan-return-nav-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-  height: 100%;
-  margin: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--mode-tabs-hub-bg, var(--ink, #000000));
-  color: var(--mode-tabs-hub-fg, var(--paper, #fff));
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bible-plan-return-nav-main {
-  /* Contrato único: ícone · copy (verb+ref) · badge opcional. */
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) max-content;
-  align-items: center;
-  column-gap: 8px;
-  width: 100%;
-  height: 100%;
-  padding: 0 8px 0 12px;
-}
-
-.bible-plan-return-nav-main:not(:has(.bible-plan-return-nav-progress)) {
-  padding-right: 14px;
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
-.bible-plan-return-nav-main:hover {
-  filter: brightness(1.06);
-}
-
-.bible-plan-return-nav-main:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.bible-plan-return-nav-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  width: 100%;
-  text-align: left;
-}
-
-.bible-plan-return-nav-verb {
-  flex: none;
-  /* Rótulo de uma linha: nunca parte « RETOURNER / À » em duas. */
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--return-nav-verb-size);
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.72;
-  line-height: 1;
-}
-
-.bible-plan-return-nav-ref {
-  min-width: 0;
-  max-width: 100%;
-  width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-  font-size: var(--return-nav-ref-size);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-}
-
-.bible-plan-return-nav-icon {
-  width: var(--return-nav-icon);
-  height: var(--return-nav-icon);
-  flex: none;
-  opacity: 0.92;
-}
-
 .plan-yv--workspace .shell-topbar-actions {
   margin-left: auto;
   flex: none;
@@ -1536,34 +1383,6 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
 .plan-yv-topbar-close-icon {
   width: 1.15rem;
   height: 1.15rem;
-}
-
-/* Badge etapa/dia: pill compacta dentro do hub 50px (`4/5 · 5/10`). */
-.bible-plan-return-nav-progress {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: max-content;
-  min-width: 0;
-  max-width: none;
-  height: var(--return-nav-progress-h);
-  min-height: var(--return-nav-progress-h);
-  max-height: var(--return-nav-progress-h);
-  margin: 0;
-  padding: 0 10px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--mode-tabs-hub-fg, #fff) 16%, transparent);
-  color: inherit;
-  font-size: var(--return-nav-progress-size);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
 }
 
 .account-shell-panel {
@@ -8597,8 +8416,7 @@ ul.plan-yv-day-note-ref {
 .bible-reader--yv.is-cold-open-empty .bible-yv-read-surface,
 .bible-reader--yv.is-cold-open-empty .bible-yv-tools-menu,
 .bible-reader--yv.is-cold-open-empty .top-sheet-layer,
-.bible-reader--yv.is-cold-open-empty .top-sheet-backdrop,
-.bible-reader--yv.is-cold-open-empty .bible-plan-return-nav {
+.bible-reader--yv.is-cold-open-empty .top-sheet-backdrop {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -9486,52 +9304,10 @@ html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs
 html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
 .app:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
 html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
-.app:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
-html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
-.app:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) {
+.app:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) {
   transform: translateY(calc(100% + 16px));
   opacity: 0;
   pointer-events: none;
-}
-
-/*
- * Barra fixa do plano — mesmo chrome + insets do contrato hub.
- */
-.bible-plan-return-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: calc(var(--bible-z-top-sheet, 70) + 10);
-  width: 100%;
-  margin: 0;
-  padding: 0 var(--return-nav-inset-inline-end) var(--return-nav-inset-block-end)
-    var(--return-nav-inset-inline-start);
-  border: 0;
-  background: transparent;
-  pointer-events: none;
-  display: flex;
-  justify-content: stretch;
-  align-items: flex-end;
-  box-sizing: border-box;
-  font-family: var(--font-ui);
-  color: var(--yv-text, var(--text));
-}
-
-/*
- * Leitura de plano: navbar = [‹ Retour  n/n]  [‹ | ›]. A barra cede o
- * lugar do pill dos skips (mesma linha, mesmo chão) e os skips sobem acima do
- * mat da barra para continuarem tocáveis.
- */
-.bible-reader--yv.has-plan-return .bible-plan-return-nav {
-  padding-right: calc(
-    var(--bible-bottom-right-x, var(--return-nav-inset-inline-end)) +
-      2 * var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px)
-  );
-}
-
-.bible-reader--yv.has-plan-return .bible-chapter-fabs {
-  z-index: calc(var(--bible-z-top-sheet, 70) + 11);
 }
 
 .hdr-trigger-caret {
@@ -12194,50 +11970,6 @@ html[data-passage-bar-panel="test"]
   min-width: 0;
 }
 
-/* Plan reading: tools só com o X — canto superior direito. */
-.bible-yv-top.is-plan-reading > .bible-yv-top-tools:has(.bible-yv-plan-exit) {
-  margin-left: auto;
-  flex: none;
-  align-self: center;
-}
-
-.bible-yv-top.is-plan .bible-yv-plan-exit,
-.bible-yv-top.is-plan-reading .bible-yv-plan-exit {
-  flex: none;
-  align-self: center;
-}
-
-.bible-yv-plan-exit {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--yv-text, var(--text));
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  contain: layout style;
-}
-
-.bible-yv-plan-exit:hover {
-  background: color-mix(in srgb, var(--text) 12%, transparent);
-}
-
-.bible-yv-plan-exit:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.bible-yv-plan-exit-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
 .bible-yv-top-passage.is-plan-inline .bible-yv-passage-roll,
 .bible-yv-top-passage.is-plan-chrome .bible-yv-passage-roll {
   max-width: min(100%, 14rem);
@@ -13128,6 +12860,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 .bible-reader--yv.is-menu-journey-open .bible-yv-top,
 .bible-reader--yv.is-menu-journey-open .bible-yv-top.is-free,
 .bible-reader--yv.has-study-return .bible-yv-top,
+.bible-reader--yv.has-plan-return .bible-yv-top,
 .bible-reader--yv.has-verse-actions .bible-yv-top.is-top-sheet-open,
 .bible-reader--yv.has-verse-actions .bible-yv-top,
 .bible-reader--yv.is-share-open .bible-yv-top.is-top-sheet-open,
@@ -13137,6 +12870,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 
 .bible-reader--yv.is-menu-journey-open .bible-yv-top-tools,
 .bible-reader--yv.has-study-return .bible-yv-top-tools,
+.bible-reader--yv.has-plan-return .bible-yv-top-tools,
 .bible-reader--yv.has-verse-actions .bible-yv-top-tools,
 .bible-reader--yv.is-share-open .bible-yv-top-tools {
   flex: 1 1 auto;
@@ -13198,8 +12932,8 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   white-space: nowrap;
 }
 
-/* Retorno de estudo: profundidade da cadeia (2+ saltos). */
-.bible-yv-section-return-depth {
+/* Retornos (estudo / plano): profundidade da cadeia ou progresso do plano. */
+.bible-yv-section-return-badge {
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -13211,7 +12945,9 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   background: color-mix(in srgb, var(--yv-text, var(--text)) 12%, transparent);
   font-size: 0.72rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
+  white-space: nowrap;
 }
 
 /* ✕ saída total — canto direito. */
@@ -14067,7 +13803,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   );
 }
 
-/* Return-nav do plano: clearance = pill mode-tabs + gap + safe-area */
+/* Leitura de plano: clearance do rodapé (skips + safe-area). */
 .bible-reader--yv.has-plan-return .bible-passage {
   padding-bottom: calc(
     var(--mode-tabs-bar-body, 62px) + var(--mode-tabs-dome-rise, 34px) + 12px +
@@ -17297,8 +17033,7 @@ html[data-passage-bar-panel="test"]
   min-height: 0;
 }
 
-.app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating,
-.app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating {
+.app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating {
   opacity: 0;
   pointer-events: none;
   transform: translate3d(0, 10px, 0);
@@ -19055,7 +18790,8 @@ html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs
 /*
  * Painel do versículo: a MESMA barra inferior do ecrã da Bíblia
  * (.app.is-bible-mode .bible-reader--yv::after) — superfície sem contorno, sem
- * fade — por baixo do pill « Verset » e dos ‹ ›, que pintam por cima.
+ * fade — por baixo do pill « Verset » e dos ‹ ›, que pintam por cima. Apara
+ * os toques: só os botões respondem.
  */
 .bible-verse-actions.top-floating-sheet.is-open::after {
   content: "";
@@ -19069,7 +18805,7 @@ html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs
   );
   background: var(--bible-nav-surface, var(--yv-bg));
   box-shadow: none;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 /* Ao tocar num versículo a barra do leitor não sai (sem fade): o painel usa-a. */
@@ -19093,9 +18829,7 @@ html:has(.bible-reader--yv.is-menu-journey-open) .note-shell .mode-tabs:not(.is-
 html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
-html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
-.app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating *,
-.app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating * {
+.app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating * {
   pointer-events: none !important;
 }
 
