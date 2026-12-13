@@ -1336,15 +1336,16 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   display: none !important;
 }
 
-/* Plan workspace aberto: shell navbar oculta (saída pelo ✕ do topo). */
-.app:has(.plan-workspace-host) .mode-tabs,
-.app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden {
+/* Plan workspace à vista: shell navbar oculta (saída pelo ✕ do topo). O host
+ * fica montado (hidden) durante a leitura do plano — aí a navbar mantém-se. */
+.app:has(.plan-workspace-host:not([hidden])) .mode-tabs,
+.app:has(.plan-workspace-host:not([hidden])) .mode-tabs.is-immersive-hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
 
-.app:has(.plan-workspace-host) .mode-tabs.is-immersive-hidden .mode-tabs-hub {
+.app:has(.plan-workspace-host:not([hidden])) .mode-tabs.is-immersive-hidden .mode-tabs-hub {
   pointer-events: none;
   opacity: 0;
 }
@@ -7055,35 +7056,27 @@ html[data-theme="dark"] .home-pill.is-accent {
   padding-right: var(--plan-gutter-inline-end);
 }
 
-/* Título do topo = pill do leitor (mesma superfície, altura e tipografia);
- * o título completo vive no cabeçalho editorial por baixo. */
-.plan-yv--workspace .shell-topbar-title {
-  display: block;
-  width: fit-content;
-  max-width: var(--bible-top-pill-w, 11rem);
-  height: var(--bible-top-pill-h, 44px);
-  margin: 0;
-  padding: 0 16px;
-  box-sizing: border-box;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  font-family: var(--font-ui);
-  font-size: var(--bible-top-pill-font-size, 0.8125rem);
-  font-weight: var(--bible-top-pill-font-weight, 600);
-  letter-spacing: var(--bible-top-pill-tracking, 0.02em);
-  line-height: var(--bible-top-pill-h, 44px);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+/* Título do topo: o nome do plano em texto (sem pill), à esquerda; ocupa o
+ * espaço até ao ✕ e corta com reticências. */
+.plan-yv--workspace .shell-topbar-copy {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-/* Cabeçalho editorial (ChapterHeader): alinhado à grelha do plano; a barra
- * de progresso faz de filete por baixo. */
-.plan-yv--workspace .plan-yv-header {
+.plan-yv--workspace .shell-topbar-title {
+  display: block;
   margin: 0;
-  padding: 6px 2px 0;
-  border-bottom: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .plan-yv--workspace .plan-yv-timeline,

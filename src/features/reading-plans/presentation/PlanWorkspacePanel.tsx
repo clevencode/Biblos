@@ -1,5 +1,4 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { ChapterHeader } from "../../../components/ChapterHeader";
 import { ShellPageTopbar } from "../../../components/ShellPageTopbar";
 import { YvIcon } from "../../../components/YvIcon";
 import { isPassageRef } from "../../../youversion/usfm";
@@ -510,6 +509,7 @@ export function PlanWorkspacePanel({
 
   return (
     <div className="today-view panel-nota-content plan-yv plan-yv--workspace">
+      {/* Topo: nome do plano à esquerda (texto, sem pill) · ✕ à direita. */}
       <ShellPageTopbar
         className="plan-yv-topbar"
         title={planTitle}
@@ -528,16 +528,7 @@ export function PlanWorkspacePanel({
         }
       />
       <div className="plan-yv-main">
-      {/* Mesmo cabeçalho editorial do leitor: título serifado + kicker. */}
-      <ChapterHeader
-        className="plan-yv-header"
-        titulo={planTitle}
-        tempoLeitura={
-          days.length
-            ? `${planDoneCount}/${scheduleTotal} · ${planDonePct} %`
-            : undefined
-        }
-      />
+      {/* Progresso: só a barra (o valor fica no aria-valuetext). */}
       {days.length ? (
         <div
           className="plan-yv-progress"

@@ -710,7 +710,8 @@ function BiblosConsumerApp() {
             active={tab}
             onSelect={selectTab}
             immersiveHidden={
-              Boolean(workspacePlan) ||
+              /* Ecrã do plano (não a leitura do plano: aí o pill Bible fica). */
+              (Boolean(workspacePlan) && !bibleMode) ||
               (bibleMode &&
                 !accountOpen &&
                 !adminOpen &&
