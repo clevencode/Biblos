@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseUsfmParts } from "../../../../youversion/client";
 import {
   dayPassageRefs,
@@ -7,8 +7,11 @@ import {
   type PlanDayStep,
 } from "../../domain/planSteps";
 import {
+  loadPlanProgress,
   markJourComplete,
+  progressCounts,
   resumeStepIndex,
+  subscribePlanProgress,
   touchPlanJour,
   ensurePlanStart,
 } from "../../domain/planProgress";
@@ -42,6 +45,8 @@ export type PlanReadingChrome = {
   stageDayCount: number;
   stepIndex: number;
   stepCount: number;
+  /** Progresso do plano inteiro (dias lidos / total), 0–1. */
+  planProgress: number;
   verseStart?: number | null;
   verseEnd?: number | null;
   onPrev: () => void;
@@ -64,6 +69,12 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
   const steps = useMemo(
     () => (activePlan ? flattenPlanSteps(activePlan) : []),
     [activePlan],
+  );
+  /* Dias marcados como lidos mudam o progresso do plano (barra do navbar). */
+  const [progressTick, setProgressTick] = useState(0);
+  useEffect(
+    () => subscribePlanProgress(() => setProgressTick((n) => n + 1)),
+    [],
   );
 
   const goToStep = useCallback(
@@ -139,6 +150,7 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       stageSteps.findIndex((s) => s.jour === step.jour) + 1,
     );
     const stageDayCount = stageSteps.length;
+    const counts = progressCounts(activePlan, loadPlanProgress(activePlan.id));
 
     return {
       planId: activePlan.id,
@@ -160,6 +172,7 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       stageDayCount,
       stepIndex,
       stepCount: steps.length,
+      planProgress: counts.total > 0 ? counts.done / counts.total : 0,
       verseStart: range.verseStart ?? parts.verse ?? null,
       verseEnd: range.verseEnd ?? range.verseStart ?? parts.verse ?? null,
       onNextPassage: cursor.nextInDay
@@ -178,7 +191,9 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
         }
       },
     };
-  }, [activePlan, focusOverride, goToStep, stepIndex, steps]);
+    // progressTick: relê o progresso guardado quando um dia é marcado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePlan, focusOverride, goToStep, stepIndex, steps, progressTick]);
 
   return { openPlanAtJour, planReading, clearPlan, activePlan };
 }
