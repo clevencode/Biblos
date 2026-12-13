@@ -25,6 +25,7 @@ const STEPS = [
   ["mark-skip", "npm run -s test:mark-skip"],
   ["reader-bottom-scope", "npm run -s test:reader-bottom-scope"],
   ["reader-nav", "npm run -s test:reader-nav"],
+  ["plan-passages", "npm run -s test:plan-passages"],
 ];
 
 const results = [];

@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { parseUsfmParts } from "../../../../youversion/client";
 import {
+  dayPassageRefs,
   flattenPlanSteps,
+  planPassageCursor,
   type PlanDayStep,
 } from "../../domain/planSteps";
 import {
@@ -23,10 +25,14 @@ export type PlanReadingChrome = {
   label: string;
   jour: number;
   focusRef: string;
+  /** 1.ª passagem do 1.º dia (sem ‹). */
   isFirst: boolean;
+  /** Última passagem do último dia. */
   isLast: boolean;
-  /** Dernier jour de l’étape courante — le skip › devient ✓. */
+  /** Última passagem do último dia da etapa — o skip › devient ✓. */
   isStageLast: boolean;
+  /** › com mais passagens no dia: abre a seguinte (sem marcar o dia). */
+  onNextPassage: (() => void) | null;
   stageName?: string;
   /** Index 1-based de l’étape parmi les étapes avec jours. */
   stageIndex: number;
@@ -52,7 +58,7 @@ type UsePlanReadingSessionOptions = {
 export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptions) {
   const [activePlan, setActivePlan] = useState<ReadingPlan | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
-  /** Ref cliquée no hero (multi-passagem) — limpa ao mudar de dia via chrome. */
+  /** Passagem aberta num dia multi-passagem (hero ou skips); null = a 1.ª. */
   const [focusOverride, setFocusOverride] = useState<string | null>(null);
 
   const steps = useMemo(
@@ -74,7 +80,7 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       const override = passageOverride?.trim() || null;
       setFocusOverride(override);
       touchPlanJour(plan.id, step.jour);
-      onNavigate(passageFocusRef(override ?? step.passage));
+      onNavigate(passageFocusRef(override ?? dayPassageRefs(step.passage)[0]!));
     },
     [onNavigate],
   );
@@ -104,7 +110,10 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
     if (!activePlan || !steps.length) return null;
     const step = steps[stepIndex];
     if (!step) return null;
-    const focusPassage = focusOverride?.trim() || step.passage;
+    const cursor = planPassageCursor(steps, stepIndex, focusOverride);
+    const focusPassage =
+      focusOverride?.trim() || dayPassageRefs(step.passage)[0]!;
+    const lastInDay = cursor.nextInDay == null;
     const parts = parseUsfmParts(focusPassage);
     const range = parsePassageVerseRange(focusPassage);
     const stageOrders = [
@@ -122,7 +131,7 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
     const meta = metaParts.join(" · ");
     const nextStep = steps[stepIndex + 1];
     const isStageLast =
-      !nextStep || nextStep.etapeOrder !== step.etapeOrder;
+      lastInDay && (!nextStep || nextStep.etapeOrder !== step.etapeOrder);
     const stageIndex = Math.max(1, stageOrders.indexOf(step.etapeOrder) + 1);
     const stageSteps = steps.filter((s) => s.etapeOrder === step.etapeOrder);
     const stageDayIndex = Math.max(
@@ -141,8 +150,8 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       label: `Jour ${step.jour} · ${focusPassage}`,
       jour: step.jour,
       focusRef: passageFocusRef(focusPassage),
-      isFirst: stepIndex <= 0,
-      isLast: stepIndex >= steps.length - 1,
+      isFirst: cursor.prev == null,
+      isLast: lastInDay && stepIndex >= steps.length - 1,
       isStageLast,
       stageName: step.etapeName || undefined,
       stageIndex,
@@ -153,9 +162,12 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       stepCount: steps.length,
       verseStart: range.verseStart ?? parts.verse ?? null,
       verseEnd: range.verseEnd ?? range.verseStart ?? parts.verse ?? null,
+      onNextPassage: cursor.nextInDay
+        ? () => goToStep(activePlan, stepIndex, steps, cursor.nextInDay)
+        : null,
       onPrev: () => {
-        if (stepIndex <= 0) return;
-        goToStep(activePlan, stepIndex - 1, steps, null);
+        if (!cursor.prev) return;
+        goToStep(activePlan, cursor.prev.stepIndex, steps, cursor.prev.ref);
       },
       onAdvance: () => {
         markJourComplete(activePlan.id, step.jour);

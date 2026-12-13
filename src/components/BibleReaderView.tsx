@@ -140,6 +140,7 @@ import { usePassageBarController } from "../hooks/usePassageBarController";
 import { CircularColorEditor } from "./CircularColorEditor";
 import { ACTIVITY_UI_ENABLED } from "../activityLog";
 import { formatPlanProgressBadge } from "../features/reading-plans/domain/formatPlanProgressBadge";
+import type { PlanReadingChrome } from "../features/reading-plans/presentation/hooks/usePlanReadingSession";
 import { PlanStageNotePanel } from "../features/reading-plans/presentation/PlanStageNotePanel";
 import {
   bindBibleAudioControls,
@@ -682,39 +683,8 @@ type BibleReaderViewProps = {
   /** X canto superior: sair totalmente do plano → hub de planos. */
   onExitPlanToHub?: () => void;
   /** Mode lecture de plan : un pas = un chapitre, › = chapitre suivant. */
-  planReading?: {
-    planId: string;
-    /** Nom affiché en haut (thème / titre du plan). */
-    planName: string;
-    /** Titre du plan pour Partager (thème). */
-    planShareTitle?: string;
-    /** Intro Notion / Devotional. */
-    planDescription?: string;
-    /** Id du plan (deep link app). */
-    planShareId?: string | null;
-    /** Ex. « 40 jours ». */
-    planMeta?: string;
-    label: string;
-    jour: number;
-    /** Référence du pas courant — pour détecter une navigation hors plan. */
-    focusRef: string;
-    isFirst: boolean;
-    isLast: boolean;
-    /** Dernier jour de l’étape — skip › → ✓. */
-    isStageLast?: boolean;
-    stageName?: string;
-    stageIndex?: number;
-    stageCount?: number;
-    stageDayIndex?: number;
-    stageDayCount?: number;
-    stepIndex: number;
-    stepCount: number;
-    verseStart?: number | null;
-    verseEnd?: number | null;
-    onPrev: () => void;
-    onAdvance: () => void;
-    onAdvanceAfterNote?: () => void;
-  } | null;
+  /** Leitura de plano (sessão `usePlanReadingSession`): uma só forma. */
+  planReading?: PlanReadingChrome | null;
   /** Après création d’une VERSECARD (catalogue local). */
   onFlashcardCreated?: (card: Flashcard) => void;
   /** Ids des VERSECARD déjà enregistrées (ex. verse-HAG.2.10). */
@@ -2175,6 +2145,9 @@ export function BibleReaderView({
       }
       if (delta < 0) {
         if (!planReading.isFirst) planReading.onPrev();
+      } else if (planReading.onNextPassage) {
+        /* Dia com várias passagens: › abre a seguinte; o dia fecha na última. */
+        planReading.onNextPassage();
       } else {
         const returnToPlans = Boolean(
           planReading.isStageLast || planReading.isLast,
