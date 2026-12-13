@@ -40,6 +40,7 @@ import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub, type VerseTab } from "./VerseTabsHub";
 import { VerseAiStudyPanel } from "../features/ai-study/presentation/VerseAiStudyPanel";
+import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
 import { versionForMarkedBook } from "../bible/markVersion";
 import {
   historySkipNeighbors,
@@ -1028,6 +1029,8 @@ export function BibleReaderView({
   const [verseActionsTab, setVerseActionsTab] = useState<VerseTab>(
     "verse",
   );
+  /** Pergunta enviada pela barra flutuante → aba « Étude » pergunta ao abrir. */
+  const [studyQuestion, setStudyQuestion] = useState<string | null>(null);
   /** Mount lazy do painel Référence (evita trabalho até a 1.ª visita). */
   const [refsPanelMounted, setRefsPanelMounted] = useState(false);
   /** Pilha LIFO de estudo (Aller au verset) — só pop / × a limpam. */
@@ -3427,6 +3430,8 @@ export function BibleReaderView({
 
   useEffect(() => {
     if (verseActionsTab === "refs") setRefsPanelMounted(true);
+    /* Pergunta consumida: voltar à aba não a repete. */
+    if (verseActionsTab !== "study") setStudyQuestion(null);
   }, [verseActionsTab]);
 
   /* Após pop: reabrir a superfície de origem só com capítulo carregado. */
@@ -4389,6 +4394,7 @@ export function BibleReaderView({
                   chapterId={chapterId}
                   verses={selectedVerses}
                   versionId={textVersion}
+                  initialQuestion={studyQuestion}
                   onOpenRef={(usfm) => openRefFromStudyModal(usfm)}
                 />
               ) : null}
@@ -5438,6 +5444,20 @@ export function BibleReaderView({
           planId={planReading?.planShareId ?? null}
         />
       </div>
+      {showCreateCard &&
+      !colorEditorOpen &&
+      verseActionsTab === "verse" &&
+      selectedVerses.length ? (
+        /* Versículo selecionado: pergunta à IA → aba « Étude » (estudo a fundo). */
+        <StudyAskBar
+          className="is-floating"
+          onSubmit={(q) => {
+            setStudyQuestion(q);
+            setVerseHubOpen(false);
+            setVerseActionsTab("study");
+          }}
+        />
+      ) : null}
       {showCreateCard && !colorEditorOpen ? (
         <VerseTabsHub
           open={verseHubOpen}

@@ -15009,51 +15009,76 @@ html[data-reader-fullscreen="true"]
 }
 
 .ai-study-ref:focus-visible,
-.ai-study-ask button:focus-visible,
-.ai-study-ask textarea:focus-visible {
+.ai-study-send:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .ai-study-ask {
   margin-top: 26px;
-  display: grid;
-  gap: 8px;
 }
 
-.ai-study-ask label {
-  font-size: 0.85rem;
-  font-weight: 650;
-}
-
-.ai-study-ask textarea {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 14px;
+/* Barra de pergunta: pill (999) com campo e envio circular à direita. */
+.ai-study-ask-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
   background: var(--yv-chrome-surface, var(--surface));
+  box-sizing: border-box;
+}
+
+/* Flutuante sobre o navbar quando há versículo selecionado (aba Verset). */
+.ai-study-ask-bar.is-floating {
+  position: absolute;
+  left: var(--bible-chrome-inset-x, 14px);
+  right: var(--bible-chrome-inset-x, 14px);
+  bottom: calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px) + 10px);
+  z-index: 6;
+  font-family: var(--font-ui);
+  color: var(--yv-text, var(--text));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+}
+
+.ai-study-ask-bar:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.ai-study-ask-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
   color: inherit;
   font: inherit;
   font-size: 0.95rem;
 }
 
-.ai-study-ask button {
-  justify-self: start;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--yv-text, var(--text));
-  color: var(--yv-bg, var(--bg));
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
+.ai-study-ask-bar input::placeholder {
+  color: var(--yv-muted, var(--muted));
 }
 
-.ai-study-ask button:disabled {
-  opacity: 0.4;
+.ai-study-send {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--yv-text, var(--text));
+  color: var(--yv-bg, var(--bg));
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 160ms ease;
+}
+
+.ai-study-send:disabled {
+  opacity: 0.3;
   cursor: default;
 }
 

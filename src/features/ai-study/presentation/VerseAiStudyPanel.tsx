@@ -4,7 +4,7 @@
  * versículos e uma pergunta livre. Dados pela porta `VerseStudyService`
  * (mock hoje, IA na cloud depois).
  */
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type {
   StudyRef,
@@ -14,9 +14,12 @@ import type {
   VerseStudyService,
 } from "../domain/types";
 import { mockVerseStudyService } from "../data/mockVerseStudyService";
+import { StudyAskBar } from "./StudyAskBar";
 
 /** Montado só com a aba « Étude » aberta (carrega ao montar). */
 type Props = VerseStudyRequest & {
+  /** Pergunta vinda da barra flutuante: perguntada logo ao abrir. */
+  initialQuestion?: string | null;
   onOpenRef: (usfm: string) => void;
   service?: VerseStudyService;
 };
@@ -31,14 +34,13 @@ export function VerseAiStudyPanel({
   chapterId,
   verses,
   versionId,
+  initialQuestion,
   onOpenRef,
   service = mockVerseStudyService,
 }: Props) {
   const { t } = useUiLocale();
-  const askId = useId();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [retry, setRetry] = useState(0);
-  const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState<VerseStudyAnswer | null>(null);
   const versesKey = [...verses].sort((a, b) => a - b).join(",");
@@ -57,10 +59,7 @@ export function VerseAiStudyPanel({
     };
   }, [bookId, chapterId, versesKey, versionId, service, retry]);
 
-  async function onAsk(event: FormEvent) {
-    event.preventDefault();
-    const q = question.trim();
-    if (!q || asking) return;
+  async function ask(q: string) {
     setAsking(true);
     try {
       setAnswer(
@@ -75,6 +74,15 @@ export function VerseAiStudyPanel({
       setAsking(false);
     }
   }
+
+  const askedInitialRef = useRef<string | null>(null);
+  useEffect(() => {
+    const q = initialQuestion?.trim();
+    if (!q || askedInitialRef.current === q) return;
+    askedInitialRef.current = q;
+    void ask(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuestion]);
 
   const refChips = (refs: readonly StudyRef[]) =>
     refs.length ? (
@@ -169,19 +177,10 @@ export function VerseAiStudyPanel({
         </section>
       ) : null}
 
-      <form className="ai-study-ask" onSubmit={onAsk}>
-        <label htmlFor={askId}>{t("study.ai.askLabel")}</label>
-        <textarea
-          id={askId}
-          rows={2}
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          placeholder={t("study.ai.askPlaceholder")}
-        />
-        <button type="submit" disabled={!question.trim() || asking}>
-          {asking ? t("study.ai.asking") : t("study.ai.ask")}
-        </button>
-      </form>
+      <section className="ai-study-section ai-study-ask">
+        <h4>{t("study.ai.askLabel")}</h4>
+        <StudyAskBar onSubmit={(q) => void ask(q)} busy={asking} />
+      </section>
       {answer ? (
         <section className="ai-study-section ai-study-answer" aria-live="polite">
           <p>{answer.text}</p>
