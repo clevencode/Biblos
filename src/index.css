@@ -8596,13 +8596,44 @@ html[data-theme="dark"] .bible-reader--yv {
   );
 }
 
-/* Chrome acima da slide-bar (sem overlay nos botões). */
-.bible-yv-top > *:not(.bible-yv-top-loading-bar) {
+/* Chrome acima da slide-bar e do contorno de progresso (sem overlay nos botões). */
+.bible-yv-top > *:not(.bible-yv-top-loading-bar):not(.bible-yv-top-progress) {
   position: relative;
   z-index: 1;
 }
 
 /* Barra de carregamento — só no bordo inferior, atrás do chrome. */
+/*
+ * Contorno de progresso: o filete inferior da topbar enche com a leitura do
+ * capítulo (scroll 0 → 1). Trilho subtil + enchimento na cor do texto; some
+ * com uma folha/jornada aberta e enquanto a barra de carregamento corre.
+ */
+.bible-yv-top-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  height: 2px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 10%, transparent);
+  transition: opacity var(--yv-chrome-ms, 240ms) ease;
+}
+
+.bible-yv-top-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--yv-text, var(--text));
+  transform: scaleX(var(--read-progress, 0));
+  transform-origin: left center;
+}
+
+.bible-yv-top.is-top-sheet-open .bible-yv-top-progress,
+.bible-yv-top.is-loading .bible-yv-top-progress {
+  opacity: 0;
+}
+
 .bible-yv-top-loading-bar {
   position: absolute;
   bottom: 0;

@@ -1408,6 +1408,8 @@ export function BibleReaderView({
   /** Bloqueia limpar focus-dim durante scroll programático (independente do chrome). */
   const suppressFocusDimClearUntil = useRef(0);
   const scrollRaf = useRef(0);
+  /** Contorno de progresso da topbar: escrito por frame (sem re-render). */
+  const readProgressRef = useRef<HTMLSpanElement>(null);
   const readerRef = useRef<HTMLElement | null>(null);
   const verseActionsSheetRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollVerse = useRef<PendingVerseScroll | null>(null);
@@ -5023,10 +5025,22 @@ export function BibleReaderView({
     lastScrollTop.current = root.scrollTop;
     syncHeadCompact(root.scrollTop);
 
+    /* Progresso de leitura do capítulo (0–1) no contorno da topbar. */
+    const syncReadProgress = () => {
+      const max = root.scrollHeight - root.clientHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, root.scrollTop / max)) : 0;
+      readProgressRef.current?.style.setProperty("--read-progress", ratio.toFixed(4));
+    };
+    syncReadProgress();
+    /* O texto chega/cresce depois (capítulo, tipografia): recalcula. */
+    const resize = new ResizeObserver(() => syncReadProgress());
+    for (const child of Array.from(root.children)) resize.observe(child);
+
     const onScroll = () => {
       if (scrollRaf.current) return;
       scrollRaf.current = window.requestAnimationFrame(() => {
         scrollRaf.current = 0;
+        syncReadProgress();
         const maxScroll = Math.max(0, root.scrollHeight - root.clientHeight);
         const rawTop = root.scrollTop;
         if (rawTop < 0 || rawTop > maxScroll) {
@@ -5071,6 +5085,7 @@ export function BibleReaderView({
     root.addEventListener("scroll", onScroll, { passive: true });
     root.addEventListener("scroll", onScrollForIdle, { passive: true });
     return () => {
+      resize.disconnect();
       root.removeEventListener("scroll", onScroll);
       root.removeEventListener("scroll", onScrollForIdle);
       if (idleTimer) window.clearTimeout(idleTimer);
@@ -5272,6 +5287,8 @@ export function BibleReaderView({
             renderTopToolsMenu("header")
           ) : null}
         </div>
+        {/* Contorno inferior = progresso de leitura do capítulo. */}
+        <span ref={readProgressRef} className="bible-yv-top-progress" aria-hidden="true" />
         {presentation.inFlight && !presentation.isOpening ? (
           <div
             className="bible-yv-top-loading-bar"
