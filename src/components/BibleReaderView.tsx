@@ -4097,16 +4097,21 @@ export function BibleReaderView({
     return `${resolveBookTitleActive(mark.bookId)} ${mark.chapterId}.${mark.verse}`;
   }
 
-  /** Pill [‹ | ›] ao lado da barra « Retourner à Surlignages ». */
-  function renderMarkSkips() {
+  /**
+   * Retorno às Surlignages: o pill dos skips do rodapé [‹ | ›] salta entre as
+   * marcas (mesma ordem do painel) em vez de entre capítulos — mesma
+   * geometria, como o [Marquer | Partager] do painel do versículo.
+   */
+  function renderMarkSkipFabs() {
     const { prev, next } = markSkips;
     const button = (delta: -1 | 1, target: SavedVerseMark | null) => {
       const action = t(delta < 0 ? "study.prevMark" : "study.nextMark");
       const label = target ? `${action} · ${markSkipLabel(target)}` : action;
       return (
         <button
+          key={delta < 0 ? "prev" : "next"}
           type="button"
-          className={`bible-study-return-nav-skip${delta < 0 ? " is-prev" : " is-next"}`}
+          className={`bible-chapter-fab${delta < 0 ? " is-prev" : " is-next"}`}
           disabled={!target}
           aria-label={label}
           title={label}
@@ -4121,16 +4126,16 @@ export function BibleReaderView({
         >
           <YvIcon
             name={delta < 0 ? "chevron_left" : "chevron_right"}
-            className="bible-study-return-nav-skip-icon"
+            className="bible-chapter-fab-icon"
           />
         </button>
       );
     };
     return (
-      <div className="bible-study-return-nav-skips" role="group">
+      <>
         {button(-1, prev)}
         {button(1, next)}
-      </div>
+      </>
     );
   }
 
@@ -4148,59 +4153,46 @@ export function BibleReaderView({
     }
   }
 
-  function renderStudyReturnNav() {
+  /**
+   * Retorno de estudo no topo (Histórico / Marcas / Pesquisa / refs): o mesmo
+   * padrão das jornadas — [‹ Retourner à …] à esquerda (pop LIFO) · [✕] à
+   * direita (sai da cadeia). Regra: `readerTopBar` → « studyReturn ».
+   */
+  function renderStudyReturnTop() {
     if (!studyJumpTop) return null;
-    const surfaceLabel = studyReturnSurfaceLabel(studyJumpTop.returnTo);
-    const actionLabel = t("study.returnAction");
     const fullLabel = t("study.returnToLabel", {
-      label: surfaceLabel,
+      label: studyReturnSurfaceLabel(studyJumpTop.returnTo),
     });
     const depthLabel =
       studyJumpDepth > 1
         ? t("study.returnStackDepth", { n: studyJumpDepth })
         : null;
-    const navLabel = depthLabel ? `${fullLabel}. ${depthLabel}` : fullLabel;
     return (
-      <nav
-        className={`bible-study-return-nav${markSkipsShown ? " has-mark-skips" : ""}`}
-        aria-label={navLabel}
-      >
-        <div className="bible-study-return-nav-pill" role="group">
-          <button
-            type="button"
-            className="bible-study-return-nav-main"
-            onClick={returnFromStudyJump}
-            aria-label={fullLabel}
-          >
-            <YvIcon
-              name="chevron_left"
-              className="bible-study-return-nav-icon"
-            />
-            <span className="bible-study-return-nav-copy">
-              <span className="bible-study-return-nav-verb">{actionLabel}</span>
-              <span className="bible-study-return-nav-ref">{surfaceLabel}</span>
+      <div className="bible-yv-tools-menu is-section-flow">
+        <button
+          type="button"
+          className="bible-yv-section-return"
+          onClick={returnFromStudyJump}
+          aria-label={depthLabel ? `${fullLabel}. ${depthLabel}` : fullLabel}
+        >
+          <YvIcon name="chevron_left" className="bible-yv-section-return-icon" />
+          <span className="bible-yv-section-return-label">{fullLabel}</span>
+          {depthLabel ? (
+            <span className="bible-yv-section-return-depth" aria-hidden="true">
+              {studyJumpDepth}
             </span>
-            {studyJumpDepth > 1 ? (
-              <span
-                className="bible-study-return-nav-depth"
-                aria-label={depthLabel ?? undefined}
-              >
-                {studyJumpDepth}
-              </span>
-            ) : null}
-          </button>
-          <span className="bible-study-return-nav-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className="bible-study-return-nav-dismiss"
-            onClick={dismissStudyJumpStack}
-            aria-label={t("study.dismissStudyJump")}
-          >
-            <YvIcon name="close" className="bible-study-return-nav-dismiss-icon" />
-          </button>
-        </div>
-        {markSkipsShown ? renderMarkSkips() : null}
-      </nav>
+          ) : null}
+        </button>
+        <button
+          type="button"
+          className="bible-yv-top-passage-arrow is-next is-pick-side is-shown"
+          onClick={dismissStudyJumpStack}
+          aria-label={t("study.dismissStudyJump")}
+          title={t("study.dismissStudyJump")}
+        >
+          <YvIcon name="close" className="bible-yv-top-passage-arrow-icon" />
+        </button>
+      </div>
     );
   }
 
@@ -5095,6 +5087,7 @@ export function BibleReaderView({
     ...navInput,
     pickerRollOpen: passageRollOpen,
     planExitAvailable: Boolean(planReading && (onExitPlanToHub || onBack)),
+    studyReturnReady: showStudyReturnNav,
     menuInHeader: !compactToolsMenu || isPassageBarPanelCompactTopbar(),
   });
   const topSheetOpen =
@@ -5121,7 +5114,7 @@ export function BibleReaderView({
   return (
     <section
       ref={readerRef}
-      className={`bible-reader bible-reader--yv${readingControlsShown ? " has-reading-controls" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${showStudyReturnNav ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
+      className={`bible-reader bible-reader--yv${readingControlsShown ? " has-reading-controls" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${topBar.tools === "studyReturn" ? " has-study-return" : ""}${showPlanReturnNav ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
       data-bible-font={bibleFont}
       data-bible-align={textAlign}
       data-bible-display={displayMode}
@@ -5229,6 +5222,8 @@ export function BibleReaderView({
             >
               <YvIcon name="close" className="bible-yv-top-passage-arrow-icon" />
             </button>
+          ) : topBar.tools === "studyReturn" ? (
+            renderStudyReturnTop()
           ) : topBar.tools === "planExit" ? (
             <button
               type="button"
@@ -5410,7 +5405,6 @@ export function BibleReaderView({
           closeLabel={t("common.close")}
         />
       ) : null}
-      {showStudyReturnNav ? renderStudyReturnNav() : null}
       {showPlanReturnNav ? renderPlanReturnNav() : null}
       <div id={statusId} className="sr-only" aria-live="polite">
         {passageLiveStatusLabel({
@@ -5612,6 +5606,8 @@ export function BibleReaderView({
       <div className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}`}>
         {bottomScope === "verse_panel" ? (
           colorEditorOpen ? null : renderVerseActionFabs()
+        ) : markSkipsShown ? (
+          renderMarkSkipFabs()
         ) : (
           <>
             {renderChapterFab(-1, chapterFabsHidden)}

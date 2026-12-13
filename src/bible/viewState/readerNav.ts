@@ -6,11 +6,15 @@
  * - `readerCloseTarget` → ✕ do topo numa jornada (menu, submenus, painel do
  *                         versículo, Partager): sai da jornada inteira.
  * - `readerTopBar`      → o que o topo mostra: passagem à esquerda ou pill
- *                         ‹ + ✕ (jornada), e qual o botão da direita.
+ *                         ‹ + ✕ (jornada / retorno de estudo), e qual o botão
+ *                         da direita.
  *
  * Padrão do topo em todas as jornadas, com ou sem plano:
  * [‹ título] à esquerda (voltar = `readerBackTarget`) · [✕] à direita
- * (`readerCloseTarget`). Sem jornada, numa leitura de plano, o ✕ sai do plano.
+ * (`readerCloseTarget`). O retorno de estudo (leitura aberta a partir do
+ * Histórico, das Marcas, da Pesquisa ou das referências) usa o mesmo padrão:
+ * [‹ Retourner à …] · [✕ sai da cadeia]. Sem nada disto, numa leitura de
+ * plano, o ✕ sai do plano.
  */
 
 export type ReaderNavInput = {
@@ -103,6 +107,8 @@ export type ReaderTopBarInput = ReaderNavInput & {
   pickerRollOpen: boolean;
   /** Leitura de plano com saída para o hub. */
   planExitAvailable: boolean;
+  /** Retorno de estudo pronto (Histórico / Marcas / Pesquisa / refs). */
+  studyReturnReady: boolean;
   /** O gatilho do menu vive no topo (senão flutua no rodapé). */
   menuInHeader: boolean;
 };
@@ -112,29 +118,34 @@ export type ReaderTopBarTools =
   | "pickerDismiss"
   /** Navbar de retorno da jornada: [‹ título] · [✕]. */
   | "journey"
+  /** Retorno de estudo: [‹ Retourner à …] · [✕ sai da cadeia]. */
+  | "studyReturn"
   /** ✕ de saída do plano (sem jornada aberta). */
   | "planExit"
   /** Gatilho ☰ do menu. */
   | "menu";
 
 export type ReaderTopBar = {
-  /** Passagem (roll / skips) à esquerda — escondida durante uma jornada. */
+  /** Passagem (roll / skips) à esquerda — escondida numa jornada ou retorno. */
   showPassage: boolean;
   tools: ReaderTopBarTools | null;
 };
 
 export function readerTopBar(i: ReaderTopBarInput): ReaderTopBar {
   const journey = readerJourneyOpen(i);
+  const studyReturn = i.studyReturnReady && !journey && !i.pickerOpen;
   const tools: ReaderTopBarTools | null = i.pickerRollOpen
     ? "pickerDismiss"
     : i.pickerOpen
       ? null
       : journey
         ? "journey"
-        : i.planExitAvailable
-          ? "planExit"
-          : i.menuInHeader
-            ? "menu"
-            : null;
-  return { showPassage: !journey, tools };
+        : studyReturn
+          ? "studyReturn"
+          : i.planExitAvailable
+            ? "planExit"
+            : i.menuInHeader
+              ? "menu"
+              : null;
+  return { showPassage: !journey && !studyReturn, tools };
 }

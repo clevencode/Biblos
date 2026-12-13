@@ -308,7 +308,6 @@ export type UiCopyKey =
   | "study.goToChapter"
   | "study.returnToVerse"
   | "study.returnToLabel"
-  | "study.returnAction"
   | "study.returnStackDepth"
   | "study.dismissStudyJump"
   | "study.prevMark"
@@ -716,7 +715,6 @@ const FR: Dict = {
   "study.goToChapter": "Aller au chapitre",
   "study.returnToVerse": "Retourner aux références",
   "study.returnToLabel": "Retourner à {label}",
-  "study.returnAction": "Retourner à",
   "study.returnStackDepth": "{n} niveaux dans la chaîne d’étude",
   "study.dismissStudyJump": "Quitter la chaîne d’étude",
   "study.prevMark": "Surlignage précédent",
@@ -1125,7 +1123,6 @@ const HT: Dict = {
   "study.goToChapter": "Ale nan chapit la",
   "study.returnToVerse": "Tounen nan referans yo",
   "study.returnToLabel": "Tounen nan {label}",
-  "study.returnAction": "Tounen nan",
   "study.returnStackDepth": "{n} nivo nan chèn etid la",
   "study.dismissStudyJump": "Kite chèn etid la",
   "study.prevMark": "Make anvan an",

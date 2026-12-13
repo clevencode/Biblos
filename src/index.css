@@ -1347,11 +1347,10 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
 }
 
 /*
- * Contrato único das barras inferiores (plan / history / study).
+ * Barra inferior de retorno ao plano.
  * Altura = hub; tipografia e ícone fixos (sem shrink dinâmico).
  */
-.bible-plan-return-nav,
-.bible-study-return-nav {
+.bible-plan-return-nav {
   --return-nav-pill-h: var(--mode-tabs-hub-size, 50px);
   --return-nav-icon: 1.25rem;
   --return-nav-verb-size: 0.62rem;
@@ -1467,8 +1466,7 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   text-align: left;
 }
 
-.bible-plan-return-nav-verb,
-.bible-study-return-nav-verb {
+.bible-plan-return-nav-verb {
   flex: none;
   /* Rótulo de uma linha: nunca parte « RETOURNER / À » em duas. */
   max-width: 100%;
@@ -1483,8 +1481,7 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   line-height: 1;
 }
 
-.bible-plan-return-nav-ref,
-.bible-study-return-nav-ref {
+.bible-plan-return-nav-ref {
   min-width: 0;
   max-width: 100%;
   width: 100%;
@@ -1498,8 +1495,7 @@ html[data-reader-fullscreen="true"] .mode-tabs.is-reader-fullscreen::before {
   line-height: 1.15;
 }
 
-.bible-plan-return-nav-icon,
-.bible-study-return-nav-icon {
+.bible-plan-return-nav-icon {
   width: var(--return-nav-icon);
   height: var(--return-nav-icon);
   flex: none;
@@ -8602,7 +8598,6 @@ ul.plan-yv-day-note-ref {
 .bible-reader--yv.is-cold-open-empty .bible-yv-tools-menu,
 .bible-reader--yv.is-cold-open-empty .top-sheet-layer,
 .bible-reader--yv.is-cold-open-empty .top-sheet-backdrop,
-.bible-reader--yv.is-cold-open-empty .bible-study-return-nav,
 .bible-reader--yv.is-cold-open-empty .bible-plan-return-nav {
   visibility: hidden !important;
   opacity: 0 !important;
@@ -9492,8 +9487,6 @@ html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:n
 .app:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
 html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
 .app:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs),
-html:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
-.app:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 .app:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) {
   transform: translateY(calc(100% + 16px));
@@ -9502,9 +9495,8 @@ html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 }
 
 /*
- * Barras fixas (study / plan / history) — mesmo chrome + insets do contrato hub.
+ * Barra fixa do plano — mesmo chrome + insets do contrato hub.
  */
-.bible-study-return-nav,
 .bible-plan-return-nav {
   position: fixed;
   left: 0;
@@ -9540,149 +9532,6 @@ html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs),
 
 .bible-reader--yv.has-plan-return .bible-chapter-fabs {
   z-index: calc(var(--bible-z-top-sheet, 70) + 11);
-}
-
-.bible-study-return-nav::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: calc(-1 * var(--mode-tabs-mat-fade, 32px));
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    var(--mode-tabs-mat-bg, var(--bible-nav-surface, var(--bg))) 0%,
-    var(--mode-tabs-mat-bg, var(--bible-nav-surface, var(--bg)))
-      calc(100% - var(--mode-tabs-mat-fade, 32px)),
-    transparent 100%
-  );
-}
-
-.bible-study-return-nav-pill {
-  position: relative;
-  z-index: 1;
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  width: 100%;
-  max-width: none;
-  height: var(--return-nav-pill-h);
-  min-height: var(--return-nav-pill-h);
-  max-height: var(--return-nav-pill-h);
-  margin: 0;
-  padding: 4px;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: 999px;
-  background: var(--bible-nav-surface, var(--bg));
-  color: inherit;
-  box-shadow: none;
-}
-
-/* Primário = pop LIFO (hub ink/paper); tipografia = contrato return-nav. */
-.bible-study-return-nav-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-  margin: 0;
-  padding: 0 8px 0 12px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) max-content;
-  align-items: center;
-  column-gap: 8px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--mode-tabs-hub-bg, var(--ink, #000000));
-  color: var(--mode-tabs-hub-fg, var(--paper, #fff));
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bible-study-return-nav-main:not(:has(.bible-study-return-nav-depth)) {
-  grid-template-columns: auto minmax(0, 1fr);
-  padding-right: 14px;
-}
-
-.bible-study-return-nav-main:hover {
-  filter: brightness(1.06);
-}
-
-.bible-study-return-nav-main:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.bible-study-return-nav-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  width: 100%;
-  text-align: left;
-}
-
-.bible-study-return-nav-depth {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--return-nav-progress-h);
-  height: var(--return-nav-progress-h);
-  margin: 0;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--mode-tabs-hub-fg, #fff) 16%, transparent);
-  color: inherit;
-  font-size: var(--return-nav-progress-size);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.bible-study-return-nav-sep {
-  flex: none;
-  width: 1px;
-  height: 1.35rem;
-  margin: 0 2px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 16%, transparent);
-}
-
-.bible-study-return-nav-dismiss {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(var(--return-nav-pill-h) - 8px);
-  height: calc(var(--return-nav-pill-h) - 8px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bible-study-return-nav-dismiss:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-.bible-study-return-nav-dismiss:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.bible-study-return-nav-dismiss-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: none;
 }
 
 .hdr-trigger-caret {
@@ -13278,6 +13127,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 
 .bible-reader--yv.is-menu-journey-open .bible-yv-top,
 .bible-reader--yv.is-menu-journey-open .bible-yv-top.is-free,
+.bible-reader--yv.has-study-return .bible-yv-top,
 .bible-reader--yv.has-verse-actions .bible-yv-top.is-top-sheet-open,
 .bible-reader--yv.has-verse-actions .bible-yv-top,
 .bible-reader--yv.is-share-open .bible-yv-top.is-top-sheet-open,
@@ -13286,6 +13136,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 }
 
 .bible-reader--yv.is-menu-journey-open .bible-yv-top-tools,
+.bible-reader--yv.has-study-return .bible-yv-top-tools,
 .bible-reader--yv.has-verse-actions .bible-yv-top-tools,
 .bible-reader--yv.is-share-open .bible-yv-top-tools {
   flex: 1 1 auto;
@@ -13345,6 +13196,22 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Retorno de estudo: profundidade da cadeia (2+ saltos). */
+.bible-yv-section-return-depth {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 12%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ✕ saída total — canto direito. */
@@ -14200,8 +14067,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   );
 }
 
-/* Return-nav (estudo / plano): clearance = pill mode-tabs + gap + safe-area */
-.bible-reader--yv.has-study-return .bible-passage,
+/* Return-nav do plano: clearance = pill mode-tabs + gap + safe-area */
 .bible-reader--yv.has-plan-return .bible-passage {
   padding-bottom: calc(
     var(--mode-tabs-bar-body, 62px) + var(--mode-tabs-dome-rise, 34px) + 12px +
@@ -14213,7 +14079,6 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
   );
 }
 
-.app.is-bible-mode.is-narrow .bible-reader--yv.has-study-return .bible-passage,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-passage {
   padding-bottom: calc(
     var(--mode-tabs-bar-body, 62px) + var(--mode-tabs-dome-rise, 34px) + 12px +
@@ -17433,7 +17298,6 @@ html[data-passage-bar-panel="test"]
 }
 
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating,
-.app.is-bible-mode.is-narrow .bible-reader--yv.has-study-return .bible-yv-dock.is-floating,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating {
   opacity: 0;
   pointer-events: none;
@@ -19229,95 +19093,10 @@ html:has(.bible-reader--yv.is-menu-journey-open) .note-shell .mode-tabs:not(.is-
 html:has(.bible-verse-actions.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-share-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:not(.is-verse-tabs) *,
-html:has(.bible-study-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 html:has(.bible-plan-return-nav) .note-shell .mode-tabs:not(.is-verse-tabs) *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-verse-actions .bible-yv-dock.is-floating *,
-.app.is-bible-mode.is-narrow .bible-reader--yv.has-study-return .bible-yv-dock.is-floating *,
 .app.is-bible-mode.is-narrow .bible-reader--yv.has-plan-return .bible-yv-dock.is-floating * {
   pointer-events: none !important;
-}
-
-/*
- * Fluxo « Retourner à Surlignages »: pill [‹ | ›] ao lado da barra, na mesma
- * linha e altura — salta para a marca anterior / seguinte da lista (mesma
- * ordem do painel). A barra encolhe; o pill copia a superfície dela.
- */
-.bible-study-return-nav.has-mark-skips {
-  gap: 8px;
-}
-
-.bible-study-return-nav.has-mark-skips .bible-study-return-nav-pill {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-}
-
-/* Barra encolhida: o destino (« Surlignages ») tem prioridade sobre o
- * espaçamento — ícone mais junto ao texto e margens laterais mais curtas. */
-.bible-study-return-nav.has-mark-skips .bible-study-return-nav-main {
-  padding-left: 8px;
-  padding-right: 8px;
-  column-gap: 4px;
-}
-
-.bible-study-return-nav-skips {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: flex;
-  align-items: center;
-  height: var(--return-nav-pill-h);
-  padding: 4px;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: 999px;
-  background: var(--bible-nav-surface, var(--bg));
-  color: inherit;
-  pointer-events: auto;
-  box-shadow: none;
-}
-
-.bible-study-return-nav-skip {
-  display: grid;
-  place-items: center;
-  width: calc(var(--return-nav-pill-h) - 8px);
-  height: calc(var(--return-nav-pill-h) - 8px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bible-study-return-nav-skip:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-.bible-study-return-nav-skip:active:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 14%, transparent);
-}
-
-.bible-study-return-nav-skip:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.bible-study-return-nav-skip:disabled {
-  cursor: default;
-}
-
-.bible-study-return-nav-skip:disabled .bible-study-return-nav-skip-icon {
-  opacity: 0.3;
-}
-
-.bible-study-return-nav-skip-icon {
-  width: 24px;
-  height: 24px;
-  font-size: 24px;
 }
 
 /* ==========================================================================

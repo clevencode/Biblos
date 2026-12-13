@@ -34,6 +34,7 @@ const top = (p: Partial<ReaderTopBarInput>) =>
     ...none,
     pickerRollOpen: false,
     planExitAvailable: false,
+    studyReturnReady: false,
     menuInHeader: true,
     ...p,
   });
@@ -111,6 +112,28 @@ check(
 check(
   "seletor sem roll: nada à direita",
   top({ pickerOpen: true, planExitAvailable: true }).tools === null,
+);
+{
+  const t = top({ studyReturnReady: true, planReading: true, planExitAvailable: true });
+  check(
+    "retorno de estudo (Histórico / Marcas / Pesquisa): pill ‹ + ✕ no topo, sem passagem",
+    t.tools === "studyReturn" && !t.showPassage,
+  );
+}
+check(
+  "retorno de estudo com menu flutuante: continua no topo",
+  top({ studyReturnReady: true, menuInHeader: false }).tools === "studyReturn",
+);
+check(
+  "jornada aberta por cima do retorno: a jornada manda",
+  top({ studyReturnReady: true, historyOpen: true }).tools === "journey",
+);
+check(
+  "seletor aberto no retorno: passagem volta, sem pill",
+  (() => {
+    const t = top({ studyReturnReady: true, pickerOpen: true });
+    return t.tools === null && t.showPassage;
+  })(),
 );
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

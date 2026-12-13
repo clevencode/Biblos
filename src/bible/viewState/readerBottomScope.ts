@@ -7,7 +7,9 @@
  * - overlay      → um overlay do leitor aberto (seletor de passagem, pesquisa,
  *                  menu, Histórico, Surlignages): o fluxo dele manda, sem
  *                  retornos nem skips por cima
- * - study_return → « Retourner à … » (+ skips entre marcas) + controlos de leitura
+ * - study_return → controlos de leitura (o « Retourner à … » e o ✕ vivem no
+ *                  topo — `readerTopBar`); no retorno às Surlignages o pill
+ *                  ‹ › salta entre marcas em vez de capítulos
  * - plan_return  → « Retour » ao plano + controlos de leitura
  * - reading      → só os controlos de leitura (skips ‹ › de capítulo e ▶)
  */
