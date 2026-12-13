@@ -14878,6 +14878,185 @@ html[data-reader-fullscreen="true"]
   display: flex;
 }
 
+/*
+ * Aba « Étude » (IA, MVP): coluna rolável com a tipografia da UI; secções
+ * separadas por espaço (sem cartões nem contornos), chips monocromáticos.
+ * Folga inferior = barra do navbar (o hub « Verset » pinta por cima).
+ */
+.ai-study {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px var(--bible-chrome-inset-x, 14px)
+    calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px) + 16px);
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  color: var(--yv-text, var(--text));
+  line-height: 1.5;
+}
+
+.ai-study.is-loading {
+  display: grid;
+  place-items: center;
+}
+
+.ai-study-kicker {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--yv-muted, var(--muted));
+}
+
+.ai-study-title {
+  margin: 0;
+  font-family: var(--font-bible, serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ai-study-muted {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--yv-muted, var(--muted));
+}
+
+.ai-study-section {
+  margin-top: 22px;
+}
+
+.ai-study-section h4 {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--yv-muted, var(--muted));
+}
+
+.ai-study-section p {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.ai-study-words {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.ai-study-word dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.ai-study-word dd {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+}
+
+.ai-study-original {
+  font-family: "SBL Hebrew", "SBL Greek", "Times New Roman", serif;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.ai-study-translit {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--yv-muted, var(--muted));
+}
+
+.ai-study-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+
+.ai-study-refs {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-study-ref {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yv-chrome-surface, var(--surface));
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ai-study-ref:hover {
+  background: var(--yv-chrome-hover, var(--surface));
+}
+
+.ai-study-ref:focus-visible,
+.ai-study-ask button:focus-visible,
+.ai-study-ask textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-study-ask {
+  margin-top: 26px;
+  display: grid;
+  gap: 8px;
+}
+
+.ai-study-ask label {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.ai-study-ask textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--yv-chrome-surface, var(--surface));
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.ai-study-ask button {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yv-text, var(--text));
+  color: var(--yv-bg, var(--bg));
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ai-study-ask button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* Lista Verset — outline (underline + dim), sem check circular */
 .bible-verse-select {
   flex: 1 1 auto;

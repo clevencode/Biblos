@@ -318,6 +318,24 @@ export type UiCopyKey =
   | "verse.selectTitle"
   | "verse.tabVerse"
   | "verse.tabRefs"
+  | "verse.tabStudy"
+  | "study.ai.kicker"
+  | "study.ai.demo"
+  | "study.ai.loading"
+  | "study.ai.error"
+  | "study.ai.retry"
+  | "study.ai.lang.hebrew"
+  | "study.ai.lang.aramaic"
+  | "study.ai.lang.greek"
+  | "study.ai.noWords"
+  | "study.ai.historical"
+  | "study.ai.cultural"
+  | "study.ai.questions"
+  | "study.ai.related"
+  | "study.ai.askLabel"
+  | "study.ai.askPlaceholder"
+  | "study.ai.ask"
+  | "study.ai.asking"
   | "verse.mark"
   | "verse.unmark"
   | "verse.markDone"
@@ -726,6 +744,24 @@ const FR: Dict = {
   "verse.selectTitle": "Versets",
   "verse.tabVerse": "Verset",
   "verse.tabRefs": "Référence",
+  "verse.tabStudy": "Étude",
+  "study.ai.kicker": "Étude avec l’IA",
+  "study.ai.demo": "Démonstration : contenu d’exemple, l’IA n’est pas encore connectée.",
+  "study.ai.loading": "Recherche en cours…",
+  "study.ai.error": "L’étude n’a pas pu être chargée.",
+  "study.ai.retry": "Réessayer",
+  "study.ai.lang.hebrew": "Hébreu original",
+  "study.ai.lang.aramaic": "Araméen original",
+  "study.ai.lang.greek": "Grec original",
+  "study.ai.noWords": "Pas encore de mots-clés pour ce passage.",
+  "study.ai.historical": "Contexte historique",
+  "study.ai.cultural": "Contexte culturel",
+  "study.ai.questions": "Pistes à explorer",
+  "study.ai.related": "Versets à comparer",
+  "study.ai.askLabel": "Poser une question sur ce passage",
+  "study.ai.askPlaceholder": "Ex. : pourquoi ce mot plutôt qu’un autre ?",
+  "study.ai.ask": "Demander",
+  "study.ai.asking": "Recherche…",
   "verse.mark": "Marquer",
   "verse.unmark": "Démarquer",
   "verse.editMark": "Modifier la couleur",
@@ -1135,6 +1171,24 @@ const HT: Dict = {
   "verse.selectTitle": "Vèsè",
   "verse.tabVerse": "Vèsè",
   "verse.tabRefs": "Referans",
+  "verse.tabStudy": "Etid",
+  "study.ai.kicker": "Etid ak IA",
+  "study.ai.demo": "Demonstrasyon : kontni egzanp, IA a poko konekte.",
+  "study.ai.loading": "Rechèch ap fèt…",
+  "study.ai.error": "Etid la pa t ka chaje.",
+  "study.ai.retry": "Eseye ankò",
+  "study.ai.lang.hebrew": "Ebre orijinal",
+  "study.ai.lang.aramaic": "Arameyen orijinal",
+  "study.ai.lang.greek": "Grèk orijinal",
+  "study.ai.noWords": "Poko gen mo kle pou pasaj sa a.",
+  "study.ai.historical": "Kontèks istorik",
+  "study.ai.cultural": "Kontèks kiltirèl",
+  "study.ai.questions": "Pis pou eksplore",
+  "study.ai.related": "Vèsè pou konpare",
+  "study.ai.askLabel": "Poze yon kesyon sou pasaj sa a",
+  "study.ai.askPlaceholder": "Egz. : poukisa mo sa a olye yon lòt ?",
+  "study.ai.ask": "Mande",
+  "study.ai.asking": "Rechèch…",
   "verse.mark": "Make",
   "verse.unmark": "Demake",
   "verse.editMark": "Modifye koulè a",

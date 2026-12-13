@@ -1,5 +1,5 @@
 /**
- * Abas do painel do versículo (Verset / Référence) com o MESMO hub da navbar
+ * Abas do painel do versículo (Verset / Référence / Étude) com o MESMO hub da navbar
  * da Bíblia (AppShellNav): pill à esquerda com a aba ativa; ao tocar abre a
  * pilha de opções e o pill vira « × ». Classes .mode-tabs* partilhadas.
  */
@@ -9,7 +9,7 @@ import { YvIcon } from "./YvIcon";
 import { CONVEX_HUB_SIZE_PX } from "../ui/convexNavMetrics";
 import type { BiblosIconName } from "../icons/registry";
 
-export type VerseTab = "verse" | "refs";
+export type VerseTab = "verse" | "refs" | "study";
 
 type VerseTabsHubProps = {
   /** Pilha aberta — controlada pelo leitor (pilha de voltar: Esc fecha só o hub). */
@@ -25,6 +25,7 @@ type VerseTabsHubProps = {
 const TABS: readonly { id: VerseTab; icon: BiblosIconName }[] = [
   { id: "verse", icon: "menu_book" },
   { id: "refs", icon: "format_list_numbered" },
+  { id: "study", icon: "search" },
 ];
 
 export function VerseTabsHub({

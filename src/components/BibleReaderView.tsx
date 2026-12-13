@@ -38,7 +38,8 @@ import {
 import { isLocalBibleOfflineError } from "../bible/localBible";
 import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
-import { VerseTabsHub } from "./VerseTabsHub";
+import { VerseTabsHub, type VerseTab } from "./VerseTabsHub";
+import { VerseAiStudyPanel } from "../features/ai-study/presentation/VerseAiStudyPanel";
 import { versionForMarkedBook } from "../bible/markVersion";
 import {
   historySkipNeighbors,
@@ -1024,7 +1025,7 @@ export function BibleReaderView({
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [shareMode] = useState<"verse" | "plan">("verse");
   /** Tabs do modal de seleção: Verset | Référence */
-  const [verseActionsTab, setVerseActionsTab] = useState<"verse" | "refs">(
+  const [verseActionsTab, setVerseActionsTab] = useState<VerseTab>(
     "verse",
   );
   /** Mount lazy do painel Référence (evita trabalho até a 1.ª visita). */
@@ -4372,6 +4373,26 @@ export function BibleReaderView({
                 />
               ) : null}
             </div>
+
+            <div
+              id="verse-actions-panel-study"
+              role="region"
+              aria-label={t("verse.tabStudy")}
+              hidden={verseActionsTab !== "study"}
+              className={`bible-verse-actions-panel${
+                verseActionsTab === "study" ? " is-active" : ""
+              }`}
+            >
+              {verseActionsTab === "study" && selectedVerses.length ? (
+                <VerseAiStudyPanel
+                  bookId={bookId}
+                  chapterId={chapterId}
+                  verses={selectedVerses}
+                  versionId={textVersion}
+                  onOpenRef={(usfm) => openRefFromStudyModal(usfm)}
+                />
+              ) : null}
+            </div>
           </div>
         </div>
       </div>
@@ -5423,7 +5444,11 @@ export function BibleReaderView({
           onOpenChange={setVerseHubOpen}
           active={verseActionsTab}
           onSelect={setVerseActionsTab}
-          labels={{ verse: t("verse.tabVerse"), refs: t("verse.tabRefs") }}
+          labels={{
+            verse: t("verse.tabVerse"),
+            refs: t("verse.tabRefs"),
+            study: t("verse.tabStudy"),
+          }}
           navLabel={t("verse.actions")}
           closeLabel={t("common.close")}
         />

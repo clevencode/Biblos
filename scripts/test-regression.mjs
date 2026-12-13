@@ -26,6 +26,7 @@ const STEPS = [
   ["reader-bottom-scope", "npm run -s test:reader-bottom-scope"],
   ["reader-nav", "npm run -s test:reader-nav"],
   ["plan-passages", "npm run -s test:plan-passages"],
+  ["ai-study", "npm run -s test:ai-study"],
 ];
 
 const results = [];
