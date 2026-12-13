@@ -5,9 +5,10 @@
  *   claros V 0.9) e aplica a saturação RELATIVA ao máximo do tema. Uma cor já
  *   adaptada (V do claro ou do escuro) revela o tema de origem, por isso a ida
  *   e volta entre temas não perde saturação. Idempotente por tema.
- * - Tom de marcador único (`verseMarkTone` = `verseActionTone` da cor
- *   adaptada): fundo pastel opaco + tinta com contraste WCAG ≥ 4.5:1. O mesmo
- *   no leitor, na lista do painel e no pill Marquer, em qualquer estado.
+ * - Tom de marcador único e TONAL (`verseMarkTone` = `verseActionTone` da cor
+ *   adaptada): fundo pastel opaco + tinta da MESMA matiz, saturada e escura
+ *   (alvo 7:1 AAA; nunca abaixo de 4.5:1 AA). O mesmo no leitor, na lista do
+ *   painel e no pill Marquer, em qualquer estado.
  */
 export type VerseColor = {
   id: string;
@@ -85,15 +86,6 @@ export function contrastRatio(a: string, b: string): number {
   const la = verseColorLuminance(a);
   const lb = verseColorLuminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-/**
- * Encre lisible sur un fond : celle (sombre ou blanche) qui donne le meilleur
- * contraste WCAG. Un seuil fixe de luminance (ex. 0.55) met du blanc sur des
- * fonds moyens (#90a6d6 → 2.5:1) ; l'égalité réelle est vers L ≈ 0.18.
- */
-export function readableInkOn(bg: string, dark = "#0d1117"): string {
-  return contrastRatio(bg, dark) >= contrastRatio(bg, "#ffffff") ? dark : "#ffffff";
 }
 
 /** Família de cor (a11y: o nome não depende só da cor) — traduzida via i18n `color.hue.*`. */
@@ -262,12 +254,36 @@ function mixHex(hex: string, toward: string, amount: number): string {
     .join("")}`;
 }
 
+/** Contraste da tinta tonal: alvo AAA (texto corrido); piso AA. */
+const TONAL_INK_CONTRAST = 7;
+export const TONAL_INK_MIN_CONTRAST = 4.5;
+/** Saturação da tinta tonal (o pastel do fundo, carregado: a matiz lê-se). */
+const TONAL_INK_SATURATION = 0.85;
+/** V mínimo: abaixo disto a matiz já não se distingue do preto. */
+const TONAL_INK_MIN_V = 0.12;
+
+/**
+ * Tinta tonal sobre um fundo de marca (estilo « on-container »): a MESMA
+ * matiz, saturada, no tom mais claro que ainda dá 7:1. Fundos claros que não
+ * chegam lá (ex. azul no escuro) ficam no tom mais escuro com matiz — sempre
+ * ≥ 4.5:1. Fundo neutro (sem saturação) → tinta neutra.
+ */
+export function tonalInkOn(bg: string): string {
+  const { h, s } = hexToHsv(bg);
+  const inkS = Math.min(TONAL_INK_SATURATION, s * 2.5);
+  for (let v = 0.6; v > TONAL_INK_MIN_V; v -= 0.01) {
+    const ink = hsvToHex(h, inkS, v);
+    if (contrastRatio(bg, ink) >= TONAL_INK_CONTRAST) return ink;
+  }
+  return hsvToHex(h, inkS, TONAL_INK_MIN_V);
+}
+
 export type VerseActionTone = {
   /** Couleur de surlignage / carte. */
   tint: string;
   /** Fond du CTA « Créer flashcard ». */
   fill: string;
-  /** Texte du CTA (contraste auto). */
+  /** Texte : même matiz, foncée et saturée (tonal, ≥ 4.5:1, alvo 7:1). */
   ink: string;
 };
 
@@ -301,7 +317,7 @@ export function verseActionTone(
   return {
     tint,
     fill,
-    ink: readableInkOn(fill, "#1c1c1c"),
+    ink: tonalInkOn(fill),
   };
 }
 

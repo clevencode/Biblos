@@ -7,10 +7,10 @@ import {
   VERSE_COLORS,
   contrastRatio,
   hexToHsv,
-  readableInkOn,
   verseActionTone,
   verseColorHue,
   resolveVerseMarkColor,
+  TONAL_INK_MIN_CONTRAST,
   themeMaxSaturation,
   themeTargetValue,
 } from "../src/verseColors.ts";
@@ -76,17 +76,19 @@ for (const theme of ["light", "dark"] as const) {
   assert.ok(Math.abs(mid - themeMaxSaturation(theme) * 0.498) < EPS, `${theme}: meio da roda`);
 }
 
-// CTA « Marquer » / ✓ du swatch : encre lisible (WCAG AA 4.5:1) pour toute couleur.
+// Marcador tonal: tinta da MESMA matiz do fundo, escura, nunca abaixo de AA.
 for (const theme of ["light", "dark"] as const) {
   for (const hex of [...VERSE_COLORS.map((c) => c.hex), "#4066b8", "#90a6d6", "#d1007f", "#2563eb", "#ffd400"]) {
     const tone = verseActionTone(hex, theme);
     const r = contrastRatio(tone.fill, tone.ink);
-    assert.ok(r >= 4.5, `${theme} ${hex}: CTA ${tone.ink} sur ${tone.fill} = ${r.toFixed(2)}:1`);
+    assert.ok(r >= TONAL_INK_MIN_CONTRAST, `${theme} ${hex}: tinta ${tone.ink} sur ${tone.fill} = ${r.toFixed(2)}:1`);
+    const fillHsv = hexToHsv(tone.fill);
+    const inkHsv = hexToHsv(tone.ink);
+    const dh = Math.abs(((fillHsv.h - inkHsv.h + 540) % 360) - 180);
+    assert.ok(dh < 6, `${theme} ${hex}: matiz da tinta ${inkHsv.h.toFixed(0)} ≠ fundo ${fillHsv.h.toFixed(0)}`);
+    assert.ok(inkHsv.v < 0.45, `${theme} ${hex}: tinta tonal deve ser escura (V ${inkHsv.v.toFixed(2)})`);
   }
 }
-assert.equal(verseActionTone("#4066b8", "light").ink, "#1c1c1c", "bleu moyen → encre sombre (avant : blanc à 2.5:1)");
-assert.equal(readableInkOn("#0d1117"), "#ffffff");
-assert.equal(readableInkOn("#ffd400"), "#0d1117");
 
 // Nome da família (a11y): estável entre temas — a matiz é preservada.
 for (const theme of ["light", "dark"] as const) {
