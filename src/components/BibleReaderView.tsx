@@ -139,7 +139,6 @@ import { useBibleOverlayController } from "../hooks/useBibleOverlayController";
 import { usePassageBarController } from "../hooks/usePassageBarController";
 import { CircularColorEditor } from "./CircularColorEditor";
 import { ACTIVITY_UI_ENABLED } from "../activityLog";
-import { formatPlanProgressBadge } from "../features/reading-plans/domain/formatPlanProgressBadge";
 import type { PlanReadingChrome } from "../features/reading-plans/presentation/hooks/usePlanReadingSession";
 import { PlanStageNotePanel } from "../features/reading-plans/presentation/PlanStageNotePanel";
 import {
@@ -4237,7 +4236,8 @@ export function BibleReaderView({
 
   /**
    * Retorno ao plano no topo — o mesmo padrão do retorno de estudo:
-   * [‹ Retourner à <plano> n/n] (ecrã do plano) · [✕] (sai do plano).
+   * [‹ Retourner à <plano>] (ecrã do plano) · [✕] (sai do plano). O
+   * progresso do plano vive no filete do navbar (sem badge).
    * Regra: `readerTopBar` → « planReturn ».
    */
   function renderPlanReturnTop() {
@@ -4245,7 +4245,6 @@ export function BibleReaderView({
     const planLabel =
       planReading.planName?.trim() || t("plan.returnToPlans");
     const fullLabel = t("study.returnToLabel", { label: planLabel });
-    const progress = formatPlanProgressBadge(planReading);
     const exit = onExitPlanToHub ?? onBack;
     return (
       <div className="bible-yv-tools-menu is-section-flow">
@@ -4253,15 +4252,10 @@ export function BibleReaderView({
           type="button"
           className="bible-yv-section-return"
           onClick={() => (onBack ?? exit)?.()}
-          aria-label={progress ? `${fullLabel} · ${progress}` : fullLabel}
+          aria-label={fullLabel}
         >
           <YvIcon name="chevron_left" className="bible-yv-section-return-icon" />
           <span className="bible-yv-section-return-label">{fullLabel}</span>
-          {progress ? (
-            <span className="bible-yv-section-return-badge" aria-hidden="true">
-              {progress}
-            </span>
-          ) : null}
         </button>
         <button
           type="button"

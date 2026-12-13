@@ -37,12 +37,6 @@ export type PlanReadingChrome = {
   /** › com mais passagens no dia: abre a seguinte (sem marcar o dia). */
   onNextPassage: (() => void) | null;
   stageName?: string;
-  /** Index 1-based de l’étape parmi les étapes avec jours. */
-  stageIndex: number;
-  stageCount: number;
-  /** Jour 1-based dans l’étape courante. */
-  stageDayIndex: number;
-  stageDayCount: number;
   stepIndex: number;
   stepCount: number;
   /** Progresso do plano inteiro (dias lidos / total), 0–1. */
@@ -143,13 +137,6 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
     const nextStep = steps[stepIndex + 1];
     const isStageLast =
       lastInDay && (!nextStep || nextStep.etapeOrder !== step.etapeOrder);
-    const stageIndex = Math.max(1, stageOrders.indexOf(step.etapeOrder) + 1);
-    const stageSteps = steps.filter((s) => s.etapeOrder === step.etapeOrder);
-    const stageDayIndex = Math.max(
-      1,
-      stageSteps.findIndex((s) => s.jour === step.jour) + 1,
-    );
-    const stageDayCount = stageSteps.length;
     const counts = progressCounts(activePlan, loadPlanProgress(activePlan.id));
 
     return {
@@ -166,10 +153,6 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       isLast: lastInDay && stepIndex >= steps.length - 1,
       isStageLast,
       stageName: step.etapeName || undefined,
-      stageIndex,
-      stageCount,
-      stageDayIndex,
-      stageDayCount,
       stepIndex,
       stepCount: steps.length,
       planProgress: counts.total > 0 ? counts.done / counts.total : 0,
