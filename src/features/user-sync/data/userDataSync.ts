@@ -14,17 +14,9 @@
  * - logout envia o pendente antes de limpar o aparelho.
  */
 
-import {
-  deleteDoc,
-  doc,
-  getDoc,
-  onSnapshot,
-  onSnapshotsInSync,
-  setDoc,
-  type Firestore,
-  type Unsubscribe,
-} from "firebase/firestore";
-import { ensureFirebase, getFirebaseDb } from "../../../lib/firebase";
+/* Só tipos: o SDK do Firestore é carregado sob pedido (firestoreSdk). */
+import type { Firestore, Unsubscribe } from "firebase/firestore";
+import { ensureFirestore, firestoreSdk, getFirebaseDb } from "../../../lib/firebase";
 import {
   persistLocalString,
   removePersistedString,
@@ -143,7 +135,7 @@ export function subscribeSyncInfo(onChange: (info: SyncInfo) => void): () => voi
 
 function pathDoc(db: Firestore, path: string) {
   const [col, uid, sub, id] = path.split("/");
-  return doc(db, col!, uid!, sub!, id!);
+  return firestoreSdk().doc(db, col!, uid!, sub!, id!);
 }
 
 /* ---------------------------------------------------------------- local */
@@ -252,9 +244,9 @@ async function pushStores(
     settleSyncStatus();
     return;
   }
-  const ready = await ensureFirebase();
-  if (!ready) return;
-  const { db } = ready;
+  const db = await ensureFirestore();
+  if (!db) return;
+  const { setDoc } = firestoreSdk();
   const sentAt = nowIso();
   setSyncStatus(isOnline() ? "pending" : "offline");
 
@@ -376,7 +368,7 @@ function stopListeners() {
 /** Pull de todos os documentos → fusão → envio do que ficou pendente. */
 async function reconcile(db: Firestore, uid: string): Promise<void> {
   const snaps = await Promise.all(
-    SYNCED_STORES.map((store) => getDoc(pathDoc(db, store.docPath(uid)))),
+    SYNCED_STORES.map((store) => firestoreSdk().getDoc(pathDoc(db, store.docPath(uid)))),
   );
   if (currentUid !== uid) return;
   SYNCED_STORES.forEach((store, i) => {
@@ -424,14 +416,14 @@ export async function startUserDataSync(uid: string): Promise<void> {
     !isOnline() ? "offline" : hasPendingStores() ? "pending" : "synced",
   );
 
-  const ready = await ensureFirebase();
-  if (!ready) {
+  const db = await ensureFirestore();
+  if (!db) {
     setSyncStatus("offline");
     return;
   }
   if (currentUid !== uid) return;
-  const { db } = ready;
   currentDb = db;
+  const { onSnapshot, onSnapshotsInSync } = firestoreSdk();
 
   for (const store of SYNCED_STORES) {
     unsubs.push(
@@ -478,8 +470,9 @@ export function clearPersonalLocalData(): void {
 }
 
 export async function deleteUserCloudData(uid: string): Promise<void> {
-  const db = getFirebaseDb() ?? (await ensureFirebase())?.db;
+  const db = getFirebaseDb() ?? (await ensureFirestore());
   if (!db) return;
+  const { deleteDoc } = firestoreSdk();
   await Promise.all(
     SYNCED_STORES.map((store) =>
       deleteDoc(pathDoc(db, store.docPath(uid))).catch(() => undefined),

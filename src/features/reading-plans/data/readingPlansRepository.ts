@@ -2,23 +2,20 @@
  * Data — repositório Firestore `reading_plans` (sem UI).
  */
 
-import {
-  collection,
-  getDocs,
-  onSnapshot,
-  query,
-  where,
-  type DocumentData,
-  type FirestoreError,
-  type QuerySnapshot,
-  type Unsubscribe,
+/* Só tipos: o SDK do Firestore é carregado sob pedido (firestoreSdk). */
+import type {
+  DocumentData,
+  Firestore,
+  FirestoreError,
+  QuerySnapshot,
+  Unsubscribe,
 } from "firebase/firestore";
 import {
   normalizeReadingPlan,
   normalizeReadingPlanDocument,
 } from "../domain/normalizeReadingPlan";
 import type { ReadingPlan, ReadingPlanFirestoreDoc } from "../domain/types";
-import { ensureReadingPlansFirestore, getReadingPlansFirestore } from "./firestoreDb";
+import { ensureFirestore, firestoreSdk, getFirebaseDb } from "./firestoreDb";
 import { savePublishedPlansCache } from "./readingPlansLocalCache";
 
 export const READING_PLANS_COLLECTION = "reading_plans";
@@ -65,7 +62,8 @@ function mapSnapshot(snap: QuerySnapshot<DocumentData>): ReadingPlansSnapshot {
   };
 }
 
-function publishedPlansQuery(db: NonNullable<ReturnType<typeof getReadingPlansFirestore>>) {
+function publishedPlansQuery(db: Firestore) {
+  const { collection, query, where } = firestoreSdk();
   return query(
     collection(db, READING_PLANS_COLLECTION),
     where("isPublished", "==", true),
@@ -79,10 +77,10 @@ function publishedPlansQuery(db: NonNullable<ReturnType<typeof getReadingPlansFi
 export function subscribePublishedReadingPlans(
   options: SubscribePublishedPlansOptions,
 ): Unsubscribe | null {
-  const db = getReadingPlansFirestore();
+  const db = getFirebaseDb();
   if (!db) return null;
 
-  return onSnapshot(
+  return firestoreSdk().onSnapshot(
     publishedPlansQuery(db),
     (snap) => {
       const mapped = mapSnapshot(snap);
@@ -97,7 +95,7 @@ export function subscribePublishedReadingPlans(
 
 /** Garante DB pronto antes da primeira subscrição. */
 export async function warmupReadingPlansRepository(): Promise<boolean> {
-  const db = await ensureReadingPlansFirestore();
+  const db = await ensureFirestore();
   return db != null;
 }
 
@@ -106,10 +104,10 @@ export async function warmupReadingPlansRepository(): Promise<boolean> {
  * Falha silenciosa se offline — o hook usa o cache em disco.
  */
 export async function pullPublishedReadingPlans(): Promise<ReadingPlansSnapshot | null> {
-  const db = await ensureReadingPlansFirestore();
+  const db = await ensureFirestore();
   if (!db) return null;
   try {
-    const snap = await getDocs(publishedPlansQuery(db));
+    const snap = await firestoreSdk().getDocs(publishedPlansQuery(db));
     const mapped = mapSnapshot(snap);
     if (mapped.plans.length > 0) {
       savePublishedPlansCache(mapped.plans);
@@ -144,9 +142,10 @@ export function subscribeEditorReadingPlans(options: {
   onData: (snapshot: EditorReadingPlansSnapshot) => void;
   onError?: (error: FirestoreError) => void;
 }): Unsubscribe | null {
-  const db = getReadingPlansFirestore();
+  const db = getFirebaseDb();
   if (!db) return null;
 
+  const { collection, onSnapshot } = firestoreSdk();
   const ref = collection(db, READING_PLANS_COLLECTION);
   return onSnapshot(
     ref,

@@ -1,19 +1,19 @@
 /**
  * Init Firebase único (Auth + Firestore offline persistent cache).
  * Textos bíblicos / índices de busca NÃO passam por aqui.
+ *
+ * Desempenho: o SDK do Firestore (~1,5 MB de fonte, com re2js/webchannel)
+ * NÃO entra no bundle inicial — `ensureFirestore()` carrega-o por import()
+ * só quando há sync/planos. `ensureFirebase()` (App + Auth) é leve.
  */
 
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 import { getAuth, type Auth } from "firebase/auth";
-import {
-  getFirestore,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  persistentSingleTabManager,
-  type Firestore,
-} from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
+
+/** Módulo `firebase/firestore` (carregado sob pedido). */
+export type FirestoreSdk = typeof import("firebase/firestore");
 
 type FirebaseWebOptions = {
   apiKey: string;
@@ -53,9 +53,10 @@ export function getFirebaseWebOptionsForInit(): FirebaseWebOptions | null {
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
+let sdk: FirestoreSdk | null = null;
 let appCheckStarted = false;
-let initPromise: Promise<{ app: FirebaseApp; auth: Auth; db: Firestore } | null> | null =
-  null;
+let initPromise: Promise<{ app: FirebaseApp; auth: Auth } | null> | null = null;
+let dbPromise: Promise<Firestore | null> | null = null;
 
 /**
  * App Check opcional — só arranca se `VITE_FIREBASE_APPCHECK_SITE_KEY` estiver definida.
@@ -98,8 +99,15 @@ function getOrInitAuth(firebaseApp: FirebaseApp): Auth {
   return auth;
 }
 
-function getOrInitDb(firebaseApp: FirebaseApp): Firestore {
+function getOrInitDb(firebaseApp: FirebaseApp, fs: FirestoreSdk): Firestore {
   if (db) return db;
+  const {
+    getFirestore,
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+    persistentSingleTabManager,
+  } = fs;
   try {
     db = initializeFirestore(firebaseApp, {
       localCache: persistentLocalCache({
@@ -133,15 +141,13 @@ function getOrInitDb(firebaseApp: FirebaseApp): Firestore {
 }
 
 /**
- * Inicializa App + Auth + Firestore (cache persistente multi-aba).
- * Seguro chamar várias vezes.
+ * Inicializa App + Auth (leve: sem Firestore). Seguro chamar várias vezes.
  */
 export async function ensureFirebase(): Promise<{
   app: FirebaseApp;
   auth: Auth;
-  db: Firestore;
 } | null> {
-  if (app && auth && db) return { app, auth, db };
+  if (app && auth) return { app, auth };
   if (!isFirebaseConfigured()) return null;
   if (initPromise) return initPromise;
 
@@ -150,8 +156,7 @@ export async function ensureFirebase(): Promise<{
     if (!firebaseApp) return null;
     ensureAppCheck(firebaseApp);
     const firebaseAuth = getOrInitAuth(firebaseApp);
-    const firestore = getOrInitDb(firebaseApp);
-    return { app: firebaseApp, auth: firebaseAuth, db: firestore };
+    return { app: firebaseApp, auth: firebaseAuth };
   })();
 
   try {
@@ -173,16 +178,36 @@ export function getFirebaseAuth(): Auth | null {
   return getOrInitAuth(firebaseApp);
 }
 
+/**
+ * Firestore (cache persistente multi-aba): carrega o SDK por import() na 1.ª
+ * chamada (chunk à parte) e inicializa a DB. Seguro chamar várias vezes.
+ */
+export async function ensureFirestore(): Promise<Firestore | null> {
+  if (db) return db;
+  if (dbPromise) return dbPromise;
+  dbPromise = (async () => {
+    const ready = await ensureFirebase();
+    if (!ready) return null;
+    sdk ??= await import("firebase/firestore");
+    return getOrInitDb(ready.app, sdk);
+  })().catch((error) => {
+    console.error("[firebase] firestore", error);
+    dbPromise = null;
+    return null;
+  });
+  return dbPromise;
+}
+
+/** DB já inicializada (síncrono) ou null. */
 export function getFirebaseDb(): Firestore | null {
   return db;
 }
 
-/** Compat reading-plans. */
-export async function ensureReadingPlansFirestore(): Promise<Firestore | null> {
-  const ready = await ensureFirebase();
-  return ready?.db ?? null;
-}
-
-export function getReadingPlansFirestore(): Firestore | null {
-  return db;
+/**
+ * Funções do SDK do Firestore — válido depois de `ensureFirestore()` (ou de
+ * `getFirebaseDb()` não nulo, que implica o SDK carregado).
+ */
+export function firestoreSdk(): FirestoreSdk {
+  if (!sdk) throw new Error("[firebase] Firestore ainda não carregado");
+  return sdk;
 }

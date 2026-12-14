@@ -3,8 +3,7 @@
  */
 
 export {
-  ensureReadingPlansFirestore,
-  getReadingPlansFirestore,
-  ensureFirebase,
+  ensureFirestore,
+  firestoreSdk,
   getFirebaseDb,
 } from "../../../lib/firebase";

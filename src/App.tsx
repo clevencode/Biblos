@@ -1,5 +1,7 @@
 import {
+  lazy,
   startTransition,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -42,7 +44,6 @@ import {
   SignInModal,
   useConsumerAuth,
 } from "./features/consumer-auth";
-import { AdminReadingPlansWorkspace } from "./features/reading-plans/presentation/admin/AdminReadingPlansWorkspace";
 import { useUiLocale } from "./i18n/UiLocaleContext";
 import { useNarrow } from "./layout";
 import { BIBLE_COMPACT_TOOLS_MENU } from "./bible/bibleChromeLayout";
@@ -61,12 +62,23 @@ import {
   languageForVersion,
   versionBadgeFor,
 } from "./bible/readingScope";
-import { EditorialAdminApp } from "./features/editorial-auth/presentation/EditorialAdminApp";
 import {
   applyPendingSwUpdate,
   subscribeSwUpdate,
 } from "./swUpdateManager";
 import { InstallBanner } from "./components/InstallBanner";
+
+/* Ecrãs só de admin: chunks à parte, fora do arranque de quem lê. */
+const AdminReadingPlansWorkspace = lazy(() =>
+  import("./features/reading-plans/presentation/admin/AdminReadingPlansWorkspace").then(
+    (m) => ({ default: m.AdminReadingPlansWorkspace }),
+  ),
+);
+const EditorialAdminApp = lazy(() =>
+  import("./features/editorial-auth/presentation/EditorialAdminApp").then((m) => ({
+    default: m.EditorialAdminApp,
+  })),
+);
 import { PullToRelaunchIndicator } from "./components/PullToRelaunchIndicator";
 import { useApkUpdate } from "./hooks/useApkUpdate";
 import { usePwaInstall } from "./hooks/usePwaInstall";
@@ -104,12 +116,14 @@ export function App() {
 
   if (editorialAdmin) {
     return (
-      <EditorialAdminApp
-        onExit={() => {
-          window.location.hash = "";
-          setEditorialAdmin(false);
-        }}
-      />
+      <Suspense fallback={null}>
+        <EditorialAdminApp
+          onExit={() => {
+            window.location.hash = "";
+            setEditorialAdmin(false);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -625,10 +639,12 @@ function BiblosConsumerApp() {
                     aria-labelledby="shell-label-admin"
                     className="pane-body account-shell-panel admin-shell-panel"
                   >
-                    <AdminReadingPlansWorkspace
-                      embedded
-                      userEmail={user?.email ?? null}
-                    />
+                    <Suspense fallback={null}>
+                      <AdminReadingPlansWorkspace
+                        embedded
+                        userEmail={user?.email ?? null}
+                      />
+                    </Suspense>
                   </div>
                 ) : null}
                 <PlanDiscoverPanel

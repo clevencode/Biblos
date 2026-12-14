@@ -2,18 +2,12 @@
  * Data — gravações Firestore (somente após Auth editorial).
  */
 
-import {
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  setDoc,
-  type FieldValue,
-} from "firebase/firestore";
+import type { FieldValue } from "firebase/firestore";
 import { requireEditorialUser } from "../../editorial-auth/data/editorialFirebaseAuth";
 import { canPersistReadingPlan } from "../domain/planSaveRules";
 import { slugifyPlanId } from "../domain/planSlug";
 import type { ReadingPlanEtape } from "../domain/types";
-import { ensureReadingPlansFirestore, getReadingPlansFirestore } from "./firestoreDb";
+import { ensureFirestore, firestoreSdk } from "./firestoreDb";
 import { READING_PLANS_COLLECTION } from "./readingPlansRepository";
 
 export type ReadingPlanWritePayload = {
@@ -29,9 +23,9 @@ export async function upsertReadingPlan(
   payload: ReadingPlanWritePayload,
 ): Promise<{ id: string }> {
   await requireEditorialUser();
-  await ensureReadingPlansFirestore();
-  const db = getReadingPlansFirestore();
+  const db = await ensureFirestore();
   if (!db) throw new Error("Firestore indisponible");
+  const { doc, serverTimestamp, setDoc } = firestoreSdk();
 
   const id = slugifyPlanId(planId || payload.title);
   if (!id) throw new Error("Identifiant de plan invalide");
@@ -60,9 +54,9 @@ export async function upsertReadingPlan(
 export async function deleteReadingPlan(planId: string): Promise<void> {
   const user = await requireEditorialUser();
   void user;
-  await ensureReadingPlansFirestore();
-  const db = getReadingPlansFirestore();
+  const db = await ensureFirestore();
   if (!db) throw new Error("Firestore indisponible");
+  const { deleteDoc, doc } = firestoreSdk();
   const id = slugifyPlanId(planId);
   if (!id) throw new Error("Identifiant invalide");
   await deleteDoc(doc(db, READING_PLANS_COLLECTION, id));
