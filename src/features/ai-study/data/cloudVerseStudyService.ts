@@ -17,7 +17,8 @@ import { studyReferenceLabel } from "./mockVerseStudyService";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
 export const VERSE_TEXT_MAX = 1500;
-const TIMEOUT_MS = 35_000;
+/** Acima do timeout do servidor (45 s): o erro amigável dele chega primeiro. */
+const TIMEOUT_MS = 55_000;
 
 function codeForStatus(status: number): StudyErrorCode {
   if (status === 429) return "rate_limited";

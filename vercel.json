@@ -6,7 +6,7 @@
       "includeFiles": "data/bible/s21/**"
     },
     "api/bible-study.mjs": {
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "headers": [

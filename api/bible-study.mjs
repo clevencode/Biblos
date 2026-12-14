@@ -8,7 +8,8 @@
  * que começa por VITE_ entra no bundle do cliente.
  *
  * Proteções: só POST + JSON, corpo ≤ 8 KB, campos validados/sanitizados,
- * limite por IP, Origin conhecida, timeout, max_tokens 700, erros genéricos
+ * limite por IP, Origin conhecida, timeout 45 s, max_tokens 700, raciocínio
+ * "low" (custo e latência), erros genéricos
  * (detalhes só no log do servidor, nunca a chave).
  */
 import OpenAI from "openai";
@@ -26,6 +27,13 @@ const XAI_BASE_URL = "https://api.x.ai/v1";
 /** Modelo configurável sem redeploy de código (Vercel env `XAI_MODEL`). */
 const DEFAULT_MODEL = "grok-4.7";
 const MAX_TOKENS = 700;
+/**
+ * grok-4.x raciocina antes de responder: em "low" o estudo leva ~11 s
+ * (medido: ~330 tokens de raciocínio) contra ~37 s e ~2500 tokens no default.
+ */
+const REASONING_EFFORT = "low";
+/** Abaixo do maxDuration da função (vercel.json: 60 s); sem retry (dobraria a espera). */
+const XAI_TIMEOUT_MS = 45_000;
 
 /** Origens do app (web prod, dev Vite, WebView Capacitor). CSV extra: STUDY_ALLOWED_ORIGINS. */
 const DEFAULT_ORIGINS = [
@@ -128,10 +136,16 @@ export async function handleBibleStudy(req, res, options = {}) {
   }
 
   try {
-    const client = new OpenAI({ apiKey, baseURL: XAI_BASE_URL, timeout: 25_000, maxRetries: 1 });
+    const client = new OpenAI({
+      apiKey,
+      baseURL: XAI_BASE_URL,
+      timeout: XAI_TIMEOUT_MS,
+      maxRetries: 0,
+    });
     const completion = await client.chat.completions.create({
       model: env.XAI_MODEL || DEFAULT_MODEL,
       max_tokens: MAX_TOKENS,
+      reasoning_effort: REASONING_EFFORT,
       temperature: 0.4,
       response_format: { type: "json_object" },
       messages: buildStudyMessages(input),
