@@ -1,14 +1,13 @@
 /**
- * Aba « Étude » do painel do versículo (MVP de UI): estudo investigativo da
- * seleção — língua original, contexto histórico e cultural, pistas com
- * versículos — e conversa com a IA (padrão chat: pergunta e resposta logo
- * abaixo do título). A barra de pergunta é UMA só, do leitor, fixa sobre o
- * navbar; o painel recebe as perguntas por `askRequest`.
- * Dados pela porta `VerseStudyService` (mock hoje, IA na cloud depois).
+ * Aba « Étude » do painel do versículo: conversa com a IA sobre a seleção
+ * (padrão chat: pergunta e resposta logo abaixo do título). Sem estudo
+ * pré-definido — a IA só responde ao que o leitor pergunta. A barra de
+ * pergunta é UMA só, do leitor, fixa sobre o navbar; o painel recebe as
+ * perguntas por `askRequest`. Dados pela porta `VerseStudyService`.
  *
  * O leitor monta-o com `key` = seleção: mudar de versículos recomeça o estado.
- * Sessão por seleção (memória): conversa, estudo e scroll sobrevivem ao salto
- * para uma referência e ao « Retourner » (o painel remonta igual).
+ * Sessão por seleção (memória): conversa e scroll sobrevivem ao salto para
+ * uma referência e ao « Retourner » (o painel remonta igual).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
@@ -18,7 +17,6 @@ import {
   type StudyErrorCode,
   type StudyRef,
   type VerseStudyAnswer,
-  type VerseStudyInsight,
   type VerseStudyRequest,
   type VerseStudyService,
 } from "../domain/types";
@@ -33,12 +31,14 @@ const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
   failed: "study.ai.error",
 };
 import { verseStudyService } from "../data/verseStudyService";
-import { cachedStudy, readCachedStudy, studyCacheKey } from "../data/studyCache";
+import { studyReferenceLabel } from "../data/mockVerseStudyService";
 import { StudyLoading } from "./StudyLoading";
-import { studySelectionScope, type StudyAskRequest } from "../domain/studyScope";
+import {
+  studySelectionScope,
+  type StudyAskRequest,
+} from "../domain/studyScope";
 
 type StudySession = {
-  insight: VerseStudyInsight | null;
   thread: Exchange[];
   scrollTop: number;
   /** Último pedido da barra já perguntado (não repetir ao remontar). */
@@ -55,7 +55,6 @@ function readSession(scope: string): StudySession | undefined {
 
 function writeSession(scope: string, patch: Partial<StudySession>) {
   const prev = sessions.get(scope) ?? {
-    insight: null,
     thread: [],
     scrollTop: 0,
     askedId: null,
@@ -84,11 +83,6 @@ type Props = VerseStudyRequest & {
   onOpenRef: (usfm: string) => void;
   service?: VerseStudyService;
 };
-
-type Load =
-  | { status: "loading" }
-  | { status: "error"; code: StudyErrorCode }
-  | { status: "ready"; insight: VerseStudyInsight };
 
 /** Uma troca da conversa: a pergunta fica sempre visível. */
 type Exchange = {
@@ -124,14 +118,6 @@ export function VerseAiStudyPanel({
   const scope = studySelectionScope(bookId, chapterId, verses);
   /* Remontagem (Retourner): estado lido da sessão da seleção, sem piscar. */
   const [initial] = useState(() => readSession(scope));
-  /* Sessão (Retourner) ou cache persistente: estudo já pronto, sem espera. */
-  const [cachedInsight] = useState(
-    () => initial?.insight ?? readCachedStudy(studyCacheKey(service, request)),
-  );
-  const [load, setLoad] = useState<Load>(() =>
-    cachedInsight ? { status: "ready", insight: cachedInsight } : { status: "loading" },
-  );
-  const [retry, setRetry] = useState(0);
   /* Pedidos em curso continuam: a resposta chega pela sessão (settleExchange). */
   const [thread, setThread] = useState<Exchange[]>(() => initial?.thread ?? []);
   const nextIdRef = useRef(
@@ -148,30 +134,11 @@ export function VerseAiStudyPanel({
     };
   }, [scope]);
 
-  useEffect(() => {
-    if (load.status === "ready") writeSession(scope, { insight: load.insight });
-  }, [scope, load]);
-
   /* Repõe o scroll da sessão ao remontar (uma vez, após o 1.º layout). */
   useEffect(() => {
     const top = initial?.scrollTop ?? 0;
     if (top > 0 && rootRef.current) rootRef.current.scrollTop = top;
   }, [initial]);
-
-  useEffect(() => {
-    if (retry === 0 && cachedInsight) return;
-    let stale = false;
-    setLoad({ status: "loading" });
-    /* Deduplicado (StrictMode/remontar = 1 pedido); Réessayer ignora a cache. */
-    cachedStudy(service, request, { force: retry > 0 })
-      .then((insight) => !stale && setLoad({ status: "ready", insight }))
-      .catch((error) => !stale && setLoad({ status: "error", code: studyErrorCode(error) }));
-    return () => {
-      stale = true;
-    };
-    // cachedInsight: só decide no 1.º carregamento (sessão/cache já têm o estudo).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request, service, retry]);
 
   function ask(question: string) {
     const id = nextIdRef.current++;
@@ -189,7 +156,10 @@ export function VerseAiStudyPanel({
       .ask(request, question, history)
       .then((answer) => settleExchange(scope, id, { status: "done", answer }))
       .catch((error) =>
-        settleExchange(scope, id, { status: "error", code: studyErrorCode(error) }),
+        settleExchange(scope, id, {
+          status: "error",
+          code: studyErrorCode(error),
+        }),
       );
   }
 
@@ -246,7 +216,7 @@ export function VerseAiStudyPanel({
         >
           <p className="ai-study-question">{item.question}</p>
           {item.status === "pending" ? (
-            <StudyLoading kind="answer" />
+            <StudyLoading />
           ) : item.status === "error" ? (
             <p className="ai-study-muted" role="alert">
               {t(STUDY_ERROR_COPY[item.code ?? "failed"])}
@@ -272,98 +242,17 @@ export function VerseAiStudyPanel({
         writeSession(scope, { scrollTop: event.currentTarget.scrollTop })
       }
     >
-      {load.status === "ready" ? (
-        <header className="ai-study-head">
-          <p className="ai-study-kicker">{t("study.ai.kicker")}</p>
-          <h3 className="ai-study-title">{load.insight.reference}</h3>
-          {service.demo ? <p className="ai-study-muted">{t("study.ai.demo")}</p> : null}
-        </header>
-      ) : null}
+      <header className="ai-study-head">
+        <p className="ai-study-kicker">{t("study.ai.kicker")}</p>
+        <h3 className="ai-study-title">{studyReferenceLabel(request)}</h3>
+        {service.demo ? (
+          <p className="ai-study-muted">{t("study.ai.demo")}</p>
+        ) : null}
+      </header>
 
-      {conversation}
-
-      {load.status === "loading" ? (
-        <div className="ai-study-status">
-          <StudyLoading kind="study" />
-        </div>
-      ) : load.status === "error" ? (
-        <div className="ai-study-status" role="alert">
-          <p className="ai-study-muted">{t(STUDY_ERROR_COPY[load.code])}</p>
-          <button
-            type="button"
-            className="ai-study-ref"
-            onClick={() => setRetry((n) => n + 1)}
-          >
-            {t("study.ai.retry")}
-          </button>
-        </div>
-      ) : (
-        renderInsight(load.insight)
-      )}
+      {conversation ?? <p className="ai-study-muted">{t("study.ai.empty")}</p>}
     </div>
   );
-
-  function renderInsight(insight: VerseStudyInsight) {
-    return (
-      <>
-        <section className="ai-study-section">
-          <h4>{t(`study.ai.lang.${insight.language}`)}</h4>
-          {insight.words.length ? (
-            <dl className="ai-study-words">
-              {insight.words.map((word) => (
-                <div key={word.original} className="ai-study-word">
-                  <dt>
-                    <span
-                      className="ai-study-original"
-                      lang={insight.language === "greek" ? "grc" : "hbo"}
-                    >
-                      {word.original}
-                    </span>
-                    <span className="ai-study-translit">
-                      {word.transliteration}
-                      {word.strong ? ` · ${word.strong}` : ""}
-                    </span>
-                  </dt>
-                  <dd>{word.gloss}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="ai-study-muted">{t("study.ai.noWords")}</p>
-          )}
-        </section>
-
-        <section className="ai-study-section">
-          <h4>{t("study.ai.historical")}</h4>
-          <p>{insight.historical}</p>
-        </section>
-
-        <section className="ai-study-section">
-          <h4>{t("study.ai.cultural")}</h4>
-          <p>{insight.cultural}</p>
-        </section>
-
-        <section className="ai-study-section">
-          <h4>{t("study.ai.questions")}</h4>
-          <ul className="ai-study-questions">
-            {insight.questions.map((item) => (
-              <li key={item.question}>
-                <p>{item.question}</p>
-                {refChips(item.refs)}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {insight.related.length ? (
-          <section className="ai-study-section">
-            <h4>{t("study.ai.related")}</h4>
-            {refChips(insight.related)}
-          </section>
-        ) : null}
-      </>
-    );
-  }
 }
 
 /** Para `React.lazy` no leitor (chunk à parte, só com acesso à IA). */

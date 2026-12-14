@@ -1,9 +1,9 @@
 /**
  * 📁 src/features/ai-study/data/cloudVerseStudyService.ts  (cliente)
  *
- * Serviço « cloud » do estudo: chama SÓ o nosso endpoint POST /api/bible-study
- * (api/bible-study.mjs), que fala com o Grok no servidor — estudo do passagem
- * e conversa livre (pergunta + últimas trocas). Este ficheiro não
+ * Serviço « cloud » da conversa: chama SÓ o nosso endpoint POST /api/bible-study
+ * (api/bible-study.mjs), que fala com o Grok no servidor — pergunta livre +
+ * últimas trocas, ancorada no passagem selecionado. Este ficheiro não
  * conhece nem importa nenhuma chave: a XAI_API_KEY existe apenas no servidor.
  * `apiUrl()` resolve a origem de produção no APK Capacitor.
  */
@@ -13,7 +13,6 @@ import {
   type StudyErrorCode,
   type StudyTurn,
   type VerseStudyAnswer,
-  type VerseStudyInsight,
   type VerseStudyRequest,
   type VerseStudyService,
 } from "../domain/types";
@@ -42,7 +41,7 @@ const HISTORY_ANSWER_MAX = 800;
 /** POST ao nosso endpoint; erros → StudyServiceError com código para a UI. */
 async function postStudy<T>(
   request: VerseStudyRequest,
-  extra: { question?: string; history?: StudyTurn[] } = {},
+  extra: { question: string; history: StudyTurn[] },
 ): Promise<T> {
   const verseText = request.verseText.trim().slice(0, VERSE_TEXT_MAX);
   if (!verseText) throw new StudyServiceError("invalid");
@@ -74,7 +73,9 @@ async function postStudy<T>(
   } finally {
     clearTimeout(timer);
   }
-  const { data } = await readApiJson<{ ok?: boolean; error?: string } & T>(response);
+  const { data } = await readApiJson<{ ok?: boolean; error?: string } & T>(
+    response,
+  );
   if (!response.ok || !data?.ok) {
     throw new StudyServiceError(codeForStatus(response.status), data?.error);
   }
@@ -83,31 +84,13 @@ async function postStudy<T>(
 
 function isAnswer(value: unknown): value is VerseStudyAnswer {
   const v = value as Partial<VerseStudyAnswer> | null;
-  return Boolean(v && typeof v.text === "string" && v.text && Array.isArray(v.refs));
-}
-
-/** Guarda mínima: o servidor já normaliza; o cliente não confia às cegas. */
-function isInsight(value: unknown): value is VerseStudyInsight {
-  const v = value as Partial<VerseStudyInsight> | null;
   return Boolean(
-    v &&
-      typeof v.reference === "string" &&
-      typeof v.historical === "string" &&
-      typeof v.cultural === "string" &&
-      Array.isArray(v.words) &&
-      Array.isArray(v.questions) &&
-      Array.isArray(v.related),
+    v && typeof v.text === "string" && v.text && Array.isArray(v.refs),
   );
 }
 
 export const cloudVerseStudyService: VerseStudyService = {
   demo: false,
-
-  async study(request) {
-    const data = await postStudy<{ insight?: unknown }>(request);
-    if (!isInsight(data.insight)) throw new StudyServiceError("failed");
-    return data.insight;
-  },
 
   async ask(request, question, history) {
     const data = await postStudy<{ answer?: unknown }>(request, {

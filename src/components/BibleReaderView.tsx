@@ -46,7 +46,6 @@ import {
   type StudyAskRequest,
 } from "../features/ai-study/domain/studyScope";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
-import { StudyLoading } from "../features/ai-study/presentation/StudyLoading";
 import { useAiStudyAccess } from "../features/ai-study/data/aiStudyAccess";
 import { versionForMarkedBook } from "../bible/markVersion";
 
@@ -4425,13 +4424,7 @@ export function BibleReaderView({
               }`}
             >
               {aiStudyAllowed && verseActionsTab === "study" && selectedVerses.length ? (
-                <Suspense
-                  fallback={
-                    <div className="ai-study">
-                      <StudyLoading kind="study" />
-                    </div>
-                  }
-                >
+                <Suspense fallback={null}>
                 <VerseAiStudyPanel
                   key={studySelectionScope(bookId, chapterId, selectedVerses)}
                   bookId={bookId}
