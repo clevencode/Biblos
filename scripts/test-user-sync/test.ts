@@ -18,6 +18,11 @@ import {
   removeActivityById,
 } from "../../src/activityLog";
 import {
+  recordExchange,
+  deleteConversation,
+  getConversation,
+} from "../../src/features/ai-study/data/conversationStore";
+import {
   startUserDataSync,
   stopUserDataSync,
   flushUserDataBeforeSignOut,
@@ -190,6 +195,24 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   check("11b marca antiga do remoto chega ao local", hasMark("ROM.8:28"));
   check("11c remoção antiga (mais recente) vence marca local antiga", !hasMark("ROM.8:1"));
   check("11d marca só local é enviada", "EPH.2:8" in (legDoc?.entries ?? {}));
+  stopUserDataSync();
+
+  /* ===== 12. conversas com a IA entre aparelhos ===== */
+  storage.clear();
+  devices.clear();
+  current = "A";
+  await startUserDataSync(UID);
+  await wait(30);
+  const chat = { id: "chat-x", versionId: "s21", reference: "Qui est Rachel ?" };
+  recordExchange(chat, { question: "Qui est Rachel ?", answer: { text: "Genèse 29.", refs: [] }, at: Date.now() });
+  await wait(1400);
+  check("12a conversa IA no Firestore", "chat-x" in (doc("aiConversations")?.entries ?? {}));
+  await useDevice("B");
+  check("12b B recebe a conversa IA", getConversation("chat-x")?.exchanges.length === 1);
+  deleteConversation("chat-x");
+  await wait(1400);
+  await useDevice("A");
+  check("12c apagada em B some em A", getConversation("chat-x") === null);
   stopUserDataSync();
 
   console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

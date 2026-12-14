@@ -111,6 +111,30 @@ check(
   store.deleteConversation("GEN.30.4");
   check("apagar arquivada", store.listConversations().length === 0);
   check("vazio remove a chave do disco", !memory.has("biblos-ai-conversations-v1"));
+
+  /* Sync: substituir pela fusão ignora lixo; orçamento de bytes do documento. */
+  store.replaceConversationStore({
+    "GEN.1.1": { ...meta("GEN.1.1", "Genèse 1.1"), createdAt: 1, updatedAt: 1, archived: false, exchanges: [] },
+    lixo: { id: "lixo" },
+    "outro-id": { ...meta("GEN.1.2", "Genèse 1.2"), createdAt: 1, updatedAt: 1, archived: false, exchanges: [] },
+  });
+  check("fusão: só conversas válidas com id coerente", Object.keys(store.exportConversationStore()).join() === "GEN.1.1");
+  store.clearConversationStore();
+  const big = { text: "א".repeat(12_000), refs: [] };
+  for (let i = 0; i < 60; i += 1) {
+    store.recordExchange(
+      { id: `chat-${i}`, versionId: "s21", reference: `Q${i}` },
+      { question: `Q${i}`, answer: big, at: 10_000 + i },
+    );
+  }
+  const kept = store.listConversations();
+  const bytes = new TextEncoder().encode(JSON.stringify(store.exportConversationStore())).length;
+  check(
+    "orçamento de bytes: cabe no documento e ficam as mais recentes",
+    bytes <= store.MAX_STORE_BYTES + 1000 && kept.length < 60 && kept[0]!.id === "chat-59",
+    `${kept.length} conversas, ${bytes} bytes`,
+  );
+  store.clearConversationStore();
   const now = new Date(2026, 11, 13, 15).getTime();
   const day = 24 * 3600 * 1000;
   check(

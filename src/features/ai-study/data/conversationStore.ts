@@ -5,8 +5,10 @@
  * listar, arquivar, apagar. Dois tipos: conversa de passagem (aba
  * « Étude »; `id` = livro.capítulo.versículos, o `scope` do painel) e conversa
  * geral sobre a Bíblia (secção IA; `id` = `chat-…`, sem passagem).
- * Fica SÓ neste aparelho (localStorage); nada disto é sincronizado.
- * Também guarda a preferência « personalizar com a minha atividade ».
+ * Guardado no aparelho (localStorage) e sincronizado entre aparelhos pelo
+ * `user-sync` (store « aiConversations »: uma entrada por conversa, última
+ * alteração ganha, remoções incluídas). A preferência « personalizar com a
+ * minha atividade » fica só neste aparelho.
  */
 import type { VerseStudyAnswer } from "../domain/types";
 
@@ -15,6 +17,12 @@ const PERSONALIZE_KEY = "biblos-ai-personalize-v1";
 /** Tetos: o histórico não cresce sem limite no localStorage. */
 export const MAX_CONVERSATIONS = 100;
 export const MAX_EXCHANGES = 40;
+/**
+ * Orçamento em bytes (UTF-8) do histórico: o documento sincronizado (limite
+ * do Firestore: 1 MiB, com a meta) e o aparelho guardam o mesmo conjunto —
+ * as conversas mais recentes que cabem.
+ */
+export const MAX_STORE_BYTES = 750_000;
 
 export type StudyExchangeRecord = {
   question: string;
@@ -53,7 +61,9 @@ export function isPassageConversation(
   verses: number[];
 } {
   return Boolean(
-    conversation.bookId && conversation.chapterId && conversation.verses?.length,
+    conversation.bookId &&
+    conversation.chapterId &&
+    conversation.verses?.length,
   );
 }
 
@@ -67,7 +77,9 @@ const TITLE_MAX = 60;
 /** Título da conversa geral: início da 1.ª pergunta, numa linha. */
 export function chatTitle(question: string): string {
   const line = question.replace(/\s+/g, " ").trim();
-  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1).trimEnd()}…` : line;
+  return line.length > TITLE_MAX
+    ? `${line.slice(0, TITLE_MAX - 1).trimEnd()}…`
+    : line;
 }
 
 const listeners = new Set<() => void>();
@@ -76,18 +88,20 @@ function isConversation(value: unknown): value is StudyConversation {
   const v = value as Partial<StudyConversation> | null;
   return Boolean(
     v &&
-      typeof v.id === "string" &&
-      typeof v.reference === "string" &&
-      typeof v.updatedAt === "number" &&
-      (v.verses === undefined || Array.isArray(v.verses)) &&
-      Array.isArray(v.exchanges),
+    typeof v.id === "string" &&
+    typeof v.reference === "string" &&
+    typeof v.updatedAt === "number" &&
+    (v.verses === undefined || Array.isArray(v.verses)) &&
+    Array.isArray(v.exchanges),
   );
 }
 
 function readStore(): Store {
   try {
     if (typeof localStorage === "undefined") return {};
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as unknown;
+    const parsed = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? "{}",
+    ) as unknown;
     if (!parsed || typeof parsed !== "object") return {};
     return Object.fromEntries(
       Object.entries(parsed as Record<string, unknown>).filter(([, v]) =>
@@ -99,13 +113,27 @@ function readStore(): Store {
   }
 }
 
+const utf8 = new TextEncoder();
+
+/** Tetos: as mais recentes, até MAX_CONVERSATIONS e MAX_STORE_BYTES. */
+function keepNewest(store: Store): StudyConversation[] {
+  const kept: StudyConversation[] = [];
+  let bytes = 0;
+  for (const conversation of Object.values(store).sort(
+    (a, b) => b.updatedAt - a.updatedAt,
+  )) {
+    if (kept.length >= MAX_CONVERSATIONS) break;
+    bytes += utf8.encode(JSON.stringify(conversation)).length;
+    if (bytes > MAX_STORE_BYTES) break;
+    kept.push(conversation);
+  }
+  return kept;
+}
+
 function writeStore(store: Store) {
   try {
     if (typeof localStorage === "undefined") return;
-    /* Teto: ficam as mais recentes. */
-    const kept = Object.values(store)
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .slice(0, MAX_CONVERSATIONS);
+    const kept = keepNewest(store);
     if (kept.length) {
       localStorage.setItem(
         STORAGE_KEY,
@@ -162,16 +190,43 @@ export function deleteConversation(id: string): void {
   writeStore(store);
 }
 
+/* ——— Sync entre aparelhos (motor em features/user-sync) ——— */
+
+/** Estado local como mapa `id → conversa`. */
+export function exportConversationStore(): Record<string, StudyConversation> {
+  return readStore();
+}
+
+/** Substitui pelo resultado da fusão (entradas inválidas são ignoradas). */
+export function replaceConversationStore(
+  entries: Record<string, unknown>,
+): void {
+  writeStore(
+    Object.fromEntries(
+      Object.entries(entries).filter(
+        ([id, value]) => isConversation(value) && value.id === id,
+      ),
+    ) as Store,
+  );
+}
+
+/** Logout / apagar dados: limpa o histórico deste aparelho. */
+export function clearConversationStore(): void {
+  writeStore({});
+}
+
 /** Mudanças nesta aba e noutras (evento `storage`). */
 export function subscribeConversations(onChange: () => void): () => void {
   listeners.add(onChange);
   const onStorage = (event: StorageEvent) => {
     if (event.key === STORAGE_KEY || event.key === PERSONALIZE_KEY) onChange();
   };
-  if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
+  if (typeof window !== "undefined")
+    window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(onChange);
-    if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+    if (typeof window !== "undefined")
+      window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -180,7 +235,10 @@ export function subscribeConversations(onChange: () => void): () => void {
 export type RecencyGroup = "today" | "week" | "month" | "older";
 
 /** Grupo por data da última atividade (padrão das apps de IA). */
-export function recencyGroup(updatedAt: number, now = Date.now()): RecencyGroup {
+export function recencyGroup(
+  updatedAt: number,
+  now = Date.now(),
+): RecencyGroup {
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
   const day = 24 * 60 * 60 * 1000;

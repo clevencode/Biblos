@@ -21,3 +21,8 @@ export function userPlanProgressDoc(uid: string) {
 export function userActivityDoc(uid: string) {
   return `users/${uid}/activity/state`;
 }
+
+/** Conversas com a IA (perguntas e respostas; nunca textos bíblicos). */
+export function userAiConversationsDoc(uid: string) {
+  return `users/${uid}/aiConversations/state`;
+}

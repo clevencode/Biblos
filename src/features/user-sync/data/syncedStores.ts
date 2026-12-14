@@ -5,7 +5,8 @@
  * `chave → valor`. A fusão entre dispositivos (última alteração ganha,
  * remoções incluídas) é feita pelo motor, igual para todos.
  *
- * Nunca textos bíblicos: só dados pessoais (marcas, notas, planos, histórico).
+ * Nunca textos bíblicos: só dados pessoais (marcas, notas, planos, histórico,
+ * conversas com a IA).
  */
 
 import {
@@ -46,9 +47,17 @@ import {
   type PlanProgress,
   type PlanProgressStore,
 } from "../../reading-plans/domain/planProgress";
+import {
+  clearConversationStore,
+  exportConversationStore,
+  replaceConversationStore,
+  subscribeConversations,
+  type StudyConversation,
+} from "../../ai-study/data/conversationStore";
 import { metaFromTimes, type Entries, type MetaMap } from "./syncEntries";
 import {
   userActivityDoc,
+  userAiConversationsDoc,
   userHighlightsDoc,
   userNotesDoc,
   userPlanProgressDoc,
@@ -60,7 +69,8 @@ export type SyncedStoreId =
   | "notes"
   | "verseNotes"
   | "planProgress"
-  | "activity";
+  | "activity"
+  | "aiConversations";
 
 export type SyncedStore = {
   id: SyncedStoreId;
@@ -159,7 +169,8 @@ function planProgressFromEntries(entries: Entries): PlanProgressStore {
     const sep = key.lastIndexOf(PLAN_DAY_SEP);
     if (sep > 0) {
       const jour = Number(key.slice(sep + 1));
-      if (Number.isFinite(jour)) ensure(key.slice(0, sep)).completedJours.push(jour);
+      if (Number.isFinite(jour))
+        ensure(key.slice(0, sep)).completedJours.push(jour);
       continue;
     }
     const info = objectOf(value);
@@ -168,7 +179,9 @@ function planProgressFromEntries(entries: Entries): PlanProgressStore {
     if (typeof info.lastJour === "number") plan.lastJour = info.lastJour;
   }
   for (const plan of Object.values(store)) {
-    plan.completedJours = [...new Set(plan.completedJours)].sort((a, b) => a - b);
+    plan.completedJours = [...new Set(plan.completedJours)].sort(
+      (a, b) => a - b,
+    );
   }
   return store;
 }
@@ -245,11 +258,14 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
     docPath: userActivityDoc,
     readEntries: () => {
       const entries: Entries = {};
-      for (const event of exportActivityStore().events) entries[event.id] = event;
+      for (const event of exportActivityStore().events)
+        entries[event.id] = event;
       return entries;
     },
     writeEntries: (entries) =>
-      replaceActivityStore({ events: Object.values(entries) as ActivityEvent[] }),
+      replaceActivityStore({
+        events: Object.values(entries) as ActivityEvent[],
+      }),
     subscribe: subscribeActivity,
     clearLocal: clearActivityStore,
     migrateLocal: {
@@ -270,6 +286,23 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
         ),
       };
     },
+  },
+  {
+    id: "aiConversations",
+    docPath: userAiConversationsDoc,
+    readEntries: () => exportConversationStore(),
+    writeEntries: (entries) => replaceConversationStore(entries),
+    subscribe: subscribeConversations,
+    clearLocal: clearConversationStore,
+    /* Conversas de antes da sync: datadas pela última atividade. */
+    migrateLocal: {
+      timeOf: (_key, value) => {
+        const at = (value as StudyConversation | null)?.updatedAt;
+        return typeof at === "number" ? new Date(at).toISOString() : undefined;
+      },
+    },
+    /* Store novo: não há documentos do formato antigo. */
+    legacyRemote: () => ({ entries: {}, meta: {} }),
   },
 ];
 
