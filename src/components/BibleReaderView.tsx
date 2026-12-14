@@ -47,6 +47,7 @@ import {
 } from "../features/ai-study/domain/studyScope";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
 import { useAiStudyAccess } from "../features/ai-study/data/aiStudyAccess";
+import { afterBootContent } from "../boot/hideSplash";
 import { versionForMarkedBook } from "../bible/markVersion";
 
 /* Painel « Étude » (IA) num chunk à parte: só descarregado por quem o abre. */
@@ -1820,12 +1821,20 @@ export function BibleReaderView({
     });
   }, []);
 
-  /** Warm-up silencioso do índice de busca (IDB → RAM / worker). */
+  /** Warm-up silencioso do índice de busca (IDB → RAM / worker) — só depois
+   *  do 1.º capítulo visível, para não disputar o IDB com o texto no splash. */
   useEffect(() => {
     if (!active) return;
-    void import("../bible/verseSearchClient").then(({ warmSearchIndexInWorker }) => {
-      warmSearchIndexInWorker(textVersion);
+    let cancelled = false;
+    afterBootContent(() => {
+      if (cancelled) return;
+      void import("../bible/verseSearchClient").then(({ warmSearchIndexInWorker }) => {
+        warmSearchIndexInWorker(textVersion);
+      });
     });
+    return () => {
+      cancelled = true;
+    };
   }, [active, textVersion]);
 
   /** Aviso de livro ausente na troca de versão: informativo, some sozinho. */

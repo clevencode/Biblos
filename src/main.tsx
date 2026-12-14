@@ -11,9 +11,8 @@ import {
 import { ConsumerAuthProvider } from "./features/consumer-auth";
 import { ensureCleanSlate } from "./cleanSlate";
 import { UI_FONT_STACK } from "./typography/uiFont";
-import { scheduleIdle } from "./scheduleIdle";
 import { applyTheme } from "./theme";
-import { hideAppSplash, releaseBootSplash } from "./boot/hideSplash";
+import { afterBootContent, hideAppSplash, releaseBootSplash } from "./boot/hideSplash";
 import { bootPassageBarPanelLayout } from "./bible/passageBarPanelLayout";
 import { bootPassagePillLayoutTest } from "./bible/passagePillLayout";
 import { bootUiColortest } from "./ui/colortest";
@@ -57,7 +56,8 @@ async function boot() {
   void bootSwUpdateManager();
 
   if (isReadingPlansFirebaseConfigured()) {
-    scheduleIdle(() => void bootReadingPlansFirestore(), 1200);
+    /* Planos (Firestore, chunk à parte): depois do 1.º capítulo visível. */
+    afterBootContent(() => void bootReadingPlansFirestore());
   }
 
   createRoot(document.getElementById("root")!).render(

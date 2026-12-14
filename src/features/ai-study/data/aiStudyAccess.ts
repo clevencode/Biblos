@@ -12,6 +12,7 @@
 /** true só no servidor de desenvolvimento do Vite (removido do build). */
 export const AI_STUDY_DEV_OPEN = import.meta.env.DEV;
 import { useEffect, useState } from "react";
+import { afterBootContent } from "../../../boot/hideSplash";
 import { ensureFirebase } from "../../../lib/firebase";
 import {
   isEditorialEditor,
@@ -24,14 +25,24 @@ export function useAiStudyAccess(): boolean {
   useEffect(() => {
     if (AI_STUDY_DEV_OPEN) return;
     let alive = true;
-    const unsubscribe = subscribeEditorialAuth((user) => {
-      void isEditorialEditor(user)
-        .catch(() => false)
-        .then((ok) => alive && setAllowed(ok));
+    let unsubscribe: (() => void) | null = null;
+    /* Fora do arranque: a verificação do claim pode ir à rede (token). */
+    afterBootContent(() => {
+      if (!alive) return;
+      unsubscribe = subscribeEditorialAuth((user) => {
+        /* Anónimo nunca é admin: sem pedido de token. */
+        if (!user || user.isAnonymous) {
+          if (alive) setAllowed(false);
+          return;
+        }
+        void isEditorialEditor(user)
+          .catch(() => false)
+          .then((ok) => alive && setAllowed(ok));
+      });
     });
     return () => {
       alive = false;
-      unsubscribe();
+      unsubscribe?.();
     };
   }, []);
   return allowed;

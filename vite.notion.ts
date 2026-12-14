@@ -2,7 +2,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadEnv, type Plugin } from "vite";
 import { handleYouVersion } from "./api/youversion.mjs";
 import { handleBibleAudio } from "./api/bible-audio.mjs";
-import { handleBibleStudy } from "./api/bible-study.mjs";
 
 /**
  * Dev/preview middleware for local Bible APIs (S21 + audio catalog + estudo IA).
@@ -27,8 +26,11 @@ export function notionFlashcardPlugin(mode: string): Plugin {
       void handleBibleAudio(req, res);
     });
     server.middlewares.use("/api/bible-study", (req, res) => {
-      /* `vite dev` local: IA aberta para testar; preview/deploy exigem admin. */
-      void handleBibleStudy(req, res, { env: serverEnv, devAuthBypass });
+      /* `vite dev` local: IA aberta para testar; preview/deploy exigem admin.
+         Import sob pedido: o SDK openai + jose não atrasam o arranque do Vite. */
+      void import("./api/bible-study.mjs").then(({ handleBibleStudy }) =>
+        handleBibleStudy(req, res, { env: serverEnv, devAuthBypass }),
+      );
     });
   };
   return {

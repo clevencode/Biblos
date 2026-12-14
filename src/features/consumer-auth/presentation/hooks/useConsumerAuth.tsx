@@ -34,6 +34,7 @@ import {
   stopUserDataSync,
 } from "../../../user-sync";
 import { mapAuthErrorToMessage } from "../mapAuthErrorToMessage";
+import { afterBootContent } from "../../../../boot/hideSplash";
 
 /** Liga eventos de activity ao uid Firebase antes do sync. */
 function migrateActivityUserIds(profile: UserProfile, uid: string): void {
@@ -122,6 +123,9 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     /** Só após o 1.º onAuthStateChanged — evita signInAnonymously a apagar login Google. */
     let sawFirstAuth = false;
+    /* Sync na cloud (carrega o Firestore) só após o 1.º capítulo visível; as
+       alterações locais ficam na fila persistida até lá. */
+    let syncUid: string | null = null;
 
     function applyUser(next: ConsumerAuthUser) {
       const before = loadOrCreateProfile();
@@ -130,10 +134,14 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
       setUser(next);
       setProfile(p);
       setSession(sessionFromUser(next, p.id));
-      void startUserDataSync(next.uid);
+      syncUid = next.uid;
+      afterBootContent(() => {
+        if (!cancelled && syncUid === next.uid) void startUserDataSync(next.uid);
+      });
     }
 
     function applyGuest() {
+      syncUid = null;
       stopUserDataSync();
       const local = loadOrCreateProfile();
       setUser(null);
