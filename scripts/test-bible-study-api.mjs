@@ -7,13 +7,21 @@ import assert from "node:assert/strict";
 import {
   LIMITS,
   StudyInputError,
+  buildChatMessages,
   buildStudyMessages,
   createRateLimiter,
+  normalizeAnswer,
   normalizeInsight,
   parseModelJson,
   parseStudyInput,
   sanitizeText,
 } from "../api/_lib/bible-study-core.mjs";
+import {
+  AdminAuthError,
+  assertAdminClaims,
+  bearerToken,
+  verifyAdminRequest,
+} from "../api/_lib/firebase-admin-auth.mjs";
 
 let passed = 0;
 function check(name, fn) {
@@ -112,5 +120,79 @@ check("rate limit por chave e janela", () => {
 check("sanitizeText normaliza NFC", () => {
   assert.equal(sanitizeText("é"), "é");
 });
+
+check("conversa: question + history validados e cortados", () => {
+  const input = parseStudyInput({
+    reference: "Genèse 30.4",
+    verseText: "Elle lui donna Bilha",
+    question: "  Pourquoi Rachel fait-elle cela ? ",
+    history: [
+      ...Array.from({ length: 6 }, (_, i) => ({ question: `Q${i}`, answer: `R${i}` })),
+      { question: 1, answer: "x" },
+      { question: "vide", answer: "   " },
+    ],
+  });
+  assert.equal(input.question, "Pourquoi Rachel fait-elle cela ?");
+  assert.equal(input.history.length, LIMITS.historyTurns);
+  assert.deepEqual(input.history.at(-1), { question: "Q5", answer: "R5" });
+  assert.throws(() => parseStudyInput({ reference: "a", verseText: "b", question: "  " }), StudyInputError);
+  assert.throws(
+    () => parseStudyInput({ reference: "a", verseText: "b", question: "x".repeat(LIMITS.questionMax + 1) }),
+    /trop longue/,
+  );
+  assert.equal("question" in parseStudyInput({ reference: "a", verseText: "b" }), false);
+});
+
+check("conversa: prompt flexível centrado na Bíblia + histórico alternado", () => {
+  const messages = buildChatMessages({
+    reference: "Jean 3.16",
+    verseText: "Car Dieu a tant aimé",
+    question: "Et pour moi aujourd'hui ?",
+    history: [{ question: "Qui parle ?", answer: "Jésus." }],
+  });
+  assert.match(messages[0].content, /converses librement/);
+  assert.match(messages[0].content, /la Bible est ton document de référence/);
+  assert.match(messages[1].content, /Jean 3\.16/);
+  assert.deepEqual(messages.slice(2).map((m) => m.role), ["user", "assistant", "user"]);
+  assert.equal(messages.at(-1).content, "Et pour moi aujourd'hui ?");
+});
+
+check("conversa: resposta em parágrafos, listas « • » e refs válidas", () => {
+  const answer = normalizeAnswer({
+    answer: "Premier paragraphe\nqui continue.\n\n- un point\n- autre point",
+    refs: [{ label: "Jean 3.16", usfm: "JHN.3.16" }, { label: "x", usfm: "??" }],
+  });
+  assert.equal(answer.text, "Premier paragraphe qui continue.\n\n• un point\n\n• autre point");
+  assert.deepEqual(answer.refs, [{ label: "Jean 3.16", usfm: "JHN.3.16" }]);
+  assert.equal(normalizeAnswer({ answer: "  " }), null);
+  assert.equal(normalizeAnswer({}), null);
+});
+
+check("admin: Bearer token lido do cabeçalho", () => {
+  assert.equal(bearerToken("Bearer abc.def-ghi_j"), "abc.def-ghi_j");
+  assert.equal(bearerToken("Basic xyz"), null);
+  assert.equal(bearerToken(undefined), null);
+});
+
+check("admin: só claim admin === true passa", () => {
+  assert.deepEqual(assertAdminClaims({ sub: "u1", admin: true }), { uid: "u1" });
+  assert.throws(() => assertAdminClaims({ sub: "u1" }), (e) => e instanceof AdminAuthError && e.status === 403);
+  assert.throws(() => assertAdminClaims({ sub: "u1", admin: "true" }), (e) => e.status === 403);
+  assert.throws(() => assertAdminClaims({ admin: true }), (e) => e.status === 401);
+});
+
+const authChecks = [
+  ["sem projeto → 503", undefined, {}, 503],
+  ["sem token → 401", undefined, { FIREBASE_PROJECT_ID: "p" }, 401],
+  ["token inválido → 401", "Bearer not.a.jwt", { FIREBASE_PROJECT_ID: "p" }, 401],
+];
+for (const [name, header, env, status] of authChecks) {
+  await verifyAdminRequest(header, env).then(
+    () => assert.fail(name),
+    (e) => assert.equal(e.status, status, name),
+  );
+  passed += 1;
+  console.log(`PASS admin: ${name}`);
+}
 
 console.log(`\nTODOS OK (${passed})`);

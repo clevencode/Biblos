@@ -29,7 +29,7 @@ const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
   rate_limited: "study.ai.err.rateLimited",
   invalid: "study.ai.err.invalid",
   network: "study.ai.err.network",
-  unsupported: "study.ai.err.unsupported",
+  forbidden: "study.ai.err.forbidden",
   failed: "study.ai.error",
 };
 import { verseStudyService } from "../data/verseStudyService";
@@ -182,14 +182,18 @@ export function VerseAiStudyPanel({
 
   function ask(question: string) {
     const id = nextIdRef.current++;
-    const next: Exchange[] = [
-      ...(readSession(scope)?.thread ?? thread),
-      { id, question, status: "pending" },
-    ];
+    const previous = readSession(scope)?.thread ?? thread;
+    /* Contexto da conversa: trocas já respondidas, por ordem. */
+    const history = previous.flatMap((item) =>
+      item.status === "done" && item.answer
+        ? [{ question: item.question, answer: item.answer.text }]
+        : [],
+    );
+    const next: Exchange[] = [...previous, { id, question, status: "pending" }];
     writeSession(scope, { thread: next });
     setThread(next);
     service
-      .ask(request, question)
+      .ask(request, question, history)
       .then((answer) => settleExchange(scope, id, { status: "done", answer }))
       .catch((error) =>
         settleExchange(scope, id, { status: "error", code: studyErrorCode(error) }),

@@ -46,13 +46,16 @@ export type VerseStudyInsight = {
 
 export type VerseStudyAnswer = { text: string; refs: StudyRef[] };
 
+/** Troca já respondida, enviada como contexto da conversa. */
+export type StudyTurn = { question: string; answer: string };
+
 /** Falhas que a UI distingue (mensagem própria por código, FR/HT). */
 export type StudyErrorCode =
   | "unavailable"
   | "rate_limited"
   | "invalid"
   | "network"
-  | "unsupported"
+  | "forbidden"
   | "failed";
 
 export class StudyServiceError extends Error {
@@ -73,5 +76,10 @@ export type VerseStudyService = {
   /** true = conteúdo de exemplo (aviso « Démonstration » na UI). */
   demo: boolean;
   study(request: VerseStudyRequest): Promise<VerseStudyInsight>;
-  ask(request: VerseStudyRequest, question: string): Promise<VerseStudyAnswer>;
+  /** Conversa livre: `history` = trocas anteriores (contexto, mais recentes no fim). */
+  ask(
+    request: VerseStudyRequest,
+    question: string,
+    history: readonly StudyTurn[],
+  ): Promise<VerseStudyAnswer>;
 };

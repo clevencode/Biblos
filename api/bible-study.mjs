@@ -1,11 +1,17 @@
 /**
  * 📁 api/bible-study.mjs  (função serverless Vercel → POST /api/bible-study)
  *
- * Proxy seguro para o Grok (xAI): o cliente envia só `reference` e
- * `verseText`; a chave `XAI_API_KEY` vive APENAS aqui (variável de ambiente
+ * Proxy seguro para o Grok (xAI). Dois modos no mesmo endpoint:
+ * - estudo: `reference` + `verseText` → `{ ok, insight }` (secções fixas);
+ * - conversa: + `question` (+ `history`) → `{ ok, answer }` (IA livre que
+ *   consulta a Bíblia como documento de referência).
+ * A chave `XAI_API_KEY` vive APENAS aqui (variável de ambiente
  * do servidor — Vercel → Settings → Environment Variables; em dev, `.env.local`
  * lida pelo middleware de vite.notion.ts). Nunca usar prefixo `VITE_`: tudo o
  * que começa por VITE_ entra no bundle do cliente.
+ *
+ * Acesso: SÓ ADMIN — ID token do Firebase com claim `admin` (verificado aqui,
+ * não só escondido na UI). Cada pedido gera uma linha de auditoria no log.
  *
  * Proteções: só POST + JSON, corpo ≤ 8 KB, campos validados/sanitizados,
  * limite por IP, Origin conhecida, timeout 45 s, max_tokens 700, raciocínio
@@ -16,17 +22,22 @@ import OpenAI from "openai";
 import {
   LIMITS,
   StudyInputError,
+  buildChatMessages,
   buildStudyMessages,
   createRateLimiter,
+  normalizeAnswer,
   normalizeInsight,
   parseModelJson,
   parseStudyInput,
 } from "./_lib/bible-study-core.mjs";
+import { AdminAuthError, verifyAdminRequest } from "./_lib/firebase-admin-auth.mjs";
 
 const XAI_BASE_URL = "https://api.x.ai/v1";
 /** Modelo configurável sem redeploy de código (Vercel env `XAI_MODEL`). */
 const DEFAULT_MODEL = "grok-4.7";
 const MAX_TOKENS = 700;
+/** Conversa livre: respostas mais longas quando a pergunta pede. */
+const CHAT_MAX_TOKENS = 1000;
 /**
  * grok-4.x raciocina antes de responder: em "low" o estudo leva ~11 s
  * (medido: ~330 tokens de raciocínio) contra ~37 s e ~2500 tokens no default.
@@ -113,7 +124,15 @@ export async function handleBibleStudy(req, res, options = {}) {
     send(413, { ok: false, error: "Requête trop volumineuse." });
     return;
   }
-  if (!allowRequest(clientIp(req))) {
+  let user;
+  try {
+    user = await verifyAdminRequest(req.headers.authorization, env);
+  } catch (err) {
+    const status = err instanceof AdminAuthError ? err.status : 401;
+    send(status, { ok: false, error: err instanceof AdminAuthError ? err.message : "Connexion requise." });
+    return;
+  }
+  if (!allowRequest(user.uid || clientIp(req))) {
     send(429, { ok: false, error: "Trop de demandes : réessayez dans quelques minutes." });
     return;
   }
@@ -142,22 +161,36 @@ export async function handleBibleStudy(req, res, options = {}) {
       timeout: XAI_TIMEOUT_MS,
       maxRetries: 0,
     });
+    const chat = Boolean(input.question);
+    const startedAt = Date.now();
     const completion = await client.chat.completions.create({
       model: env.XAI_MODEL || DEFAULT_MODEL,
-      max_tokens: MAX_TOKENS,
+      max_tokens: chat ? CHAT_MAX_TOKENS : MAX_TOKENS,
       reasoning_effort: REASONING_EFFORT,
-      temperature: 0.4,
+      /* Conversa: mais natural; estudo: mais estável. */
+      temperature: chat ? 0.7 : 0.4,
       response_format: { type: "json_object" },
-      messages: buildStudyMessages(input),
+      messages: chat ? buildChatMessages(input) : buildStudyMessages(input),
     });
     const choice = completion.choices?.[0];
-    const insight = normalizeInsight(parseModelJson(choice?.message?.content), input.reference);
-    if (!insight) {
-      console.error("[bible-study] réponse inexploitable", { finish: choice?.finish_reason });
+    /* Auditoria (sem conteúdo nem chave): quem, o quê, custo, tempo. */
+    console.info("[bible-study] audit", {
+      uid: user.uid,
+      mode: chat ? "chat" : "study",
+      reference: input.reference,
+      questionChars: input.question?.length ?? 0,
+      historyTurns: input.history?.length ?? 0,
+      tokens: completion.usage?.total_tokens,
+      ms: Date.now() - startedAt,
+    });
+    const parsed = parseModelJson(choice?.message?.content);
+    const result = chat ? normalizeAnswer(parsed) : normalizeInsight(parsed, input.reference);
+    if (!result) {
+      console.error("[bible-study] réponse inexploitable", { chat, finish: choice?.finish_reason });
       send(502, { ok: false, error: "La réponse de l'IA est incomplète. Réessayez." });
       return;
     }
-    send(200, { ok: true, insight });
+    send(200, chat ? { ok: true, answer: result } : { ok: true, insight: result });
   } catch (err) {
     const status = err instanceof OpenAI.APIError ? err.status : undefined;
     console.error("[bible-study] échec xAI", { status, name: err?.name });

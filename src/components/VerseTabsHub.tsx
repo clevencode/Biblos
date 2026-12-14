@@ -20,9 +20,11 @@ type VerseTabsHubProps = {
   labels: Record<VerseTab, string>;
   navLabel: string;
   closeLabel: string;
+  /** Abas indisponíveis para o utilizador (ex. « study » sem acesso à IA). */
+  hiddenTabs?: readonly VerseTab[];
 };
 
-const TABS: readonly { id: VerseTab; icon: BiblosIconName }[] = [
+const ALL_TABS: readonly { id: VerseTab; icon: BiblosIconName }[] = [
   { id: "verse", icon: "menu_book" },
   { id: "refs", icon: "format_list_numbered" },
   { id: "study", icon: "search" },
@@ -36,6 +38,7 @@ export function VerseTabsHub({
   labels,
   navLabel,
   closeLabel,
+  hiddenTabs,
 }: VerseTabsHubProps) {
   const menuId = useId();
   const navRef = useRef<HTMLElement>(null);
@@ -43,6 +46,8 @@ export function VerseTabsHub({
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
   /* Toque fora fecha a pilha (sem backdrop). */
   useDismissOnOutsidePress(open, navRef, close);
+  /* « Étude » (IA) só para admin: o leitor decide via `hiddenTabs`. */
+  const TABS = ALL_TABS.filter((tab) => !hiddenTabs?.includes(tab.id));
   const activeTab = TABS.find((tab) => tab.id === active) ?? TABS[0]!;
 
   useEffect(() => {

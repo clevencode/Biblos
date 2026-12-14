@@ -328,7 +328,7 @@ export type UiCopyKey =
   | "study.ai.err.rateLimited"
   | "study.ai.err.invalid"
   | "study.ai.err.network"
-  | "study.ai.err.unsupported"
+  | "study.ai.err.forbidden"
   | "study.ai.lang.hebrew"
   | "study.ai.lang.aramaic"
   | "study.ai.lang.greek"
@@ -759,7 +759,7 @@ const FR: Dict = {
   "study.ai.err.rateLimited": "Trop de demandes : réessayez dans quelques minutes.",
   "study.ai.err.invalid": "Passage trop long ou invalide : sélectionnez moins de versets.",
   "study.ai.err.network": "Pas de connexion : vérifiez le réseau et réessayez.",
-  "study.ai.err.unsupported": "Les questions libres arrivent bientôt.",
+  "study.ai.err.forbidden": "Accès réservé à l’administrateur : reconnectez-vous.",
   "study.ai.lang.hebrew": "Hébreu original",
   "study.ai.lang.aramaic": "Araméen original",
   "study.ai.lang.greek": "Grec original",
@@ -1191,7 +1191,7 @@ const HT: Dict = {
   "study.ai.err.rateLimited": "Twòp demann : eseye ankò nan kèk minit.",
   "study.ai.err.invalid": "Pasaj la twò long oswa li pa valab : chwazi mwens vèsè.",
   "study.ai.err.network": "Pa gen koneksyon : tcheke rezo a epi eseye ankò.",
-  "study.ai.err.unsupported": "Kesyon lib yo ap vini byento.",
+  "study.ai.err.forbidden": "Aksè rezève pou administratè a : rekonekte w.",
   "study.ai.lang.hebrew": "Ebre orijinal",
   "study.ai.lang.aramaic": "Arameyen orijinal",
   "study.ai.lang.greek": "Grèk orijinal",

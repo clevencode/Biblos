@@ -45,6 +45,7 @@ import {
   type StudyAskRequest,
 } from "../features/ai-study/presentation/VerseAiStudyPanel";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
+import { useAiStudyAccess } from "../features/ai-study/data/aiStudyAccess";
 import { versionForMarkedBook } from "../bible/markVersion";
 import {
   historySkipNeighbors,
@@ -260,6 +261,8 @@ const CHROME_PROGRAMMATIC_LOCK_MS = 320;
 /** Scroll do utilizador (px) para desligar o texto opaco do verso focado. */
 const FOCUS_DIM_CLEAR_PX = 6;
 
+/** Abas do painel do versículo escondidas sem acesso à IA. */
+const HIDDEN_AI_TABS: readonly VerseTab[] = ["study"];
 const EMPTY_VERSES: number[] = [];
 
 /** UI atom: hero ↔ compacto no topo (histerese). Devolve o próximo estado — React controla a classe. */
@@ -1034,6 +1037,8 @@ export function BibleReaderView({
   const [verseActionsTab, setVerseActionsTab] = useState<VerseTab>(
     "verse",
   );
+  /** IA (aba Étude + barra): só admin; o servidor também o exige. */
+  const aiStudyAllowed = useAiStudyAccess();
   /** Última pergunta da barra da IA → a aba « Étude » pergunta-a (uma vez). */
   const [studyAsk, setStudyAsk] = useState<StudyAskRequest | null>(null);
   const studyAskIdRef = useRef(0);
@@ -3440,6 +3445,11 @@ export function BibleReaderView({
     setVerseActionsTab("verse");
   }, [showCreateCard]);
 
+  /* Sem acesso (sessão mudou): sai da aba Étude. */
+  useEffect(() => {
+    if (!aiStudyAllowed && verseActionsTab === "study") setVerseActionsTab("verse");
+  }, [aiStudyAllowed, verseActionsTab]);
+
   useEffect(() => {
     if (verseActionsTab === "refs") setRefsPanelMounted(true);
     /* Pergunta consumida: voltar à aba não a repete. */
@@ -4407,7 +4417,7 @@ export function BibleReaderView({
                 verseActionsTab === "study" ? " is-active" : ""
               }`}
             >
-              {verseActionsTab === "study" && selectedVerses.length ? (
+              {aiStudyAllowed && verseActionsTab === "study" && selectedVerses.length ? (
                 <VerseAiStudyPanel
                   key={studySelectionScope(bookId, chapterId, selectedVerses)}
                   bookId={bookId}
@@ -5465,7 +5475,8 @@ export function BibleReaderView({
           planId={planReading?.planShareId ?? null}
         />
       </div>
-      {showCreateCard &&
+      {aiStudyAllowed &&
+      showCreateCard &&
       !colorEditorOpen &&
       !verseHubOpen &&
       verseActionsTab !== "refs" &&
@@ -5499,6 +5510,7 @@ export function BibleReaderView({
           }}
           navLabel={t("verse.actions")}
           closeLabel={t("common.close")}
+          hiddenTabs={aiStudyAllowed ? undefined : HIDDEN_AI_TABS}
         />
       ) : null}
       <div id={statusId} className="sr-only" aria-live="polite">
