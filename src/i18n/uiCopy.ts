@@ -17,7 +17,6 @@ export type UiCopyKey =
   | "aiChat.greetingHint"
   | "aiChat.placeholder"
   | "aiChat.openPassage"
-  | "aiHistory.verses"
   | "aiHistory.title"
   | "aiHistory.new"
   | "aiHistory.more"
@@ -443,7 +442,6 @@ const FR: Dict = {
   "aiChat.greetingHint": "Demandez ce que vous voulez : l’IA répond en s’appuyant sur l’Écriture.",
   "aiChat.placeholder": "Écrire à Biblos IA…",
   "aiChat.openPassage": "Ouvrir {ref} dans la Bible",
-  "aiHistory.verses": "Versets lus récemment",
   "aiHistory.title": "Biblos IA",
   "aiHistory.new": "Nouvelle conversation",
   "aiHistory.more": "Options pour {ref}",
@@ -901,7 +899,6 @@ const HT: Dict = {
   "aiChat.greetingHint": "Mande sa ou vle : IA a reponn sou baz Ekriti a.",
   "aiChat.placeholder": "Ekri bay Biblos IA…",
   "aiChat.openPassage": "Louvri {ref} nan Bib la",
-  "aiHistory.verses": "Vèsè ou li dènyèman",
   "aiHistory.title": "Biblos IA",
   "aiHistory.new": "Nouvo konvèsasyon",
   "aiHistory.more": "Opsyon pou {ref}",

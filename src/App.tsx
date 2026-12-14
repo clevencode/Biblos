@@ -722,14 +722,6 @@ function BiblosConsumerApp() {
                           openBible(usfm, undefined, undefined, true)
                         }
                         onOpenPassage={openAiPassage}
-                        onOpenVerse={(item) =>
-                          openBible(
-                            `${item.usfm}.${item.chapter}${item.verse != null ? `.${item.verse}` : ""}`,
-                            item.versionId,
-                            undefined,
-                            true,
-                          )
-                        }
                       />
                     </Suspense>
                   </div>

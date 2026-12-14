@@ -18,8 +18,6 @@ import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import { YvIcon } from "../../../components/YvIcon";
 import { useDismissOnOutsidePress } from "../../../hooks/useDismissOnOutsidePress";
-import type { ReadingHistoryItem } from "../../../bible/readingScope";
-import { AiVerseHistory } from "./AiVerseHistory";
 import {
   deleteConversation,
   listConversations,
@@ -72,8 +70,6 @@ type Props = {
   activeId: string | null;
   onOpenConversation: (conversation: StudyConversation) => void;
   onNewConversation: () => void;
-  /** Versículo lido recentemente → leitor. */
-  onOpenVerse: (item: ReadingHistoryItem) => void;
 };
 
 export function AiChatDrawer({
@@ -81,7 +77,6 @@ export function AiChatDrawer({
   activeId,
   onOpenConversation,
   onNewConversation,
-  onOpenVerse,
 }: Props) {
   const { t } = useUiLocale();
   const { list, personalize } = useSyncExternalStore(subscribe, readSnapshot);
@@ -334,10 +329,6 @@ export function AiChatDrawer({
           ))
         ) : (
           <p className="ai-drawer-empty">{t(emptyKey)}</p>
-        )}
-
-        {searchOpen || view === "archived" ? null : (
-          <AiVerseHistory open={open} onOpenVerse={onOpenVerse} />
         )}
 
         {searchOpen ? null : (

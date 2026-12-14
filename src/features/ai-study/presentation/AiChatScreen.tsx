@@ -36,7 +36,6 @@ import {
 } from "../data/conversationStore";
 import { StudyAskBar } from "./StudyAskBar";
 import { AiChatDrawer } from "./AiChatDrawer";
-import type { ReadingHistoryItem } from "../../../bible/readingScope";
 import {
   StudyThread,
   answeredTurns,
@@ -173,8 +172,6 @@ export type AiChatScreenProps = {
   onOpenRef: (usfm: string) => void;
   /** Conversa de passagem → abre o passagem no leitor, aba « Étude ». */
   onOpenPassage: (passage: PassageConversation) => void;
-  /** Versículo do histórico de leitura (gaveta) → leitor. */
-  onOpenVerse: (item: ReadingHistoryItem) => void;
   service?: VerseStudyService;
 };
 
@@ -182,7 +179,6 @@ export function AiChatScreen({
   active,
   onOpenRef,
   onOpenPassage,
-  onOpenVerse,
   service = verseStudyService,
 }: AiChatScreenProps) {
   const { t } = useUiLocale();
@@ -342,7 +338,6 @@ export function AiChatScreen({
             setChat(EMPTY_CHAT);
             setDrawerOpen(false);
           }}
-          onOpenVerse={onOpenVerse}
         />
       </aside>
     </div>
