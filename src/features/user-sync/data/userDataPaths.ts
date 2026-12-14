@@ -26,3 +26,13 @@ export function userActivityDoc(uid: string) {
 export function userAiConversationsDoc(uid: string) {
   return `users/${uid}/aiConversations/state`;
 }
+
+/** Memória dos hábitos de leitura: um resumo por dia (sem textos bíblicos). */
+export function userReadingHabitsDoc(uid: string) {
+  return `users/${uid}/readingHabits/state`;
+}
+
+/** O que a IA retém do leitor (notas curtas que ele pode apagar). */
+export function userAiMemoryDoc(uid: string) {
+  return `users/${uid}/aiMemory/state`;
+}

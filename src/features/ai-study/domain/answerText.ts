@@ -3,9 +3,11 @@
  * UI: parágrafos separados por linha vazia, cada item « • » na sua linha,
  * intertítulos com emoji (« 📖 Texte ») como parágrafo próprio. Funciona com
  * texto parcial (cada frame do streaming) e com o final. As referências
- * citadas no texto viram os chips da resposta.
+ * citadas no texto viram os chips da resposta. As marcas de memória
+ * (`[[mémoire: …]]`) nunca chegam ao ecrã.
  */
 import { citationRefs } from "./citations";
+import { stripMemoryTags } from "./memoryTags";
 import type { VerseStudyAnswer } from "./types";
 
 /** Teto da resposta guardada (estudo longo cabe com folga). */
@@ -24,7 +26,7 @@ function cleanLine(value: string): string {
 
 export function normalizeAnswerText(raw: string): string {
   return (
-    raw
+    stripMemoryTags(raw)
       .replace(/\r\n?/g, "\n")
       /* Markdown que escape ao pedido: negrito/itálico e # de títulos. */
       .replace(/\*\*([^*\n]+)\*\*/g, "$1")

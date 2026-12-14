@@ -2,14 +2,19 @@
  * 📁 src/features/ai-study/data/readerProfile.ts  (cliente)
  *
  * Perfil do leitor para personalizar a IA: toda a atividade na app, resumida
- * — data de hoje, preferências, estatísticas (leituras por livro e por mês,
- * totais), leituras recentes datadas, marcas, notas, planos, pesquisas e
- * conversas anteriores com a IA. Lido dos stores locais no momento de cada
- * pedido; só é enviado pelo serviço cloud (só-admin) e com a personalização
- * ligada. O servidor volta a cortar tudo (PROFILE_LIMITS).
+ * — data de hoje, preferências, hábitos de leitura de longo prazo (memória
+ * diária: regularidade, séries, períodos do dia, livros, meses, anos),
+ * totais, leituras recentes datadas, marcas, notas, planos, pesquisas,
+ * conversas anteriores e o que a IA retém do leitor (aiMemory). Lido dos
+ * stores locais no momento de cada pedido; só é enviado pelo serviço cloud
+ * (só-admin) e com a personalização ligada. O servidor volta a cortar tudo
+ * (PROFILE_LIMITS).
  */
-import { listBibleReadingHistory, MAX_EVENTS } from "../../../activityLog";
-import { resolveBookDisplay } from "../../../bible/bibleCatalogRepository";
+import { exportActivityStore, listBibleReadingHistory } from "../../../activityLog";
+import {
+  bookCatalogInfo,
+  resolveBookDisplay,
+} from "../../../bible/bibleCatalogRepository";
 import {
   BIBLE_TEXT_VERSIONS,
   type BibleTextVersionId,
@@ -26,17 +31,12 @@ import {
   isPlanComplete,
   progressCounts,
 } from "../../reading-plans/domain/planProgress";
+import { foldReadingHabits, localDay, readReadingHabits } from "../../../readingHabits";
+import { summarizeHabits, type ReadingHabits } from "../domain/habitSummary";
+import { listMemoryNotes } from "./aiMemory";
 import { listConversations } from "./conversationStore";
 
 export type ReaderStats = {
-  /** Capítulos lidos registados (histórico local: até MAX_EVENTS). */
-  readingsTotal: number;
-  /** Data (AAAA-MM-DD) da leitura mais antiga registada. */
-  readingsSince?: string;
-  /** O histórico atingiu o teto: leituras mais antigas não contam. */
-  readingsCapped: boolean;
-  booksRead: { book: string; chapters: number }[];
-  readingsByMonth: { month: string; chapters: number }[];
   highlightsTotal: number;
   highlightsByBook: { book: string; count: number }[];
   notesTotal: number;
@@ -50,6 +50,10 @@ export type ReaderProfile = {
   today: string;
   preferences: { version: string; language: string };
   stats: ReaderStats;
+  /** Hábitos de leitura de longo prazo (ausente sem leituras). */
+  habits?: ReadingHabits;
+  /** O que a IA retém do leitor: `[id] texto` (o id serve para esquecer). */
+  memories: { id: string; text: string }[];
   recentReadings: string[];
   highlights: { ref: string; color?: string }[];
   notes: { ref?: string; text: string }[];
@@ -67,7 +71,7 @@ const MAX = {
   searches: 10,
   aiTopics: 10,
   books: 12,
-  months: 12,
+  memories: 40,
 } as const;
 
 /** Nomes das cores do marcador (FR) — o modelo percebe « jaune », não #e8b923. */
@@ -123,31 +127,6 @@ function recentReadings(events: readonly ReadingEvent[]): string[] {
     if (out.length >= MAX.readings) break;
   }
   return out;
-}
-
-function readingStats(events: readonly ReadingEvent[]) {
-  const byBook = new Map<string, number>();
-  const byMonth = new Map<string, number>();
-  for (const event of events) {
-    const book = resolveBookDisplay(event.bookId);
-    byBook.set(book, (byBook.get(book) ?? 0) + 1);
-    const month = event.at.slice(0, 7);
-    byMonth.set(month, (byMonth.get(month) ?? 0) + 1);
-  }
-  const oldest = events[events.length - 1];
-  return {
-    readingsTotal: events.length,
-    ...(oldest ? { readingsSince: day(oldest.at) } : {}),
-    readingsCapped: events.length >= MAX_EVENTS,
-    booksRead: topCounts(byBook, MAX.books).map(([book, chapters]) => ({
-      book,
-      chapters,
-    })),
-    readingsByMonth: [...byMonth.entries()]
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .slice(0, MAX.months)
-      .map(([month, chapters]) => ({ month, chapters })),
-  };
 }
 
 function highlightInfo() {
@@ -250,6 +229,19 @@ export function buildReaderProfile(
     }
   };
   const events = safe(readingEvents, []);
+  /* Memória diária em dia com o journal (também para quem já tinha leituras
+     de antes desta memória existir). */
+  const habits = safe(() => {
+    foldReadingHabits(exportActivityStore().events, now);
+    return summarizeHabits(readReadingHabits(), localDay(now), bookCatalogInfo);
+  }, null);
+  const memories = safe(
+    () =>
+      listMemoryNotes()
+        .slice(0, MAX.memories)
+        .map(({ id, text }) => ({ id, text })),
+    [],
+  );
   const plans = safe(planInfo, {
     list: [],
     titles: new Map<string, string>(),
@@ -272,7 +264,6 @@ export function buildReaderProfile(
           : "français",
     },
     stats: {
-      ...readingStats(events),
       highlightsTotal: marks.total,
       highlightsByBook: marks.byBook,
       notesTotal: notes.total,
@@ -280,6 +271,8 @@ export function buildReaderProfile(
       plansDone: plans.done,
       aiConversationsTotal: ai.total,
     },
+    ...(habits ? { habits } : {}),
+    memories,
     recentReadings: safe(() => recentReadings(events), []),
     highlights: marks.list,
     notes: notes.list,
@@ -297,7 +290,8 @@ export type ProfileSummaryItem = {
     | "notes"
     | "plans"
     | "searches"
-    | "conversations";
+    | "conversations"
+    | "memories";
   count: number;
 };
 
@@ -306,11 +300,12 @@ export function summarizeReaderProfile(
 ): ProfileSummaryItem[] {
   const { stats } = profile;
   return [
-    { key: "readings", count: stats.readingsTotal },
+    { key: "readings", count: profile.habits?.chaptersRead ?? 0 },
     { key: "highlights", count: stats.highlightsTotal },
     { key: "notes", count: stats.notesTotal },
     { key: "plans", count: stats.plansActive + stats.plansDone },
     { key: "searches", count: profile.searches.length },
     { key: "conversations", count: stats.aiConversationsTotal },
+    { key: "memories", count: profile.memories.length },
   ];
 }

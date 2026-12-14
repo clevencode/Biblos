@@ -1,5 +1,6 @@
 /** Journal d’activité local (lecture, marques, thème) — sync via user-sync. */
 
+import { foldReadingHabits } from "./readingHabits";
 import { loadOrCreateProfile } from "./userProfile";
 import {
   persistLocalString,
@@ -76,6 +77,12 @@ function readStore(): ActivityStore {
 }
 
 function writeStore(store: ActivityStore): void {
+  /* Antes do corte: as leituras que saem do journal ficam no resumo diário. */
+  try {
+    foldReadingHabits(store.events);
+  } catch {
+    /* a memória dos hábitos é um extra: nunca trava o journal */
+  }
   try {
     const capped: ActivityStore = {
       events: store.events.slice(0, MAX_EVENTS),

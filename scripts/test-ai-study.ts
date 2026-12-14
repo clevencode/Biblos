@@ -283,5 +283,71 @@ check(
   check("histórico: editar a 1.ª pergunta tira a conversa", store.getConversation("chat-edit") === null);
 }
 
+/* ——— Memória da IA: hábitos de leitura (resumo diário) ——— */
+{
+  const habits = await import("../src/readingHabits");
+  const { summarizeHabits } = await import("../src/features/ai-study/domain/habitSummary");
+  habits.clearReadingHabits();
+  const read = (at: string, bookId: string, chapterId: string) => ({
+    type: "bible.read",
+    at,
+    meta: { bookId, chapterId },
+  });
+  const local = (d: string, h: number) => new Date(`${d}T${String(h).padStart(2, "0")}:30:00`).toISOString();
+  const events = [
+    read(local("2026-12-12", 7), "JHN", "1"),
+    read(local("2026-12-12", 8), "JHN", "2"),
+    read(local("2026-12-13", 21), "JHN", "2"),
+    read(local("2026-12-14", 6), "JHN", "3"),
+    { type: "verse.mark", at: local("2026-12-14", 6), meta: {} },
+  ];
+  check("hábitos: dobrar o journal grava um registo por dia", habits.foldReadingHabits(events) && Object.keys(habits.readReadingHabits()).length === 3);
+  const day12 = habits.readReadingHabits()["2026-12-12"];
+  check("hábitos: dia com leituras, capítulos e período", day12?.n === 2 && day12.b.JHN?.join() === "1,2" && day12.s[0] === 2);
+  check("hábitos: dobrar de novo não muda nada", !habits.foldReadingHabits(events));
+  /* O journal perde os eventos antigos (teto): a memória não diminui. */
+  check("hábitos: eventos que saem do journal ficam na memória", !habits.foldReadingHabits(events.slice(3)) && habits.readReadingHabits()["2026-12-12"]?.n === 2);
+  habits.foldReadingHabits([...events, read(local("2026-12-14", 20), "JHN", "4")]);
+  check("hábitos: mais leituras no mesmo dia atualizam o dia", habits.readReadingHabits()["2026-12-14"]?.n === 2);
+
+  const info = (id: string) => (id === "JHN" ? { title: "Jean", chapters: 4, testament: "nt" as const } : undefined);
+  const sum = summarizeHabits(habits.readReadingHabits(), "2026-12-14", info)!;
+  check("retrato: dias, leituras e média", sum.daysActive === 3 && sum.chaptersRead === 5 && sum.perActiveDay === 1.7);
+  check("retrato: série atual e mais longa", sum.streakCurrent === 3 && sum.streakLongest === 3);
+  check("retrato: capítulos distintos e livro terminado", sum.distinctChapters === 4 && sum.booksDone.join() === "Jean");
+  check("retrato: livro com cobertura", sum.books[0]?.book === "Jean" && sum.books[0]?.covered === "4/4");
+  check("retrato: período do dia preferido", sum.timeOfDay[0]?.label === "matin" && sum.timeOfDay[0]?.share === 60);
+  check("retrato: testamento e ano", sum.testaments[0]?.label === "Nouveau Testament" && sum.byYear[0]?.year === "2026");
+  const later = summarizeHabits(habits.readReadingHabits(), "2026-12-20", info)!;
+  check("retrato: sem ler há dias, série atual = 0", later.streakCurrent === 0 && later.streakLongest === 3);
+  habits.clearReadingHabits();
+  check("retrato: sem memória → nada", summarizeHabits(habits.readReadingHabits(), "2026-12-14", info) === null);
+}
+
+/* ——— Memória da IA: marcas na resposta e notas retidas ——— */
+{
+  const { readMemoryTags, stripMemoryTags } = await import("../src/features/ai-study/domain/memoryTags");
+  const { normalizeAnswerText } = await import("../src/features/ai-study/domain/answerText");
+  const raw = "Lisez Jean 3.16.\n\n[[mémoire: Lit le soir avant de dormir.]]\n[[oublier: mabc1]]";
+  check("marcas: lidas (reter e esquecer)", JSON.stringify(readMemoryTags(raw)) === JSON.stringify({ remember: ["Lit le soir avant de dormir."], forget: ["mabc1"] }));
+  check("marcas: nunca aparecem no texto", normalizeAnswerText(raw) === "Lisez Jean 3.16.");
+  check("marcas: aberta a meio do streaming fica escondida", stripMemoryTags("Amen.\n[[mémoire: Lit le so") === "Amen.\n" && stripMemoryTags("Amen. [") === "Amen. ");
+  check("marcas: incompleta não é gravada", readMemoryTags("[[mémoire: Lit le so").remember.length === 0);
+
+  const memory = await import("../src/features/ai-study/data/aiMemory");
+  memory.clearAiMemory();
+  memory.applyMemoryTags({ remember: ["Veut lire toute la Bible en 2027."], forget: [] }, Date.UTC(2026, 11, 1));
+  memory.applyMemoryTags({ remember: ["veut lire toute la bible en 2027", "Préfère des réponses courtes."], forget: [] }, Date.UTC(2026, 11, 2));
+  const notes = memory.listMemoryNotes();
+  check("notas: repetida não duplica (só renova a data)", notes.length === 2 && notes.every((n) => n.at.startsWith("2026-12-02")));
+  memory.applyMemoryTags({ remember: [], forget: [notes[0]!.id] });
+  check("notas: a IA pode esquecer pelo id", memory.listMemoryNotes().length === 1);
+  memory.deleteMemoryNote(memory.listMemoryNotes()[0]!.id);
+  check("notas: o leitor apaga", memory.listMemoryNotes().length === 0);
+  memory.replaceAiMemory({ "m1x": { id: "m1x", text: "ok", at: "2026-12-01T00:00:00Z" }, bad: { id: "bad", text: "x", at: "" } });
+  check("notas: sync ignora entradas inválidas", memory.listMemoryNotes().map((n) => n.id).join() === "m1x");
+  memory.clearAiMemory();
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

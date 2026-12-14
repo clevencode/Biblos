@@ -22,6 +22,12 @@ import {
   deleteConversation,
   getConversation,
 } from "../../src/features/ai-study/data/conversationStore";
+import { readReadingHabits } from "../../src/readingHabits";
+import {
+  applyMemoryTags,
+  deleteMemoryNote,
+  listMemoryNotes,
+} from "../../src/features/ai-study/data/aiMemory";
 import {
   startUserDataSync,
   stopUserDataSync,
@@ -213,6 +219,27 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   await wait(1400);
   await useDevice("A");
   check("12c apagada em B some em A", getConversation("chat-x") === null);
+  stopUserDataSync();
+
+  /* ===== 13. memória da IA (hábitos de leitura e notas) entre aparelhos ===== */
+  storage.clear();
+  devices.clear();
+  current = "A";
+  await startUserDataSync(UID);
+  await wait(30);
+  recordBibleRead({ bookId: "PSA", chapterId: "23", versionId: "s21", userId: UID });
+  applyMemoryTags({ remember: ["Lit les Psaumes le matin."], forget: [] });
+  await wait(1400);
+  const habitDays = Object.keys(doc("readingHabits")?.entries ?? {});
+  check("13a hábitos do dia no Firestore", habitDays.length === 1);
+  check("13b nota da IA no Firestore", Object.keys(doc("aiMemory")?.entries ?? {}).length === 1);
+  await useDevice("B");
+  check("13c B recebe os hábitos", readReadingHabits()[habitDays[0]!]?.b.PSA?.join() === "23");
+  check("13d B recebe a nota da IA", listMemoryNotes()[0]?.text === "Lit les Psaumes le matin.");
+  deleteMemoryNote(listMemoryNotes()[0]!.id);
+  await wait(1400);
+  await useDevice("A");
+  check("13e nota esquecida em B some em A", listMemoryNotes().length === 0);
   stopUserDataSync();
 
   console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

@@ -2,8 +2,9 @@
  * Gaveta lateral do ecrã de conversa IA (aberta pelo ícone de menu), no padrão
  * das apps de chat móveis: título no topo, navegação em lista
  * (Conversations / Archivées), recentes numa linha com menu « ⋯ » (arquivar,
- * apagar), personalização e nota de privacidade no fim e botão flutuante circular
- * « + » (nova conversa). Tudo local ao aparelho (conversationStore). Abrir uma
+ * apagar), personalização (o que a IA vê e a sua memória: hábitos de leitura e
+ * notas retidas, cada uma apagável) e nota de privacidade no fim e botão
+ * flutuante circular « + » (nova conversa). Tudo local ao aparelho (conversationStore). Abrir uma
  * conversa mostra-a no ecrã de conversa.
  */
 import {
@@ -31,10 +32,21 @@ import {
   type StudyConversation,
 } from "../data/conversationStore";
 import {
+  clearAiMemory,
+  deleteMemoryNote,
+  listMemoryNotes,
+  subscribeAiMemory,
+  type MemoryNote,
+} from "../data/aiMemory";
+import {
   buildReaderProfile,
   summarizeReaderProfile,
   type ProfileSummaryItem,
 } from "../data/readerProfile";
+import {
+  clearReadingHabits,
+  subscribeReadingHabits,
+} from "../../../readingHabits";
 import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
 
 const SEEN_COPY: Record<ProfileSummaryItem["key"], UiCopyKey> = {
@@ -44,6 +56,7 @@ const SEEN_COPY: Record<ProfileSummaryItem["key"], UiCopyKey> = {
   plans: "aiHistory.seen.plans",
   searches: "aiHistory.seen.searches",
   conversations: "aiHistory.seen.conversations",
+  memories: "aiHistory.seen.memories",
 };
 
 /** Conversas gerais · estudos de versículos (aba « Étude ») · arquivadas. */
@@ -68,20 +81,36 @@ const GROUP_ORDER: readonly RecencyGroup[] = [
   "older",
 ];
 
-/* Snapshot estável para useSyncExternalStore: só muda quando o store muda. */
-let snapshot: { list: StudyConversation[]; personalize: boolean } | null = null;
+/* Snapshot estável para useSyncExternalStore: só muda quando um store muda
+   (conversas, memória da IA, hábitos de leitura). */
+let snapshot: {
+  list: StudyConversation[];
+  personalize: boolean;
+  notes: MemoryNote[];
+  revision: number;
+} | null = null;
+let revision = 0;
 function readSnapshot() {
   snapshot ??= {
     list: listConversations(),
     personalize: readAiPersonalization(),
+    notes: listMemoryNotes(),
+    revision,
   };
   return snapshot;
 }
 function subscribe(onChange: () => void) {
-  return subscribeConversations(() => {
+  const changed = () => {
     snapshot = null;
+    revision += 1;
     onChange();
-  });
+  };
+  const offs = [
+    subscribeConversations(changed),
+    subscribeAiMemory(changed),
+    subscribeReadingHabits(changed),
+  ];
+  return () => offs.forEach((off) => off());
 }
 
 type Props = {
@@ -100,7 +129,8 @@ export function AiChatDrawer({
   onNewConversation,
 }: Props) {
   const { t } = useUiLocale();
-  const { list, personalize } = useSyncExternalStore(subscribe, readSnapshot);
+  const { list, personalize, notes, revision: storeRevision } =
+    useSyncExternalStore(subscribe, readSnapshot);
   const [view, setView] = useState<View>("chats");
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -116,17 +146,26 @@ export function AiChatDrawer({
     setMenuFor(null);
   }, [open]);
 
-  /* Transparência: o que a IA recebe, em números (lido ao abrir a gaveta). */
-  const seen = useMemo(() => {
-    if (!open || !personalize) return [];
+  /* Transparência: o que a IA recebe, em números, e o retrato dos hábitos
+     (lido ao abrir a gaveta e quando um store muda). */
+  const { seen, habits } = useMemo(() => {
+    if (!open || !personalize) return { seen: [], habits: undefined };
     try {
-      return summarizeReaderProfile(
-        buildReaderProfile(readBibleTextVersionPref()),
-      ).filter((item) => item.count > 0);
+      const profile = buildReaderProfile(readBibleTextVersionPref());
+      return {
+        seen: summarizeReaderProfile(profile).filter((item) => item.count > 0),
+        habits: profile.habits,
+      };
     } catch {
-      return [];
+      return { seen: [], habits: undefined };
     }
-  }, [open, personalize, list]);
+  }, [open, personalize, storeRevision]);
+
+  function forgetAll() {
+    if (!window.confirm(t("aiHistory.memory.clearConfirm"))) return;
+    clearAiMemory();
+    clearReadingHabits();
+  }
 
   const counts = useMemo(
     () => ({
@@ -359,6 +398,53 @@ export function AiChatDrawer({
                 ) : (
                   <p className="ai-drawer-hint">{t("aiHistory.seen.none")}</p>
                 )}
+              </div>
+            ) : null}
+            {personalize ? (
+              <div className="ai-drawer-seen ai-drawer-memory">
+                <h3 className="ai-drawer-seen-title">
+                  {t("aiHistory.memory.title")}
+                </h3>
+                {habits ? (
+                  <p className="ai-drawer-memory-habits">
+                    {t("aiHistory.memory.habits", {
+                      days: habits.daysActive,
+                      streak: habits.streakCurrent,
+                      percent: habits.biblePercent.toLocaleString("fr-FR"),
+                    })}
+                  </p>
+                ) : null}
+                {notes.length ? (
+                  <ul className="ai-drawer-memory-list">
+                    {notes.map((note) => (
+                      <li key={note.id}>
+                        <span>{note.text}</span>
+                        <button
+                          type="button"
+                          className="ai-drawer-icon-btn"
+                          aria-label={t("aiHistory.memory.forget", {
+                            text: note.text,
+                          })}
+                          title={t("aiHistory.memory.forgetShort")}
+                          onClick={() => deleteMemoryNote(note.id)}
+                        >
+                          <YvIcon name="close" opsz={20} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="ai-drawer-hint">{t("aiHistory.memory.none")}</p>
+                )}
+                {notes.length || habits ? (
+                  <button
+                    type="button"
+                    className="ai-drawer-memory-clear"
+                    onClick={forgetAll}
+                  >
+                    {t("aiHistory.memory.clear")}
+                  </button>
+                ) : null}
               </div>
             ) : null}
             <p className="ai-drawer-note">{t("aiHistory.privacy")}</p>

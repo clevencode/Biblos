@@ -15529,6 +15529,52 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   gap: 12px;
 }
 
+/* Memória da IA: retrato dos hábitos + notas retidas (cada uma apagável). */
+.ai-drawer-memory-habits {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.ai-drawer-memory-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.ai-drawer-memory-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-drawer-memory-list li > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-drawer-memory-list .ai-drawer-icon-btn {
+  flex: 0 0 auto;
+}
+
+.ai-drawer-memory-clear {
+  min-height: 36px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--danger);
+  cursor: pointer;
+}
+
 /* Interruptor visual (o estado acessível vai no aria-label da linha).
    Monocromático: ligado = trilho na cor do texto e botão na cor do fundo
    (no tema escuro o acento é branco e o botão desaparecia). */

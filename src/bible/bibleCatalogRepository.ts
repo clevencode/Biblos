@@ -160,6 +160,21 @@ export function resolveBookDisplay(
   return key;
 }
 
+/** Título, nº de capítulos e testamento de um livro (catálogo semente). */
+export function bookCatalogInfo(
+  bookId: string,
+): { title: string; chapters: number; testament?: "at" | "nt" } | undefined {
+  const key = String(bookId || "").trim().toUpperCase();
+  const seed = seedBookMap().get(key);
+  const canon = CANON_BOOKS.find((b) => b.id.toUpperCase() === key);
+  if (!seed && !canon) return undefined;
+  return {
+    title: resolveBookDisplay(key),
+    chapters: seed?.chapters.length ?? 0,
+    ...(canon ? { testament: canon.testament } : {}),
+  };
+}
+
 function sourceRank(source: CatalogSource): number {
   switch (source) {
     case "seed":

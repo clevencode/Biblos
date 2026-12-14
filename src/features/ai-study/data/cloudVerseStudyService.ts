@@ -23,6 +23,8 @@ import {
 } from "../domain/types";
 import { studyReferenceLabel } from "./mockVerseStudyService";
 import { AI_STUDY_DEV_OPEN, aiStudyIdToken } from "./aiStudyAccess";
+import { readMemoryTags } from "../domain/memoryTags";
+import { applyMemoryTags } from "./aiMemory";
 import { buildReaderProfile } from "./readerProfile";
 import { readAiPersonalization } from "./conversationStore";
 import { answerFromText } from "../domain/answerText";
@@ -174,6 +176,15 @@ async function postStudy(
 
     const answer = answerFromText(raw, !done);
     if (!answer.text) throw new StudyServiceError("failed");
+    /* Memória: o que a IA decidiu reter/esquecer (só com a personalização —
+       sem ela, o pedido nem leva as regras da memória). */
+    if (readAiPersonalization()) {
+      try {
+        applyMemoryTags(readMemoryTags(raw));
+      } catch {
+        /* a memória é um extra: a resposta segue */
+      }
+    }
     return answer;
   } finally {
     clearTimeout(idle);

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   LIMITS,
   StudyInputError,
+  CHAT_SYSTEM_PROMPT,
   buildChatMessages,
   createRateLimiter,
   normalizeProfile,
@@ -199,30 +200,82 @@ check("tradução do passagem (HT98) chega ao modelo; sem texto é ignorada", ()
   assert.equal(parseStudyInput({ reference: "Jan 3.16", version: "x", question: "q" }).version, undefined);
 });
 
-check("perfil completo: data, preferências e estatísticas limpas", () => {
+check("perfil completo: data, preferências, hábitos e estatísticas limpas", () => {
   const profile = normalizeProfile({
     today: "2026-12-14",
     preferences: { version: "Segond 21", language: "français" },
     stats: {
-      readingsTotal: 120,
-      readingsSince: "2026-01-03",
-      readingsCapped: true,
-      booksRead: [{ book: "Genèse", chapters: 40 }, { book: "X", chapters: -3 }, { book: 5, chapters: 2 }],
-      readingsByMonth: [{ month: "2026-12", chapters: 9 }, { month: "dezembro", chapters: 2 }],
       highlightsTotal: 34,
       aiConversationsTotal: 8,
+      highlightsByBook: [{ book: "Jean", count: 5 }, { book: "X", count: -3 }, { book: 5, count: 2 }],
+    },
+    habits: {
+      since: "2025-01-03",
+      lastDay: "2026-12-13",
+      daysActive: 212,
+      chaptersRead: 640,
+      distinctChapters: 410,
+      biblePercent: 34.48,
+      perActiveDay: 3.02,
+      streakCurrent: 5,
+      streakLongest: 41,
+      last30: { days: 18, chapters: 60 },
+      timeOfDay: [{ label: "matin", share: 62 }, { label: "soir", share: 38 }, { label: "<x>", share: -1 }],
+      weekdays: [{ label: "dimanche", share: 30 }],
+      testaments: [{ label: "Nouveau Testament", share: 70 }, { label: "Ancien Testament", share: 30 }],
+      books: [{ book: "Jean", reads: 40, covered: "21/21" }, { book: "Genèse", reads: 12, covered: "rm -rf" }],
+      booksDone: ["Jean", 7],
+      byMonth: [{ month: "2026-12", chapters: 9 }, { month: "dezembro", chapters: 2 }],
+      byYear: [{ year: "2026", chapters: 500, days: 160 }, { year: "26", chapters: 1, days: 1 }],
+      extra: "ignorado",
     },
     aiTopics: ["Analyser mon usage"],
   });
   assert.equal(profile.today, "2026-12-14");
-  assert.deepEqual(profile.stats.booksRead, [{ book: "Genèse", chapters: 40 }]);
-  assert.deepEqual(profile.stats.readingsByMonth, [{ month: "2026-12", chapters: 9 }]);
+  assert.deepEqual(profile.stats.highlightsByBook, [{ book: "Jean", count: 5 }]);
+  const h = profile.habits;
+  assert.equal(h.biblePercent, 34.5);
+  assert.equal(h.perActiveDay, 3);
+  assert.deepEqual(h.timeOfDay, [{ label: "matin", share: 62 }, { label: "soir", share: 38 }]);
+  assert.deepEqual(h.books, [{ book: "Jean", reads: 40, covered: "21/21" }, { book: "Genèse", reads: 12 }]);
+  assert.deepEqual(h.booksDone, ["Jean"]);
+  assert.deepEqual(h.byMonth, [{ month: "2026-12", chapters: 9 }]);
+  assert.deepEqual(h.byYear, [{ year: "2026", chapters: 500, days: 160 }]);
+  assert.equal("extra" in h, false);
   const context = profileContext(profile);
   assert.match(context, /Date du jour : 2026-12-14/);
-  assert.match(context, /120 chapitres enregistrés depuis le 2026-01-03/);
-  assert.match(context, /historique limité/);
+  assert.match(context, /Lecture depuis le 2025-01-03 : 640 chapitres lus en 212 jours/);
+  assert.match(context, /34\.5 % de la Bible/);
+  assert.match(context, /série actuelle 5 jour\(s\), plus longue série 41/);
+  assert.match(context, /Moment de lecture : matin 62 %, soir 38 %/);
+  assert.match(context, /Livres lus en entier : Jean/);
   assert.match(context, /Sujets des conversations précédentes avec l'IA : Analyser mon usage/);
-  assert.equal(normalizeProfile({ today: "hier", stats: { readingsTotal: "lots" } }), null);
+  assert.equal(normalizeProfile({ today: "hier", stats: { highlightsTotal: "lots" } }), null);
+  assert.equal(normalizeProfile({ habits: { since: "x", lastDay: "2026-01-01", daysActive: 3 } }), null);
+});
+
+check("memória da IA: notas no contexto com id; regras só com perfil", () => {
+  const profile = normalizeProfile({
+    today: "2026-12-14",
+    memories: [
+      { id: "mabc1", text: "Veut lire toute la Bible en 2027.\u200B" },
+      { id: "../x", text: "id inválido" },
+      { id: "mabc2", text: "   " },
+    ],
+  });
+  assert.deepEqual(profile.memories, [{ id: "mabc1", text: "Veut lire toute la Bible en 2027." }]);
+  const context = profileContext(profile);
+  assert.match(context, /- \[mabc1\] Veut lire toute la Bible en 2027\./);
+  assert.match(context, /\[\[mémoire: /);
+  assert.match(context, /\[\[oublier: identifiant\]\]/);
+  assert.match(context, /Jamais d'information sensible/);
+  /* Leitor novo (só a data): já pode ganhar memória. */
+  assert.match(profileContext(normalizeProfile({ today: "2026-12-14" })), /\[\[mémoire: /);
+  /* Sem personalização (sem perfil): nada de memória no pedido. */
+  assert.ok(
+    buildChatMessages({ question: "q" }).every((m) => !/\[\[mémoire/.test(m.content)),
+  );
+  assert.ok(!/\[\[mémoire/.test(CHAT_SYSTEM_PROMPT));
 });
 
 check("texto do passagem sem referência → 400", () => {

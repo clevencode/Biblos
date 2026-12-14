@@ -6,7 +6,7 @@
  * remoções incluídas) é feita pelo motor, igual para todos.
  *
  * Nunca textos bíblicos: só dados pessoais (marcas, notas, planos, histórico,
- * conversas com a IA).
+ * conversas com a IA, memória dos hábitos de leitura e o que a IA retém).
  */
 
 import {
@@ -54,13 +54,27 @@ import {
   subscribeConversations,
   type StudyConversation,
 } from "../../ai-study/data/conversationStore";
+import {
+  clearReadingHabitsLocal,
+  exportReadingHabits,
+  replaceReadingHabits,
+  subscribeReadingHabits,
+} from "../../../readingHabits";
+import {
+  clearAiMemoryLocal,
+  exportAiMemory,
+  replaceAiMemory,
+  subscribeAiMemory,
+} from "../../ai-study/data/aiMemory";
 import { metaFromTimes, type Entries, type MetaMap } from "./syncEntries";
 import {
   userActivityDoc,
   userAiConversationsDoc,
+  userAiMemoryDoc,
   userHighlightsDoc,
   userNotesDoc,
   userPlanProgressDoc,
+  userReadingHabitsDoc,
   userVerseNotesDoc,
 } from "./userDataPaths";
 
@@ -70,7 +84,9 @@ export type SyncedStoreId =
   | "verseNotes"
   | "planProgress"
   | "activity"
-  | "aiConversations";
+  | "aiConversations"
+  | "readingHabits"
+  | "aiMemory";
 
 export type SyncedStore = {
   id: SyncedStoreId;
@@ -302,6 +318,32 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
       },
     },
     /* Store novo: não há documentos do formato antigo. */
+    legacyRemote: () => ({ entries: {}, meta: {} }),
+  },
+  {
+    /* Um registo por dia; a data do registo decide a fusão. */
+    id: "readingHabits",
+    docPath: userReadingHabitsDoc,
+    readEntries: () => exportReadingHabits(),
+    writeEntries: (entries) => replaceReadingHabits(entries),
+    subscribe: subscribeReadingHabits,
+    clearLocal: clearReadingHabitsLocal,
+    migrateLocal: {
+      timeOf: (_key, value) => str((value as { at?: unknown } | null)?.at),
+    },
+    legacyRemote: () => ({ entries: {}, meta: {} }),
+  },
+  {
+    /* Uma entrada por nota retida pela IA. */
+    id: "aiMemory",
+    docPath: userAiMemoryDoc,
+    readEntries: () => exportAiMemory(),
+    writeEntries: (entries) => replaceAiMemory(entries),
+    subscribe: subscribeAiMemory,
+    clearLocal: clearAiMemoryLocal,
+    migrateLocal: {
+      timeOf: (_key, value) => str((value as { at?: unknown } | null)?.at),
+    },
     legacyRemote: () => ({ entries: {}, meta: {} }),
   },
 ];
