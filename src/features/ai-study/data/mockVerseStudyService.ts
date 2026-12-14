@@ -12,9 +12,13 @@ import type {
 
 const CANON_BY_ID = new Map(CANON_BOOKS.map((book) => [book.id, book]));
 
+/** Livros fora do cânon (versão « Apocryphes »): nome legível, não o código. */
+const EXTRA_BOOK_TITLES: Record<string, string> = { ENO: "Hénoch" };
+
 export function studyReferenceLabel(request: VerseStudyRequest): string {
+  const id = request.bookId.toUpperCase();
   const title =
-    CANON_BY_ID.get(request.bookId.toUpperCase())?.title ?? request.bookId;
+    CANON_BY_ID.get(id)?.title ?? EXTRA_BOOK_TITLES[id] ?? request.bookId;
   const verses = [...request.verses].sort((a, b) => a - b);
   const first = verses[0];
   const last = verses[verses.length - 1];

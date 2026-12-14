@@ -15039,52 +15039,23 @@ html[data-reader-fullscreen="true"]
   gap: 26px;
 }
 
-.ai-chat .ai-study-exchange {
-  gap: 12px;
-}
-
-/* Pergunta do utilizador: bolha à direita, como numa conversa. */
-.ai-chat .ai-study-question {
-  justify-self: end;
-  max-width: 85%;
-  padding: 10px 15px;
-  border-radius: 20px 20px 6px 20px;
-  background: var(--ai-chat-bubble);
-  font-weight: 500;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-/* Resposta: texto corrido, um pouco maior e mais arejado que a interface. */
-.ai-chat .ai-study-answer {
-  font-size: 1rem;
-  line-height: 1.62;
-}
-
-.ai-chat .ai-study-ref,
+/* Bolhas da conversa (pergunta, chips): base em .ai-study-*. */
 .ai-chat-passage {
   background: var(--ai-chat-bubble);
   -webkit-tap-highlight-color: transparent;
 }
 
-.ai-chat .ai-study-ref:hover,
 .ai-chat-passage:hover {
   background: color-mix(in srgb, var(--text) 13%, transparent);
 }
 
-.ai-chat .ai-study-ref:active,
 .ai-chat-passage:active {
   transform: scale(0.97);
 }
 
-.ai-chat .ai-study-ref:focus-visible,
 .ai-chat-passage:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.ai-chat .ai-study-loading {
-  max-width: 85%;
 }
 
 .ai-chat-passage {
@@ -15636,6 +15607,7 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 .ai-study-loading {
   display: grid;
   gap: 12px;
+  max-width: 85%;
 }
 
 .ai-study-stage {
@@ -15691,7 +15663,7 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 .ai-study-exchange {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 /* Falha: mensagem + « Réessayer » (repergunta sem reescrever). */
@@ -15739,10 +15711,14 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 /* Resposta: parágrafos com ritmo regular (sem margens do browser, que
    somadas ao gap da grelha davam ~40px entre parágrafos). */
+/* Resposta: texto corrido, um pouco maior e mais arejado que a interface
+   (igual na aba « Étude » e no ecrã IA). */
 .ai-study-answer {
   display: grid;
   gap: 12px;
   min-width: 0;
+  font-size: 1rem;
+  line-height: 1.62;
   overflow-wrap: anywhere;
 }
 
@@ -15796,13 +15772,18 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   border-radius: 4px;
 }
 
+/* Pergunta do utilizador: bolha à direita, como numa conversa (aba
+   « Étude » e ecrã IA). */
 .ai-study-question {
-  justify-self: start;
+  justify-self: end;
+  max-width: 85%;
   margin: 0;
-  padding: 10px 14px;
-  border-radius: 18px;
-  background: var(--yv-chrome-surface, var(--surface));
-  font-weight: 600;
+  padding: 10px 15px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--ai-chat-bubble, color-mix(in srgb, var(--text) 8%, transparent));
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .ai-study-kicker {
@@ -15842,7 +15823,8 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--yv-chrome-surface, var(--surface));
+  background: var(--ai-chat-bubble, color-mix(in srgb, var(--text) 8%, transparent));
+  -webkit-tap-highlight-color: transparent;
   color: inherit;
   font: inherit;
   font-size: 0.88rem;
@@ -15852,7 +15834,11 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 }
 
 .ai-study-ref:hover {
-  background: var(--yv-chrome-hover, var(--surface));
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.ai-study-ref:active {
+  transform: scale(0.97);
 }
 
 .ai-study-ref:focus-visible,
