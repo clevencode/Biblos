@@ -107,15 +107,22 @@ check("conversa: question + history validados e cortados", () => {
   assert.throws(() => parseStudyInput({ reference: "a", verseText: "b" }), /question/);
 });
 
-check("conversa: prompt flexível centrado na Bíblia + histórico alternado", () => {
+check("conversa: prompt de exegese centrado na Bíblia + histórico alternado", () => {
   const messages = buildChatMessages({
     reference: "Jean 3.16",
     verseText: "Car Dieu a tant aimé",
     question: "Et pour moi aujourd'hui ?",
     history: [{ question: "Qui parle ?", answer: "Jésus." }],
   });
-  assert.match(messages[0].content, /converses librement/);
-  assert.match(messages[0].content, /la Bible est ton document de référence/);
+  const prompt = messages[0].content;
+  /* Três níveis, honestidade sobre a certeza, nada inventado, formato da UI. */
+  assert.match(prompt, /Ce que dit le texte/);
+  assert.match(prompt, /Ne présente jamais le niveau 3 comme s'il était le niveau 1/);
+  assert.match(prompt, /je ne peux pas confirmer cette référence/);
+  assert.match(prompt, /la Bible reste ton document de référence/);
+  assert.match(prompt, /Pas de Markdown/);
+  assert.match(prompt, /UNIQUEMENT avec un objet JSON/);
+  assert.match(messages[1].content, /\(Segond 21\)/);
   assert.match(messages[1].content, /Jean 3\.16/);
   assert.deepEqual(messages.slice(2).map((m) => m.role), ["user", "assistant", "user"]);
   assert.equal(messages.at(-1).content, "Et pour moi aujourd'hui ?");
@@ -193,6 +200,31 @@ check("conversa de passagem retomada: só a referência como contexto", () => {
   const input = parseStudyInput({ reference: "Genèse 30.4", question: "Et Léa ?" });
   assert.equal(input.verseText, undefined);
   assert.ok(buildChatMessages(input).some((m) => m.content === "La conversation porte sur le passage Genèse 30.4."));
+});
+
+check("estudo completo: títulos com emoji viram parágrafos próprios", () => {
+  const answer = normalizeAnswer({
+    answer: "Intro.\n📖 Texte\nGenèse 1.1 — בְּרֵאשִׁית (bərēʾšît).\n\n🔤 Mots clés\n• bara — créer",
+  });
+  assert.deepEqual(answer.text.split("\n\n"), [
+    "Intro.",
+    "📖 Texte",
+    "Genèse 1.1 — בְּרֵאשִׁית (bərēʾšît).",
+    "🔤 Mots clés",
+    "• bara — créer",
+  ]);
+});
+
+check("tradução do passagem (HT98) chega ao modelo; sem texto é ignorada", () => {
+  const input = parseStudyInput({
+    reference: "Jan 3.16",
+    verseText: "Paske Bondye sitèlman renmen moun",
+    version: "1998 Haïtienne",
+    question: "Etid",
+  });
+  assert.equal(input.version, "1998 Haïtienne");
+  assert.match(buildChatMessages(input)[1].content, /\(1998 Haïtienne\)/);
+  assert.equal(parseStudyInput({ reference: "Jan 3.16", version: "x", question: "q" }).version, undefined);
 });
 
 check("texto do passagem sem referência → 400", () => {

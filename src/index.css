@@ -15720,6 +15720,17 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   margin: 0;
 }
 
+/* Secções de um estudo completo: título curto, mais peso e respiro acima. */
+.ai-study-answer .ai-study-heading {
+  margin-top: 8px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ai-study-answer .ai-study-heading:first-child {
+  margin-top: 0;
+}
+
 .ai-study-answer .ai-study-refs {
   margin-top: 2px;
 }

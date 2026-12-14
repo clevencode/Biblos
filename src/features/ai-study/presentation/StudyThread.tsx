@@ -65,6 +65,9 @@ export function nextExchangeId(thread: readonly Exchange[]): number {
   return thread.reduce((max, item) => Math.max(max, item.id + 1), 0);
 }
 
+/** Título de secção de um estudo completo (« 📖 Texte », « 💡 Synthèse »…). */
+const SECTION_HEADING = /^\p{Extended_Pictographic}\uFE0F?\s\S[^\n]{0,46}$/u;
+
 type Props = {
   thread: readonly Exchange[];
   onOpenRef: (usfm: string) => void;
@@ -125,7 +128,14 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
             ) : item.answer ? (
               <div className="ai-study-answer">
                 {item.answer.text.split(/\n{2,}/).map((paragraph, i) => (
-                  <p key={i}>
+                  <p
+                    key={i}
+                    className={
+                      SECTION_HEADING.test(paragraph)
+                        ? "ai-study-heading"
+                        : undefined
+                    }
+                  >
                     {splitCitations(paragraph, item.answer!.refs).map(
                       (segment, j) =>
                         segment.kind === "ref" ? (

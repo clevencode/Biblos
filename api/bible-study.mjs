@@ -13,7 +13,7 @@
  * não só escondido na UI). Cada pedido gera uma linha de auditoria no log.
  *
  * Proteções: só POST + JSON, corpo ≤ 8 KB, campos validados/sanitizados,
- * limite por IP, Origin conhecida, timeout 45 s, max_tokens 1000, raciocínio
+ * limite por IP, Origin conhecida, timeout 45 s, max_tokens 2400, raciocínio
  * "low" (custo e latência), erros genéricos
  * (detalhes só no log do servidor, nunca a chave).
  */
@@ -32,8 +32,8 @@ import { AdminAuthError, verifyAdminRequest } from "./_lib/firebase-admin-auth.m
 const XAI_BASE_URL = "https://api.x.ai/v1";
 /** Modelo configurável sem redeploy de código (Vercel env `XAI_MODEL`). */
 const DEFAULT_MODEL = "grok-4.7";
-/** Conversa livre: respostas mais longas quando a pergunta pede. */
-const MAX_TOKENS = 1000;
+/** Até um estudo completo (~700 palavras + JSON, também em hebraico/grego). */
+const MAX_TOKENS = 2400;
 /**
  * grok-4.x raciocina antes de responder: em "low" o estudo leva ~11 s
  * (medido: ~330 tokens de raciocínio) contra ~37 s e ~2500 tokens no default.
@@ -168,8 +168,8 @@ export async function handleBibleStudy(req, res, options = {}) {
       model: env.XAI_MODEL || DEFAULT_MODEL,
       max_tokens: MAX_TOKENS,
       reasoning_effort: REASONING_EFFORT,
-      /* Conversa: tom natural. */
-      temperature: 0.7,
+      /* Exegese: precisão antes de variedade, sem perder o tom natural. */
+      temperature: 0.4,
       response_format: { type: "json_object" },
       messages: buildChatMessages(input),
     });
