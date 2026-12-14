@@ -75,3 +75,11 @@ export function writeBibleTextVersionPref(versionId: BibleTextVersionId): void {
 export function bibleVersionDef(id: BibleTextVersionId): BibleVersionDef {
   return BIBLE_TEXT_VERSIONS.find((v) => v.id === id) ?? BIBLE_TEXT_VERSIONS[0]!;
 }
+
+/** Título da versão (« Segond 21 », « 1998 Haïtienne »); desconhecida → S21. */
+export function bibleVersionTitle(versionId: string): string {
+  return (
+    BIBLE_TEXT_VERSIONS.find((version) => version.id === versionId)?.title ??
+    "Segond 21"
+  );
+}

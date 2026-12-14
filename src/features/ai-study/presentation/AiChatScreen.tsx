@@ -28,6 +28,7 @@ import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
 import { useBackLayer } from "../../../hooks/useBackLayer";
 import { useDismissOnOutsidePress } from "../../../hooks/useDismissOnOutsidePress";
 import { revealLatest } from "./revealLatest";
+import { useStickToBottom } from "./useStickToBottom";
 import type { VerseStudyAnswer, VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import {
@@ -200,7 +201,7 @@ function askChat(
         options,
       ),
     (patch) => settle(meta.id, id, patch),
-    { record: key ? { conversationId: meta.id, key } : undefined, keep },
+    { record: key ? { conversationId: meta.id, key } : undefined, keep, question },
   );
 }
 
@@ -329,6 +330,18 @@ export function AiChatScreen({
     }
     if (grew) revealLatest(bodyRef.current, lastExchangeRef.current);
   }, [state.thread.length]);
+
+  /* Auto-scroll inteligente: segue a resposta só com o leitor na base. */
+  const last = state.thread[state.thread.length - 1];
+  const liveSignature =
+    last && (last.status === "pending" || last.status === "streaming" || generation.generating)
+      ? `${last.id}:${last.status}:${last.answer?.text.length ?? 0}`
+      : `idle:${last?.id ?? ""}:${last?.status ?? ""}`;
+  const stick = useStickToBottom(bodyRef, liveSignature);
+  const resetStick = stick.reset;
+  useEffect(() => {
+    resetStick();
+  }, [state.meta?.id, resetStick]);
 
   const meta = state.meta;
   const passage = meta && isPassageConversation(meta) ? meta : null;
@@ -463,6 +476,10 @@ export function AiChatScreen({
                 ref={lastExchangeRef}
                 thread={state.thread}
                 anchors={anchors}
+                versionId={meta?.versionId ?? readBibleTextVersionPref()}
+                onFollowUp={(question) =>
+                  askChat(question, readBibleTextVersionPref(), service)
+                }
                 onOpenRef={onOpenRef}
                 onRetry={(failed) => retryChat(failed, service)}
                 onEdit={(exchange) => {
@@ -483,6 +500,19 @@ export function AiChatScreen({
           )}
         </div>
 
+        {/* « ↓ Nouvelle réponse »: o leitor subiu enquanto a resposta chega. */}
+        <div className="ai-chat-jump-wrap">
+          {stick.showJump && state.thread.length ? (
+            <button
+              type="button"
+              className="ai-chat-jump"
+              onClick={stick.jumpToBottom}
+            >
+              <YvIcon name="keyboard_arrow_down" opsz={20} />
+              {t("aiChat.jumpLatest")}
+            </button>
+          ) : null}
+        </div>
         <StudyAskBar
           className="ai-chat-composer"
           placeholder={t("aiChat.placeholder")}
@@ -495,6 +525,7 @@ export function AiChatScreen({
             if (scope) stopGeneration(scope);
           }}
           edit={generation.edit}
+          draft={generation.draft}
           onCancelEdit={() => {
             if (scope) cancelEdit(scope);
           }}

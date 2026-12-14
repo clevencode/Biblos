@@ -8,7 +8,8 @@
  * - focar não altera o resto do layout (`data-keyboard-inplace`);
  * - durante a resposta, o envio vira « parar » (■) — padrão das apps de chat;
  * - « Modifier » numa pergunta traz o texto para aqui (faixa « Modifier la
- *   question ✕ »); reenviar substitui essa troca e as seguintes.
+ *   question ✕ »); reenviar substitui essa troca e as seguintes;
+ * - pedido falhado: a pergunta volta ao campo (corrigir ou reenviar).
  */
 import {
   useEffect,
@@ -21,7 +22,7 @@ import {
 } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
-import type { StudyEditDraft } from "../data/studyGeneration";
+import type { StudyDraft, StudyEditDraft } from "../data/studyGeneration";
 
 /** Limite da pergunta (contrato com o serviço; evita colagens enormes). */
 const MAX_QUESTION_CHARS = 500;
@@ -38,6 +39,8 @@ type Props = {
   /** Pergunta em edição (vem do menu da pergunta). */
   edit?: StudyEditDraft | null;
   onCancelEdit?: () => void;
+  /** Pergunta de um pedido que falhou: volta ao campo (se estiver vazio). */
+  draft?: StudyDraft | null;
 };
 
 export function StudyAskBar({
@@ -48,6 +51,7 @@ export function StudyAskBar({
   onStop,
   edit = null,
   onCancelEdit,
+  draft = null,
 }: Props) {
   const { t } = useUiLocale();
   const inputId = useId();
@@ -70,6 +74,25 @@ export function StudyAskBar({
       input.setSelectionRange(end, end);
     });
   }, [edit]);
+
+  /* Pedido falhou: o texto volta ao campo, sem abrir o teclado (o que o
+     leitor estiver a escrever não é substituído). */
+  const restoredRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!draft) return;
+    setQuestion((current) => {
+      if (current.trim()) return current;
+      restoredRef.current = draft.text;
+      return draft.text;
+    });
+  }, [draft]);
+  /* « Réessayer » na conversa recomeçou o pedido: o texto reposto sai. */
+  useEffect(() => {
+    if (!busy || restoredRef.current == null) return;
+    const restored = restoredRef.current;
+    restoredRef.current = null;
+    setQuestion((current) => (current === restored ? "" : current));
+  }, [busy]);
 
   function submit(event: FormEvent) {
     event.preventDefault();

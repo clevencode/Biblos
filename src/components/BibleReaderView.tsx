@@ -5554,6 +5554,7 @@ export function BibleReaderView({
             if (studyScopeKey) stopStudyGeneration(studyScopeKey);
           }}
           edit={studyGeneration.edit}
+          draft={studyGeneration.draft}
           onCancelEdit={() => {
             if (studyScopeKey) cancelStudyEdit(studyScopeKey);
           }}

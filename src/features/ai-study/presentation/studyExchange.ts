@@ -1,7 +1,7 @@
 /**
  * Uma pergunta à IA, do pedido ao fim — partilhado pela aba « Étude » e pelo
  * ecrã de conversa: regista a geração (botão « parar »), mostra o texto em
- * streaming no máximo uma vez por frame e resolve a troca:
+ * streaming agrupado (no máximo a cada ~40 ms) e resolve a troca:
  * resposta completa · parada (fica o texto já escrito) · erro por código.
  *
  * Texto já gerado nunca se apaga:
@@ -25,7 +25,8 @@ import { answerFromText, normalizeAnswerText } from "../domain/answerText";
 import {
   beginGeneration,
   endGeneration,
-  frameThrottle,
+  restoreDraft,
+  streamBatcher,
 } from "../data/studyGeneration";
 import { updateExchange } from "../data/conversationStore";
 import type { Exchange } from "./StudyThread";
@@ -42,6 +43,8 @@ type RunOptions = {
   record?: ExchangeRecordRef;
   /** Resposta parcial de uma tentativa anterior (nunca se perde). */
   keep?: VerseStudyAnswer;
+  /** Pergunta: se o pedido falhar, volta ao campo da barra. */
+  question?: string;
 };
 
 /** Espera `ms`, ou acaba logo se `signal` abortar. */
@@ -61,7 +64,7 @@ export async function runStudyExchange(
   scope: string,
   call: (options: StudyStreamOptions) => Promise<VerseStudyAnswer>,
   update: (patch: Partial<Exchange>) => void,
-  { record, keep }: RunOptions = {},
+  { record, keep, question }: RunOptions = {},
 ): Promise<VerseStudyAnswer | null> {
   /* Ecrã primeiro, histórico a seguir (já coincide com o ecrã). */
   const persist = (patch: Parameters<typeof updateExchange>[2]) => {
@@ -78,7 +81,7 @@ export async function runStudyExchange(
       update({ slow: true });
     }, SLOW_MS);
   };
-  const frame = frameThrottle((text) =>
+  const frame = streamBatcher((text) =>
     update({
       status: "streaming",
       slow: false,
@@ -140,6 +143,7 @@ export async function runStudyExchange(
     const code: StudyErrorCode = studyErrorCode(error);
     /* Falha com texto já escrito: o texto fica (incompleto) com o erro. */
     update({ status: "error", code, slow: false, answer: kept });
+    if (question) restoreDraft(scope, question);
     persist(kept ? { status: "error", code, answer: kept } : { status: "error", code });
     return null;
   } finally {

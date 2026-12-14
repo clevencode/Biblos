@@ -493,5 +493,61 @@ check(
   store.deleteConversation("chat-net");
 }
 
+/* ——— UX de estudo: streaming, rascunho, citações, ações ——— */
+{
+  const gen = await import("../src/features/ai-study/data/studyGeneration");
+  const { runStudyExchange } = await import("../src/features/ai-study/presentation/studyExchange");
+  const { StudyServiceError } = await import("../src/features/ai-study/domain/types");
+  const { normalizeAnswerText, scriptureQuote } = await import("../src/features/ai-study/domain/answerText");
+  const { splitCitations } = await import("../src/features/ai-study/domain/citations");
+  const { parseUsfm } = await import("../src/bible/verseText");
+  const { followUpsFor, answerPlainText } = await import("../src/features/ai-study/presentation/AnswerActions");
+
+  /* Agrupamento do streaming: muitos pedaços → poucos renders, o último ganha. */
+  const applied: string[] = [];
+  const batch = gen.streamBatcher((text) => applied.push(text), 40);
+  for (let i = 1; i <= 30; i += 1) batch.push("x".repeat(i));
+  await new Promise((r) => setTimeout(r, 120));
+  check("streaming agrupado (~40 ms): 30 pedaços → 1 render com o último", applied.length === 1 && applied[0] === "x".repeat(30));
+  batch.push("fim");
+  batch.cancel();
+  await new Promise((r) => setTimeout(r, 80));
+  check("cancelar descarta o pendente", applied.length === 1);
+
+  /* Erro: a pergunta volta ao campo; nova geração limpa o rascunho. */
+  await runStudyExchange(
+    "draft-1",
+    () => Promise.reject(new StudyServiceError("unavailable")),
+    () => {},
+    { question: "Pourquoi Babel ?" },
+  );
+  check("erro: a pergunta volta ao campo da barra", gen.readStudyScope("draft-1").draft?.text === "Pourquoi Babel ?");
+  const again = runStudyExchange("draft-1", async () => ({ text: "ok", refs: [] }), () => {});
+  check("nova geração: o rascunho sai", gen.readStudyScope("draft-1").draft === null);
+  await again;
+  const stopRun = runStudyExchange("draft-2", (o) => new Promise((_, rej) => o.signal?.addEventListener("abort", () => rej(new Error("abort")))), () => {}, { question: "Q" });
+  gen.stopGeneration("draft-2");
+  await stopRun;
+  check("parar não repõe a pergunta (não é falha)", gen.readStudyScope("draft-2").draft === null);
+
+  /* Citações das Escrituras em bloco. */
+  const text = normalizeAnswerText("Explication.\n> « Car Dieu a tant aimé le monde\n> qu’il a donné son Fils » (Jean 3.16)\nSuite.");
+  const paragraphs = text.split("\n\n");
+  check("citação « > » num parágrafo próprio, linhas juntas", paragraphs.length === 3 && scriptureQuote(paragraphs[1]!) === "« Car Dieu a tant aimé le monde qu’il a donné son Fils » (Jean 3.16)");
+  check("explicação não é citação", scriptureQuote(paragraphs[0]!) === null && scriptureQuote(paragraphs[2]!) === null);
+  check("respostas antigas: « … » (Réf) sozinha conta como citação", scriptureQuote("« Heureux ceux qui procurent la paix » (Matthieu 5.9)") !== null);
+
+  /* Referências abreviadas e com « : ». */
+  const refs = (t: string) => splitCitations(t).filter((x) => x.kind === "ref").map((x) => (x as { usfm: string }).usfm).join(",");
+  check("abreviaturas: Rm 8:28, 1 Co 13.4-7, Jn 3.16", refs("Rm 8:28 ; 1 Co 13.4-7 ; Jn 3.16") === "ROM.8.28,1CO.13.4-7,JHN.3.16");
+  check("abreviatura sem versículo não conta (« Rm 8 », « il est 3 »)", refs("voir Rm 8 car il est 3 heures") === "");
+  check("Jean 3:16 com dois pontos", refs("Jean 3:16") === "JHN.3.16");
+  check("USFM → partes", JSON.stringify(parseUsfm("JHN.3.16-18")) === JSON.stringify({ bookId: "JHN", chapter: 3, from: 16, to: 18 }) && parseUsfm("1CO.13")?.from === undefined && parseUsfm("x") === null);
+
+  /* Ações pós-resposta. */
+  check("sugestões: « autre traduction » só com versículos citados", followUpsFor({ text: "a", refs: [] }).length === 2 && followUpsFor({ text: "a", refs: [{ label: "Jean 3.16", usfm: "JHN.3.16" }] }).length === 3);
+  check("copiar: sem as marcas « > »", answerPlainText({ text: "A\n\n> « B » (Jean 1.1)", refs: [] }) === "A\n\n« B » (Jean 1.1)");
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

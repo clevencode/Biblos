@@ -15295,6 +15295,66 @@ html[data-reader-fullscreen="true"]
     0 6px 20px rgb(0 0 0 / 0.16);
 }
 
+/* Botão flutuante « ↓ Nouvelle réponse », logo acima da barra de mensagem. */
+.ai-chat-jump-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  height: 0;
+  align-self: center;
+  width: min(100%, var(--ai-chat-max));
+}
+
+.ai-chat-jump {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  transform: translateX(-50%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: ai-jump-in 160ms ease-out;
+}
+
+.ai-chat-jump:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes ai-jump-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-chat-jump {
+    animation: none;
+  }
+}
+
+/* Conversas longas: trocas antigas fora do ecrã não são pintadas nem
+   dispostas (virtualização nativa do browser, sem biblioteca); `auto`
+   lembra a altura real para o scroll não saltar. A última fica sempre viva. */
+.ai-study-exchange:not(.is-latest) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
+}
+
 /* Teclado aberto (o menu da app esconde-se): a barra fica logo acima dele. */
 html[data-keyboard="open"] #panel-ai.account-shell-panel {
   padding-bottom: calc(var(--keyboard-inset, 0px) + 10px);
@@ -20356,6 +20416,203 @@ button.ai-study-question:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .ai-study-answer.is-streaming > p:last-of-type::after,
   .ai-study-question-menu {
+    animation: none;
+  }
+}
+
+/* Citação das Escrituras: bloco à parte da explicação da IA — borda
+   lateral, fundo subtil e a fonte do texto bíblico (como no leitor). */
+.ai-study-scripture {
+  margin: 0;
+  padding: 10px 14px 10px 14px;
+  border-inline-start: 3px solid color-mix(in srgb, var(--accent) 70%, var(--text));
+  border-radius: 4px 12px 12px 4px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.ai-study-scripture-text {
+  margin: 0;
+  font-family: var(--font-bible);
+  font-style: normal;
+  line-height: 1.6;
+}
+
+.ai-study-scripture-text.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ai-study-scripture-more {
+  margin-top: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Rodapé da resposta: Copier / Régénérer, versão + aviso, sugestões. */
+.ai-study-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 2px;
+  font-family: var(--font-ui);
+}
+
+.ai-study-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ai-study-action {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--yv-muted, var(--muted));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-study-action:hover {
+  background: var(--ai-chat-bubble, color-mix(in srgb, var(--text) 8%, transparent));
+  color: var(--text);
+}
+
+.ai-study-action:focus-visible,
+.ai-study-scripture-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-study-meta {
+  min-width: 0;
+  margin-inline-start: 6px;
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: var(--yv-muted, var(--muted));
+}
+
+.ai-study-follow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-study-follow-chip {
+  border: 1px solid var(--line);
+  background: transparent;
+}
+
+/* Pré-visualização de uma referência: folha inferior por cima de tudo. */
+.ai-peek-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ai-peek-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.36);
+  animation: ai-peek-fade 160ms ease-out;
+}
+
+.ai-peek {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: min(100%, var(--bible-reader-max-w, 40rem));
+  max-height: min(72vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px 22px 0 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  box-shadow: 0 -10px 36px rgb(0 0 0 / 0.22);
+  animation: ai-peek-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ai-peek-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-peek-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-bible, serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.ai-peek .ai-study-scripture-text {
+  font-size: 1.05rem;
+}
+
+.ai-peek-verse {
+  margin-inline-end: 3px;
+  font-family: var(--font-ui);
+  font-size: 0.68em;
+  font-weight: 600;
+  color: var(--yv-muted, var(--muted));
+}
+
+.ai-peek-loading {
+  padding-block: 4px;
+}
+
+.ai-peek-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ai-peek-version {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+@keyframes ai-peek-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes ai-peek-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-peek,
+  .ai-peek-scrim {
     animation: none;
   }
 }

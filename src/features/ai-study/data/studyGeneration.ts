@@ -3,7 +3,8 @@
  * da conversa da secção IA) — módulo leve, partilhado pela barra de pergunta
  * do leitor e pelos painéis carregados à parte:
  * - `generating`: há uma resposta a ser escrita → a barra mostra « parar »;
- * - `edit`: pergunta em edição → a barra mostra-a para modificar e reenviar.
+ * - `edit`: pergunta em edição → a barra mostra-a para modificar e reenviar;
+ * - `draft`: pergunta de um pedido que falhou → volta ao campo da barra.
  * Uma geração de cada vez por conversa; parar aborta o pedido (o servidor
  * cancela o modelo) e o texto já recebido fica.
  */
@@ -17,12 +18,20 @@ export type StudyEditDraft = {
   nonce: number;
 };
 
+/** Pergunta que falhou, devolvida ao campo (para corrigir ou reenviar). */
+export type StudyDraft = { text: string; nonce: number };
+
 export type StudyScopeState = {
   generating: boolean;
   edit: StudyEditDraft | null;
+  draft: StudyDraft | null;
 };
 
-const IDLE: StudyScopeState = Object.freeze({ generating: false, edit: null });
+const IDLE: StudyScopeState = Object.freeze({
+  generating: false,
+  edit: null,
+  draft: null,
+});
 
 const states = new Map<string, StudyScopeState>();
 const controllers = new Map<string, AbortController>();
@@ -31,7 +40,7 @@ let editNonce = 0;
 
 function patch(scope: string, next: Partial<StudyScopeState>) {
   const merged = { ...(states.get(scope) ?? IDLE), ...next };
-  if (!merged.generating && !merged.edit) states.delete(scope);
+  if (!merged.generating && !merged.edit && !merged.draft) states.delete(scope);
   else states.set(scope, merged);
   listeners.forEach((fn) => fn());
 }
@@ -60,7 +69,7 @@ export function beginGeneration(scope: string): AbortSignal {
   controllers.get(scope)?.abort();
   const controller = new AbortController();
   controllers.set(scope, controller);
-  patch(scope, { generating: true });
+  patch(scope, { generating: true, draft: null });
   return controller.signal;
 }
 
@@ -81,37 +90,55 @@ export function startEdit(scope: string, exchangeId: number, text: string) {
   patch(scope, { edit: { exchangeId, text, nonce: editNonce } });
 }
 
+/** Pedido falhou: a pergunta volta ao campo da barra (se estiver vazio). */
+export function restoreDraft(scope: string, text: string) {
+  editNonce += 1;
+  patch(scope, { draft: { text, nonce: editNonce } });
+}
+
 export function cancelEdit(scope: string) {
   if (readStudyScope(scope).edit) patch(scope, { edit: null });
 }
 
-/** Limita atualizações de texto em streaming a uma por frame (~60/s). */
-export function frameThrottle(apply: (text: string) => void) {
+/** Janela de agrupamento do texto em streaming (~25 renders/s no máximo). */
+export const STREAM_BATCH_MS = 40;
+
+/**
+ * Agrupa as atualizações do texto em streaming: no máximo uma a cada
+ * `STREAM_BATCH_MS` (o último texto recebido ganha), alinhada ao próximo
+ * frame — os pedaços chegam muito mais depressa do que vale a pena pintar.
+ */
+export function streamBatcher(
+  apply: (text: string) => void,
+  ms = STREAM_BATCH_MS,
+) {
   let pending: string | null = null;
-  let frame = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastFlush = 0;
   const flush = () => {
-    frame = 0;
+    timer = undefined;
     if (pending == null) return;
     const text = pending;
     pending = null;
+    lastFlush = Date.now();
     apply(text);
   };
   return {
     push(text: string) {
       pending = text;
-      if (frame) return;
-      frame =
-        typeof requestAnimationFrame === "function"
-          ? requestAnimationFrame(flush)
-          : (setTimeout(flush, 16) as unknown as number);
+      if (timer) return;
+      const wait = Math.max(0, ms - (Date.now() - lastFlush));
+      timer = setTimeout(() => {
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(flush);
+        } else flush();
+      }, wait);
     },
     /** Descarta o pendente (a resposta final substitui-o). */
     cancel() {
       pending = null;
-      if (!frame) return;
-      if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
-      else clearTimeout(frame);
-      frame = 0;
+      clearTimeout(timer);
+      timer = undefined;
     },
   };
 }

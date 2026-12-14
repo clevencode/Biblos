@@ -3,7 +3,10 @@
  * leitor e pelo ecrã de conversa da secção IA: a pergunta fica sempre
  * visível (tocar abre Copier / Modifier); depois espera (skeleton), texto a
  * chegar em streaming, erro por código, ou resposta com as referências
- * citadas clicáveis e chips navegáveis. Texto já escrito nunca desaparece:
+ * citadas clicáveis (abrem uma pré-visualização rápida do versículo, com
+ * « Ouvrir dans la Bible »), citações das Escrituras num bloco à parte
+ * (recolhidas acima de 5 linhas) e, no fim, Copier / Régénérer, sugestões
+ * de continuação e a versão usada. Texto já escrito nunca desaparece:
  * parada a meio → fica com « Réponse interrompue »; falha a meio (rede) →
  * fica com « Réponse incomplète » + erro + « Réessayer »; nova tentativa →
  * o texto anterior fica (esbatido) até chegar o novo. Ligação lenta →
@@ -12,7 +15,15 @@
  * pedido (mergeWithLive junta o guardado com o que se está a gerar).
  * Cada troca é memoizada: durante o streaming só a última re-renderiza.
  */
-import { forwardRef, memo, useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import type {
@@ -23,6 +34,10 @@ import type { StudyExchangeRecord } from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
+import { scriptureQuote } from "../domain/answerText";
+import { ScriptureQuote } from "./ScriptureQuote";
+import { AnswerActions } from "./AnswerActions";
+import { VersePeekSheet, type PeekRef } from "./VersePeekSheet";
 
 /**
  * Uma troca da conversa: `pending` (à espera do 1.º texto) → `streaming`
@@ -206,11 +221,17 @@ type Props = {
   onEdit: (exchange: Exchange) => void;
   /** Prefixo dos ids das âncoras (perguntas e títulos) para o sommaire. */
   anchors?: string;
+  /** Versão bíblica da conversa (pré-visualização e rodapé da resposta). */
+  versionId?: string;
+  /** Sugestão de continuação tocada → nova pergunta. */
+  onFollowUp?: (question: string) => void;
 };
 
-type ItemProps = Omit<Props, "thread"> & {
+type ItemProps = Omit<Props, "thread" | "onOpenRef"> & {
   item: Exchange;
   latest: boolean;
+  /** Referência tocada (no texto ou chip) → pré-visualização rápida. */
+  onPeek: (peek: PeekRef) => void;
 };
 
 /** Pergunta: tocar abre o menu Copier / Modifier (padrão das apps de chat). */
@@ -297,12 +318,30 @@ function QuestionPill({
 
 const ExchangeItem = memo(
   forwardRef<HTMLLIElement, ItemProps>(function ExchangeItem(
-    { item, latest, anchors, onOpenRef, onRetry, onEdit },
+    { item, latest, anchors, versionId, onPeek, onRetry, onEdit, onFollowUp },
     ref,
   ) {
     const { t } = useUiLocale();
     const answer = item.answer;
     const streaming = item.status === "streaming";
+
+    /* Texto com as referências citadas clicáveis (→ pré-visualização). */
+    const withCitations = (text: string): ReactNode[] =>
+      splitCitations(text, answer?.refs ?? []).map((segment, j) =>
+        segment.kind === "ref" ? (
+          <button
+            key={j}
+            type="button"
+            className="ai-study-cite"
+            aria-haspopup="dialog"
+            onClick={() => onPeek({ usfm: segment.usfm, label: segment.text })}
+          >
+            {segment.text}
+          </button>
+        ) : (
+          segment.text
+        ),
+      );
 
     return (
       <li
@@ -318,6 +357,15 @@ const ExchangeItem = memo(
             }`}
           >
             {answer.text.split(/\n{2,}/).map((paragraph, i) => {
+              /* Citação das Escrituras: bloco à parte (recolhe > 5 linhas). */
+              const quote = scriptureQuote(paragraph);
+              if (quote) {
+                return (
+                  <ScriptureQuote key={i} text={quote}>
+                    {withCitations(quote)}
+                  </ScriptureQuote>
+                );
+              }
               const heading = SECTION_HEADING.test(paragraph);
               return (
                 <p
@@ -325,20 +373,7 @@ const ExchangeItem = memo(
                   id={heading && anchors ? headingAnchor(anchors, item.id, i) : undefined}
                   className={heading ? "ai-study-heading" : undefined}
                 >
-                  {splitCitations(paragraph, answer.refs).map((segment, j) =>
-                    segment.kind === "ref" ? (
-                      <button
-                        key={j}
-                        type="button"
-                        className="ai-study-cite"
-                        onClick={() => onOpenRef(segment.usfm)}
-                      >
-                        {segment.text}
-                      </button>
-                    ) : (
-                      segment.text
-                    ),
-                  )}
+                  {withCitations(paragraph)}
                 </p>
               );
             })}
@@ -378,13 +413,24 @@ const ExchangeItem = memo(
                     <button
                       type="button"
                       className="ai-study-ref"
-                      onClick={() => onOpenRef(ref.usfm)}
+                      aria-haspopup="dialog"
+                      onClick={() => onPeek({ usfm: ref.usfm, label: ref.label })}
                     >
                       {ref.label}
                     </button>
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {item.status === "done" ? (
+              <AnswerActions
+                answer={answer}
+                versionId={versionId}
+                latest={latest}
+                onCopy={copyText}
+                onRegenerate={() => onRetry(item)}
+                onFollowUp={onFollowUp}
+              />
             ) : null}
           </div>
         ) : item.status === "pending" ? (
@@ -423,11 +469,20 @@ const ExchangeItem = memo(
 
 /** `ref` aponta para a última troca (a pergunta nova sobe ao topo). */
 export const StudyThread = forwardRef<HTMLLIElement, Props>(
-  function StudyThread({ thread, anchors, onOpenRef, onRetry, onEdit }, lastRef) {
+  function StudyThread(
+    { thread, anchors, versionId, onOpenRef, onRetry, onEdit, onFollowUp },
+    lastRef,
+  ) {
     /* Leitores de ecrã: aria-busy durante o streaming adia o anúncio para a
        resposta completa (não palavra a palavra). */
     const streaming = thread.some((item) => item.status === "streaming");
+    /* Referência tocada: folha rápida por cima da conversa (estável para o
+       memo das trocas). */
+    const [peek, setPeek] = useState<PeekRef | null>(null);
+    const onPeek = useCallback((next: PeekRef) => setPeek(next), []);
+    const closePeek = useCallback(() => setPeek(null), []);
     return (
+      <>
       <ol className="ai-study-thread" aria-live="polite" aria-busy={streaming || undefined}>
         {thread.map((item, index) => {
           const latest = index === thread.length - 1;
@@ -438,13 +493,22 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
               item={item}
               latest={latest}
               anchors={anchors}
-              onOpenRef={onOpenRef}
+              versionId={versionId}
+              onPeek={onPeek}
               onRetry={onRetry}
               onEdit={onEdit}
+              onFollowUp={onFollowUp}
             />
           );
         })}
       </ol>
+      <VersePeekSheet
+        peek={peek}
+        versionId={versionId ?? "s21"}
+        onClose={closePeek}
+        onOpenInBible={onOpenRef}
+      />
+      </>
     );
   },
 );

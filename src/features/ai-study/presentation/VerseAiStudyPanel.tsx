@@ -222,7 +222,7 @@ export function VerseAiStudyPanel({
       scope,
       (options) => service.ask(request, question, history, options),
       (patch) => settleExchange(scope, id, patch),
-      { record: key ? { conversationId: scope, key } : undefined, keep },
+      { record: key ? { conversationId: scope, key } : undefined, keep, question },
     );
   }
 
@@ -267,7 +267,9 @@ export function VerseAiStudyPanel({
         <StudyThread
           ref={lastExchangeRef}
           thread={thread}
+          versionId={request.versionId}
           onOpenRef={onOpenRef}
+          onFollowUp={(question) => ask(question)}
           onRetry={retry}
           onEdit={(exchange) => startEdit(scope, exchange.id, exchange.question)}
         />

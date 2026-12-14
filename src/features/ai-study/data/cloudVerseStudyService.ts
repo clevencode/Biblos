@@ -10,7 +10,7 @@
  * `apiUrl()` resolve a origem de produção no APK Capacitor.
  */
 import { apiUrl, readApiJson } from "../../../apiBase";
-import { BIBLE_TEXT_VERSIONS } from "../../../bible/bibleVersions";
+import { bibleVersionTitle } from "../../../bible/bibleVersions";
 import {
   StudyServiceError,
   type StudyChatContext,
@@ -47,13 +47,6 @@ const HISTORY_TURNS = 4;
 const HISTORY_ANSWER_MAX = 800;
 
 /** Passagem enviado com a pergunta (nada na conversa geral). */
-function versionTitle(versionId: string): string {
-  return (
-    BIBLE_TEXT_VERSIONS.find((version) => version.id === versionId)?.title ??
-    "Segond 21"
-  );
-}
-
 type StudyPassage = {
   reference?: string;
   verseText?: string;
@@ -143,7 +136,7 @@ async function postStudy(
             ? {
                 verseText: passage.verseText,
                 /* A IA sabe de que tradução vem o texto (S21 ou HT98). */
-                version: versionTitle(passage.versionId),
+                version: bibleVersionTitle(passage.versionId),
               }
             : {}),
           /* Personalização (secção IA, desligável): atividade do leitor lida no

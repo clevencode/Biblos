@@ -422,9 +422,24 @@ export type UiCopyKey =
   | "study.ai.stop"
   | "study.ai.stopped"
   | "study.ai.retrying"
+  | "study.ai.follow.history"
+  | "study.ai.follow.historyQ"
+  | "study.ai.follow.translation"
+  | "study.ai.follow.translationQ"
+  | "study.ai.follow.today"
+  | "study.ai.follow.todayQ"
+  | "study.ai.followLabel"
+  | "study.ai.copyAnswer"
+  | "study.ai.regenerate"
+  | "study.ai.meta"
+  | "study.ai.quoteMore"
+  | "study.ai.quoteLess"
+  | "study.ai.peekOpen"
+  | "study.ai.peekEmpty"
   | "study.ai.slow"
   | "study.ai.partial"
   | "aiChat.outline"
+  | "aiChat.jumpLatest"
   | "aiChat.outlineOpen"
   | "study.ai.copy"
   | "study.ai.copied"
@@ -930,7 +945,7 @@ const FR: Dict = {
   "study.ai.demo": "Démonstration : contenu d’exemple, l’IA n’est pas encore connectée.",
   "study.ai.empty": "Posez votre question sur ce passage : l’IA répond en s’appuyant sur la Bible.",
   "study.ai.stage.reading": "Lecture de votre question…",
-  "study.ai.stage.scripture": "Consultation des Écritures…",
+  "study.ai.stage.scripture": "Recherche des références bibliques…",
   "study.ai.stage.writing": "Rédaction de la réponse…",
   "study.ai.error": "La réponse n’a pas pu être obtenue. Reposez la question.",
   "study.ai.err.unavailable": "L’étude par IA n’est pas encore disponible.",
@@ -945,9 +960,24 @@ const FR: Dict = {
   "study.ai.stop": "Arrêter la réponse",
   "study.ai.stopped": "Réponse interrompue.",
   "study.ai.retrying": "Nouvelle tentative…",
+  "study.ai.follow.history": "Contexte historique",
+  "study.ai.follow.historyQ": "Quel est le contexte historique de ce passage ?",
+  "study.ai.follow.translation": "Autre traduction",
+  "study.ai.follow.translationQ": "Peux-tu citer ces versets dans une autre traduction et comparer ?",
+  "study.ai.follow.today": "Pour aujourd’hui",
+  "study.ai.follow.todayQ": "Comment vivre cela aujourd’hui ?",
+  "study.ai.followLabel": "Pour continuer",
+  "study.ai.copyAnswer": "Copier la réponse",
+  "study.ai.regenerate": "Régénérer la réponse",
+  "study.ai.meta": "{version} · Réponse générée par IA, à vérifier dans la Bible",
+  "study.ai.quoteMore": "Voir le passage complet",
+  "study.ai.quoteLess": "Réduire",
+  "study.ai.peekOpen": "Ouvrir dans la Bible",
+  "study.ai.peekEmpty": "Texte indisponible pour cette référence.",
   "study.ai.slow": "Connexion lente… la réponse continue.",
   "study.ai.partial": "Réponse incomplète. {reason}",
   "aiChat.outline": "Sommaire",
+  "aiChat.jumpLatest": "Nouvelle réponse",
   "aiChat.outlineOpen": "Sommaire de la conversation : {title}",
   "study.ai.copy": "Copier",
   "study.ai.copied": "Copié",
@@ -1454,7 +1484,7 @@ const HT: Dict = {
   "study.ai.demo": "Demonstrasyon : kontni egzanp, IA a poko konekte.",
   "study.ai.empty": "Poze kesyon ou sou pasaj sa a : IA a reponn sou baz Bib la.",
   "study.ai.stage.reading": "Lekti kesyon ou a…",
-  "study.ai.stage.scripture": "Konsiltasyon Ekriti yo…",
+  "study.ai.stage.scripture": "N ap chèche referans biblik yo…",
   "study.ai.stage.writing": "Redaksyon repons lan…",
   "study.ai.error": "Nou pa t ka jwenn repons lan. Poze kesyon an ankò.",
   "study.ai.err.unavailable": "Etid ak IA a poko disponib.",
@@ -1469,9 +1499,24 @@ const HT: Dict = {
   "study.ai.stop": "Kanpe repons lan",
   "study.ai.stopped": "Repons lan kanpe.",
   "study.ai.retrying": "N ap eseye ankò…",
+  "study.ai.follow.history": "Kontèks istorik",
+  "study.ai.follow.historyQ": "Ki kontèks istorik pasaj sa a ?",
+  "study.ai.follow.translation": "Lòt tradiksyon",
+  "study.ai.follow.translationQ": "Èske ou ka site vèsè sa yo nan yon lòt tradiksyon epi konpare ?",
+  "study.ai.follow.today": "Pou jodi a",
+  "study.ai.follow.todayQ": "Kijan pou m viv sa jodi a ?",
+  "study.ai.followLabel": "Pou kontinye",
+  "study.ai.copyAnswer": "Kopye repons lan",
+  "study.ai.regenerate": "Refè repons lan",
+  "study.ai.meta": "{version} · Repons IA fè, tcheke l nan Bib la",
+  "study.ai.quoteMore": "Wè tout pasaj la",
+  "study.ai.quoteLess": "Redui",
+  "study.ai.peekOpen": "Louvri nan Bib la",
+  "study.ai.peekEmpty": "Tèks la pa disponib pou referans sa a.",
   "study.ai.slow": "Koneksyon an lan… repons lan ap kontinye.",
   "study.ai.partial": "Repons lan pa fini. {reason}",
   "aiChat.outline": "Somè",
+  "aiChat.jumpLatest": "Nouvo repons",
   "aiChat.outlineOpen": "Somè konvèsasyon an : {title}",
   "study.ai.copy": "Kopye",
   "study.ai.copied": "Kopye !",

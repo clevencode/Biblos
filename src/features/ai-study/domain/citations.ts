@@ -1,6 +1,7 @@
 /**
  * Referências citadas no texto das respostas da IA (« Genèse 16.2 »,
- * « 1 Corinthiens 13.4-7 », « Jean 3 », « Jan 3.16 ») → segmentos clicáveis
+ * « 1 Corinthiens 13.4-7 », « Jean 3 », « Jean 3:16 », « Rm 8:28 »,
+ * « Jan 3.16 ») → segmentos clicáveis
  * com USFM. Nomes dos livros em francês (S21) e em crioulo (HT98); os rótulos
  * dos chips (`refs`) também contam, com o USFM que a IA lhes deu.
  */
@@ -111,10 +112,40 @@ const NEEDS_VERSE = new Set([
   "Sòm",
 ]);
 
+/**
+ * Abreviaturas francesas usuais (Segond / TOB / BJ: « Rm 8:28 », « 1 Co 13.4 »,
+ * « Jn 3.16 »). Curtas e por vezes palavras correntes: só contam com
+ * versículo (« Rm 8 » sozinho não).
+ */
+const FR_ABBREVIATIONS: Record<string, string> = {
+  Gn: "GEN", Ex: "EXO", Lv: "LEV", Nb: "NUM", Dt: "DEU", Jos: "JOS",
+  Jg: "JDG", Rt: "RUT", "1 S": "1SA", "2 S": "2SA", "1 R": "1KI",
+  "2 R": "2KI", "1 Ch": "1CH", "2 Ch": "2CH", Esd: "EZR", Né: "NEH",
+  Ne: "NEH", Est: "EST", Jb: "JOB", Ps: "PSA", Pr: "PRO", Ec: "ECC",
+  Qo: "ECC", Ct: "SNG", Es: "ISA", Is: "ISA", Jr: "JER", Lm: "LAM",
+  Ez: "EZK", Dn: "DAN", Os: "HOS", Jl: "JOL", Am: "AMO", Ab: "OBA",
+  Jon: "JON", Mi: "MIC", Na: "NAM", Ha: "HAB", So: "ZEP", Ag: "HAG",
+  Za: "ZEC", Ml: "MAL", Mt: "MAT", Mc: "MRK", Lc: "LUK", Jn: "JHN",
+  Ac: "ACT", Rm: "ROM", "1 Co": "1CO", "2 Co": "2CO", Ga: "GAL",
+  Ep: "EPH", Ph: "PHP", Col: "COL", "1 Th": "1TH", "2 Th": "2TH",
+  "1 Tm": "1TI", "2 Tm": "2TI", Tt: "TIT", Phm: "PHM", Hé: "HEB",
+  He: "HEB", Jc: "JAS", "1 P": "1PE", "2 P": "2PE", "1 Jn": "1JN",
+  "2 Jn": "2JN", "3 Jn": "3JN", Jd: "JUD", Ap: "REV",
+};
+
 const BOOK_IDS = new Map<string, string>([
+  ...Object.entries(FR_ABBREVIATIONS),
   ...CANON_BOOKS.map((book) => [book.title, book.id] as const),
   ...Object.entries(ALIASES),
   ...Object.entries(HT98_TITLES),
+]);
+
+/** Nomes que só contam com versículo (crioulo ambíguo + abreviaturas). */
+const VERSE_REQUIRED = new Set([
+  ...NEEDS_VERSE,
+  ...Object.keys(FR_ABBREVIATIONS).filter(
+    (abbr) => !CANON_BOOKS.some((book) => book.title === abbr) && abbr !== "Ps",
+  ),
 ]);
 
 function escapeRegExp(text: string): string {
@@ -158,7 +189,7 @@ export function splitCitations(
     const [whole, book, chapter, verse, verseEnd] = match;
     const bookId = BOOK_IDS.get(book!);
     if (!bookId || Number(chapter) < 1) continue;
-    if (!verse && NEEDS_VERSE.has(book!)) continue;
+    if (!verse && VERSE_REQUIRED.has(book!)) continue;
     const start = match.index!;
     if (start > last)
       segments.push({ kind: "text", text: text.slice(last, start) });
