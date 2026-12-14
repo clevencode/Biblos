@@ -14919,22 +14919,43 @@ html[data-reader-fullscreen="true"]
   line-height: 1.5;
 }
 
+/* Coluna de leitura confortável em ecrãs largos (tablet / desktop). */
+.ai-chat {
+  --ai-chat-max: 760px;
+  /* Bolhas e chips: tom neutro que se vê nos dois temas. */
+  --ai-chat-bubble: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.ai-chat-top,
+.ai-chat-composer {
+  align-self: center;
+  width: min(100%, var(--ai-chat-max));
+}
+
+.ai-chat-body > * {
+  max-width: var(--ai-chat-max);
+  margin-inline: auto;
+}
+
 .ai-chat-top {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 48px;
-  margin: -8px -4px 0;
+  margin-top: -8px;
+  margin-inline: -6px;
 }
 
 .ai-chat-top-title {
   flex: 1;
   min-width: 0;
   margin: 0;
+  padding-inline: 2px;
   overflow: hidden;
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 650;
+  letter-spacing: -0.005em;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -14945,37 +14966,84 @@ html[data-reader-fullscreen="true"]
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 4px 2px 16px;
+  scrollbar-width: thin;
+  padding: 8px 2px 20px;
+  /* O texto desvanece por baixo da barra de mensagem em vez de cortar seco. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+}
+
+.ai-chat .ai-study-thread {
+  margin: 12px auto 0;
+  gap: 26px;
+}
+
+.ai-chat .ai-study-exchange {
+  gap: 12px;
 }
 
 /* Pergunta do utilizador: bolha à direita, como numa conversa. */
 .ai-chat .ai-study-question {
   justify-self: end;
   max-width: 85%;
+  padding: 10px 15px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--ai-chat-bubble);
   font-weight: 500;
-  border-radius: 18px 18px 6px 18px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-.ai-chat .ai-study-thread {
-  margin-top: 8px;
+/* Resposta: texto corrido, um pouco maior e mais arejado que a interface. */
+.ai-chat .ai-study-answer {
+  font-size: 1rem;
+  line-height: 1.62;
+}
+
+.ai-chat .ai-study-ref,
+.ai-chat-passage {
+  background: var(--ai-chat-bubble);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-chat .ai-study-ref:hover,
+.ai-chat-passage:hover {
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.ai-chat .ai-study-ref:active,
+.ai-chat-passage:active {
+  transform: scale(0.97);
+}
+
+.ai-chat .ai-study-ref:focus-visible,
+.ai-chat-passage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-chat .ai-study-loading {
+  max-width: 85%;
 }
 
 .ai-chat-passage {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+  width: fit-content;
+  max-width: 100%;
   min-height: 36px;
-  margin: 4px 0 0;
+  margin-top: 4px;
   padding: 0 14px 0 10px;
   border: 0;
   border-radius: 999px;
-  background: var(--yv-chrome-surface, var(--surface));
   color: inherit;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
+  transition: transform 120ms ease;
 }
 
 /* Conversa vazia: saudação centrada (serif), como no ecrã inicial do chat. */
@@ -14983,36 +15051,60 @@ html[data-reader-fullscreen="true"]
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 100%;
-  padding: 24px 12px;
+  /* Ligeiramente acima do centro: equilíbrio com a barra em baixo. */
+  padding: 24px 16px 56px;
   text-align: center;
+  animation: ai-chat-in 320ms ease both;
 }
 
 .ai-chat-empty-icon {
+  margin-bottom: 6px;
+  font-size: 34px;
   color: var(--accent);
 }
 
 .ai-chat-greeting {
   margin: 0;
   font-family: var(--font-bible, serif);
-  font-size: 1.6rem;
+  font-size: clamp(1.5rem, 6.4vw, 1.9rem);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 .ai-chat-hint {
-  max-width: 30ch;
+  max-width: 32ch;
   margin: 0;
   font-size: 0.9rem;
+  line-height: 1.45;
   color: var(--muted);
+  text-wrap: pretty;
+}
+
+@keyframes ai-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 /* Barra de mensagem: no fundo do ecrã, acima do menu da app. */
 .ai-chat-composer {
   flex: 0 0 auto;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent);
+  margin-top: 4px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent),
+    0 6px 20px rgb(0 0 0 / 0.12);
+}
+
+.ai-chat-composer:focus-within {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--text) 45%, transparent),
+    0 6px 20px rgb(0 0 0 / 0.16);
 }
 
 /* Teclado aberto (o menu da app esconde-se): a barra fica logo acima dele. */
@@ -15034,6 +15126,8 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 .ai-chat-scrim.is-open {
   opacity: 1;
   pointer-events: auto;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 
 .ai-chat-drawer {
@@ -15063,14 +15157,22 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 .ai-chat-drawer.is-open {
   transform: none;
   visibility: visible;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent),
+    12px 0 40px rgb(0 0 0 / 0.35);
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ai-chat-scrim,
   .ai-chat-drawer,
-  .ai-chat-drawer.is-open {
+  .ai-chat-drawer.is-open,
+  .ai-chat-passage {
     transition: none;
+  }
+
+  .ai-chat-empty {
+    animation: none;
   }
 }
 
@@ -15213,6 +15315,16 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 .ai-drawer-row.is-nav {
   font-weight: 600;
+}
+
+/* Conversa aberta no ecrã: destacada também no peso. */
+.ai-drawer-item .ai-drawer-row.is-on {
+  font-weight: 600;
+}
+
+.ai-drawer-row:active,
+.ai-drawer-menu-item:active {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 .ai-drawer-row.is-danger {
@@ -15455,9 +15567,21 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   gap: 10px;
 }
 
-/* Resposta: os parágrafos e os chips seguem a grelha da troca. */
+/* Resposta: parágrafos com ritmo regular (sem margens do browser, que
+   somadas ao gap da grelha davam ~40px entre parágrafos). */
 .ai-study-answer {
-  display: contents;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-study-answer p {
+  margin: 0;
+}
+
+.ai-study-answer .ai-study-refs {
+  margin-top: 2px;
 }
 
 .ai-study-question {
