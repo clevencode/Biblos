@@ -15363,16 +15363,6 @@ html[data-reader-fullscreen="true"]
   }
 }
 
-/* Conversas longas: trocas antigas fora do ecrã não são pintadas nem
-   dispostas (virtualização nativa do browser, sem biblioteca); `auto`
-   lembra a altura real para o scroll não saltar. A última fica sempre viva.
-   Só a altura é estimada: a largura vem da coluna (um valor único em
-   `contain-intrinsic-size` fixaria também a largura → texto cortado). */
-.ai-study-exchange:not(.is-latest) {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 360px;
-}
-
 /* Teclado aberto (o menu da app esconde-se): a barra fica logo acima dele. */
 html[data-keyboard="open"] #panel-ai.account-shell-panel {
   padding-bottom: calc(var(--keyboard-inset, 0px) + 10px);
