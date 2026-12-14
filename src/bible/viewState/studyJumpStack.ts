@@ -2,10 +2,12 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 /**
  * Superfície a reabrir no Retourner.
- * `refs` = Options → Référence; restantes = sheet de origem do clique.
+ * `refs` = Options → Référence; `study` = Options → Étude (IA);
+ * restantes = sheet de origem do clique.
  */
 export type StudyJumpReturnTo =
   | "refs"
+  | "study"
   | "history"
   | "marks"
   | "word_search";
@@ -22,11 +24,18 @@ export type StudyJumpStep = {
   passageScrollTop: number;
   /** Painel a restaurar no retorno (default lógico: refs). */
   returnTo: StudyJumpReturnTo;
+  /** Seleção completa a repor (Étude estuda vários versículos); default [verse]. */
+  verses?: readonly number[];
 };
+
+/** Versículos a reselecionar no retorno ao painel do versículo. */
+export function studyJumpSelection(step: Pick<StudyJumpStep, "verse" | "verses">): number[] {
+  return step.verses?.length ? [...step.verses] : [step.verse];
+}
 
 /** Overlay a abrir após o capítulo origem carregar. */
 export function studyJumpReturnOverlay(
-  step: Pick<StudyJumpStep, "returnTo" | "verse">,
+  step: Pick<StudyJumpStep, "returnTo" | "verse" | "verses">,
 ):
   | { type: "verse_actions"; selectedVerseIds: string[] }
   | { type: "history" }
@@ -40,10 +49,11 @@ export function studyJumpReturnOverlay(
     case "word_search":
       return { type: "word_search" };
     case "refs":
+    case "study":
     default:
       return {
         type: "verse_actions",
-        selectedVerseIds: [String(step.verse)],
+        selectedVerseIds: studyJumpSelection(step).map(String),
       };
   }
 }

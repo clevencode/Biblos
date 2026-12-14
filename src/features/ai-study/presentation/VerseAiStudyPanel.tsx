@@ -7,6 +7,8 @@
  * Dados pela porta `VerseStudyService` (mock hoje, IA na cloud depois).
  *
  * O leitor monta-o com `key` = seleção: mudar de versículos recomeça o estado.
+ * Sessão por seleção (memória): conversa, estudo e scroll sobrevivem ao salto
+ * para uma referência e ao « Retourner » (o painel remonta igual).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
@@ -22,8 +24,54 @@ import { mockVerseStudyService } from "../data/mockVerseStudyService";
 /** Pergunta da barra do leitor; `scope` = seleção a que se destina. */
 export type StudyAskRequest = { id: number; scope: string; question: string };
 
+type StudySession = {
+  insight: VerseStudyInsight | null;
+  thread: Exchange[];
+  scrollTop: number;
+  /** Último pedido da barra já perguntado (não repetir ao remontar). */
+  askedId: number | null;
+};
+
+/** Sessões recentes por seleção (LRU curto, só em memória). */
+const SESSION_LIMIT = 12;
+const sessions = new Map<string, StudySession>();
+
+function readSession(scope: string): StudySession | undefined {
+  return sessions.get(scope);
+}
+
+function writeSession(scope: string, patch: Partial<StudySession>) {
+  const prev = sessions.get(scope) ?? {
+    insight: null,
+    thread: [],
+    scrollTop: 0,
+    askedId: null,
+  };
+  sessions.delete(scope);
+  sessions.set(scope, { ...prev, ...patch });
+  while (sessions.size > SESSION_LIMIT) {
+    sessions.delete(sessions.keys().next().value as string);
+  }
+}
+
+/** Painel montado por seleção: recebe respostas que chegam após remontar. */
+const threadListeners = new Map<string, (thread: Exchange[]) => void>();
+
+/** Resolve uma troca na sessão (painel montado ou não) e avisa o painel. */
+function settleExchange(scope: string, id: number, patch: Partial<Exchange>) {
+  const thread = (readSession(scope)?.thread ?? []).map((item) =>
+    item.id === id ? { ...item, ...patch } : item,
+  );
+  writeSession(scope, { thread });
+  threadListeners.get(scope)?.(thread);
+}
+
 /** Chave estável da seleção (livro.capítulo.versículos ordenados). */
-export function studySelectionScope(bookId: string, chapterId: string, verses: readonly number[]) {
+export function studySelectionScope(
+  bookId: string,
+  chapterId: string,
+  verses: readonly number[],
+) {
   return `${bookId}.${chapterId}.${[...verses].sort((a, b) => a - b).join(",")}`;
 }
 
@@ -58,24 +106,51 @@ export function VerseAiStudyPanel({
   const { t } = useUiLocale();
   const versesKey = [...verses].sort((a, b) => a - b).join(",");
   const request = useMemo<VerseStudyRequest>(
-    () => ({ bookId, chapterId, verses: versesKey.split(",").map(Number), versionId }),
+    () => ({
+      bookId,
+      chapterId,
+      verses: versesKey.split(",").map(Number),
+      versionId,
+    }),
     [bookId, chapterId, versesKey, versionId],
   );
-  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const scope = studySelectionScope(bookId, chapterId, verses);
+  /* Remontagem (Retourner): estado lido da sessão da seleção, sem piscar. */
+  const [initial] = useState(() => readSession(scope));
+  const [load, setLoad] = useState<Load>(() =>
+    initial?.insight
+      ? { status: "ready", insight: initial.insight }
+      : { status: "loading" },
+  );
   const [retry, setRetry] = useState(0);
-  const [thread, setThread] = useState<Exchange[]>([]);
-  const nextIdRef = useRef(0);
-  const mountedRef = useRef(true);
+  /* Pedidos em curso continuam: a resposta chega pela sessão (settleExchange). */
+  const [thread, setThread] = useState<Exchange[]>(() => initial?.thread ?? []);
+  const nextIdRef = useRef(
+    thread.reduce((max, item) => Math.max(max, item.id + 1), 0),
+  );
+  const rootRef = useRef<HTMLDivElement>(null);
   const lastExchangeRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    mountedRef.current = true;
+    threadListeners.set(scope, setThread);
     return () => {
-      mountedRef.current = false;
+      if (threadListeners.get(scope) === setThread)
+        threadListeners.delete(scope);
     };
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
+    if (load.status === "ready") writeSession(scope, { insight: load.insight });
+  }, [scope, load]);
+
+  /* Repõe o scroll da sessão ao remontar (uma vez, após o 1.º layout). */
+  useEffect(() => {
+    const top = initial?.scrollTop ?? 0;
+    if (top > 0 && rootRef.current) rootRef.current.scrollTop = top;
+  }, [initial]);
+
+  useEffect(() => {
+    if (retry === 0 && initial?.insight) return;
     let stale = false;
     setLoad({ status: "loading" });
     service
@@ -85,36 +160,48 @@ export function VerseAiStudyPanel({
     return () => {
       stale = true;
     };
+    // initial: só decide no 1.º carregamento (sessão já tem o estudo).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, service, retry]);
 
   function ask(question: string) {
     const id = nextIdRef.current++;
-    setThread((items) => [...items, { id, question, status: "pending" }]);
-    const settle = (patch: Partial<Exchange>) =>
-      mountedRef.current &&
-      setThread((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+    const next: Exchange[] = [
+      ...(readSession(scope)?.thread ?? thread),
+      { id, question, status: "pending" },
+    ];
+    writeSession(scope, { thread: next });
+    setThread(next);
     service
       .ask(request, question)
-      .then((answer) => settle({ status: "done", answer }))
-      .catch(() => settle({ status: "error" }));
+      .then((answer) => settleExchange(scope, id, { status: "done", answer }))
+      .catch(() => settleExchange(scope, id, { status: "error" }));
   }
 
   /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina
-     (StrictMode-safe; remontar com outra seleção não repete a pergunta). */
-  const askedIdRef = useRef<number | null>(null);
-  const scope = studySelectionScope(bookId, chapterId, verses);
+     (StrictMode-safe; remontar — outra seleção ou Retourner — não repete). */
+  const askedIdRef = useRef<number | null>(initial?.askedId ?? null);
   useEffect(() => {
     if (!askRequest || askRequest.scope !== scope) return;
     if (askedIdRef.current === askRequest.id) return;
     askedIdRef.current = askRequest.id;
+    writeSession(scope, { askedId: askRequest.id });
     ask(askRequest.question);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askRequest, scope]);
 
-  /* Nova troca ou resposta: traz a última para a vista. */
+  /* Nova troca ou resposta: traz a última para a vista (não ao remontar). */
   const lastStatus = thread[thread.length - 1]?.status;
+  const restoredRef = useRef(true);
   useEffect(() => {
-    lastExchangeRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (restoredRef.current) {
+      restoredRef.current = false;
+      return;
+    }
+    lastExchangeRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
   }, [thread.length, lastStatus]);
 
   const refChips = (refs: readonly StudyRef[]) =>
@@ -122,7 +209,11 @@ export function VerseAiStudyPanel({
       <ul className="ai-study-refs">
         {refs.map((ref) => (
           <li key={ref.usfm}>
-            <button type="button" className="ai-study-ref" onClick={() => onOpenRef(ref.usfm)}>
+            <button
+              type="button"
+              className="ai-study-ref"
+              onClick={() => onOpenRef(ref.usfm)}
+            >
               {ref.label}
             </button>
           </li>
@@ -149,7 +240,9 @@ export function VerseAiStudyPanel({
             </p>
           ) : item.answer ? (
             <>
-              <p>{item.answer.text}</p>
+              {item.answer.text.split(/\n{2,}/).map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
               {refChips(item.answer.refs)}
             </>
           ) : null}
@@ -159,7 +252,13 @@ export function VerseAiStudyPanel({
   ) : null;
 
   return (
-    <div className="ai-study">
+    <div
+      ref={rootRef}
+      className="ai-study"
+      onScroll={(event) =>
+        writeSession(scope, { scrollTop: event.currentTarget.scrollTop })
+      }
+    >
       {load.status === "ready" ? (
         <header className="ai-study-head">
           <p className="ai-study-kicker">{t("study.ai.kicker")}</p>
@@ -177,7 +276,11 @@ export function VerseAiStudyPanel({
       ) : load.status === "error" ? (
         <div className="ai-study-status" role="alert">
           <p className="ai-study-muted">{t("study.ai.error")}</p>
-          <button type="button" className="ai-study-ref" onClick={() => setRetry((n) => n + 1)}>
+          <button
+            type="button"
+            className="ai-study-ref"
+            onClick={() => setRetry((n) => n + 1)}
+          >
             {t("study.ai.retry")}
           </button>
         </div>

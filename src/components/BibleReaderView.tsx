@@ -109,6 +109,7 @@ import {
 } from "../bible/readingScope";
 import {
   studyJumpReturnOverlay,
+  studyJumpSelection,
   useStudyJumpStack,
   type PendingStudyReturn,
   type StudyJumpReturnTo,
@@ -1058,8 +1059,8 @@ export function BibleReaderView({
   const [refsRestoreScrollTop, setRefsRestoreScrollTop] = useState<
     number | null
   >(null);
-  /** Sticky: Options na tab Référence após retorno da pilha. */
-  const preferRefsTabOnOpenRef = useRef(false);
+  /** Sticky: aba de Options (Référence / Étude) a abrir após retorno da pilha. */
+  const preferTabOnOpenRef = useRef<VerseTab | null>(null);
   const [dayNoteOpen, setDayNoteOpen] = useState(false);
   /** Fin d’étape / fin de plan → retour plans après la note. */
   const [dayNoteReturnsToPlans, setDayNoteReturnsToPlans] = useState(false);
@@ -1113,7 +1114,7 @@ export function BibleReaderView({
       setHighlightVerse(null);
       setHighlightVerseEnd(null);
       setFocusDim(false);
-      preferRefsTabOnOpenRef.current = false;
+      preferTabOnOpenRef.current = null;
       setRefsRestoreScrollTop(null);
     }
     setSelection(null);
@@ -2661,6 +2662,8 @@ export function BibleReaderView({
   function pushStudyOriginFromCurrent(opts?: {
     refsScrollTop?: number;
     returnTo?: StudyJumpReturnTo;
+    /** Seleção completa a repor no retorno (Étude). */
+    verses?: readonly number[];
     dest?: { bookId: string; chapterId: string; verse?: number | null };
   }): number | null {
     const returnTo = opts?.returnTo ?? "refs";
@@ -2719,6 +2722,7 @@ export function BibleReaderView({
       refsScrollTop,
       passageScrollTop: passageScrollRef.current?.scrollTop ?? 0,
       returnTo,
+      verses: opts?.verses?.length ? [...opts.verses] : undefined,
     });
     return fromVerse;
   }
@@ -2729,13 +2733,15 @@ export function BibleReaderView({
    */
   function openRefFromStudyModal(
     usfm: string,
-    meta?: { refsScrollTop: number },
+    meta?: { refsScrollTop?: number; returnTo?: "refs" | "study" },
   ) {
     const loc = parseUsfmLocation(usfm);
     if (!loc || !isUsfmBookId(loc.bookId)) return;
 
+    const returnTo = meta?.returnTo ?? "refs";
     pushStudyOriginFromCurrent({
-      returnTo: "refs",
+      returnTo,
+      verses: returnTo === "study" ? selectedVerses : undefined,
       refsScrollTop: meta?.refsScrollTop,
       dest: {
         bookId: loc.bookId,
@@ -3424,10 +3430,11 @@ export function BibleReaderView({
       setRefsPanelMounted(false);
       return;
     }
-    if (preferRefsTabOnOpenRef.current) {
+    const preferTab = preferTabOnOpenRef.current;
+    if (preferTab) {
       /* Não consumir o flag aqui: o reload do capítulo pode piscar showCreateCard. */
-      setRefsPanelMounted(true);
-      setVerseActionsTab("refs");
+      if (preferTab === "refs") setRefsPanelMounted(true);
+      setVerseActionsTab(preferTab);
       return;
     }
     setVerseActionsTab("verse");
@@ -3469,9 +3476,14 @@ export function BibleReaderView({
       );
       setRefsListScroll(scrollKey, pending.step.refsScrollTop);
       setRefsRestoreScrollTop(pending.step.refsScrollTop);
-      preferRefsTabOnOpenRef.current = true;
+      preferTabOnOpenRef.current = "refs";
       setVerseActionsTab("refs");
       setSelection([pending.step.verse]);
+    } else if (returnTo === "study") {
+      /* Étude: a conversa e o scroll vêm da sessão do painel (por seleção). */
+      preferTabOnOpenRef.current = "study";
+      setVerseActionsTab("study");
+      setSelection(studyJumpSelection(pending.step));
     } else {
       setSelection(null);
     }
@@ -4196,6 +4208,8 @@ export function BibleReaderView({
         return t("profile.marks");
       case "word_search":
         return t("word.short");
+      case "study":
+        return t("verse.tabStudy");
       case "refs":
       default:
         return t("verse.tabRefs");
@@ -4401,7 +4415,7 @@ export function BibleReaderView({
                   verses={selectedVerses}
                   versionId={textVersion}
                   askRequest={studyAsk}
-                  onOpenRef={(usfm) => openRefFromStudyModal(usfm)}
+                  onOpenRef={(usfm) => openRefFromStudyModal(usfm, { returnTo: "study" })}
                 />
               ) : null}
             </div>

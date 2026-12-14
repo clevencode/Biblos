@@ -6,7 +6,14 @@
  * - ao enviar, o teclado fecha para a resposta ficar à vista;
  * - focar não altera o resto do layout (`data-keyboard-inplace`).
  */
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
 

@@ -59,6 +59,15 @@ assert.deepEqual(studyJumpReturnOverlay(step(1, "refs")), {
   type: "verse_actions",
   selectedVerseIds: ["1"],
 });
+/* Étude (IA): volta ao painel do versículo com a seleção completa. */
+assert.deepEqual(studyJumpReturnOverlay({ ...step(5, "study"), verses: [5, 6, 7] }), {
+  type: "verse_actions",
+  selectedVerseIds: ["5", "6", "7"],
+});
+assert.deepEqual(studyJumpReturnOverlay(step(5, "study")), {
+  type: "verse_actions",
+  selectedVerseIds: ["5"],
+});
 assert.deepEqual(studyJumpReturnOverlay(step(2, "history")), {
   type: "history",
 });
