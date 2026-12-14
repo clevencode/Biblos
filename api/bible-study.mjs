@@ -180,6 +180,10 @@ export async function handleBibleStudy(req, res, options = {}) {
       reference: input.reference,
       questionChars: input.question?.length ?? 0,
       historyTurns: input.history?.length ?? 0,
+      /* Quantos itens de perfil foram usados (não o conteúdo). */
+      profileItems: input.profile
+        ? Object.values(input.profile).reduce((n, list) => n + list.length, 0)
+        : 0,
       tokens: completion.usage?.total_tokens,
       ms: Date.now() - startedAt,
     });

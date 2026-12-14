@@ -17,7 +17,8 @@ function storageKey(versionId: BibleTextVersionId): string {
   return `${RECENT_WORD_SEARCHES_KEY}:${versionId}`;
 }
 
-function readRecents(versionId: BibleTextVersionId): string[] {
+/** Pesquisas recentes da versão (também lidas pelo perfil da IA). */
+export function readRecentWordSearches(versionId: BibleTextVersionId): string[] {
   try {
     const raw =
       localStorage.getItem(storageKey(versionId)) ??
@@ -46,11 +47,11 @@ function writeRecents(versionId: BibleTextVersionId, list: string[]): void {
 
 export function useRecentWordSearches(versionId: BibleTextVersionId) {
   const [recents, setRecents] = useState<string[]>(() =>
-    readRecents(versionId),
+    readRecentWordSearches(versionId),
   );
 
   useEffect(() => {
-    setRecents(readRecents(versionId));
+    setRecents(readRecentWordSearches(versionId));
   }, [versionId]);
 
   const pushRecent = useCallback(

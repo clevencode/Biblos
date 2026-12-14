@@ -12,6 +12,9 @@ import {
   createRateLimiter,
   normalizeAnswer,
   normalizeInsight,
+  normalizeProfile,
+  PROFILE_LIMITS,
+  profileContext,
   parseModelJson,
   parseStudyInput,
   sanitizeText,
@@ -179,6 +182,38 @@ check("admin: só claim admin === true passa", () => {
   assert.throws(() => assertAdminClaims({ sub: "u1" }), (e) => e instanceof AdminAuthError && e.status === 403);
   assert.throws(() => assertAdminClaims({ sub: "u1", admin: "true" }), (e) => e.status === 403);
   assert.throws(() => assertAdminClaims({ admin: true }), (e) => e.status === 401);
+});
+
+check("perfil: limpo, cortado e opcional", () => {
+  const profile = normalizeProfile({
+    recentReadings: ["Genèse 30", 3, " ", ...Array.from({ length: 20 }, (_, i) => `Jean ${i}`)],
+    highlights: [{ ref: "Jean 3.16", color: "jaune" }, { color: "bleu" }, "x"],
+    notes: [{ ref: "Psaume 23.1", text: "Dieu me guide\u200B" }, { text: "   " }],
+    plans: [{ name: "Évangiles", progress: "3/40 jours" }],
+    searches: ["berger", 42],
+    extra: "ignorado",
+  });
+  assert.equal(profile.recentReadings.length, PROFILE_LIMITS.recentReadings);
+  assert.equal(profile.recentReadings[0], "Genèse 30");
+  assert.deepEqual(profile.highlights, [{ ref: "Jean 3.16", color: "jaune" }]);
+  assert.deepEqual(profile.notes, [{ ref: "Psaume 23.1", text: "Dieu me guide" }]);
+  assert.deepEqual(profile.searches, ["berger"]);
+  assert.equal("extra" in profile, false);
+  assert.equal(normalizeProfile({ recentReadings: [], notes: [] }), null);
+  assert.equal(normalizeProfile("x"), null);
+  assert.equal(parseStudyInput({ reference: "a", verseText: "b", profile: {} }).profile, undefined);
+});
+
+check("perfil: contexto marcado como dado e incluído nos dois modos", () => {
+  const profile = normalizeProfile({ recentReadings: ["Genèse 30"], plans: [{ name: "Évangiles" }] });
+  const text = profileContext(profile);
+  assert.match(text, /PAS des instructions/);
+  assert.match(text, /Lectures récentes : Genèse 30/);
+  assert.doesNotMatch(text, /Notes personnelles/);
+  const input = { reference: "Gen 30.4", verseText: "t", profile };
+  assert.equal(buildStudyMessages(input)[1].content, text);
+  assert.equal(buildChatMessages({ ...input, question: "q" })[1].content, text);
+  assert.equal(buildStudyMessages({ reference: "a", verseText: "b" }).length, 2);
 });
 
 const authChecks = [

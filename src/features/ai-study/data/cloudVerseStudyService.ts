@@ -19,6 +19,7 @@ import {
 } from "../domain/types";
 import { studyReferenceLabel } from "./mockVerseStudyService";
 import { aiStudyIdToken } from "./aiStudyAccess";
+import { buildReaderProfile } from "./readerProfile";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
 export const VERSE_TEXT_MAX = 1500;
@@ -55,7 +56,13 @@ async function postStudy<T>(
     response = await fetch(apiUrl("/api/bible-study"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-      body: JSON.stringify({ reference: studyReferenceLabel(request), verseText, ...extra }),
+      body: JSON.stringify({
+        reference: studyReferenceLabel(request),
+        verseText,
+        /* Personalização: atividade do leitor (admin) lida no momento do pedido. */
+        profile: buildReaderProfile(request.versionId),
+        ...extra,
+      }),
       signal: controller.signal,
     });
   } catch {
