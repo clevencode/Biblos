@@ -15040,8 +15040,13 @@ html[data-reader-fullscreen="true"]
   mask-image: var(--ai-fade-mask);
 }
 
+/* Recuo interno do texto = o de um versículo no leitor (.bible-verse 10px
+   + .bible-verse-ink 0.1em): o texto fica a ~26px da borda no telemóvel,
+   como a Bíblia, e as barras de topo / mensagem ficam a 14px, como o cromo
+   do leitor. */
 .ai-chat .ai-study-thread {
   margin: 12px auto 0;
+  padding-inline: calc(10px + 0.1em);
   gap: 26px;
 }
 
