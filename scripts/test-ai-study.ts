@@ -161,13 +161,19 @@ check(
 
 /* ——— Resposta em texto simples: formato da UI e chips pelas citações ——— */
 {
-  const { normalizeAnswerText, answerFromText } = await import("../src/features/ai-study/domain/answerText");
+  const { normalizeAnswerText, answerFromText, sectionHeading } = await import("../src/features/ai-study/domain/answerText");
   check(
-    "parágrafos, listas « • » e intertítulos com emoji",
-    normalizeAnswerText("Intro\nqui continue.\n📖 Texte\n- un point\n* autre\n\n**Gras** fin").split("\n\n").join("|") ===
-      "Intro qui continue.|📖 Texte|• un point|• autre|Gras fin",
+    "intertítulo: « ## » e emoji antigo mostram só o texto",
+    sectionHeading("## Grammaire et structure") === "Grammaire et structure" &&
+      sectionHeading("🧩 Grammaire et structure") === "Grammaire et structure" &&
+      sectionHeading("Un paragraphe normal.") === null,
   );
-  check("# de Markdown removido", normalizeAnswerText("## Titre\nTexte") === "Titre Texte");
+  check(
+    "parágrafos, listas « • » e intertítulos « ## » (emoji antigo sai)",
+    normalizeAnswerText("Intro\nqui continue.\n## Texte\n- un point\n* autre\n📖 Synthèse\n\n**Gras** fin").split("\n\n").join("|") ===
+      "Intro qui continue.|## Texte|• un point|• autre|## Synthèse|Gras fin",
+  );
+  check("# curto vira intertítulo, # longo fica texto", normalizeAnswerText("## Titre\nTexte") === "## Titre\n\nTexte" && normalizeAnswerText(`# ${"mot ".repeat(20).trim()}`) === "mot ".repeat(20).trim());
   check("texto parcial (streaming) também formata", normalizeAnswerText("Début du para") === "Début du para");
   const answer = answerFromText("Voir Jean 3.16 et Romains 8.28, puis Jean 3.16 encore.");
   check("chips = citações sem repetidos", answer.refs.map((r) => r.usfm).join() === "JHN.3.16,ROM.8.28" && !answer.stopped);

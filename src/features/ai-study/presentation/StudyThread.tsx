@@ -35,7 +35,7 @@ import type { StudyExchangeRecord } from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
-import { scriptureQuote } from "../domain/answerText";
+import { scriptureQuote, sectionHeading } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
 
 /**
@@ -184,9 +184,6 @@ async function copyText(text: string): Promise<boolean> {
     return ok;
   }
 }
-
-/** Título de secção de um estudo completo (« 📖 Texte », « 💡 Synthèse »…). */
-const SECTION_HEADING = /^\p{Extended_Pictographic}\uFE0F?\s\S[^\n]{0,46}$/u;
 
 export const exchangeAnchor = (prefix: string, exchangeId: number) =>
   `${prefix}-x${exchangeId}`;
@@ -399,16 +396,15 @@ const ExchangeItem = memo(
                   </ScriptureQuote>
                 );
               }
-              return (
-                <p
-                  key={i}
-                  className={
-                    SECTION_HEADING.test(paragraph) ? "ai-study-heading" : undefined
-                  }
-                >
-                  {withCitations(paragraph)}
-                </p>
-              );
+              const heading = sectionHeading(paragraph);
+              if (heading) {
+                return (
+                  <p key={i} className="ai-study-heading">
+                    {withCitations(heading)}
+                  </p>
+                );
+              }
+              return <p key={i}>{withCitations(paragraph)}</p>;
             })}
             {item.status === "pending" ? (
               <p className="ai-study-muted ai-study-status" role="status">
