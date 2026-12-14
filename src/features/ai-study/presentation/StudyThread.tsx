@@ -9,6 +9,8 @@
  * Cada troca é memoizada: durante o streaming só a última re-renderiza.
  */
 import { forwardRef, memo, useEffect, useRef, useState } from "react";
+/* Fonte das respostas (só descarregada quando há uma resposta no ecrã). */
+import "@fontsource-variable/fraunces/opsz.css";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import type {

@@ -65,7 +65,8 @@ const LOADERS: Record<BibleFontId, () => Promise<unknown>> = {
       import("@fontsource-variable/literata"),
       import("@fontsource-variable/literata/wght-italic.css"),
     ]),
-  fraunces: () => import("@fontsource-variable/fraunces"),
+  /* Mesmo ficheiro que as respostas da IA (peso + tamanho óptico). */
+  fraunces: () => import("@fontsource-variable/fraunces/opsz.css"),
   playfair: () =>
     Promise.all([
       import("@fontsource-variable/playfair-display"),
