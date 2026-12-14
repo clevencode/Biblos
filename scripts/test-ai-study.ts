@@ -262,13 +262,14 @@ check(
 
   const answer = (text: string) => ({ text, refs: [] });
   const thread = [
-    { id: 0, question: "A", status: "done" as const, answer: answer("a") },
-    { id: 1, question: "B", status: "done" as const, answer: answer("b") },
-    { id: 2, question: "C", status: "error" as const },
-    { id: 3, question: "D", status: "done" as const, answer: answer("d") },
+    { id: 0, key: "k0", question: "A", status: "done" as const, answer: answer("a") },
+    { id: 1, key: "k1", question: "B", status: "done" as const, answer: answer("b") },
+    { id: 2, key: "k2", question: "C", status: "error" as const },
+    { id: 3, key: "k3", question: "D", status: "done" as const, answer: answer("d") },
   ];
   const cut = threadBefore(thread, 1);
   check("editar a 2.ª: ela e as seguintes saem; fica 1 guardada", cut.kept.map((e) => e.question).join() === "A" && cut.keepRecords === 1);
+  check("editar a 4.ª: a falhada também conta (foi gravada no pedido)", threadBefore(thread, 3).keepRecords === 3);
   check(
     "contexto inclui respostas paradas com texto",
     answeredTurns([{ id: 0, question: "P", status: "done", answer: { text: "partiel", refs: [], stopped: true } }]).length === 1,
@@ -347,6 +348,74 @@ check(
   memory.replaceAiMemory({ "m1x": { id: "m1x", text: "ok", at: "2026-12-01T00:00:00Z" }, bad: { id: "bad", text: "x", at: "" } });
   check("notas: sync ignora entradas inválidas", memory.listMemoryNotes().map((n) => n.id).join() === "m1x");
   memory.clearAiMemory();
+}
+
+/* ——— Histórico gravado no momento do pedido ——— */
+{
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  const { runStudyExchange } = await import("../src/features/ai-study/presentation/studyExchange");
+  const { mergeWithLive } = await import("../src/features/ai-study/presentation/StudyThread");
+  const gen = await import("../src/features/ai-study/data/studyGeneration");
+  const meta = { id: "chat-req", versionId: "s21", reference: "Pourquoi ?" };
+  const at = Date.now();
+
+  store.recordExchange(meta, { key: "q1", question: "Pourquoi ?", status: "pending", at });
+  const saved = store.getConversation("chat-req");
+  check("pedido: conversa e pergunta gravadas já (antes da resposta)", saved?.exchanges.length === 1 && saved.exchanges[0]?.status === "pending" && !saved.exchanges[0]?.answer);
+  check("pedido: a conversa sobe ao topo do histórico", store.listConversations()[0]?.id === "chat-req");
+
+  /* A geração completa a troca gravada. */
+  await runStudyExchange(
+    "chat-req",
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Pourquoi ?", [], options),
+    () => {},
+    { conversationId: "chat-req", key: "q1" },
+  );
+  const answered = store.getConversation("chat-req")?.exchanges[0];
+  check("resposta completa a troca (sem estado pendente)", Boolean(answered?.answer?.text) && answered?.status === undefined && answered?.key === "q1");
+
+  /* Erro: a pergunta fica, com o código. */
+  store.recordExchange(meta, { key: "q2", question: "Et ensuite ?", status: "pending", at: at + 1 });
+  await runStudyExchange(
+    "chat-req",
+    () => Promise.reject(new (class extends Error { code = "rate_limited"; })()),
+    () => {},
+    { conversationId: "chat-req", key: "q2" },
+  );
+  const failed = store.getConversation("chat-req")?.exchanges[1];
+  check("erro: a pergunta fica gravada com o estado de erro", failed?.question === "Et ensuite ?" && failed.status === "error" && !failed.answer);
+
+  /* Parar antes do 1.º texto: « stopped » gravado. */
+  store.recordExchange(meta, { key: "q3", question: "Stop ?", status: "pending", at: at + 2 });
+  const early = runStudyExchange(
+    "chat-req",
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Stop ?", [], options),
+    () => {},
+    { conversationId: "chat-req", key: "q3" },
+  );
+  gen.stopGeneration("chat-req");
+  await early;
+  check("parar sem texto: gravada como interrompida", store.getConversation("chat-req")?.exchanges[2]?.status === "stopped");
+
+  /* Ecrã: guardado + o que se está a gerar. */
+  const records = store.getConversation("chat-req")!.exchanges;
+  const live = [
+    { id: 5, key: "q3", question: "Stop ?", status: "streaming" as const, answer: { text: "en cours", refs: [] } },
+    { id: 6, question: "démo", status: "done" as const, answer: { text: "d", refs: [] } },
+  ];
+  const merged = mergeWithLive(records, live);
+  check("juntar: a troca viva mantém o texto em streaming", merged[2]?.status === "streaming" && merged[2]?.answer?.text === "en cours" && merged[2]?.id === 5);
+  check("juntar: respondida e erro seguem o guardado", merged[0]?.status === "done" && merged[1]?.status === "error");
+  check("juntar: troca não gravada (demo) fica no fim", merged.at(-1)?.question === "démo" && merged.length === 4);
+  const reopened = mergeWithLive([{ key: "p", question: "App fermée", status: "pending", at }], []);
+  check("reabrir: pedido sem geração viva → « interrompue » (com Réessayer)", reopened[0]?.status === "stopped");
+  check("ids únicos ao juntar", new Set(merged.map((e) => e.id)).size === merged.length);
+
+  /* Réessayer: sai a troca falhada; editar/apagar: a resposta não recria. */
+  store.removeExchange("chat-req", "q2");
+  check("réessayer: a troca falhada sai do histórico", store.getConversation("chat-req")?.exchanges.map((e) => e.key).join() === "q1,q3");
+  store.deleteConversation("chat-req");
+  check("conversa apagada: a resposta tardia não a recria", store.updateExchange("chat-req", "q1", { answer: { text: "x", refs: [] } }) === false && store.getConversation("chat-req") === null);
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

@@ -10,7 +10,7 @@
  * alteração ganha, remoções incluídas). A preferência « personalizar com a
  * minha atividade » fica só neste aparelho.
  */
-import type { VerseStudyAnswer } from "../domain/types";
+import type { StudyErrorCode, VerseStudyAnswer } from "../domain/types";
 
 const STORAGE_KEY = "biblos-ai-conversations-v1";
 const PERSONALIZE_KEY = "biblos-ai-personalize-v1";
@@ -24,11 +24,30 @@ export const MAX_EXCHANGES = 40;
  */
 export const MAX_STORE_BYTES = 750_000;
 
+/**
+ * Uma troca guardada. Gravada no momento do pedido (padrão das apps de chat:
+ * a pergunta nunca se perde) e completada depois:
+ * - `status: "pending"` — pedido feito, sem resposta ainda (ou a app fechou
+ *   a meio: mostra-se « interrompue » com « Réessayer »);
+ * - `status: "error"` + `code` — o pedido falhou;
+ * - `status: "stopped"` — parada antes de qualquer texto;
+ * - `answer` sem `status` — respondida (parada a meio: `answer.stopped`,
+ *   marcada como interrompida, nunca como completa).
+ */
 export type StudyExchangeRecord = {
+  /** Id estável da troca (atualizar / retirar); ausente nas antigas. */
+  key?: string;
   question: string;
-  answer: VerseStudyAnswer;
+  answer?: VerseStudyAnswer;
+  status?: "pending" | "error" | "stopped";
+  code?: StudyErrorCode;
   at: number;
 };
+
+/** Id de uma troca nova (único neste aparelho). */
+export function newExchangeKey(now = Date.now()): string {
+  return `x${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
 
 export type StudyConversation = {
   id: string;
@@ -157,7 +176,10 @@ export function getConversation(id: string): StudyConversation | null {
   return readStore()[id] ?? null;
 }
 
-/** Guarda uma troca respondida; perguntar de novo desarquiva a conversa. */
+/**
+ * Acrescenta uma troca (no pedido: `status: "pending"`); perguntar de novo
+ * desarquiva a conversa e põe-na no topo do histórico.
+ */
 export function recordExchange(
   meta: ConversationMeta,
   exchange: StudyExchangeRecord,
@@ -172,6 +194,43 @@ export function recordExchange(
     archived: false,
     exchanges: [...(prev?.exchanges ?? []), exchange].slice(-MAX_EXCHANGES),
   };
+  writeStore(store);
+}
+
+/**
+ * Completa a troca `key` (resposta, erro ou paragem). Conversa ou troca que
+ * já não existem (apagada, editada): nada — a resposta não as recria.
+ */
+export function updateExchange(
+  id: string,
+  key: string,
+  patch: Pick<StudyExchangeRecord, "answer" | "status" | "code">,
+): boolean {
+  const store = readStore();
+  const conversation = store[id];
+  const index = conversation?.exchanges.findIndex((e) => e.key === key) ?? -1;
+  if (!conversation || index < 0) return false;
+  const prev = conversation.exchanges[index]!;
+  const next: StudyExchangeRecord = { key, question: prev.question, at: prev.at };
+  if (patch.answer) next.answer = patch.answer;
+  if (patch.status) next.status = patch.status;
+  if (patch.status === "error" && patch.code) next.code = patch.code;
+  const exchanges = [...conversation.exchanges];
+  exchanges[index] = next;
+  store[id] = { ...conversation, updatedAt: Date.now(), exchanges };
+  writeStore(store);
+  return true;
+}
+
+/** Retira a troca `key` (perguntar outra vez); sem trocas, sai a conversa. */
+export function removeExchange(id: string, key: string): void {
+  const store = readStore();
+  const conversation = store[id];
+  if (!conversation) return;
+  const exchanges = conversation.exchanges.filter((e) => e.key !== key);
+  if (exchanges.length === conversation.exchanges.length) return;
+  if (exchanges.length) store[id] = { ...conversation, exchanges };
+  else delete store[id];
   writeStore(store);
 }
 

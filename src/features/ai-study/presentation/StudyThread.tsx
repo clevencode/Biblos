@@ -4,7 +4,8 @@
  * visível (tocar abre Copier / Modifier); depois espera (skeleton), texto a
  * chegar em streaming, erro por código, ou resposta com as referências
  * citadas clicáveis e chips navegáveis. Parada a meio: o texto fica, com o
- * aviso « Réponse interrompue ».
+ * aviso « Réponse interrompue ». Cada troca é gravada no histórico logo no
+ * pedido (mergeWithLive junta o guardado com o que se está a gerar).
  * Cada troca é memoizada: durante o streaming só a última re-renderiza.
  */
 import { forwardRef, memo, useEffect, useRef, useState } from "react";
@@ -26,6 +27,8 @@ import { splitCitations } from "../domain/citations";
  */
 export type Exchange = {
   id: number;
+  /** Troca gravada no histórico (desde o pedido); sem `key`: não gravada (demo). */
+  key?: string;
   question: string;
   status: "pending" | "streaming" | "error" | "stopped" | "done";
   answer?: VerseStudyAnswer;
@@ -42,6 +45,25 @@ const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
   failed: "study.ai.error",
 };
 
+/** Chave da troca guardada (as antigas, sem `key`, pela posição). */
+const recordKey = (record: StudyExchangeRecord, index: number) =>
+  record.key ?? `i${index}`;
+
+/** Troca guardada → estado na UI (pedido sem resposta = interrompido). */
+function exchangeFromRecord(
+  record: StudyExchangeRecord,
+  index: number,
+  id: number,
+): Exchange {
+  const base = { id, key: recordKey(record, index), question: record.question };
+  if (record.answer) return { ...base, status: "done", answer: record.answer };
+  if (record.status === "error")
+    return { ...base, status: "error", code: record.code ?? "failed" };
+  /* « pending » guardado e sem geração viva: a app fechou ou o pedido
+     perdeu-se — « Réponse interrompue » com « Réessayer ». */
+  return { ...base, status: "stopped" };
+}
+
 /**
  * Trocas guardadas → trocas da UI. Ids negativos: nunca colidem com os das
  * perguntas novas (contador a partir de 0).
@@ -49,12 +71,34 @@ const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
 export function exchangesFromRecords(
   records: readonly StudyExchangeRecord[],
 ): Exchange[] {
-  return records.map((item, index) => ({
-    id: index - records.length,
-    question: item.question,
-    status: "done",
-    answer: item.answer,
-  }));
+  return records.map((record, index) =>
+    exchangeFromRecord(record, index, index - records.length),
+  );
+}
+
+const isLive = (item: Exchange) =>
+  item.status === "pending" || item.status === "streaming";
+
+/**
+ * Histórico (fonte de verdade) + conversa no ecrã: as trocas a gerar neste
+ * momento ficam como estão (texto em streaming); as outras seguem o guardado
+ * (apagadas, editadas, respondidas noutro aparelho). Trocas não gravadas
+ * (demonstração) ficam no fim.
+ */
+export function mergeWithLive(
+  records: readonly StudyExchangeRecord[],
+  live: readonly Exchange[],
+): Exchange[] {
+  const byKey = new Map(
+    live.flatMap((item) => (item.key ? [[item.key, item] as const] : [])),
+  );
+  let nextId = Math.min(0, ...live.map((item) => item.id)) - 1;
+  const merged = records.map((record, index) => {
+    const current = byKey.get(recordKey(record, index));
+    if (current && isLive(current)) return current;
+    return exchangeFromRecord(record, index, current?.id ?? nextId--);
+  });
+  return [...merged, ...live.filter((item) => !item.key)];
 }
 
 /** Contexto enviado à IA: trocas já respondidas, por ordem. */
@@ -73,20 +117,15 @@ export function nextExchangeId(thread: readonly Exchange[]): number {
 
 /**
  * Editar a pergunta `exchangeId`: ela e as seguintes saem da conversa.
- * `keepRecords` = trocas respondidas que ficam (as guardadas no histórico).
+ * `keepRecords` = trocas guardadas que ficam no histórico.
  */
 export function threadBefore(thread: readonly Exchange[], exchangeId: number) {
   const index = thread.findIndex((item) => item.id === exchangeId);
   const kept = index < 0 ? [...thread] : thread.slice(0, index);
   return {
     kept,
-    keepRecords: kept.filter((item) => item.status === "done" && item.answer).length,
+    keepRecords: kept.filter((item) => item.key).length,
   };
-}
-
-/** A geração ainda está na conversa (não foi substituída por uma edição). */
-export function hasExchange(thread: readonly Exchange[], id: number): boolean {
-  return thread.some((item) => item.id === id);
 }
 
 async function copyText(text: string): Promise<boolean> {

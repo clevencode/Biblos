@@ -7,8 +7,9 @@
  * com a referência do passagem como contexto.
  *
  * Estado da conversa no módulo: sobrevive a sair e voltar à secção, e a
- * resposta de um pedido em curso chega mesmo com o ecrã desmontado (fica no
- * histórico do aparelho).
+ * resposta de um pedido em curso chega mesmo com o ecrã desmontado. Cada
+ * pergunta é gravada no histórico no momento do pedido (a conversa aparece
+ * logo na gaveta); a resposta, o erro ou a paragem completam-na depois.
  */
 import {
   useEffect,
@@ -30,7 +31,9 @@ import {
   getConversation,
   isPassageConversation,
   newChatId,
+  newExchangeKey,
   recordExchange,
+  removeExchange,
   subscribeConversations,
   truncateConversation,
   type ConversationMeta,
@@ -49,7 +52,7 @@ import {
   StudyThread,
   answeredTurns,
   exchangesFromRecords,
-  hasExchange,
+  mergeWithLive,
   nextExchangeId,
   threadBefore,
   type Exchange,
@@ -67,8 +70,6 @@ const EMPTY_CHAT: ChatState = { meta: null, thread: [], saved: false };
 
 let chat: ChatState = EMPTY_CHAT;
 const chatListeners = new Set<() => void>();
-/** Conversas apagadas com pedidos em curso: a resposta não as recria. */
-const deletedIds = new Set<string>();
 
 function setChat(next: ChatState) {
   chat = next;
@@ -82,25 +83,18 @@ function subscribeChat(onChange: () => void) {
   };
 }
 
-/* Histórico mudou fora do ecrã: conversa apagada (volta a « nova ») ou
-   continuada na aba « Étude » (o ecrã mostra o guardado + pedidos em curso). */
+/* Histórico mudou (aqui, noutra aba, noutro aparelho): conversa apagada
+   (pára a geração e volta a « nova ») ou atualizada — o ecrã segue o
+   guardado, mantendo o texto que se está a gerar. */
 subscribeConversations(() => {
   if (!chat.meta || !chat.saved) return;
   const stored = getConversation(chat.meta.id);
   if (!stored) {
-    deletedIds.add(chat.meta.id);
+    stopGeneration(chat.meta.id);
     setChat(EMPTY_CHAT);
     return;
   }
-  const answered = chat.thread.filter((item) => item.status === "done");
-  if (stored.exchanges.length === answered.length) return;
-  const pending = chat.thread.filter(
-    (item) => item.status === "pending" || item.status === "streaming",
-  );
-  setChat({
-    ...chat,
-    thread: [...exchangesFromRecords(stored.exchanges), ...pending],
-  });
+  setChat({ ...chat, thread: mergeWithLive(stored.exchanges, chat.thread) });
 });
 
 function metaOf(conversation: StudyConversation): ConversationMeta {
@@ -163,11 +157,16 @@ function askChat(
   };
   const id = nextExchangeId(chat.thread);
   const history = answeredTurns(chat.thread);
+  /* Gravada já no pedido (demonstração não entra no histórico): ecrã
+     primeiro, depois o histórico — o ouvinte encontra a troca viva. */
+  const key = service.demo ? undefined : newExchangeKey();
   setChat({
     ...chat,
     meta,
-    thread: [...chat.thread, { id, question, status: "pending" }],
+    saved: chat.saved || Boolean(key),
+    thread: [...chat.thread, { id, key, question, status: "pending" }],
   });
+  if (key) recordExchange(meta, { key, question, status: "pending", at: Date.now() });
   void runStudyExchange(
     meta.id,
     (options) =>
@@ -181,25 +180,21 @@ function askChat(
         options,
       ),
     (patch) => settle(meta.id, id, patch),
-  ).then((answer) => {
-    /* Ecrã primeiro: o histórico gravado a seguir já coincide com ele.
-       Demonstração não entra no histórico (não é conversa real); troca
-       substituída por uma edição também não. */
-    if (!answer || service.demo || deletedIds.has(meta.id)) return;
-    const onScreen = chat.meta?.id === meta.id;
-    if (onScreen && !hasExchange(chat.thread, id)) return;
-    recordExchange(meta, { question, answer, at: Date.now() });
-    if (chat.meta?.id === meta.id && !chat.saved)
-      setChat({ ...chat, saved: true });
-  });
+    key ? { conversationId: meta.id, key } : undefined,
+  );
 }
 
-/** Pergunta falhada: sai da conversa e é perguntada outra vez. */
+/**
+ * Pergunta falhada ou interrompida: sai da conversa (e do histórico) e é
+ * perguntada outra vez no fim.
+ */
 function retryChat(failed: Exchange, service: VerseStudyService) {
+  const conversationId = chat.meta?.id;
   setChat({
     ...chat,
     thread: chat.thread.filter((item) => item.id !== failed.id),
   });
+  if (conversationId && failed.key) removeExchange(conversationId, failed.key);
   askChat(failed.question, readBibleTextVersionPref(), service);
 }
 

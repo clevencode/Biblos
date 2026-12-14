@@ -3,7 +3,8 @@
  * ecrã de conversa: regista a geração (botão « parar »), mostra o texto em
  * streaming no máximo uma vez por frame e resolve a troca:
  * resposta completa · parada (fica o texto já escrito) · erro por código.
- * Devolve a resposta a guardar no histórico (ou null).
+ * Com `record`, a troca (já gravada no pedido como « pending ») é completada
+ * no histórico com o mesmo resultado. Devolve a resposta (ou null).
  */
 import {
   studyErrorCode,
@@ -16,13 +17,22 @@ import {
   endGeneration,
   frameThrottle,
 } from "../data/studyGeneration";
+import { updateExchange } from "../data/conversationStore";
 import type { Exchange } from "./StudyThread";
+
+/** Troca gravada no histórico: conversa + chave. */
+export type ExchangeRecordRef = { conversationId: string; key: string };
 
 export async function runStudyExchange(
   scope: string,
   call: (options: StudyStreamOptions) => Promise<VerseStudyAnswer>,
   update: (patch: Partial<Exchange>) => void,
+  record?: ExchangeRecordRef,
 ): Promise<VerseStudyAnswer | null> {
+  /* Ecrã primeiro, histórico a seguir (já coincide com o ecrã). */
+  const persist = (patch: Parameters<typeof updateExchange>[2]) => {
+    if (record) updateExchange(record.conversationId, record.key, patch);
+  };
   const signal = beginGeneration(scope);
   let raw = "";
   const frame = frameThrottle((text) =>
@@ -41,6 +51,7 @@ export async function runStudyExchange(
     });
     frame.cancel();
     update({ status: "done", answer });
+    persist({ answer });
     return answer;
   } catch (error) {
     frame.cancel();
@@ -48,12 +59,16 @@ export async function runStudyExchange(
       const partial = answerFromText(raw, true);
       if (partial.text) {
         update({ status: "done", answer: partial });
+        persist({ answer: partial });
         return partial;
       }
       update({ status: "stopped", answer: undefined });
+      persist({ status: "stopped" });
       return null;
     }
-    update({ status: "error", code: studyErrorCode(error), answer: undefined });
+    const code = studyErrorCode(error);
+    update({ status: "error", code, answer: undefined });
+    persist({ status: "error", code });
     return null;
   } finally {
     endGeneration(scope, signal);

@@ -7,9 +7,10 @@
  *
  * O leitor monta-o com `key` = seleção: mudar de versículos recomeça o estado.
  * Sessão por seleção (memória): conversa e scroll sobrevivem ao salto para
- * uma referência e ao « Retourner » (o painel remonta igual). As trocas
- * respondidas ficam no histórico do aparelho (conversationStore — secção IA:
- * reabrir, continuar, arquivar, apagar); a sessão em memória segue-o.
+ * uma referência e ao « Retourner » (o painel remonta igual). Cada pergunta
+ * é gravada no histórico do aparelho no momento do pedido (conversationStore
+ * — secção IA: reabrir, continuar, arquivar, apagar) e completada com a
+ * resposta, o erro ou a paragem; a sessão em memória segue o histórico.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
@@ -18,7 +19,9 @@ import { verseStudyService } from "../data/verseStudyService";
 import { studyReferenceLabel } from "../data/mockVerseStudyService";
 import {
   getConversation,
+  newExchangeKey,
   recordExchange,
+  removeExchange,
   subscribeConversations,
   truncateConversation,
   type ConversationMeta,
@@ -30,7 +33,7 @@ import {
   StudyThread,
   answeredTurns,
   exchangesFromRecords,
-  hasExchange,
+  mergeWithLive,
   nextExchangeId,
   threadBefore,
   type Exchange,
@@ -76,19 +79,15 @@ function threadFromHistory(scope: string): Exchange[] {
   return exchangesFromRecords(getConversation(scope)?.exchanges ?? []);
 }
 
-/* Histórico mudou fora do painel (conversa apagada na secção IA, ou
-   continuada no ecrã de conversa): a sessão em memória segue o guardado,
-   mantendo os pedidos ainda em curso. */
+/* Histórico mudou (aqui, na secção IA, noutro aparelho): a sessão em
+   memória segue o guardado, mantendo o texto que se está a gerar. Conversa
+   apagada: a geração dela pára. */
 subscribeConversations(() => {
   for (const [scope, session] of sessions) {
-    const saved = threadFromHistory(scope);
-    const answered = session.thread.filter((item) => item.status === "done");
-    if (saved.length === answered.length) continue;
-    const pending = session.thread.filter(
-      (item) => item.status === "pending" || item.status === "streaming",
-    );
-    const thread = [...saved, ...pending];
-    sessions.set(scope, { ...session, thread, scrollTop: 0 });
+    const stored = getConversation(scope);
+    if (!stored && session.thread.some((item) => item.key)) stopGeneration(scope);
+    const thread = mergeWithLive(stored?.exchanges ?? [], session.thread);
+    sessions.set(scope, { ...session, thread });
     threadListeners.get(scope)?.(thread);
   }
 });
@@ -155,13 +154,15 @@ export function VerseAiStudyPanel({
     if (top > 0 && rootRef.current) rootRef.current.scrollTop = top;
   }, [initial]);
 
-  /* Pergunta falhada: sai da conversa e é perguntada outra vez. */
+  /* Pergunta falhada ou interrompida: sai da conversa (e do histórico) e é
+     perguntada outra vez no fim. */
   function retry(failed: Exchange) {
     const rest = (readSession(scope)?.thread ?? thread).filter(
       (item) => item.id !== failed.id,
     );
     writeSession(scope, { thread: rest });
     setThread(rest);
+    if (failed.key) removeExchange(scope, failed.key);
     ask(failed.question);
   }
 
@@ -186,7 +187,13 @@ export function VerseAiStudyPanel({
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
     const history = answeredTurns(previous);
-    const next: Exchange[] = [...previous, { id, question, status: "pending" }];
+    /* Gravada já no pedido (demonstração não entra no histórico): sessão
+       primeiro, depois o histórico — o ouvinte encontra a troca viva. */
+    const key = service.demo ? undefined : newExchangeKey();
+    const next: Exchange[] = [
+      ...previous,
+      { id, key, question, status: "pending" },
+    ];
     writeSession(scope, { thread: next });
     setThread(next);
     const meta: ConversationMeta = {
@@ -197,18 +204,13 @@ export function VerseAiStudyPanel({
       versionId: request.versionId,
       reference: studyReferenceLabel(request),
     };
+    if (key) recordExchange(meta, { key, question, status: "pending", at: Date.now() });
     void runStudyExchange(
       scope,
       (options) => service.ask(request, question, history, options),
       (patch) => settleExchange(scope, id, patch),
-    ).then((answer) => {
-      /* Sessão primeiro: o histórico gravado a seguir já coincide com ela.
-         Demonstração não entra no histórico (não é conversa real); troca
-         substituída por uma edição também não. */
-      if (!answer || service.demo) return;
-      if (!hasExchange(readSession(scope)?.thread ?? [], id)) return;
-      recordExchange(meta, { question, answer, at: Date.now() });
-    });
+      key ? { conversationId: scope, key } : undefined,
+    );
   }
 
   /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina
