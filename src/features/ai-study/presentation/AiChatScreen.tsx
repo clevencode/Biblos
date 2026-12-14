@@ -413,9 +413,6 @@ export function AiChatScreen({
                 thread={state.thread}
                 anchors={anchors}
                 versionId={meta?.versionId ?? readBibleTextVersionPref()}
-                onFollowUp={(question) =>
-                  askChat(question, readBibleTextVersionPref(), service)
-                }
                 onOpenRef={onOpenRef}
                 dividers={nodes.dividers}
                 trailingDivider={nodes.trailingDivider}

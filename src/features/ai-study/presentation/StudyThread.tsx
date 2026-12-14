@@ -5,8 +5,7 @@
  * chegar em streaming, erro por código, ou resposta com as referências
  * citadas clicáveis (abrem uma pré-visualização rápida do versículo, com
  * « Ouvrir dans la Bible »), citações das Escrituras num bloco à parte
- * (recolhidas acima de 5 linhas) e, no fim, Copier / Régénérer, sugestões
- * de continuação e a versão usada. Texto já escrito nunca desaparece:
+ * (recolhidas acima de 5 linhas) e, no fim, a versão usada + aviso IA. Texto já escrito nunca desaparece:
  * parada a meio → fica com « Réponse interrompue »; falha a meio (rede) →
  * fica com « Réponse incomplète » + erro + « Réessayer »; nova tentativa →
  * o texto anterior fica (esbatido) até chegar o novo. Ligação lenta →
@@ -26,6 +25,7 @@ import {
   type ReactNode,
 } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
+import { bibleVersionTitle } from "../../../bible/bibleVersions";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import type {
   StudyErrorCode,
@@ -37,7 +37,6 @@ import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
 import { scriptureQuote } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
-import { AnswerActions } from "./AnswerActions";
 import { VersePeekSheet, type PeekRef } from "./VersePeekSheet";
 
 /**
@@ -215,8 +214,6 @@ type Props = {
   anchors?: string;
   /** Versão bíblica da conversa (pré-visualização e rodapé da resposta). */
   versionId?: string;
-  /** Sugestão de continuação tocada → nova pergunta. */
-  onFollowUp?: (question: string) => void;
   /** Início de nó de contexto: divisor por cima da troca (chave → texto). */
   dividers?: ReadonlyMap<string, string>;
   /** Nó novo ainda vazio: divisor no fim do fio. */
@@ -326,7 +323,7 @@ function QuestionPill({
 
 const ExchangeItem = memo(
   forwardRef<HTMLLIElement, ItemProps>(function ExchangeItem(
-    { item, latest, anchors, versionId, onPeek, onRetry, onEdit, onFollowUp },
+    { item, latest, anchors, versionId, onPeek, onRetry, onEdit },
     ref,
   ) {
     const { t } = useUiLocale();
@@ -431,14 +428,11 @@ const ExchangeItem = memo(
               </ul>
             ) : null}
             {item.status === "done" ? (
-              <AnswerActions
-                answer={answer}
-                versionId={versionId}
-                latest={latest}
-                onCopy={copyText}
-                onRegenerate={() => onRetry(item)}
-                onFollowUp={onFollowUp}
-              />
+              <p className="ai-study-meta">
+                {t("study.ai.meta", {
+                  version: bibleVersionTitle(versionId ?? "s21"),
+                })}
+              </p>
             ) : null}
           </div>
         ) : item.status === "pending" ? (
@@ -485,7 +479,6 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
       onOpenRef,
       onRetry,
       onEdit,
-      onFollowUp,
       dividers,
       trailingDivider,
     },
@@ -517,7 +510,6 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
                 onPeek={onPeek}
                 onRetry={onRetry}
                 onEdit={onEdit}
-                onFollowUp={onFollowUp}
               />
             </Fragment>
           );

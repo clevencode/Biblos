@@ -26,7 +26,7 @@ function cleanLine(value: string): string {
 }
 
 /** Prefixo de uma citação das Escrituras no texto normalizado. */
-export const SCRIPTURE_PREFIX = "> ";
+const SCRIPTURE_PREFIX = "> ";
 
 /** Linhas « > » seguidas (citação em várias linhas) → uma só linha. */
 function joinQuoteLines(text: string): string {

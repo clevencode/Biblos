@@ -20567,66 +20567,18 @@ button.ai-study-question:focus-visible {
   cursor: pointer;
 }
 
-/* Rodapé da resposta: Copier / Régénérer, versão + aviso, sugestões. */
-.ai-study-actions {
-  display: grid;
-  gap: 10px;
-  margin-top: 2px;
-  font-family: var(--font-ui);
-}
-
-.ai-study-actions-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ai-study-action {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--yv-muted, var(--muted));
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ai-study-action:hover {
-  background: var(--ai-chat-bubble, color-mix(in srgb, var(--text) 8%, transparent));
-  color: var(--text);
-}
-
-.ai-study-action:focus-visible,
-.ai-study-scripture-more:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
+/* Rodapé da resposta: versão bíblica + « réponse générée par IA ». */
 .ai-study-meta {
-  min-width: 0;
-  margin-inline-start: 6px;
+  margin: 2px 0 0;
+  font-family: var(--font-ui);
   font-size: 0.74rem;
   line-height: 1.3;
   color: var(--yv-muted, var(--muted));
 }
 
-.ai-study-follow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ai-study-follow-chip {
-  border: 1px solid var(--line);
-  background: transparent;
+.ai-study-scripture-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Pré-visualização de uma referência: folha inferior por cima de tudo. */

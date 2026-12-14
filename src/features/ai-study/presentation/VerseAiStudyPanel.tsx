@@ -273,7 +273,6 @@ export function VerseAiStudyPanel({
           onOpenRef={onOpenRef}
           dividers={nodes.dividers}
           trailingDivider={nodes.trailingDivider}
-          onFollowUp={(question) => ask(question)}
           onRetry={retry}
           onEdit={(exchange) => startEdit(scope, exchange.id, exchange.question)}
         />

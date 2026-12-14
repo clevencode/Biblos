@@ -503,7 +503,6 @@ check(
   const { normalizeAnswerText, scriptureQuote } = await import("../src/features/ai-study/domain/answerText");
   const { splitCitations } = await import("../src/features/ai-study/domain/citations");
   const { parseUsfm } = await import("../src/bible/verseText");
-  const { followUpsFor, answerPlainText } = await import("../src/features/ai-study/presentation/AnswerActions");
 
   /* Agrupamento do streaming: muitos pedaços → poucos renders, o último ganha. */
   const applied: string[] = [];
@@ -546,9 +545,6 @@ check(
   check("Jean 3:16 com dois pontos", refs("Jean 3:16") === "JHN.3.16");
   check("USFM → partes", JSON.stringify(parseUsfm("JHN.3.16-18")) === JSON.stringify({ bookId: "JHN", chapter: 3, from: 16, to: 18 }) && parseUsfm("1CO.13")?.from === undefined && parseUsfm("x") === null);
 
-  /* Ações pós-resposta. */
-  check("sugestões: « autre traduction » só com versículos citados", followUpsFor({ text: "a", refs: [] }).length === 2 && followUpsFor({ text: "a", refs: [{ label: "Jean 3.16", usfm: "JHN.3.16" }] }).length === 3);
-  check("copiar: sem as marcas « > »", answerPlainText({ text: "A\n\n> « B » (Jean 1.1)", refs: [] }) === "A\n\n« B » (Jean 1.1)");
 }
 
 /* ——— Nós de contexto (Session Chunking): 10 mensagens por nó ——— */

@@ -422,15 +422,6 @@ export type UiCopyKey =
   | "study.ai.stop"
   | "study.ai.stopped"
   | "study.ai.retrying"
-  | "study.ai.follow.history"
-  | "study.ai.follow.historyQ"
-  | "study.ai.follow.translation"
-  | "study.ai.follow.translationQ"
-  | "study.ai.follow.today"
-  | "study.ai.follow.todayQ"
-  | "study.ai.followLabel"
-  | "study.ai.copyAnswer"
-  | "study.ai.regenerate"
   | "study.ai.meta"
   | "study.ai.quoteMore"
   | "study.ai.quoteLess"
@@ -962,15 +953,6 @@ const FR: Dict = {
   "study.ai.stop": "Arrêter la réponse",
   "study.ai.stopped": "Réponse interrompue.",
   "study.ai.retrying": "Nouvelle tentative…",
-  "study.ai.follow.history": "Contexte historique",
-  "study.ai.follow.historyQ": "Quel est le contexte historique de ce passage ?",
-  "study.ai.follow.translation": "Autre traduction",
-  "study.ai.follow.translationQ": "Peux-tu citer ces versets dans une autre traduction et comparer ?",
-  "study.ai.follow.today": "Pour aujourd’hui",
-  "study.ai.follow.todayQ": "Comment vivre cela aujourd’hui ?",
-  "study.ai.followLabel": "Pour continuer",
-  "study.ai.copyAnswer": "Copier la réponse",
-  "study.ai.regenerate": "Régénérer la réponse",
   "study.ai.meta": "{version} · Réponse générée par IA, à vérifier dans la Bible",
   "study.ai.quoteMore": "Voir le passage complet",
   "study.ai.quoteLess": "Réduire",
@@ -1503,15 +1485,6 @@ const HT: Dict = {
   "study.ai.stop": "Kanpe repons lan",
   "study.ai.stopped": "Repons lan kanpe.",
   "study.ai.retrying": "N ap eseye ankò…",
-  "study.ai.follow.history": "Kontèks istorik",
-  "study.ai.follow.historyQ": "Ki kontèks istorik pasaj sa a ?",
-  "study.ai.follow.translation": "Lòt tradiksyon",
-  "study.ai.follow.translationQ": "Èske ou ka site vèsè sa yo nan yon lòt tradiksyon epi konpare ?",
-  "study.ai.follow.today": "Pou jodi a",
-  "study.ai.follow.todayQ": "Kijan pou m viv sa jodi a ?",
-  "study.ai.followLabel": "Pou kontinye",
-  "study.ai.copyAnswer": "Kopye repons lan",
-  "study.ai.regenerate": "Refè repons lan",
   "study.ai.meta": "{version} · Repons IA fè, tcheke l nan Bib la",
   "study.ai.quoteMore": "Wè tout pasaj la",
   "study.ai.quoteLess": "Redui",
