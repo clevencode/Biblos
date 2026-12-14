@@ -54,10 +54,18 @@ type RunOptions = {
   question?: string;
 };
 
+/** Escala das esperas entre tentativas (1 na app; testes encurtam-na). */
+let retryTimeScale = 1;
+
+/** Testes: mesmas tentativas e ordem, sem segundos reais. A app nunca o chama. */
+export function setRetryTimeScale(scale: number): void {
+  retryTimeScale = scale;
+}
+
 /** Espera `ms`, ou acaba logo se `signal` abortar. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const timer = setTimeout(done, ms);
+    const timer = setTimeout(done, ms * retryTimeScale);
     function done() {
       clearTimeout(timer);
       signal.removeEventListener("abort", done);

@@ -4,7 +4,8 @@ description: >-
   Não-regressão no BiblosApp: garante que cada pedido novo não quebra o que já
   estava correto. Use em qualquer alteração de código — antes (mapear o que a
   mudança toca e o que já foi validado), durante (não mexer fora do escopo) e
-  depois (portão `npm run test:regression`, registo de comportamentos validados).
+  depois (portão proporcional: `npm run test:changed` / `test:regression`,
+  registo de comportamentos validados).
   Inclui a deteção de erros por nível de criticidade: nenhum erro passa
   despercebido (portão bloqueante, sinais obrigatórios, registo de escapes).
 ---
@@ -36,19 +37,37 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
 - Reverter algo (ex. uma feature de teste) → repor exatamente o estado anterior
   validado (`git revert`, comparar com o commit de antes), sem sobras.
 
-## 3. Depois (CHECK) — portão por nível do pedido
-| Nível (`pdca-dev`) | Verificação mínima |
-|--------------------|--------------------|
-| Simples | `tsc` (se tocou em código) + teste da área, se existir |
-| Médio / Complexo | `npm run test:regression` (tsc + todos os testes) |
-| Nativo / build | o acima + indicar ao utilizador o teste em dispositivo (`mobile:sync`) |
+## 3. Depois (CHECK) — portão proporcional à criticidade
+Testar **só o necessário**, mas nunca menos do que a criticidade exige. O
+runner (`scripts/test-regression.mjs`) decide sozinho, a partir dos ficheiros
+mudados, e corre os passos **em paralelo**:
+
+| Comando | Quando | O que corre |
+|---------|--------|-------------|
+| `npm run test:changed` | durante o trabalho / pedido simples ou médio | crítica → portão completo; código → `tsc` + os testes cujo **grafo de imports** chega a um ficheiro mudado (+ testes ligados a dados mudados); só CSS/texto → nenhum teste automático |
+| `npm run test:changed -- --base origin/master` | antes de commit/push | o mesmo, para tudo o que vai ser enviado |
+| `npm run test:regression` | pedido complexo, criticidade crítica, ou dúvida | portão completo (tsc + todos) |
+| `… --files a.ts,b.css --dry` | planear / simular | mostra criticidade e passos, sem correr |
+
+- **Rastreio de falhas:** o relatório lista `SEM COBERTURA AUTOMÁTICA` — código
+  mudado que nenhum teste exercita. Cada linha dessa lista é verificada pelo
+  diff (e à mão, se for UI) **e dita na resposta**; se for lógica testável,
+  acrescentar o caso ao teste da área.
+- Criticidade crítica (`CRITICAL` no runner: `api/`, sync, auth, armazenamento,
+  build, dependências) escala **sempre** para o portão completo.
+- Nativo / build: o acima + indicar ao utilizador o teste em dispositivo
+  (`mobile:sync`).
+- Testes rápidos por construção: sem esperas reais (ritmo/tempos injetáveis,
+  ex. `setMockPacing`, `setRetryTimeScale`), salvo quando o tempo é o que se
+  verifica (ex. Retry-After).
 
 - **Teste falhou → corrigir o código, não o teste.** Só se altera um teste quando
   o pedido mudou deliberadamente esse comportamento — e diz-se na resposta.
 - **Proibido:** apagar, enfraquecer ou desligar testes/verificações para passar.
 - **Bug corrigido em lógica testável** (funções puras, reducers, stores, parsers)
   → acrescentar o caso ao teste da área para a regressão ficar coberta.
-- Relatar na resposta: o que correu e o resultado (ex. `test:regression 12/12`).
+- Relatar na resposta: o que correu, o nível escolhido e o resultado (ex.
+  `test:changed — código → tsc + ai-study, 2/2`).
   Sem verificação não há "pronto".
 
 ## 3.1 Nenhum erro passa despercebido — deteção por criticidade
@@ -67,7 +86,7 @@ antes de dizer "pronto" — e nenhum sinal recolhido pode ser ignorado.
 que pára sozinha se algo falhar — nunca correr o portão e enviar "à parte":
 
 ```bash
-npm run -s test:regression 2>&1 | tail -1 | grep -q "SEM REGRESSÃO" && npm run -s build >/dev/null 2>&1 && git commit … && git fetch -q origin master && git merge-base --is-ancestor origin/master HEAD && git push …
+npm run -s test:changed -- --base origin/master 2>&1 | tail -1 | grep -q "SEM REGRESSÃO" && npm run -s build >/dev/null 2>&1 && git commit … && git fetch -q origin master && git merge-base --is-ancestor origin/master HEAD && git push …
 ```
 
 **Verificação headless (Alta/Média):** Playwright sem janela (não é teste
@@ -106,7 +125,8 @@ manual — o teste em dispositivo continua do utilizador). Recolher sempre:
 - Pedido novo que **contradiz** uma entrada → é mudança deliberada: atualizar a
   entrada (não apagar o histórico do porquê).
 - Novo teste criado → acrescentá-lo à tabela abaixo e a `STEPS` em
-  `scripts/test-regression.mjs`.
+  `scripts/test-regression.mjs` (com `entry`: o grafo de imports faz o resto;
+  `data` para ficheiros lidos em runtime).
 
 ## Mapa área → testes
 | Área | Teste (`npm run …`) |

@@ -3,7 +3,13 @@ import {
   mockStudyAnswer,
   mockVerseStudyService,
   studyReferenceLabel,
+  setMockPacing,
 } from "../src/features/ai-study/data/mockVerseStudyService";
+
+/* Ritmo rápido: o mesmo streaming e as mesmas novas tentativas, sem segundos
+   reais de espera. */
+setMockPacing({ latencyMs: 30, wordMs: 3 });
+(await import("../src/features/ai-study/presentation/studyExchange")).setRetryTimeScale(0.01);
 
 let fails = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -514,7 +520,10 @@ check(
       errorText({ code: "rate_limited", retryAt }, tx as never, retryAt + 1) === "study.ai.err.rateLimited|",
   );
 
-  /* Ocupado (503 + Retry-After curto): espera o indicado e repete, visível. */
+  /* Ocupado (503 + Retry-After curto): espera o indicado e repete, visível.
+     Aqui mede-se o tempo real de espera: escala normal só neste bloco. */
+  const exchangeTiming = await import("../src/features/ai-study/presentation/studyExchange");
+  exchangeTiming.setRetryTimeScale(1);
   let calls4 = 0;
   const waits: unknown[] = [];
   const t4 = Date.now();
@@ -528,6 +537,7 @@ check(
     (patch) => { if ("wait" in patch) waits.push(patch.wait); },
   );
   const waited = Date.now() - t4;
+  exchangeTiming.setRetryTimeScale(0.01);
   check(
     "ocupado com Retry-After curto: espera o indicado, mostra a espera e repete",
     busyAnswer?.text === "Enfin" && calls4 === 2 && waited >= 280 &&

@@ -51,9 +51,17 @@ function sampleKey(request: VerseStudyRequest): string {
   return `${request.bookId.toUpperCase()}.${request.chapterId}.${first}`;
 }
 
-const LATENCY_MS = 650;
-/** Ritmo da escrita simulada (por palavra). */
-const WORD_MS = 18;
+/** Ritmo da demonstração: espera inicial e escrita por palavra. */
+const pacing = { latencyMs: 650, wordMs: 18 };
+
+/**
+ * Testes: ritmo rápido (mesmo comportamento, sem esperar segundos reais).
+ * A app nunca o chama.
+ */
+export function setMockPacing(next: { latencyMs: number; wordMs: number }): void {
+  pacing.latencyMs = next.latencyMs;
+  pacing.wordMs = next.wordMs;
+}
 const wait = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
@@ -79,13 +87,13 @@ async function streamMock(
   answer: VerseStudyAnswer,
   { signal, onText }: StudyStreamOptions = {},
 ): Promise<VerseStudyAnswer> {
-  await wait(LATENCY_MS, signal);
+  await wait(pacing.latencyMs, signal);
   const words = answer.text.split(/(?<=\s)/);
   let text = "";
   for (const word of words) {
     text += word;
     onText?.(text);
-    await wait(WORD_MS, signal);
+    await wait(pacing.wordMs, signal);
   }
   return answer;
 }

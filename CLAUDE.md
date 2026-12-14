@@ -23,5 +23,6 @@
   `grep` por leitores reais); exceção só para migração de dados do utilizador.
   Regra completa: `.cursor/skills/architecture/SKILL.md` (linha vermelha 2).
 - Não-regressão: `.cursor/skills/regression-test/SKILL.md` — cada pedido novo
-  não pode quebrar o que já foi validado (`validated.md`). Portão completo:
-  `npm run test:regression` (tsc + todos os testes); mapa área → teste na skill.
+  não pode quebrar o que já foi validado (`validated.md`). Portão proporcional
+  à criticidade: `npm run test:changed` (só o que a mudança toca; crítica →
+  completo) e `npm run test:regression` (tsc + todos, em paralelo).
