@@ -44,6 +44,8 @@ const XAI_TIMEOUT_MS = 45_000;
 
 /** Origens do app (web prod, dev Vite, WebView Capacitor). CSV extra: STUDY_ALLOWED_ORIGINS. */
 const DEFAULT_ORIGINS = [
+  "https://www.biblo.digital",
+  "https://biblo.digital",
   "https://biblos-2sj1.vercel.app",
   "http://localhost:5173",
   "http://localhost:4173",

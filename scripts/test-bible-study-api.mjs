@@ -274,11 +274,11 @@ for (const [name, header, env, status] of authChecks) {
 /* ——— Modo dev: IA aberta só no `vite dev` local, nunca na Vercel ——— */
 const { handleBibleStudy } = await import("../api/bible-study.mjs");
 const { Readable } = await import("node:stream");
-async function callHandler(options) {
+async function callHandler(options, origin) {
   const body = JSON.stringify({ reference: "Jean 3.16", verseText: "Car Dieu a tant aimé", question: "Pourquoi ?" });
   const req = Object.assign(Readable.from([Buffer.from(body)]), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(origin ? { origin } : {}) },
     socket: { remoteAddress: "10.0.0.1" },
   });
   let status = 0;
@@ -295,5 +295,13 @@ assert.equal(await callHandler({ env: devEnv, devAuthBypass: true }), 401);
 delete process.env.VERCEL;
 passed += 1;
 console.log("PASS dev: bypass só local; na Vercel (VERCEL=1) exige admin");
+
+/* Origem: o domínio de produção (biblo.digital) passa; o resto é recusado. */
+for (const origin of ["https://www.biblo.digital", "https://biblo.digital", "https://biblos-2sj1.vercel.app", "capacitor://localhost"]) {
+  assert.equal(await callHandler({ env: devEnv }, origin), 401, origin);
+}
+assert.equal(await callHandler({ env: devEnv }, "https://evil.example"), 403);
+passed += 1;
+console.log("PASS origem: produção e app aceites, desconhecida → 403");
 
 console.log(`\nTODOS OK (${passed})`);

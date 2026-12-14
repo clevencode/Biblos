@@ -28,7 +28,6 @@ const STEPS = [
   ["plan-passages", "npm run -s test:plan-passages"],
   ["ai-study", "npm run -s test:ai-study"],
   ["bible-study-api", "npm run -s test:bible-study-api"],
-  ["bible-study-api", "npm run -s test:bible-study-api"],
 ];
 
 const results = [];
