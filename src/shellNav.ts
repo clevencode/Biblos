@@ -14,6 +14,9 @@ export const SHELL_TABS: readonly ShellTabDef[] = [
 
 export const DEFAULT_SHELL_TAB: ShellTab = "bible";
 
+/** Ecrãs por cima das abas, abertos a partir do menu (um de cada vez). */
+export type ShellOverlay = "account" | "ai" | "admin";
+
 const UI_KEY = "biblos-ui";
 
 const TAB_SET = new Set<ShellTab>(SHELL_TABS.map((t) => t.id));

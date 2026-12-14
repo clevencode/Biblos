@@ -19,6 +19,7 @@ import {
 import { studyReferenceLabel } from "./mockVerseStudyService";
 import { AI_STUDY_DEV_OPEN, aiStudyIdToken } from "./aiStudyAccess";
 import { buildReaderProfile } from "./readerProfile";
+import { readAiPersonalization } from "./conversationStore";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
 export const VERSE_TEXT_MAX = 1500;
@@ -62,8 +63,11 @@ async function postStudy<T>(
       body: JSON.stringify({
         reference: studyReferenceLabel(request),
         verseText,
-        /* Personalização: atividade do leitor (admin) lida no momento do pedido. */
-        profile: buildReaderProfile(request.versionId),
+        /* Personalização (secção IA, desligável): atividade do leitor lida no
+           momento do pedido; desligada, nada do perfil sai do aparelho. */
+        ...(readAiPersonalization()
+          ? { profile: buildReaderProfile(request.versionId) }
+          : {}),
         ...extra,
       }),
       signal: controller.signal,

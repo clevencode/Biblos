@@ -11,7 +11,7 @@ import {
 import { CONVEX_HUB_SIZE_PX } from "../ui/convexNavMetrics";
 import { ModeTabIcon } from "./ModeTabIcon";
 import { YvIcon } from "./YvIcon";
-import { SHELL_TABS, type ShellTab } from "../shellNav";
+import { SHELL_TABS, type ShellOverlay, type ShellTab } from "../shellNav";
 import {
   clearShellRadialOpen,
   setShellRadialOpen,
@@ -25,36 +25,39 @@ type AppShellNavProps = {
   active: ShellTab;
   onSelect: (tab: ShellTab) => void;
   immersiveHidden?: boolean;
-  /** Conta / préférences — item da pilha (+ hub quando aberto). */
-  accountOpen?: boolean;
-  onToggleAccount?: () => void;
-  /** Admin editorial (gated) — item da pilha. */
-  adminOpen?: boolean;
-  showAdmin?: boolean;
-  onToggleAdmin?: () => void;
+  /** Ecrã por cima das abas (conta, IA, admin) — hub mostra-o quando aberto. */
+  overlay?: ShellOverlay | null;
+  /** Overlays no menu, por ordem (IA e admin já filtrados pelo acesso). */
+  overlays?: readonly ShellOverlay[];
+  onToggleOverlay?: (overlay: ShellOverlay) => void;
   /** Microinteração ao abrir uma tela a partir do menu. */
   onOpenScreen?: () => void;
 };
 
-type RadialDest = ShellTab | "account" | "admin";
+type RadialDest = ShellTab | ShellOverlay;
 
 type RadialItem = {
   id: RadialDest;
-  labelKey: "shell.plan" | "shell.bible" | "shell.profile" | "shell.admin";
+  labelKey: "shell.plan" | "shell.bible" | "shell.profile" | "shell.ai" | "shell.admin";
   panelId: string;
 };
 
-const ACCOUNT_ITEM: RadialItem = {
-  id: "account",
-  labelKey: "shell.profile",
-  panelId: "panel-account",
+const OVERLAY_ITEMS: Record<ShellOverlay, RadialItem> = {
+  account: { id: "account", labelKey: "shell.profile", panelId: "panel-account" },
+  ai: { id: "ai", labelKey: "shell.ai", panelId: "panel-ai" },
+  admin: { id: "admin", labelKey: "shell.admin", panelId: "panel-admin" },
 };
 
-const ADMIN_ITEM: RadialItem = {
-  id: "admin",
-  labelKey: "shell.admin",
-  panelId: "panel-admin",
+/** Ícone de cada overlay no menu (abas usam ModeTabIcon). */
+const OVERLAY_ICONS: Record<ShellOverlay, string> = {
+  account: "person",
+  ai: "chat",
+  admin: "settings",
 };
+
+function isOverlay(id: RadialDest): id is ShellOverlay {
+  return id in OVERLAY_ITEMS;
+}
 
 function shellTabItem(
   tab: (typeof SHELL_TABS)[number],
@@ -70,11 +73,9 @@ export function AppShellNav({
   active,
   onSelect,
   immersiveHidden = false,
-  accountOpen = false,
-  onToggleAccount,
-  adminOpen = false,
-  showAdmin = false,
-  onToggleAdmin,
+  overlay = null,
+  overlays = [],
+  onToggleOverlay,
   onOpenScreen,
 }: AppShellNavProps) {
   const { t } = useUiLocale();
@@ -84,32 +85,24 @@ export function AppShellNav({
   const navRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
 
-  const hubDest: RadialDest = adminOpen
-    ? "admin"
-    : accountOpen
-      ? "account"
-      : active;
-  const hubLabel =
-    hubDest === "admin"
-      ? t("shell.admin")
-      : hubDest === "account"
-        ? t("shell.profile")
-        : t(
-            SHELL_TABS.find((item) => item.id === active)?.labelKey ??
-              "shell.bible",
-          );
+  const hubDest: RadialDest = overlay ?? active;
+  const hubLabel = overlay
+    ? t(OVERLAY_ITEMS[overlay].labelKey)
+    : t(
+        SHELL_TABS.find((item) => item.id === active)?.labelKey ??
+          "shell.bible",
+      );
 
   /**
-   * Fluxo a partir do X (hub): Bible → Plan → Profile → Admin.
+   * Fluxo a partir do X (hub): Bible → Plan → IA → Profile → Admin.
    * DOM = Bible…Admin; CSS column-reverse põe Bible junto ao X.
    */
   const stackItems = useMemo(() => {
     const tabs = SHELL_TABS.map(shellTabItem);
-    const withAccount = onToggleAccount ? [...tabs, ACCOUNT_ITEM] : tabs;
-    return showAdmin && onToggleAdmin
-      ? [...withAccount, ADMIN_ITEM]
-      : withAccount;
-  }, [onToggleAccount, showAdmin, onToggleAdmin]);
+    return onToggleOverlay
+      ? [...tabs, ...overlays.map((id) => OVERLAY_ITEMS[id])]
+      : tabs;
+  }, [overlays, onToggleOverlay]);
 
   useEffect(() => {
     setShellRadialOpen(open);
@@ -155,30 +148,19 @@ export function AppShellNav({
     setOpen(false);
     if (id === hubDest) return;
     onOpenScreen?.();
-    if (id === "account") {
-      onToggleAccount?.();
-      return;
-    }
-    if (id === "admin") {
-      onToggleAdmin?.();
+    if (isOverlay(id)) {
+      onToggleOverlay?.(id);
       return;
     }
     onSelect(id);
   }
 
   function renderDestIcon(id: RadialDest, activeIcon: boolean) {
-    if (id === "account") {
+    if (isOverlay(id)) {
       return (
         <YvIcon
-          name="person"
-          className={`mode-tab-icon${activeIcon ? " is-active" : ""}`}
-        />
-      );
-    }
-    if (id === "admin") {
-      return (
-        <YvIcon
-          name="settings"
+          name={OVERLAY_ICONS[id]}
+          filled={activeIcon && id === "ai"}
           className={`mode-tab-icon${activeIcon ? " is-active" : ""}`}
         />
       );
@@ -186,7 +168,7 @@ export function AppShellNav({
     return <ModeTabIcon name={id} active={activeIcon} />;
   }
 
-  const overlayOpen = accountOpen || adminOpen;
+  const overlayOpen = overlay !== null;
   const fullscreen = useReaderFullscreen(hubDest === "bible");
   /* Ecrã inteiro (e play do leitor) ficam visíveis com a pilha aberta. */
   const showFullscreen = hubDest === "bible";
@@ -209,7 +191,7 @@ export function AppShellNav({
         className={`mode-tabs is-hub-pill${open ? " is-open" : ""}${
           immersiveHidden ? " is-immersive-hidden" : ""
         }${overlayOpen ? " is-account-open" : ""}${
-          adminOpen ? " is-admin-open" : ""
+          overlay === "admin" ? " is-admin-open" : ""
         }${fullscreen.active ? " is-reader-fullscreen" : ""}`}
         id={rootId}
         aria-label={t("shell.nav")}
@@ -228,6 +210,9 @@ export function AppShellNav({
         </span>
         <span id="shell-label-account" className="sr-only">
           {t("shell.profile")}
+        </span>
+        <span id="shell-label-ai" className="sr-only">
+          {t("shell.ai")}
         </span>
         <span id="shell-label-admin" className="sr-only">
           {t("shell.admin")}

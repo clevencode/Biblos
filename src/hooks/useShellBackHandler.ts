@@ -5,10 +5,9 @@ import { requestReaderShellBack } from "../shellBackStack";
 import { useReaderChromeStore } from "../store/useReaderChromeStore";
 
 export type ShellBackHandlerOptions = {
-  accountOpen: boolean;
-  onCloseAccount: () => void;
-  adminOpen?: boolean;
-  onCloseAdmin?: () => void;
+  /** Conta, IA ou admin aberto por cima das abas. */
+  overlayOpen: boolean;
+  onCloseOverlay: () => void;
   hasPlanReading: boolean;
   onReturnFromPlanReading: () => void;
   hasWorkspacePlan: boolean;
@@ -45,7 +44,7 @@ function pushBackGuard(): void {
 
 /**
  * « Voltar » único para app e navegador. Prioridade:
- * tela cheia (se não suspensa) → radial → overlays leitor → admin → conta → leitura plano →
+ * tela cheia (se não suspensa) → radial → overlays leitor → conta/IA/admin → leitura plano →
  * workspace. Sem nada para fechar: APK sai da app; navegador recua no
  * histórico (sai da página) — como qualquer site.
  *
@@ -71,12 +70,8 @@ export function useShellBackHandler(options: ShellBackHandlerOptions): void {
         return true;
       }
       if (requestReaderShellBack()) return true;
-      if (o.adminOpen) {
-        o.onCloseAdmin?.();
-        return true;
-      }
-      if (o.accountOpen) {
-        o.onCloseAccount();
+      if (o.overlayOpen) {
+        o.onCloseOverlay();
         return true;
       }
       if (o.hasPlanReading) {

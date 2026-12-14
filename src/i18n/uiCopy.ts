@@ -11,6 +11,35 @@ export type UiCopyKey =
   | "shell.bible"
   | "shell.profile"
   | "shell.admin"
+  | "shell.ai"
+  | "aiHistory.title"
+  | "aiHistory.lead"
+  | "aiHistory.search"
+  | "aiHistory.tab.active"
+  | "aiHistory.tab.archived"
+  | "aiHistory.group.today"
+  | "aiHistory.group.week"
+  | "aiHistory.group.month"
+  | "aiHistory.group.older"
+  | "aiHistory.questions"
+  | "aiHistory.questionsOne"
+  | "aiHistory.archive"
+  | "aiHistory.unarchive"
+  | "aiHistory.delete"
+  | "aiHistory.deleteConfirm"
+  | "aiHistory.deleteAllConfirm"
+  | "aiHistory.archiveAllConfirm"
+  | "aiHistory.empty"
+  | "aiHistory.emptyArchived"
+  | "aiHistory.noResults"
+  | "aiHistory.data"
+  | "aiHistory.personalize"
+  | "aiHistory.personalizeHint"
+  | "aiHistory.on"
+  | "aiHistory.off"
+  | "aiHistory.archiveAll"
+  | "aiHistory.deleteAll"
+  | "aiHistory.privacy"
   | "shell.fullscreen"
   | "shell.exitFullscreen"
   | "pull.idle"
@@ -406,6 +435,35 @@ const FR: Dict = {
   "shell.bible": "Bible",
   "shell.profile": "Profil",
   "shell.admin": "Admin",
+  "shell.ai": "IA",
+  "aiHistory.title": "Conversations IA",
+  "aiHistory.lead": "Vos échanges avec l’IA, par passage : retrouvez-les, archivez-les ou supprimez-les.",
+  "aiHistory.search": "Rechercher dans les conversations",
+  "aiHistory.tab.active": "Conversations",
+  "aiHistory.tab.archived": "Archivées",
+  "aiHistory.group.today": "Aujourd’hui",
+  "aiHistory.group.week": "7 derniers jours",
+  "aiHistory.group.month": "30 derniers jours",
+  "aiHistory.group.older": "Plus ancien",
+  "aiHistory.questions": "{n} questions",
+  "aiHistory.questionsOne": "{n} question",
+  "aiHistory.archive": "Archiver",
+  "aiHistory.unarchive": "Désarchiver",
+  "aiHistory.delete": "Supprimer",
+  "aiHistory.deleteConfirm": "Supprimer la conversation « {ref} » ? Cette action est définitive.",
+  "aiHistory.deleteAllConfirm": "Supprimer tout l’historique de l’IA sur cet appareil ? Cette action est définitive.",
+  "aiHistory.archiveAllConfirm": "Archiver toutes les conversations ?",
+  "aiHistory.empty": "Aucune conversation pour l’instant. Sélectionnez un verset et posez une question à l’IA.",
+  "aiHistory.emptyArchived": "Aucune conversation archivée.",
+  "aiHistory.noResults": "Aucun résultat.",
+  "aiHistory.data": "Données",
+  "aiHistory.personalize": "Personnaliser avec mon activité",
+  "aiHistory.personalizeHint": "Lectures, surlignages, notes et plans aident l’IA à adapter ses réponses.",
+  "aiHistory.on": "activé",
+  "aiHistory.off": "désactivé",
+  "aiHistory.archiveAll": "Tout archiver",
+  "aiHistory.deleteAll": "Supprimer tout l’historique",
+  "aiHistory.privacy": "L’historique reste sur cet appareil et n’est pas synchronisé. Vos questions sont envoyées à l’IA (xAI) uniquement pour obtenir une réponse.",
   "shell.fullscreen": "Plein écran",
   "shell.exitFullscreen": "Quitter le plein écran",
   "pull.idle": "Tirer pour relancer",
@@ -833,6 +891,35 @@ const HT: Dict = {
   "shell.bible": "Bib",
   "shell.profile": "Pwofil",
   "shell.admin": "Admin",
+  "shell.ai": "IA",
+  "aiHistory.title": "Konvèsasyon IA",
+  "aiHistory.lead": "Echanj ou yo ak IA a, pa pasaj : jwenn yo, achive yo oswa efase yo.",
+  "aiHistory.search": "Chèche nan konvèsasyon yo",
+  "aiHistory.tab.active": "Konvèsasyon",
+  "aiHistory.tab.archived": "Achive",
+  "aiHistory.group.today": "Jodi a",
+  "aiHistory.group.week": "7 dènye jou",
+  "aiHistory.group.month": "30 dènye jou",
+  "aiHistory.group.older": "Pi ansyen",
+  "aiHistory.questions": "{n} kesyon",
+  "aiHistory.questionsOne": "{n} kesyon",
+  "aiHistory.archive": "Achive",
+  "aiHistory.unarchive": "Retire nan achiv",
+  "aiHistory.delete": "Efase",
+  "aiHistory.deleteConfirm": "Efase konvèsasyon « {ref} » ? Ou p ap ka anile sa.",
+  "aiHistory.deleteAllConfirm": "Efase tout istorik IA a sou aparèy sa a ? Ou p ap ka anile sa.",
+  "aiHistory.archiveAllConfirm": "Achive tout konvèsasyon yo ?",
+  "aiHistory.empty": "Poko gen konvèsasyon. Chwazi yon vèsè epi poze IA a yon kesyon.",
+  "aiHistory.emptyArchived": "Pa gen konvèsasyon achive.",
+  "aiHistory.noResults": "Pa gen rezilta.",
+  "aiHistory.data": "Done",
+  "aiHistory.personalize": "Pèsonalize ak aktivite mwen",
+  "aiHistory.personalizeHint": "Lekti, souliyaj, nòt ak plan ede IA a adapte repons li yo.",
+  "aiHistory.on": "aktive",
+  "aiHistory.off": "dezaktive",
+  "aiHistory.archiveAll": "Achive tout",
+  "aiHistory.deleteAll": "Efase tout istorik la",
+  "aiHistory.privacy": "Istorik la rete sou aparèy sa a, li pa senkronize. Kesyon ou yo ale bay IA a (xAI) sèlman pou jwenn yon repons.",
   "shell.fullscreen": "Plen ekran",
   "shell.exitFullscreen": "Sòti nan plen ekran",
   "pull.idle": "Rale pou relanse",

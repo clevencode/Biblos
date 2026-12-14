@@ -7,7 +7,9 @@
  *
  * O leitor monta-o com `key` = seleção: mudar de versículos recomeça o estado.
  * Sessão por seleção (memória): conversa e scroll sobrevivem ao salto para
- * uma referência e ao « Retourner » (o painel remonta igual).
+ * uma referência e ao « Retourner » (o painel remonta igual). As trocas
+ * respondidas ficam no histórico do aparelho (conversationStore — secção IA:
+ * reabrir, arquivar, apagar); apagar lá limpa também a sessão em memória.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
@@ -32,6 +34,12 @@ const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
 };
 import { verseStudyService } from "../data/verseStudyService";
 import { studyReferenceLabel } from "../data/mockVerseStudyService";
+import {
+  getConversation,
+  recordExchange,
+  subscribeConversations,
+  type ConversationMeta,
+} from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
 import {
   studySelectionScope,
@@ -68,6 +76,28 @@ function writeSession(scope: string, patch: Partial<StudySession>) {
 
 /** Painel montado por seleção: recebe respostas que chegam após remontar. */
 const threadListeners = new Map<string, (thread: Exchange[]) => void>();
+
+/* Conversa apagada na secção IA: a sessão em memória também sai (exceto
+   pedidos ainda em curso, que voltam a gravá-la ao responder). */
+subscribeConversations(() => {
+  for (const [scope, session] of sessions) {
+    if (getConversation(scope)) continue;
+    const pending = session.thread.filter((item) => item.status === "pending");
+    if (pending.length === session.thread.length) continue;
+    sessions.set(scope, { ...session, thread: pending, scrollTop: 0 });
+    threadListeners.get(scope)?.(pending);
+  }
+});
+
+/** Conversa guardada → trocas do painel (reabrir a partir do histórico). */
+function threadFromHistory(scope: string): Exchange[] {
+  return (getConversation(scope)?.exchanges ?? []).map((item, index) => ({
+    id: index,
+    question: item.question,
+    status: "done",
+    answer: item.answer,
+  }));
+}
 
 /** Resolve uma troca na sessão (painel montado ou não) e avisa o painel. */
 function settleExchange(scope: string, id: number, patch: Partial<Exchange>) {
@@ -119,7 +149,9 @@ export function VerseAiStudyPanel({
   /* Remontagem (Retourner): estado lido da sessão da seleção, sem piscar. */
   const [initial] = useState(() => readSession(scope));
   /* Pedidos em curso continuam: a resposta chega pela sessão (settleExchange). */
-  const [thread, setThread] = useState<Exchange[]>(() => initial?.thread ?? []);
+  const [thread, setThread] = useState<Exchange[]>(
+    () => initial?.thread ?? threadFromHistory(scope),
+  );
   const nextIdRef = useRef(
     thread.reduce((max, item) => Math.max(max, item.id + 1), 0),
   );
@@ -152,9 +184,21 @@ export function VerseAiStudyPanel({
     const next: Exchange[] = [...previous, { id, question, status: "pending" }];
     writeSession(scope, { thread: next });
     setThread(next);
+    const meta: ConversationMeta = {
+      id: scope,
+      bookId: request.bookId,
+      chapterId: request.chapterId,
+      verses: [...request.verses],
+      versionId: request.versionId,
+      reference: studyReferenceLabel(request),
+    };
     service
       .ask(request, question, history)
-      .then((answer) => settleExchange(scope, id, { status: "done", answer }))
+      .then((answer) => {
+        /* Demonstração não entra no histórico (não é conversa real). */
+        if (!service.demo) recordExchange(meta, { question, answer, at: Date.now() });
+        settleExchange(scope, id, { status: "done", answer });
+      })
       .catch((error) =>
         settleExchange(scope, id, {
           status: "error",

@@ -1,11 +1,14 @@
 import type { IconComponent } from "@coolicons/react/line/round";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowRight,
   Bell,
   BellDot,
   Book,
   Bookmark,
   BookmarkMinus,
+  ChatCircleDots,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -47,6 +50,7 @@ import {
   BellDot as BellDotFill,
   Book as BookFill,
   Bookmark as BookmarkFill,
+  ChatCircleDots as ChatCircleDotsFill,
   CircleCheck as CircleCheckFill,
   ListOrdered as ListOrderedFill,
   Pause as PauseFill,
@@ -96,7 +100,10 @@ export type BiblosIconName =
   | "arrow_forward"
   | "info"
   | "zoom_in"
-  | "zoom_out";
+  | "zoom_out"
+  | "chat"
+  | "archive"
+  | "unarchive";
 
 type IconEntry = {
   line: IconComponent;
@@ -148,6 +155,9 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   info: { line: CircleInfo },
   zoom_in: { line: ZoomIn },
   zoom_out: { line: ZoomOut },
+  chat: { line: ChatCircleDots, fill: ChatCircleDotsFill },
+  archive: { line: Archive },
+  unarchive: { line: ArchiveRestore },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

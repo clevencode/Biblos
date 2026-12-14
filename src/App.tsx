@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -56,8 +57,15 @@ import {
 } from "./theme";
 import { syncNativeChrome } from "./nativeChrome";
 import { scheduleIdleTask } from "./bible/power-governor/scheduler/idle.scheduler";
-import { loadShellTab, saveShellTab, type ShellTab } from "./shellNav";
-import type { BibleTextVersionId } from "./bible/bibleVersions";
+import {
+  loadShellTab,
+  saveShellTab,
+  type ShellOverlay,
+  type ShellTab,
+} from "./shellNav";
+import { useAiStudyAccess } from "./features/ai-study/data/aiStudyAccess";
+import type { StudyConversation } from "./features/ai-study/data/conversationStore";
+import { isBibleTextVersionId, type BibleTextVersionId } from "./bible/bibleVersions";
 import {
   languageForVersion,
   versionBadgeFor,
@@ -73,6 +81,10 @@ const AdminReadingPlansWorkspace = lazy(() =>
   import("./features/reading-plans/presentation/admin/AdminReadingPlansWorkspace").then(
     (m) => ({ default: m.AdminReadingPlansWorkspace }),
   ),
+);
+/* Secção IA (histórico e dados): só para quem tem acesso à IA. */
+const AiHistoryPanel = lazy(
+  () => import("./features/ai-study/presentation/AiHistoryPanel"),
 );
 const EditorialAdminApp = lazy(() =>
   import("./features/editorial-auth/presentation/EditorialAdminApp").then((m) => ({
@@ -154,10 +166,17 @@ function BiblosConsumerApp() {
     useState<BibleTextVersionId | null>(null);
   const [bibleFocusSeq, setBibleFocusSeq] = useState(0);
   const [activityTick, setActivityTick] = useState(0);
-  /** Conta / préférences — painel aberto a partir da navbar. */
-  const [accountOpen, setAccountOpen] = useState(false);
-  /** Admin editorial — destino do pill (gated). */
-  const [adminOpen, setAdminOpen] = useState(false);
+  /** Conta, IA ou admin — ecrã por cima das abas, aberto a partir do menu. */
+  const [overlay, setOverlay] = useState<ShellOverlay | null>(null);
+  const accountOpen = overlay === "account";
+  const aiOpen = overlay === "ai";
+  const adminOpen = overlay === "admin";
+  const overlayOpen = overlay !== null;
+  const aiStudyAllowed = useAiStudyAccess();
+  /** Abrir uma conversa do histórico IA: versículos a selecionar (aba Étude). */
+  const [bibleFocusStudyVerses, setBibleFocusStudyVerses] = useState<
+    readonly number[] | null
+  >(null);
   const [workspacePlan, setWorkspacePlan] = useState<ReadingPlan | null>(null);
   const [workspaceJour, setWorkspaceJour] = useState<number | undefined>();
   const [workspaceResumeSeq, setWorkspaceResumeSeq] = useState(0);
@@ -198,7 +217,7 @@ function BiblosConsumerApp() {
    * visível (ele avisa: markContentReady). Plan / conta / admin, ou sair do
    * leitor a meio da carga → liberta já.
    */
-  const bibleReaderVisible = tab === "bible" && !accountOpen && !adminOpen;
+  const bibleReaderVisible = tab === "bible" && !overlayOpen;
   useLayoutEffect(() => {
     if (!bibleReaderVisible) markContentReady();
   }, [bibleReaderVisible, markContentReady]);
@@ -249,12 +268,16 @@ function BiblosConsumerApp() {
   }, [bibleMode]);
 
   const openBible = useCallback(
-    (ref?: string, versionId?: BibleTextVersionId) => {
-      setAccountOpen(false);
-      setAdminOpen(false);
+    (
+      ref?: string,
+      versionId?: BibleTextVersionId,
+      studyVerses?: readonly number[],
+    ) => {
+      setOverlay(null);
       if (ref) {
         setBibleFocusRef(ref);
         setBibleFocusVersion(versionId ?? null);
+        setBibleFocusStudyVerses(studyVerses?.length ? studyVerses : null);
         setBibleFocusSeq((n) => n + 1);
       }
       setTab("bible");
@@ -300,8 +323,7 @@ function BiblosConsumerApp() {
 
   const selectTab = useCallback(
     (next: ShellTab) => {
-      setAccountOpen(false);
-      setAdminOpen(false);
+      setOverlay(null);
       if (next === "plan" && planReading) {
         const jour = clearPlan();
         if (typeof jour === "number") setWorkspaceJour(jour);
@@ -312,15 +334,31 @@ function BiblosConsumerApp() {
     [planReading, clearPlan],
   );
 
-  const toggleAccount = useCallback(() => {
-    setAdminOpen(false);
-    setAccountOpen((open) => !open);
+  const toggleOverlay = useCallback((next: ShellOverlay) => {
+    setOverlay((current) => (current === next ? null : next));
   }, []);
 
-  const toggleAdmin = useCallback(() => {
-    setAccountOpen(false);
-    setAdminOpen((open) => !open);
-  }, []);
+  /** Menu: overlays disponíveis (IA e admin só com acesso). */
+  const availableOverlays = useMemo<ShellOverlay[]>(
+    () => [
+      ...(aiStudyAllowed ? (["ai"] as const) : []),
+      "account",
+      ...(showAdminNav ? (["admin"] as const) : []),
+    ],
+    [aiStudyAllowed, showAdminNav],
+  );
+
+  const openAiConversation = useCallback(
+    (conversation: StudyConversation) => {
+      const first = Math.min(...conversation.verses);
+      openBible(
+        `${conversation.bookId}.${conversation.chapterId}.${first}`,
+        isBibleTextVersionId(conversation.versionId) ? conversation.versionId : undefined,
+        conversation.verses,
+      );
+    },
+    [openBible],
+  );
 
   const graphPaneBodyRef = useRef<HTMLDivElement>(null);
 
@@ -337,8 +375,13 @@ function BiblosConsumerApp() {
   }, []);
 
   useEffect(() => {
-    if (!showAdminNav) setAdminOpen(false);
-  }, [showAdminNav]);
+    /* Perdeu o acesso (sessão mudou): fecha o ecrã que deixou de existir. */
+    setOverlay((current) =>
+      current && current !== "account" && !availableOverlays.includes(current)
+        ? null
+        : current,
+    );
+  }, [availableOverlays]);
 
   useEffect(() => {
     const id = pendingPlanShareId.current;
@@ -348,8 +391,7 @@ function BiblosConsumerApp() {
       if (!plan) return false;
       pendingPlanShareId.current = null;
       openPlanWorkspace(plan);
-      setAccountOpen(false);
-      setAdminOpen(false);
+      setOverlay(null);
       setTab("plan");
       return true;
     }
@@ -372,10 +414,8 @@ function BiblosConsumerApp() {
   }, [openPlanWorkspace]);
 
   useShellBackHandler({
-    accountOpen,
-    onCloseAccount: () => setAccountOpen(false),
-    adminOpen,
-    onCloseAdmin: () => setAdminOpen(false),
+    overlayOpen,
+    onCloseOverlay: () => setOverlay(null),
     hasPlanReading: Boolean(planReading),
     onReturnFromPlanReading: returnFromPlanReading,
     hasWorkspacePlan: Boolean(workspacePlan),
@@ -385,8 +425,7 @@ function BiblosConsumerApp() {
   const startPlanReadingFromWorkspace = useCallback(
     (jour: number, passage?: string) => {
       if (!workspacePlan) return;
-      setAccountOpen(false);
-      setAdminOpen(false);
+      setOverlay(null);
       openPlanAtJour(workspacePlan, jour, passage);
       setTab("bible");
     },
@@ -647,8 +686,23 @@ function BiblosConsumerApp() {
                     </Suspense>
                   </div>
                 ) : null}
+                {aiOpen ? (
+                  <div
+                    id="panel-ai"
+                    role="region"
+                    aria-labelledby="shell-label-ai"
+                    className="pane-body account-shell-panel"
+                  >
+                    <Suspense fallback={null}>
+                      <AiHistoryPanel
+                        active={aiOpen}
+                        onOpenConversation={openAiConversation}
+                      />
+                    </Suspense>
+                  </div>
+                ) : null}
                 <PlanDiscoverPanel
-                  active={tab === "plan" && !accountOpen && !adminOpen}
+                  active={tab === "plan" && !overlayOpen}
                   workspacePlan={workspacePlan}
                   workspaceJour={workspaceJour}
                   workspaceResumeSeq={workspaceResumeSeq}
@@ -667,7 +721,7 @@ function BiblosConsumerApp() {
                   id="panel-bible"
                   role="region"
                   aria-labelledby="shell-label-bible"
-                  hidden={!bibleMode || accountOpen || adminOpen}
+                  hidden={!bibleMode || overlayOpen}
                   className="pane-body"
                 >
                   {bibleMounted ? (
@@ -678,10 +732,11 @@ function BiblosConsumerApp() {
                       focusRef={bibleFocusRef}
                       focusVersionId={bibleFocusVersion}
                       focusSeq={bibleFocusSeq}
-                      active={bibleMode && !accountOpen && !adminOpen}
+                      focusStudyVerses={bibleFocusStudyVerses}
+                      active={bibleMode && !overlayOpen}
                       compactViewport={narrow}
                       planReading={
-                        bibleMode && !accountOpen && !adminOpen
+                        bibleMode && !overlayOpen
                           ? planReading
                           : null
                       }
@@ -728,16 +783,11 @@ function BiblosConsumerApp() {
             immersiveHidden={
               /* Ecrã do plano (não a leitura do plano: aí o pill Bible fica). */
               (Boolean(workspacePlan) && !bibleMode) ||
-              (bibleMode &&
-                !accountOpen &&
-                !adminOpen &&
-                navHidden)
+              (bibleMode && !overlayOpen && navHidden)
             }
-            accountOpen={accountOpen}
-            onToggleAccount={toggleAccount}
-            adminOpen={adminOpen}
-            showAdmin={showAdminNav}
-            onToggleAdmin={toggleAdmin}
+            overlay={overlay}
+            overlays={availableOverlays}
+            onToggleOverlay={toggleOverlay}
             onOpenScreen={bumpShellEnter}
           />
         </div>

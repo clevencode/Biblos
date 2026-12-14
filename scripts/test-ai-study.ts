@@ -44,5 +44,64 @@ check(
   !("study" in mockVerseStudyService) && typeof mockVerseStudyService.ask === "function",
 );
 
+/* ——— Histórico de conversas (secção IA): gravar, arquivar, apagar, pesquisar ——— */
+{
+  const memory = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, v),
+    removeItem: (k: string) => void memory.delete(k),
+  };
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  const meta = (id: string, reference: string) => ({
+    id,
+    bookId: "GEN",
+    chapterId: "30",
+    verses: [4],
+    versionId: "s21",
+    reference,
+  });
+  const answer = { text: "Réponse sur Bilha", refs: [] };
+  let notified = 0;
+  const stop = store.subscribeConversations(() => (notified += 1));
+  store.recordExchange(meta("GEN.30.4", "Genèse 30.4"), { question: "Pourquoi Rachel ?", answer, at: 1000 });
+  store.recordExchange(meta("GEN.30.4", "Genèse 30.4"), { question: "Et Léa ?", answer, at: 2000 });
+  store.recordExchange(meta("JHN.3.16", "Jean 3.16"), { question: "Amour", answer, at: 3000 });
+  const list = store.listConversations();
+  check("uma conversa por passagem, mais recente primeiro", list.length === 2 && list[0]!.id === "JHN.3.16");
+  check("trocas acumuladas por ordem", store.getConversation("GEN.30.4")?.exchanges.map((e) => e.question).join("|") === "Pourquoi Rachel ?|Et Léa ?");
+  check("subscribers avisados", notified === 3);
+  store.setConversationArchived("GEN.30.4", true);
+  check("arquivar", store.getConversation("GEN.30.4")?.archived === true);
+  store.recordExchange(meta("GEN.30.4", "Genèse 30.4"), { question: "Encore", answer, at: 4000 });
+  check("perguntar de novo desarquiva", store.getConversation("GEN.30.4")?.archived === false);
+  check("pesquisa sem acentos nas perguntas/respostas", store.searchConversations(store.listConversations(), "lea bilha").map((c) => c.id).join() === "GEN.30.4");
+  check("pesquisa vazia devolve tudo", store.searchConversations(store.listConversations(), "  ").length === 2);
+  store.deleteConversation("JHN.3.16");
+  check("apagar uma conversa", store.getConversation("JHN.3.16") === null && store.listConversations().length === 1);
+  for (let i = 0; i < store.MAX_EXCHANGES + 5; i += 1) {
+    store.recordExchange(meta("PSA.23.1", "Psaume 23.1"), { question: `Q${i}`, answer, at: 5000 + i });
+  }
+  check("teto de trocas por conversa", store.getConversation("PSA.23.1")?.exchanges.length === store.MAX_EXCHANGES);
+  store.archiveAllConversations();
+  store.deleteConversations("archived");
+  check("apagar arquivadas", store.listConversations().length === 0);
+  check("vazio remove a chave do disco", !memory.has("biblos-ai-conversations-v1"));
+  const now = new Date(2026, 11, 13, 15).getTime();
+  const day = 24 * 3600 * 1000;
+  check(
+    "grupos por data",
+    store.recencyGroup(now - 3600 * 1000, now) === "today" &&
+      store.recencyGroup(now - 3 * day, now) === "week" &&
+      store.recencyGroup(now - 20 * day, now) === "month" &&
+      store.recencyGroup(now - 60 * day, now) === "older",
+  );
+  check("personalização ligada por defeito", store.readAiPersonalization());
+  store.setAiPersonalization(false);
+  check("personalização desligável", !store.readAiPersonalization());
+  store.setAiPersonalization(true);
+  stop();
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

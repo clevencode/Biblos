@@ -693,6 +693,8 @@ type BibleReaderViewProps = {
   /** Força a versão ativa antes de aplicar `focusRef` (histórico isolado). */
   focusVersionId?: BibleTextVersionId | null;
   focusSeq?: number;
+  /** Com `focusRef`: seleciona estes versículos e abre a aba Étude (histórico IA). */
+  focusStudyVerses?: readonly number[] | null;
   /** Onglet Lecture visible (le panneau peut être `hidden` au montage). */
   active?: boolean;
   onBack?: () => void;
@@ -879,6 +881,7 @@ export function BibleReaderView({
   focusRef = null,
   focusVersionId = null,
   focusSeq = 0,
+  focusStudyVerses = null,
   active = true,
   onBack,
   onExitPlanToHub,
@@ -1973,11 +1976,28 @@ export function BibleReaderView({
       focusVersionId && isBibleTextVersionId(focusVersionId)
         ? focusVersionId
         : textVersionRef.current;
+    const studyVerses = focusStudyVerses?.length ? [...focusStudyVerses] : null;
     void jumpToReference(linkVersion, {
       bookId: parts.bookId,
       chapterId: parts.chapterId,
       verse: start,
       verseEnd: end,
+    }).then(() => {
+      if (!studyVerses) return;
+      /* Conversa do histórico IA: reabre Options → Étude com a seleção, quando
+         o capítulo estiver pronto (mesmo caminho do « Retourner »). */
+      setPendingStudyReturn({
+        step: {
+          bookId: parts.bookId,
+          chapterId: parts.chapterId,
+          verse: Math.min(...studyVerses),
+          label: "",
+          refsScrollTop: 0,
+          passageScrollTop: 0,
+          returnTo: "study",
+          verses: studyVerses,
+        },
+      });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusSeq, focusRef, focusVersionId, active]);
