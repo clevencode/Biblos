@@ -409,6 +409,8 @@ export type UiCopyKey =
   | "study.ai.stage.reading"
   | "study.ai.stage.scripture"
   | "study.ai.stage.writing"
+  | "study.ai.stage.deep"
+  | "study.ai.elapsed"
   | "study.ai.error"
   | "study.ai.err.unavailable"
   | "study.ai.err.busy"
@@ -941,6 +943,8 @@ const FR: Dict = {
   "study.ai.stage.reading": "Lecture de votre question…",
   "study.ai.stage.scripture": "Recherche des références bibliques…",
   "study.ai.stage.writing": "Rédaction de la réponse…",
+  "study.ai.stage.deep": "Réflexion approfondie — une question riche demande un peu plus de temps…",
+  "study.ai.elapsed": "{seconds} s",
   "study.ai.error": "La réponse n’a pas pu être obtenue. Reposez la question.",
   "study.ai.err.unavailable": "L’étude par IA n’est pas encore disponible.",
   "study.ai.err.busy": "Le service est très sollicité : réessayez dans un instant.",
@@ -1474,6 +1478,8 @@ const HT: Dict = {
   "study.ai.stage.reading": "Lekti kesyon ou a…",
   "study.ai.stage.scripture": "N ap chèche referans biblik yo…",
   "study.ai.stage.writing": "Redaksyon repons lan…",
+  "study.ai.stage.deep": "Refleksyon apwofondi — yon kesyon ki rich bezwen yon ti tan anplis…",
+  "study.ai.elapsed": "{seconds} s",
   "study.ai.error": "Nou pa t ka jwenn repons lan. Poze kesyon an ankò.",
   "study.ai.err.unavailable": "Etid ak IA a poko disponib.",
   "study.ai.err.busy": "Sèvis la chaje anpil : eseye ankò nan yon ti moman.",

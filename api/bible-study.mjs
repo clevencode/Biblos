@@ -3,7 +3,8 @@
  *
  * Proxy seguro para o Grok (xAI): conversa livre ancorada na Bíblia —
  * `question` (+ `history`, passagem e perfil opcionais) → resposta em texto
- * simples, em streaming NDJSON (`delta` … `done` | `error`). Erros antes do
+ * simples, em streaming NDJSON (`ping` enquanto a IA raciocina, `delta` …
+ * `done` | `error`). Erros antes do
  * streaming: JSON `{ ok: false, error }` com o código HTTP.
  * A chave `XAI_API_KEY` vive APENAS aqui (variável de ambiente
  * do servidor — Vercel → Settings → Environment Variables; em dev, `.env.local`
@@ -57,6 +58,13 @@ const DEFAULT_ORIGINS = [
   "https://localhost",
   "capacitor://localhost",
 ];
+
+/**
+ * Sinal de vida enquanto a IA raciocina (ainda sem texto): o cliente sabe que
+ * o pedido avança — sem aviso de demora nem corte por inatividade em pedidos
+ * longos. Bem abaixo dos 8 s do aviso « lento » do cliente.
+ */
+const HEARTBEAT_MS = 4_000;
 
 /** xAI ocupado (429/503): `Retry-After` sugerido ao cliente, em segundos. */
 const XAI_BUSY_RETRY_S = 3;
@@ -258,11 +266,19 @@ export async function handleBibleStudy(req, res, options = {}) {
   let chars = 0;
   let tokens;
   let finish;
+  /* « ping » já (a IA recebeu o pedido) e depois a cada HEARTBEAT_MS até ao
+     1.º texto; a partir daí o próprio texto é o sinal de vida. */
+  line({ type: "ping" });
+  const heartbeat = setInterval(() => {
+    if (!chars && !res.writableEnded) line({ type: "ping" });
+  }, HEARTBEAT_MS);
+  heartbeat.unref?.();
   try {
     for await (const chunk of stream) {
       const choice = chunk.choices?.[0];
       const text = choice?.delta?.content;
       if (text) {
+        if (!chars) clearInterval(heartbeat);
         chars += text.length;
         line({ type: "delta", text });
       }
@@ -281,6 +297,7 @@ export async function handleBibleStudy(req, res, options = {}) {
       line({ type: "error", error: "La réponse a été interrompue. Réessayez." });
     }
   } finally {
+    clearInterval(heartbeat);
     res.off("close", onClose);
     /* Auditoria (sem conteúdo nem chave): quem, o quê, custo, tempo. */
     console.info("[bible-study] audit", {

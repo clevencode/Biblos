@@ -216,6 +216,18 @@ check(
   check("streaming: evento « error » → falha", threwFailed);
   const r3 = await readStudyStream(new Response('{"type":"delta","text":"Tout"}\n{"type":"done"}'), undefined);
   check("sem streaming (corpo inteiro): mesmas linhas", r3.raw === "Tout" && r3.done);
+  /* A IA a raciocinar: « ping » é sinal de vida, nunca texto. */
+  const pingText: string[] = [];
+  let activity = 0;
+  const r4 = await readStudyStream(
+    body(['{"type":"ping"}\n', '{"type":"ping"}\n', '{"type":"delta","text":"Oui"}\n{"type":"done"}\n']),
+    (t) => pingText.push(t),
+    () => (activity += 1),
+  );
+  check(
+    "« ping » enquanto a IA raciocina: conta como atividade, não entra no texto",
+    r4.raw === "Oui" && r4.done && pingText.join("|") === "Oui" && activity === 3,
+  );
 }
 
 /* ——— Gerar, parar e editar (estado partilhado + troca) ——— */

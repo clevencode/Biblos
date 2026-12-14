@@ -32,6 +32,8 @@ export type VerseStudyAnswer = {
 export type StudyStreamOptions = {
   signal?: AbortSignal;
   onText?: (text: string) => void;
+  /** O servidor deu sinal de vida (texto ou « ping » enquanto raciocina). */
+  onActivity?: () => void;
 };
 
 /** Troca já respondida, enviada como contexto da conversa. */

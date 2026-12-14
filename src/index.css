@@ -15918,6 +15918,13 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   margin: 0;
 }
 
+/* Segundos decorridos: largura fixa dos algarismos (o texto não treme).
+   Fora do aria-live — um leitor de ecrã não ouve a contagem a cada segundo. */
+.ai-study-elapsed {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* À espera da rede / de nova tentativa: ícone + texto, esqueleto parado. */
 .ai-study-loading.is-waiting .ai-study-stage {
   display: flex;

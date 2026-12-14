@@ -111,6 +111,15 @@ export async function runStudyExchange(
       watchSlow();
       frame.push(text);
     },
+    /* Sinal de vida sem texto (a IA raciocina): não é demora — o aviso
+       « lento » fica só para quando nada chega de todo. */
+    onActivity: () => {
+      if (slow) {
+        slow = false;
+        update({ slow: false });
+      }
+      watchSlow();
+    },
   };
   /** Texto que fica no ecrã quando a geração acaba sem resposta completa. */
   const partial = (): VerseStudyAnswer | undefined => {
@@ -174,7 +183,12 @@ export async function runStudyExchange(
         persist({ answer: kept });
         return kept;
       }
-      update({ status: "stopped", slow: false, wait: undefined, answer: undefined });
+      update({
+        status: "stopped",
+        slow: false,
+        wait: undefined,
+        answer: undefined,
+      });
       persist({ status: "stopped" });
       return null;
     }
