@@ -14974,9 +14974,13 @@ html[data-reader-fullscreen="true"]
   line-height: 1.5;
 }
 
-/* Coluna de leitura confortável em ecrãs largos (tablet / desktop). */
+/* Coluna de texto = a do leitor bíblico: largura máx. do leitor
+   (--bible-reader-max-w) menos o mesmo recuo horizontal (14px de cada lado,
+   --top-sheet-inset-x). No telemóvel as margens já coincidem (14px). */
 .ai-chat {
-  --ai-chat-max: 760px;
+  --ai-chat-max: calc(
+    var(--bible-reader-max-w) - 2 * max(var(--mobile-gutter, 12px), 14px)
+  );
   --ai-fade-mask: linear-gradient(
     to bottom,
     transparent 0,
@@ -15795,7 +15799,7 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
    interface ficam na sans), igual na aba « Étude » e no ecrã IA.
    - 17px no telemóvel, 18px em ecrãs largos (corpo ≥ 16px);
    - entrelinha 1.6 e parágrafos separados por ~¾ de linha;
-   - medida ≤ 66 caracteres por linha (45–75 recomendados);
+   - margens e largura da coluna iguais às do leitor bíblico (.ai-chat);
    - tamanho óptico automático: a 17px a Fraunces usa o desenho de texto
      (x-height maior, espaçamento aberto, menos contraste, sem « wonk »);
    - sem margens do browser (somadas ao gap davam ~40px entre parágrafos). */
@@ -15803,7 +15807,6 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   display: grid;
   gap: 0.75em;
   min-width: 0;
-  max-width: 66ch;
   font-family: var(--font-ai);
   font-optical-sizing: auto;
   font-size: 1.0625rem;
