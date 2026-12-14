@@ -12,14 +12,27 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
-import type {
-  StudyRef,
-  VerseStudyAnswer,
-  VerseStudyInsight,
-  VerseStudyRequest,
-  VerseStudyService,
+import type { UiCopyKey } from "../../../i18n/uiCopy";
+import {
+  studyErrorCode,
+  type StudyErrorCode,
+  type StudyRef,
+  type VerseStudyAnswer,
+  type VerseStudyInsight,
+  type VerseStudyRequest,
+  type VerseStudyService,
 } from "../domain/types";
-import { mockVerseStudyService } from "../data/mockVerseStudyService";
+
+/** Mensagem por tipo de falha (loading → sucesso → erro do bottom sheet). */
+const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
+  unavailable: "study.ai.err.unavailable",
+  rate_limited: "study.ai.err.rateLimited",
+  invalid: "study.ai.err.invalid",
+  network: "study.ai.err.network",
+  unsupported: "study.ai.err.unsupported",
+  failed: "study.ai.error",
+};
+import { verseStudyService } from "../data/verseStudyService";
 
 /** Pergunta da barra do leitor; `scope` = seleção a que se destina. */
 export type StudyAskRequest = { id: number; scope: string; question: string };
@@ -83,7 +96,7 @@ type Props = VerseStudyRequest & {
 
 type Load =
   | { status: "loading" }
-  | { status: "error" }
+  | { status: "error"; code: StudyErrorCode }
   | { status: "ready"; insight: VerseStudyInsight };
 
 /** Uma troca da conversa: a pergunta fica sempre visível. */
@@ -92,6 +105,7 @@ type Exchange = {
   question: string;
   status: "pending" | "error" | "done";
   answer?: VerseStudyAnswer;
+  code?: StudyErrorCode;
 };
 
 export function VerseAiStudyPanel({
@@ -99,9 +113,10 @@ export function VerseAiStudyPanel({
   chapterId,
   verses,
   versionId,
+  verseText,
   askRequest,
   onOpenRef,
-  service = mockVerseStudyService,
+  service = verseStudyService,
 }: Props) {
   const { t } = useUiLocale();
   const versesKey = [...verses].sort((a, b) => a - b).join(",");
@@ -111,8 +126,9 @@ export function VerseAiStudyPanel({
       chapterId,
       verses: versesKey.split(",").map(Number),
       versionId,
+      verseText,
     }),
-    [bookId, chapterId, versesKey, versionId],
+    [bookId, chapterId, versesKey, versionId, verseText],
   );
   const scope = studySelectionScope(bookId, chapterId, verses);
   /* Remontagem (Retourner): estado lido da sessão da seleção, sem piscar. */
@@ -156,7 +172,7 @@ export function VerseAiStudyPanel({
     service
       .study(request)
       .then((insight) => !stale && setLoad({ status: "ready", insight }))
-      .catch(() => !stale && setLoad({ status: "error" }));
+      .catch((error) => !stale && setLoad({ status: "error", code: studyErrorCode(error) }));
     return () => {
       stale = true;
     };
@@ -175,7 +191,9 @@ export function VerseAiStudyPanel({
     service
       .ask(request, question)
       .then((answer) => settleExchange(scope, id, { status: "done", answer }))
-      .catch(() => settleExchange(scope, id, { status: "error" }));
+      .catch((error) =>
+        settleExchange(scope, id, { status: "error", code: studyErrorCode(error) }),
+      );
   }
 
   /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina
@@ -236,7 +254,7 @@ export function VerseAiStudyPanel({
             </p>
           ) : item.status === "error" ? (
             <p className="ai-study-muted" role="alert">
-              {t("study.ai.error")}
+              {t(STUDY_ERROR_COPY[item.code ?? "failed"])}
             </p>
           ) : item.answer ? (
             <>
@@ -263,7 +281,7 @@ export function VerseAiStudyPanel({
         <header className="ai-study-head">
           <p className="ai-study-kicker">{t("study.ai.kicker")}</p>
           <h3 className="ai-study-title">{load.insight.reference}</h3>
-          <p className="ai-study-muted">{t("study.ai.demo")}</p>
+          {service.demo ? <p className="ai-study-muted">{t("study.ai.demo")}</p> : null}
         </header>
       ) : null}
 
@@ -275,7 +293,7 @@ export function VerseAiStudyPanel({
         </p>
       ) : load.status === "error" ? (
         <div className="ai-study-status" role="alert">
-          <p className="ai-study-muted">{t("study.ai.error")}</p>
+          <p className="ai-study-muted">{t(STUDY_ERROR_COPY[load.code])}</p>
           <button
             type="button"
             className="ai-study-ref"

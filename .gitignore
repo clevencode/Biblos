@@ -26,6 +26,7 @@ scripts/*-progress.json
 scripts/*-report.json
 scripts/*-map.json
 scripts/*-samples.json
+# Segredos: .env, .env.local, .env.production… nunca no git (só o modelo).
 .env
 .env.*
 !.env.example

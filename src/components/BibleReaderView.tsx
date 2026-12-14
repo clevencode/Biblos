@@ -4414,6 +4414,7 @@ export function BibleReaderView({
                   chapterId={chapterId}
                   verses={selectedVerses}
                   versionId={textVersion}
+                  verseText={selectedVerseText}
                   askRequest={studyAsk}
                   onOpenRef={(usfm) => openRefFromStudyModal(usfm, { returnTo: "study" })}
                 />

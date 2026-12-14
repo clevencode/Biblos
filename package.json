@@ -41,6 +41,8 @@
     "test:reader-nav": "npx --yes tsx scripts/test-reader-nav.ts",
     "test:plan-passages": "npx --yes tsx scripts/test-plan-passages.ts",
     "test:ai-study": "npx --yes tsx scripts/test-ai-study.ts",
+    "test:bible-study-api": "node scripts/test-bible-study-api.mjs",
+    "test:bible-study-api": "node scripts/test-bible-study-api.mjs",
     "test:bible-audio": "npx --yes tsx scripts/test-bible-audio-catalog.ts",
     "test:user-sync": "node scripts/test-user-sync/run.mjs",
     "bench:search": "npx --yes tsx scripts/search-bench/bench.ts",
@@ -82,6 +84,7 @@
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
     "@tanstack/react-virtual": "^3.14.28",
     "firebase": "^12.19.0",
+    "openai": "^6.49.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "zustand": "^5.1.0"

@@ -12,6 +12,7 @@ function check(name: string, ok: boolean, detail = "") {
   if (!ok) fails += 1;
 }
 const req = (bookId: string, chapterId: string, verses: number[]) => ({
+  verseText: "",
   bookId,
   chapterId,
   verses,
@@ -45,6 +46,14 @@ check("sem versículos: erro explícito", threw);
 
 const answer = mockStudyAnswer(req("PSA", "23", [1]), "  Pourquoi un berger ?  ");
 check("resposta cita a pergunta e traz referências", answer.text.includes("« Pourquoi un berger ? »") && answer.refs.length > 0);
+
+const sampleAnswer = mockStudyAnswer(req("GEN", "30", [4]), "Explication de ce verset");
+check(
+  "amostra com resposta: parágrafos + referências navegáveis",
+  sampleAnswer.text.split(/\n{2,}/).length > 1 &&
+    sampleAnswer.refs.every((r) => /^[1-3A-Z]{3}\.\d+\.\d+$/.test(r.usfm)),
+);
+check("insight não expõe a resposta-exemplo", !("answer" in mockStudyInsight(req("GEN", "30", [4]))));
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

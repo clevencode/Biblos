@@ -1,13 +1,17 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Plugin } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { handleYouVersion } from "./api/youversion.mjs";
 import { handleBibleAudio } from "./api/bible-audio.mjs";
+import { handleBibleStudy } from "./api/bible-study.mjs";
 
 /**
- * Dev/preview middleware for local Bible APIs (S21 + audio catalog).
+ * Dev/preview middleware for local Bible APIs (S21 + audio catalog + estudo IA).
  * Kept filename `vite.notion.ts` for import stability in vite.config.
  */
-export function notionFlashcardPlugin(_mode: string): Plugin {
+export function notionFlashcardPlugin(mode: string): Plugin {
+  /* Prefixo "" = lê também XAI_API_KEY de .env.local SÓ no servidor de dev
+     (não entra no bundle: o cliente só vê variáveis VITE_). */
+  const serverEnv = loadEnv(mode, process.cwd(), "");
   const mount = (server: {
     middlewares: {
       use: (
@@ -21,6 +25,9 @@ export function notionFlashcardPlugin(_mode: string): Plugin {
     });
     server.middlewares.use("/api/bible-audio", (req, res) => {
       void handleBibleAudio(req, res);
+    });
+    server.middlewares.use("/api/bible-study", (req, res) => {
+      void handleBibleStudy(req, res, { env: serverEnv });
     });
   };
   return {

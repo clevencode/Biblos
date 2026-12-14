@@ -10,6 +10,8 @@ export type VerseStudyRequest = {
   chapterId: string;
   verses: readonly number[];
   versionId: string;
+  /** Texto dos versículos selecionados (vai para o servidor; nunca a chave). */
+  verseText: string;
 };
 
 /** Referência navegável (chip): rótulo legível + USFM (ex. JHN.3.16). */
@@ -44,8 +46,32 @@ export type VerseStudyInsight = {
 
 export type VerseStudyAnswer = { text: string; refs: StudyRef[] };
 
-/** Porta do serviço: mock (MVP) ou IA na cloud (fase seguinte). */
+/** Falhas que a UI distingue (mensagem própria por código, FR/HT). */
+export type StudyErrorCode =
+  | "unavailable"
+  | "rate_limited"
+  | "invalid"
+  | "network"
+  | "unsupported"
+  | "failed";
+
+export class StudyServiceError extends Error {
+  readonly code: StudyErrorCode;
+  constructor(code: StudyErrorCode, message?: string) {
+    super(message ?? code);
+    this.name = "StudyServiceError";
+    this.code = code;
+  }
+}
+
+export function studyErrorCode(error: unknown): StudyErrorCode {
+  return error instanceof StudyServiceError ? error.code : "failed";
+}
+
+/** Porta do serviço: mock (demonstração) ou IA na cloud (proxy /api/bible-study). */
 export type VerseStudyService = {
+  /** true = conteúdo de exemplo (aviso « Démonstration » na UI). */
+  demo: boolean;
   study(request: VerseStudyRequest): Promise<VerseStudyInsight>;
   ask(request: VerseStudyRequest, question: string): Promise<VerseStudyAnswer>;
 };

@@ -1,0 +1,160 @@
+/**
+ * 📁 api/bible-study.mjs  (função serverless Vercel → POST /api/bible-study)
+ *
+ * Proxy seguro para o Grok (xAI): o cliente envia só `reference` e
+ * `verseText`; a chave `XAI_API_KEY` vive APENAS aqui (variável de ambiente
+ * do servidor — Vercel → Settings → Environment Variables; em dev, `.env.local`
+ * lida pelo middleware de vite.notion.ts). Nunca usar prefixo `VITE_`: tudo o
+ * que começa por VITE_ entra no bundle do cliente.
+ *
+ * Proteções: só POST + JSON, corpo ≤ 8 KB, campos validados/sanitizados,
+ * limite por IP, Origin conhecida, timeout, max_tokens 700, erros genéricos
+ * (detalhes só no log do servidor, nunca a chave).
+ */
+import OpenAI from "openai";
+import {
+  LIMITS,
+  StudyInputError,
+  buildStudyMessages,
+  createRateLimiter,
+  normalizeInsight,
+  parseModelJson,
+  parseStudyInput,
+} from "./_lib/bible-study-core.mjs";
+
+const XAI_BASE_URL = "https://api.x.ai/v1";
+/** Modelo configurável sem redeploy de código (Vercel env `XAI_MODEL`). */
+const DEFAULT_MODEL = "grok-4.7";
+const MAX_TOKENS = 700;
+
+/** Origens do app (web prod, dev Vite, WebView Capacitor). CSV extra: STUDY_ALLOWED_ORIGINS. */
+const DEFAULT_ORIGINS = [
+  "https://biblos-2sj1.vercel.app",
+  "http://localhost:5173",
+  "http://localhost:4173",
+  "https://localhost",
+  "capacitor://localhost",
+];
+
+const allowRequest = createRateLimiter({ max: 20, windowMs: 10 * 60 * 1000 });
+
+function allowedOrigins(env) {
+  const extra = String(env.STUDY_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return new Set([...DEFAULT_ORIGINS, ...extra]);
+}
+
+function clientIp(req) {
+  const fwd = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+  return fwd || req.socket?.remoteAddress || "unknown";
+}
+
+/** Corpo JSON: Vercel já o entrega em `req.body`; em dev lê o stream com teto. */
+async function readJsonBody(req) {
+  if (req.body !== undefined) {
+    if (typeof req.body === "string") return JSON.parse(req.body);
+    return req.body;
+  }
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > LIMITS.bodyBytesMax) throw new StudyInputError("Requête trop volumineuse.");
+    chunks.push(chunk);
+  }
+  const text = Buffer.concat(chunks).toString("utf8");
+  return text ? JSON.parse(text) : null;
+}
+
+/**
+ * @param {import("node:http").IncomingMessage & { body?: unknown }} req
+ * @param {import("node:http").ServerResponse} res
+ * @param {{ env?: Record<string, string | undefined> }} [options] env (dev: loadEnv)
+ */
+export async function handleBibleStudy(req, res, options = {}) {
+  const env = options.env ?? process.env;
+  const send = (status, body) => {
+    res.statusCode = status;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.end(JSON.stringify(body));
+  };
+
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+  if (req.method !== "POST") {
+    send(405, { ok: false, error: "Méthode non autorisée." });
+    return;
+  }
+  const origin = req.headers.origin;
+  if (origin && !allowedOrigins(env).has(origin)) {
+    send(403, { ok: false, error: "Origine non autorisée." });
+    return;
+  }
+  if (!String(req.headers["content-type"] ?? "").includes("application/json")) {
+    send(415, { ok: false, error: "Content-Type application/json requis." });
+    return;
+  }
+  const contentLength = Number(req.headers["content-length"] ?? 0);
+  if (contentLength > LIMITS.bodyBytesMax) {
+    send(413, { ok: false, error: "Requête trop volumineuse." });
+    return;
+  }
+  if (!allowRequest(clientIp(req))) {
+    send(429, { ok: false, error: "Trop de demandes : réessayez dans quelques minutes." });
+    return;
+  }
+
+  let input;
+  try {
+    input = parseStudyInput(await readJsonBody(req));
+  } catch (err) {
+    const message =
+      err instanceof StudyInputError ? err.message : "Requête invalide : JSON mal formé.";
+    send(400, { ok: false, error: message });
+    return;
+  }
+
+  const apiKey = env.XAI_API_KEY;
+  if (!apiKey) {
+    console.error("[bible-study] XAI_API_KEY manquante côté serveur");
+    send(503, { ok: false, error: "L'étude par IA n'est pas encore disponible." });
+    return;
+  }
+
+  try {
+    const client = new OpenAI({ apiKey, baseURL: XAI_BASE_URL, timeout: 25_000, maxRetries: 1 });
+    const completion = await client.chat.completions.create({
+      model: env.XAI_MODEL || DEFAULT_MODEL,
+      max_tokens: MAX_TOKENS,
+      temperature: 0.4,
+      response_format: { type: "json_object" },
+      messages: buildStudyMessages(input),
+    });
+    const choice = completion.choices?.[0];
+    const insight = normalizeInsight(parseModelJson(choice?.message?.content), input.reference);
+    if (!insight) {
+      console.error("[bible-study] réponse inexploitable", { finish: choice?.finish_reason });
+      send(502, { ok: false, error: "La réponse de l'IA est incomplète. Réessayez." });
+      return;
+    }
+    send(200, { ok: true, insight });
+  } catch (err) {
+    const status = err instanceof OpenAI.APIError ? err.status : undefined;
+    console.error("[bible-study] échec xAI", { status, name: err?.name });
+    if (status === 429) {
+      send(503, { ok: false, error: "Le service est très sollicité : réessayez bientôt." });
+      return;
+    }
+    send(502, { ok: false, error: "L'étude n'a pas pu être générée. Réessayez." });
+  }
+}
+
+export default async function handler(req, res) {
+  await handleBibleStudy(req, res);
+}

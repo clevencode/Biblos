@@ -324,6 +324,11 @@ export type UiCopyKey =
   | "study.ai.loading"
   | "study.ai.error"
   | "study.ai.retry"
+  | "study.ai.err.unavailable"
+  | "study.ai.err.rateLimited"
+  | "study.ai.err.invalid"
+  | "study.ai.err.network"
+  | "study.ai.err.unsupported"
   | "study.ai.lang.hebrew"
   | "study.ai.lang.aramaic"
   | "study.ai.lang.greek"
@@ -750,6 +755,11 @@ const FR: Dict = {
   "study.ai.loading": "Recherche en cours…",
   "study.ai.error": "L’étude n’a pas pu être chargée.",
   "study.ai.retry": "Réessayer",
+  "study.ai.err.unavailable": "L’étude par IA n’est pas encore disponible.",
+  "study.ai.err.rateLimited": "Trop de demandes : réessayez dans quelques minutes.",
+  "study.ai.err.invalid": "Passage trop long ou invalide : sélectionnez moins de versets.",
+  "study.ai.err.network": "Pas de connexion : vérifiez le réseau et réessayez.",
+  "study.ai.err.unsupported": "Les questions libres arrivent bientôt.",
   "study.ai.lang.hebrew": "Hébreu original",
   "study.ai.lang.aramaic": "Araméen original",
   "study.ai.lang.greek": "Grec original",
@@ -1177,6 +1187,11 @@ const HT: Dict = {
   "study.ai.loading": "Rechèch ap fèt…",
   "study.ai.error": "Etid la pa t ka chaje.",
   "study.ai.retry": "Eseye ankò",
+  "study.ai.err.unavailable": "Etid ak IA a poko disponib.",
+  "study.ai.err.rateLimited": "Twòp demann : eseye ankò nan kèk minit.",
+  "study.ai.err.invalid": "Pasaj la twò long oswa li pa valab : chwazi mwens vèsè.",
+  "study.ai.err.network": "Pa gen koneksyon : tcheke rezo a epi eseye ankò.",
+  "study.ai.err.unsupported": "Kesyon lib yo ap vini byento.",
   "study.ai.lang.hebrew": "Ebre orijinal",
   "study.ai.lang.aramaic": "Arameyen orijinal",
   "study.ai.lang.greek": "Grèk orijinal",

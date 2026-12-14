@@ -297,6 +297,7 @@ export function mockStudyAnswer(
 }
 
 export const mockVerseStudyService: VerseStudyService = {
+  demo: true,
   async study(request) {
     await wait(LATENCY_MS);
     return mockStudyInsight(request);

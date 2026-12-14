@@ -76,6 +76,8 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
 | Skips entre marcas (fluxo Surlignages) | `test:mark-skip` |
 | Skips do plano em dias com várias passagens | `test:plan-passages` |
 | Estudo com IA (aba Étude, contrato do serviço) | `test:ai-study` |
+| Proxy /api/bible-study (validação, prompt, normalização) | `test:bible-study-api` |
+| Proxy /api/bible-study (validação, prompt, normalização) | `test:bible-study-api` |
 | Escopo do rodapé do leitor (Partager / painel / overlays / retornos / skips) | `test:reader-bottom-scope` |
 | Navegação do leitor: voltar (Android / Escape / pill ‹), ✕ das jornadas e topo | `test:reader-nav` |
 | **Tudo de uma vez** | `test:regression` |
