@@ -1,11 +1,13 @@
 /**
  * Gaveta lateral do ecrã de conversa IA (aberta pelo ícone de menu), no padrão
  * das apps de chat móveis: título no topo, navegação em lista
- * (Conversations / Archivées), recentes numa linha com menu « ⋯ » (arquivar,
- * apagar), personalização (o que a IA vê e a sua memória: hábitos de leitura e
- * notas retidas, cada uma apagável) e nota de privacidade no fim e botão
- * flutuante circular « + » (nova conversa). Tudo local ao aparelho (conversationStore). Abrir uma
- * conversa mostra-a no ecrã de conversa.
+ * (Conversations / Études / Archivées), recentes numa linha com menu « ⋯ »
+ * (arquivar, apagar) e botão flutuante circular « + » (nova conversa).
+ * « Données et mémoire » abre um segundo ecrã na mesma gaveta (drill-down:
+ * linha com ›, cabeçalho com ‹ Retour; o voltar do Android regressa à lista):
+ * personalização, o que a IA vê, a sua memória (hábitos e notas retidas, cada
+ * uma apagável) e a nota de privacidade. Abrir uma conversa mostra-a no ecrã
+ * de conversa.
  */
 import {
   useCallback,
@@ -19,6 +21,7 @@ import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import { YvIcon } from "../../../components/YvIcon";
 import { useDismissOnOutsidePress } from "../../../hooks/useDismissOnOutsidePress";
+import { useBackLayer } from "../../../hooks/useBackLayer";
 import {
   deleteConversation,
   listConversations,
@@ -134,6 +137,21 @@ export function AiChatDrawer({
   const [view, setView] = useState<View>("chats");
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  /* Segundo ecrã « Données et mémoire » (por cima da lista, na mesma gaveta). */
+  const [dataOpen, setDataOpen] = useState(false);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const dataRowRef = useRef<HTMLButtonElement>(null);
+  const wasDataOpen = useRef(false);
+  useBackLayer(open && dataOpen, () => setDataOpen(false));
+
+  /* Foco segue a navegação: entrar → « Retour »; voltar → a linha de origem. */
+  useEffect(() => {
+    if (dataOpen) backRef.current?.focus({ preventScroll: true });
+    else if (wasDataOpen.current && open) {
+      dataRowRef.current?.focus({ preventScroll: true });
+    }
+    wasDataOpen.current = dataOpen;
+  }, [dataOpen, open]);
 
   /* Toque fora fecha o menu « ⋯ » (como os outros menus flutuantes). */
   const closeMenu = useCallback(() => setMenuFor(null), []);
@@ -144,12 +162,15 @@ export function AiChatDrawer({
     if (open) return;
     setView("chats");
     setMenuFor(null);
+    setDataOpen(false);
   }, [open]);
 
   /* Transparência: o que a IA recebe, em números, e o retrato dos hábitos
      (lido ao abrir a gaveta e quando um store muda). */
   const { seen, habits } = useMemo(() => {
-    if (!open || !personalize) return { seen: [], habits: undefined };
+    if (!open || !dataOpen || !personalize) {
+      return { seen: [], habits: undefined };
+    }
     try {
       const profile = buildReaderProfile(readBibleTextVersionPref());
       return {
@@ -159,7 +180,7 @@ export function AiChatDrawer({
     } catch {
       return { seen: [], habits: undefined };
     }
-  }, [open, personalize, storeRevision]);
+  }, [open, dataOpen, personalize, storeRevision]);
 
   function forgetAll() {
     if (!window.confirm(t("aiHistory.memory.clearConfirm"))) return;
@@ -215,6 +236,126 @@ export function AiChatDrawer({
     { id: "archived", icon: "archive", label: "aiHistory.tab.archived" },
   ];
 
+  if (dataOpen) {
+    return (
+      <div className="ai-drawer-wrap">
+        <div className="ai-drawer is-sub">
+          <header className="ai-drawer-head is-sub">
+            <button
+              ref={backRef}
+              type="button"
+              className="ai-drawer-icon-btn"
+              aria-label={t("common.back")}
+              title={t("common.back")}
+              onClick={() => setDataOpen(false)}
+            >
+              <YvIcon name="chevron_left" opsz={24} />
+            </button>
+            <h2 className="ai-drawer-title is-sub">{t("aiHistory.data")}</h2>
+          </header>
+          <div className="ai-drawer-list">
+            <section className="ai-drawer-section">
+              <ul>
+                <li>
+                  <button
+                    type="button"
+                    className="ai-drawer-row"
+                    role="switch"
+                    aria-checked={personalize}
+                    onClick={() => setAiPersonalization(!personalize)}
+                  >
+                    <YvIcon
+                      name="person"
+                      opsz={20}
+                      className="ai-drawer-row-icon"
+                    />
+                    <span className="ai-drawer-row-label is-wrap">
+                      {t("aiHistory.personalize")}
+                      <span className="ai-drawer-hint">
+                        {t("aiHistory.personalizeHint")}
+                      </span>
+                    </span>
+                    <span
+                      className={`ai-drawer-switch${personalize ? " is-on" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </li>
+              </ul>
+              {personalize ? (
+                <div className="ai-drawer-seen">
+                  <h3 className="ai-drawer-seen-title">
+                    {t("aiHistory.seen.title")}
+                  </h3>
+                  {seen.length ? (
+                    <ul className="ai-drawer-seen-list">
+                      {seen.map((item) => (
+                        <li key={item.key}>
+                          <span>{t(SEEN_COPY[item.key])}</span>
+                          <span className="ai-drawer-count">{item.count}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="ai-drawer-hint">{t("aiHistory.seen.none")}</p>
+                  )}
+                </div>
+              ) : null}
+              {personalize ? (
+                <div className="ai-drawer-seen ai-drawer-memory">
+                  <h3 className="ai-drawer-seen-title">
+                    {t("aiHistory.memory.title")}
+                  </h3>
+                  {habits ? (
+                    <p className="ai-drawer-memory-habits">
+                      {t("aiHistory.memory.habits", {
+                        days: habits.daysActive,
+                        streak: habits.streakCurrent,
+                        percent: habits.biblePercent.toLocaleString("fr-FR"),
+                      })}
+                    </p>
+                  ) : null}
+                  {notes.length ? (
+                    <ul className="ai-drawer-memory-list">
+                      {notes.map((note) => (
+                        <li key={note.id}>
+                          <span>{note.text}</span>
+                          <button
+                            type="button"
+                            className="ai-drawer-icon-btn"
+                            aria-label={t("aiHistory.memory.forget", {
+                              text: note.text,
+                            })}
+                            title={t("aiHistory.memory.forgetShort")}
+                            onClick={() => deleteMemoryNote(note.id)}
+                          >
+                            <YvIcon name="close" opsz={20} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="ai-drawer-hint">{t("aiHistory.memory.none")}</p>
+                  )}
+                  {notes.length || habits ? (
+                    <button
+                      type="button"
+                      className="ai-drawer-memory-clear"
+                      onClick={forgetAll}
+                    >
+                      {t("aiHistory.memory.clear")}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              <p className="ai-drawer-note">{t("aiHistory.privacy")}</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="ai-drawer-wrap">
       <div className="ai-drawer">
@@ -245,6 +386,28 @@ export function AiChatDrawer({
               </button>
             );
           })}
+          <button
+            ref={dataRowRef}
+            type="button"
+            className="ai-drawer-row is-nav"
+            onClick={() => {
+              setMenuFor(null);
+              setDataOpen(true);
+            }}
+          >
+            <YvIcon name="person" opsz={20} className="ai-drawer-row-icon" />
+            <span className="ai-drawer-row-label is-wrap">
+              {t("aiHistory.data")}
+              <span className="ai-drawer-hint">
+                {t(personalize ? "aiHistory.dataOn" : "aiHistory.dataOff")}
+              </span>
+            </span>
+            <YvIcon
+              name="chevron_right"
+              opsz={20}
+              className="ai-drawer-row-chevron"
+            />
+          </button>
         </nav>
 
         <div className="ai-drawer-list">
@@ -352,103 +515,6 @@ export function AiChatDrawer({
             <p className="ai-drawer-empty">{t(emptyKey)}</p>
           )}
 
-          <section className="ai-drawer-section">
-            <h2 className="ai-drawer-label">{t("aiHistory.data")}</h2>
-            <ul>
-              <li>
-                <button
-                  type="button"
-                  className="ai-drawer-row"
-                  role="switch"
-                  aria-checked={personalize}
-                  onClick={() => setAiPersonalization(!personalize)}
-                >
-                  <YvIcon
-                    name="person"
-                    opsz={20}
-                    className="ai-drawer-row-icon"
-                  />
-                  <span className="ai-drawer-row-label is-wrap">
-                    {t("aiHistory.personalize")}
-                    <span className="ai-drawer-hint">
-                      {t("aiHistory.personalizeHint")}
-                    </span>
-                  </span>
-                  <span
-                    className={`ai-drawer-switch${personalize ? " is-on" : ""}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              </li>
-            </ul>
-            {personalize ? (
-              <div className="ai-drawer-seen">
-                <h3 className="ai-drawer-seen-title">
-                  {t("aiHistory.seen.title")}
-                </h3>
-                {seen.length ? (
-                  <ul className="ai-drawer-seen-list">
-                    {seen.map((item) => (
-                      <li key={item.key}>
-                        <span>{t(SEEN_COPY[item.key])}</span>
-                        <span className="ai-drawer-count">{item.count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="ai-drawer-hint">{t("aiHistory.seen.none")}</p>
-                )}
-              </div>
-            ) : null}
-            {personalize ? (
-              <div className="ai-drawer-seen ai-drawer-memory">
-                <h3 className="ai-drawer-seen-title">
-                  {t("aiHistory.memory.title")}
-                </h3>
-                {habits ? (
-                  <p className="ai-drawer-memory-habits">
-                    {t("aiHistory.memory.habits", {
-                      days: habits.daysActive,
-                      streak: habits.streakCurrent,
-                      percent: habits.biblePercent.toLocaleString("fr-FR"),
-                    })}
-                  </p>
-                ) : null}
-                {notes.length ? (
-                  <ul className="ai-drawer-memory-list">
-                    {notes.map((note) => (
-                      <li key={note.id}>
-                        <span>{note.text}</span>
-                        <button
-                          type="button"
-                          className="ai-drawer-icon-btn"
-                          aria-label={t("aiHistory.memory.forget", {
-                            text: note.text,
-                          })}
-                          title={t("aiHistory.memory.forgetShort")}
-                          onClick={() => deleteMemoryNote(note.id)}
-                        >
-                          <YvIcon name="close" opsz={20} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="ai-drawer-hint">{t("aiHistory.memory.none")}</p>
-                )}
-                {notes.length || habits ? (
-                  <button
-                    type="button"
-                    className="ai-drawer-memory-clear"
-                    onClick={forgetAll}
-                  >
-                    {t("aiHistory.memory.clear")}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-            <p className="ai-drawer-note">{t("aiHistory.privacy")}</p>
-          </section>
         </div>
       </div>
 

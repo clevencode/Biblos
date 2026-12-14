@@ -74,6 +74,8 @@ export type UiCopyKey =
   | "aiHistory.empty"
   | "aiHistory.emptyArchived"
   | "aiHistory.data"
+  | "aiHistory.dataOn"
+  | "aiHistory.dataOff"
   | "aiHistory.personalize"
   | "aiHistory.personalizeHint"
   | "aiHistory.privacy"
@@ -560,7 +562,9 @@ const FR: Dict = {
   "aiHistory.deleteConfirm": "Supprimer la conversation « {ref} » ? Cette action est définitive.",
   "aiHistory.empty": "Aucune conversation pour l’instant.",
   "aiHistory.emptyArchived": "Aucune conversation archivée.",
-  "aiHistory.data": "Données",
+  "aiHistory.data": "Données et mémoire",
+  "aiHistory.dataOn": "Personnalisation activée",
+  "aiHistory.dataOff": "Personnalisation désactivée",
   "aiHistory.personalize": "Personnaliser avec mon activité",
   "aiHistory.personalizeHint": "Toute votre activité (habitudes de lecture, surlignages, notes, plans, recherches, conversations passées) et la mémoire de l’IA accompagnent vos questions pour des réponses adaptées.",
   "aiHistory.seen.title": "Ce que l’IA voit",
@@ -1079,7 +1083,9 @@ const HT: Dict = {
   "aiHistory.deleteConfirm": "Efase konvèsasyon « {ref} » ? Ou p ap ka anile sa.",
   "aiHistory.empty": "Poko gen konvèsasyon.",
   "aiHistory.emptyArchived": "Pa gen konvèsasyon achive.",
-  "aiHistory.data": "Done",
+  "aiHistory.data": "Done ak memwa",
+  "aiHistory.dataOn": "Pèsonalizasyon aktive",
+  "aiHistory.dataOff": "Pèsonalizasyon dezaktive",
   "aiHistory.personalize": "Pèsonalize ak aktivite mwen",
   "aiHistory.personalizeHint": "Tout aktivite ou (abitid lekti, souliyaj, nòt, plan, rechèch, ansyen konvèsasyon) ak memwa IA a ale ak kesyon ou yo pou repons ki pi adapte.",
   "aiHistory.seen.title": "Sa IA a wè",
