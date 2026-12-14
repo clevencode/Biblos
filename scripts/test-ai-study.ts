@@ -55,5 +55,46 @@ check(
 );
 check("insight não expõe a resposta-exemplo", !("answer" in mockStudyInsight(req("GEN", "30", [4]))));
 
+/* ——— Desempenho: deduplicação + cache persistente do estudo ——— */
+{
+  const memory = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, v),
+  };
+  const { cachedStudy, readCachedStudy, studyCacheKey } = await import(
+    "../src/features/ai-study/data/studyCache"
+  );
+  let calls = 0;
+  const fake = (demo: boolean) => ({
+    demo,
+    study: async (request: ReturnType<typeof req>) => {
+      calls += 1;
+      await new Promise((r) => setTimeout(r, 5));
+      return mockStudyInsight(request);
+    },
+    ask: async () => ({ text: "", refs: [] }),
+  });
+  const cloud = fake(false);
+  const r1 = req("JHN", "3", [16]);
+  const [a, b] = await Promise.all([cachedStudy(cloud, r1), cachedStudy(cloud, { ...r1, verses: [16] })]);
+  check("pedidos iguais em simultâneo → 1 chamada", calls === 1 && a === b);
+  await cachedStudy(cloud, r1);
+  check("estudo em cache → sem nova chamada", calls === 1);
+  check("cache lida de forma síncrona", readCachedStudy(studyCacheKey(cloud, r1))?.reference === "Jean 3.16");
+  await cachedStudy(cloud, r1, { force: true });
+  check("Réessayer (force) ignora a cache", calls === 2);
+  check(
+    "cache expira (TTL 7 dias)",
+    readCachedStudy(studyCacheKey(cloud, r1), Date.now() + 8 * 24 * 3600 * 1000) === null,
+  );
+  const demo = fake(true);
+  calls = 0;
+  await cachedStudy(demo, r1);
+  await cachedStudy(demo, r1);
+  check("demonstração não vai para o disco", calls === 2 && readCachedStudy(studyCacheKey(demo, r1)) === null);
+  check("seleção diferente → chave diferente", studyCacheKey(cloud, r1) !== studyCacheKey(cloud, req("JHN", "3", [17])));
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

@@ -4,7 +4,13 @@
  * Acesso à IA: só o admin (custom claim `admin`, mesma regra do editor CMS e
  * de firestore.rules). Na UI isto só esconde a aba e a barra; a autorização
  * real é do servidor, que verifica o ID token enviado em cada pedido.
+ *
+ * `npm run dev` (import.meta.env.DEV): aberta a todos para testar — o
+ * middleware local também dispensa o token. Builds (deploy/APK) exigem admin.
  */
+
+/** true só no servidor de desenvolvimento do Vite (removido do build). */
+export const AI_STUDY_DEV_OPEN = import.meta.env.DEV;
 import { useEffect, useState } from "react";
 import { ensureFirebase } from "../../../lib/firebase";
 import {
@@ -14,8 +20,9 @@ import {
 
 /** true quando o utilizador atual é admin (reavalia a cada mudança de sessão). */
 export function useAiStudyAccess(): boolean {
-  const [allowed, setAllowed] = useState(false);
+  const [allowed, setAllowed] = useState(AI_STUDY_DEV_OPEN);
   useEffect(() => {
+    if (AI_STUDY_DEV_OPEN) return;
     let alive = true;
     const unsubscribe = subscribeEditorialAuth((user) => {
       void isEditorialEditor(user)

@@ -230,4 +230,29 @@ for (const [name, header, env, status] of authChecks) {
   console.log(`PASS admin: ${name}`);
 }
 
+/* ——— Modo dev: IA aberta só no `vite dev` local, nunca na Vercel ——— */
+const { handleBibleStudy } = await import("../api/bible-study.mjs");
+const { Readable } = await import("node:stream");
+async function callHandler(options) {
+  const body = JSON.stringify({ reference: "Jean 3.16", verseText: "Car Dieu a tant aimé" });
+  const req = Object.assign(Readable.from([Buffer.from(body)]), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    socket: { remoteAddress: "10.0.0.1" },
+  });
+  let status = 0;
+  const res = { setHeader() {}, end() {}, set statusCode(v) { status = v; }, get statusCode() { return status; } };
+  await handleBibleStudy(req, res, options);
+  return status;
+}
+/* Sem XAI_API_KEY: passar a autenticação dá 503; ser barrado dá 401. */
+const devEnv = { FIREBASE_PROJECT_ID: "p" };
+assert.equal(await callHandler({ env: devEnv }), 401);
+assert.equal(await callHandler({ env: devEnv, devAuthBypass: true }), 503);
+process.env.VERCEL = "1";
+assert.equal(await callHandler({ env: devEnv, devAuthBypass: true }), 401);
+delete process.env.VERCEL;
+passed += 1;
+console.log("PASS dev: bypass só local; na Vercel (VERCEL=1) exige admin");
+
 console.log(`\nTODOS OK (${passed})`);

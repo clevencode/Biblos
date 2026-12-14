@@ -12,7 +12,7 @@ export function notionFlashcardPlugin(mode: string): Plugin {
   /* Prefixo "" = lê também XAI_API_KEY de .env.local SÓ no servidor de dev
      (não entra no bundle: o cliente só vê variáveis VITE_). */
   const serverEnv = loadEnv(mode, process.cwd(), "");
-  const mount = (server: {
+  const mount = (devAuthBypass: boolean) => (server: {
     middlewares: {
       use: (
         path: string,
@@ -27,12 +27,13 @@ export function notionFlashcardPlugin(mode: string): Plugin {
       void handleBibleAudio(req, res);
     });
     server.middlewares.use("/api/bible-study", (req, res) => {
-      void handleBibleStudy(req, res, { env: serverEnv });
+      /* `vite dev` local: IA aberta para testar; preview/deploy exigem admin. */
+      void handleBibleStudy(req, res, { env: serverEnv, devAuthBypass });
     });
   };
   return {
     name: "bible-dev-api",
-    configureServer: mount,
-    configurePreviewServer: mount,
+    configureServer: mount(true),
+    configurePreviewServer: mount(false),
   };
 }

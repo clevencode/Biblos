@@ -90,10 +90,14 @@ async function readJsonBody(req) {
 /**
  * @param {import("node:http").IncomingMessage & { body?: unknown }} req
  * @param {import("node:http").ServerResponse} res
- * @param {{ env?: Record<string, string | undefined> }} [options] env (dev: loadEnv)
+ * @param {{ env?: Record<string, string | undefined>, devAuthBypass?: boolean }} [options]
+ *   env (dev: loadEnv); devAuthBypass só pelo middleware do `vite dev` local —
+ *   a função da Vercel chama sem opções e exige sempre admin.
  */
 export async function handleBibleStudy(req, res, options = {}) {
   const env = options.env ?? process.env;
+  /* Nunca em deploy: VERCEL é definido em todas as execuções da Vercel. */
+  const devAuthBypass = options.devAuthBypass === true && !process.env.VERCEL;
   const send = (status, body) => {
     res.statusCode = status;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -126,7 +130,9 @@ export async function handleBibleStudy(req, res, options = {}) {
   }
   let user;
   try {
-    user = await verifyAdminRequest(req.headers.authorization, env);
+    user = devAuthBypass
+      ? { uid: "dev-local" }
+      : await verifyAdminRequest(req.headers.authorization, env);
   } catch (err) {
     const status = err instanceof AdminAuthError ? err.status : 401;
     send(status, { ok: false, error: err instanceof AdminAuthError ? err.message : "Connexion requise." });

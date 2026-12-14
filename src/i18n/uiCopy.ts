@@ -321,7 +321,12 @@ export type UiCopyKey =
   | "verse.tabStudy"
   | "study.ai.kicker"
   | "study.ai.demo"
-  | "study.ai.loading"
+  | "study.ai.stage.original"
+  | "study.ai.stage.context"
+  | "study.ai.stage.refs"
+  | "study.ai.stage.reading"
+  | "study.ai.stage.scripture"
+  | "study.ai.stage.writing"
   | "study.ai.error"
   | "study.ai.retry"
   | "study.ai.err.unavailable"
@@ -340,7 +345,6 @@ export type UiCopyKey =
   | "study.ai.askLabel"
   | "study.ai.askPlaceholder"
   | "study.ai.ask"
-  | "study.ai.asking"
   | "verse.mark"
   | "verse.unmark"
   | "verse.markDone"
@@ -752,7 +756,12 @@ const FR: Dict = {
   "verse.tabStudy": "Étude",
   "study.ai.kicker": "Étude avec l’IA",
   "study.ai.demo": "Démonstration : contenu d’exemple, l’IA n’est pas encore connectée.",
-  "study.ai.loading": "Recherche en cours…",
+  "study.ai.stage.original": "Lecture du texte original…",
+  "study.ai.stage.context": "Contexte historique et culturel…",
+  "study.ai.stage.refs": "Recherche de références croisées…",
+  "study.ai.stage.reading": "Lecture de votre question…",
+  "study.ai.stage.scripture": "Consultation des Écritures…",
+  "study.ai.stage.writing": "Rédaction de la réponse…",
   "study.ai.error": "L’étude n’a pas pu être chargée.",
   "study.ai.retry": "Réessayer",
   "study.ai.err.unavailable": "L’étude par IA n’est pas encore disponible.",
@@ -771,7 +780,6 @@ const FR: Dict = {
   "study.ai.askLabel": "Poser une question sur ce passage",
   "study.ai.askPlaceholder": "Ex. : pourquoi ce mot plutôt qu’un autre ?",
   "study.ai.ask": "Demander",
-  "study.ai.asking": "Recherche…",
   "verse.mark": "Marquer",
   "verse.unmark": "Démarquer",
   "verse.editMark": "Modifier la couleur",
@@ -1184,7 +1192,12 @@ const HT: Dict = {
   "verse.tabStudy": "Etid",
   "study.ai.kicker": "Etid ak IA",
   "study.ai.demo": "Demonstrasyon : kontni egzanp, IA a poko konekte.",
-  "study.ai.loading": "Rechèch ap fèt…",
+  "study.ai.stage.original": "Lekti tèks orijinal la…",
+  "study.ai.stage.context": "Kontèks istorik ak kiltirèl…",
+  "study.ai.stage.refs": "Rechèch referans kwaze…",
+  "study.ai.stage.reading": "Lekti kesyon ou a…",
+  "study.ai.stage.scripture": "Konsiltasyon Ekriti yo…",
+  "study.ai.stage.writing": "Redaksyon repons lan…",
   "study.ai.error": "Etid la pa t ka chaje.",
   "study.ai.retry": "Eseye ankò",
   "study.ai.err.unavailable": "Etid ak IA a poko disponib.",
@@ -1203,7 +1216,6 @@ const HT: Dict = {
   "study.ai.askLabel": "Poze yon kesyon sou pasaj sa a",
   "study.ai.askPlaceholder": "Egz. : poukisa mo sa a olye yon lòt ?",
   "study.ai.ask": "Mande",
-  "study.ai.asking": "Rechèch…",
   "verse.mark": "Make",
   "verse.unmark": "Demake",
   "verse.editMark": "Modifye koulè a",

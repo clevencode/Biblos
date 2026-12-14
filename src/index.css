@@ -14905,6 +14905,64 @@ html[data-reader-fullscreen="true"]
   line-height: 1.5;
 }
 
+/* Espera da IA: etapa em texto + skeleton com a forma do resultado. */
+.ai-study-loading {
+  display: grid;
+  gap: 12px;
+}
+
+.ai-study-stage {
+  margin: 0;
+}
+
+.ai-study-skeleton {
+  display: grid;
+  gap: 10px;
+}
+
+.ai-study-skel {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent) 0%,
+    color-mix(in srgb, var(--yv-text, var(--text)) 16%, transparent) 50%,
+    color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: ai-study-shimmer 1.4s ease-in-out infinite;
+}
+
+.ai-study-skel.is-title {
+  width: 55%;
+  height: 22px;
+}
+
+.ai-study-skel.is-word {
+  width: 70%;
+  height: 16px;
+}
+
+.ai-study-skel.is-short {
+  width: 40%;
+}
+
+@keyframes ai-study-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-study-skel {
+    animation: none;
+  }
+}
+
 /* Carregamento / erro do estudo: abaixo da conversa, sem saltos. */
 .ai-study-status {
   margin-top: 22px;

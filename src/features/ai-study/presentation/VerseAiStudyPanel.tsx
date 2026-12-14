@@ -33,9 +33,9 @@ const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
   failed: "study.ai.error",
 };
 import { verseStudyService } from "../data/verseStudyService";
-
-/** Pergunta da barra do leitor; `scope` = seleção a que se destina. */
-export type StudyAskRequest = { id: number; scope: string; question: string };
+import { cachedStudy, readCachedStudy, studyCacheKey } from "../data/studyCache";
+import { StudyLoading } from "./StudyLoading";
+import { studySelectionScope, type StudyAskRequest } from "../domain/studyScope";
 
 type StudySession = {
   insight: VerseStudyInsight | null;
@@ -77,15 +77,6 @@ function settleExchange(scope: string, id: number, patch: Partial<Exchange>) {
   );
   writeSession(scope, { thread });
   threadListeners.get(scope)?.(thread);
-}
-
-/** Chave estável da seleção (livro.capítulo.versículos ordenados). */
-export function studySelectionScope(
-  bookId: string,
-  chapterId: string,
-  verses: readonly number[],
-) {
-  return `${bookId}.${chapterId}.${[...verses].sort((a, b) => a - b).join(",")}`;
 }
 
 type Props = VerseStudyRequest & {
@@ -133,10 +124,12 @@ export function VerseAiStudyPanel({
   const scope = studySelectionScope(bookId, chapterId, verses);
   /* Remontagem (Retourner): estado lido da sessão da seleção, sem piscar. */
   const [initial] = useState(() => readSession(scope));
+  /* Sessão (Retourner) ou cache persistente: estudo já pronto, sem espera. */
+  const [cachedInsight] = useState(
+    () => initial?.insight ?? readCachedStudy(studyCacheKey(service, request)),
+  );
   const [load, setLoad] = useState<Load>(() =>
-    initial?.insight
-      ? { status: "ready", insight: initial.insight }
-      : { status: "loading" },
+    cachedInsight ? { status: "ready", insight: cachedInsight } : { status: "loading" },
   );
   const [retry, setRetry] = useState(0);
   /* Pedidos em curso continuam: a resposta chega pela sessão (settleExchange). */
@@ -166,17 +159,17 @@ export function VerseAiStudyPanel({
   }, [initial]);
 
   useEffect(() => {
-    if (retry === 0 && initial?.insight) return;
+    if (retry === 0 && cachedInsight) return;
     let stale = false;
     setLoad({ status: "loading" });
-    service
-      .study(request)
+    /* Deduplicado (StrictMode/remontar = 1 pedido); Réessayer ignora a cache. */
+    cachedStudy(service, request, { force: retry > 0 })
       .then((insight) => !stale && setLoad({ status: "ready", insight }))
       .catch((error) => !stale && setLoad({ status: "error", code: studyErrorCode(error) }));
     return () => {
       stale = true;
     };
-    // initial: só decide no 1.º carregamento (sessão já tem o estudo).
+    // cachedInsight: só decide no 1.º carregamento (sessão/cache já têm o estudo).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, service, retry]);
 
@@ -253,9 +246,7 @@ export function VerseAiStudyPanel({
         >
           <p className="ai-study-question">{item.question}</p>
           {item.status === "pending" ? (
-            <p className="ai-study-muted" role="status">
-              {t("study.ai.asking")}
-            </p>
+            <StudyLoading kind="answer" />
           ) : item.status === "error" ? (
             <p className="ai-study-muted" role="alert">
               {t(STUDY_ERROR_COPY[item.code ?? "failed"])}
@@ -292,9 +283,9 @@ export function VerseAiStudyPanel({
       {conversation}
 
       {load.status === "loading" ? (
-        <p className="ai-study-muted ai-study-status" role="status">
-          {t("study.ai.loading")}
-        </p>
+        <div className="ai-study-status">
+          <StudyLoading kind="study" />
+        </div>
       ) : load.status === "error" ? (
         <div className="ai-study-status" role="alert">
           <p className="ai-study-muted">{t(STUDY_ERROR_COPY[load.code])}</p>
@@ -374,3 +365,6 @@ export function VerseAiStudyPanel({
     );
   }
 }
+
+/** Para `React.lazy` no leitor (chunk à parte, só com acesso à IA). */
+export default VerseAiStudyPanel;

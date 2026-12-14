@@ -18,7 +18,7 @@ import {
   type VerseStudyService,
 } from "../domain/types";
 import { studyReferenceLabel } from "./mockVerseStudyService";
-import { aiStudyIdToken } from "./aiStudyAccess";
+import { AI_STUDY_DEV_OPEN, aiStudyIdToken } from "./aiStudyAccess";
 import { buildReaderProfile } from "./readerProfile";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
@@ -46,16 +46,20 @@ async function postStudy<T>(
 ): Promise<T> {
   const verseText = request.verseText.trim().slice(0, VERSE_TEXT_MAX);
   if (!verseText) throw new StudyServiceError("invalid");
-  /* Só admin: o servidor verifica este ID token (claim `admin`). */
+  /* Só admin: o servidor verifica este ID token (claim `admin`); em dev local
+     o middleware dispensa-o, por isso seguir sem token. */
   const idToken = await aiStudyIdToken().catch(() => null);
-  if (!idToken) throw new StudyServiceError("forbidden");
+  if (!idToken && !AI_STUDY_DEV_OPEN) throw new StudyServiceError("forbidden");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(apiUrl("/api/bible-study"), {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      headers: {
+        "Content-Type": "application/json",
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+      },
       body: JSON.stringify({
         reference: studyReferenceLabel(request),
         verseText,

@@ -1,5 +1,7 @@
 import {
+  lazy,
   memo,
+  Suspense,
   startTransition,
   useCallback,
   useEffect,
@@ -40,13 +42,18 @@ import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub, type VerseTab } from "./VerseTabsHub";
 import {
-  VerseAiStudyPanel,
   studySelectionScope,
   type StudyAskRequest,
-} from "../features/ai-study/presentation/VerseAiStudyPanel";
+} from "../features/ai-study/domain/studyScope";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
+import { StudyLoading } from "../features/ai-study/presentation/StudyLoading";
 import { useAiStudyAccess } from "../features/ai-study/data/aiStudyAccess";
 import { versionForMarkedBook } from "../bible/markVersion";
+
+/* Painel « Étude » (IA) num chunk à parte: só descarregado por quem o abre. */
+const VerseAiStudyPanel = lazy(
+  () => import("../features/ai-study/presentation/VerseAiStudyPanel"),
+);
 import {
   historySkipNeighbors,
   markSkipKey,
@@ -4418,6 +4425,13 @@ export function BibleReaderView({
               }`}
             >
               {aiStudyAllowed && verseActionsTab === "study" && selectedVerses.length ? (
+                <Suspense
+                  fallback={
+                    <div className="ai-study">
+                      <StudyLoading kind="study" />
+                    </div>
+                  }
+                >
                 <VerseAiStudyPanel
                   key={studySelectionScope(bookId, chapterId, selectedVerses)}
                   bookId={bookId}
@@ -4428,6 +4442,7 @@ export function BibleReaderView({
                   askRequest={studyAsk}
                   onOpenRef={(usfm) => openRefFromStudyModal(usfm, { returnTo: "study" })}
                 />
+                </Suspense>
               ) : null}
             </div>
           </div>
