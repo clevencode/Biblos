@@ -3,8 +3,12 @@
  * leitor e pelo ecrã de conversa da secção IA: a pergunta fica sempre
  * visível (tocar abre Copier / Modifier); depois espera (skeleton), texto a
  * chegar em streaming, erro por código, ou resposta com as referências
- * citadas clicáveis e chips navegáveis. Parada a meio: o texto fica, com o
- * aviso « Réponse interrompue ». Cada troca é gravada no histórico logo no
+ * citadas clicáveis e chips navegáveis. Texto já escrito nunca desaparece:
+ * parada a meio → fica com « Réponse interrompue »; falha a meio (rede) →
+ * fica com « Réponse incomplète » + erro + « Réessayer »; nova tentativa →
+ * o texto anterior fica (esbatido) até chegar o novo. Ligação lenta →
+ * « Connexion lente… » sem cancelar. Com `anchors`, perguntas e títulos de
+ * secção têm ids para o sommaire (`threadOutline`). Cada troca é gravada no histórico logo no
  * pedido (mergeWithLive junta o guardado com o que se está a gerar).
  * Cada troca é memoizada: durante o streaming só a última re-renderiza.
  */
@@ -31,8 +35,14 @@ export type Exchange = {
   key?: string;
   question: string;
   status: "pending" | "streaming" | "error" | "stopped" | "done";
+  /**
+   * Texto já escrito. Em `error` = resposta incompleta (fica, com o erro);
+   * em `pending` = parcial da tentativa anterior (fica até chegar texto novo).
+   */
   answer?: VerseStudyAnswer;
   code?: StudyErrorCode;
+  /** Sem texto novo há algum tempo: « Connexion lente… » (não cancela). */
+  slow?: boolean;
 };
 
 /** Mensagem por tipo de falha (FR/HT). */
@@ -56,9 +66,15 @@ function exchangeFromRecord(
   id: number,
 ): Exchange {
   const base = { id, key: recordKey(record, index), question: record.question };
-  if (record.answer) return { ...base, status: "done", answer: record.answer };
   if (record.status === "error")
-    return { ...base, status: "error", code: record.code ?? "failed" };
+    return {
+      ...base,
+      status: "error",
+      code: record.code ?? "failed",
+      ...(record.answer ? { answer: record.answer } : {}),
+    };
+  /* Com texto: completa, ou parcial (parada / nova tentativa por acabar). */
+  if (record.answer) return { ...base, status: "done", answer: record.answer };
   /* « pending » guardado e sem geração viva: a app fechou ou o pedido
      perdeu-se — « Réponse interrompue » com « Réessayer ». */
   return { ...base, status: "stopped" };
@@ -149,6 +165,38 @@ async function copyText(text: string): Promise<boolean> {
 /** Título de secção de um estudo completo (« 📖 Texte », « 💡 Synthèse »…). */
 const SECTION_HEADING = /^\p{Extended_Pictographic}\uFE0F?\s\S[^\n]{0,46}$/u;
 
+export const exchangeAnchor = (prefix: string, exchangeId: number) =>
+  `${prefix}-x${exchangeId}`;
+export const headingAnchor = (
+  prefix: string,
+  exchangeId: number,
+  paragraph: number,
+) => `${prefix}-x${exchangeId}-p${paragraph}`;
+
+/** Entrada do sommaire: uma pergunta e os títulos de secção da resposta. */
+export type OutlineEntry = {
+  exchangeId: number;
+  question: string;
+  headings: { paragraph: number; text: string }[];
+};
+
+/**
+ * Sommaire da conversa (navegação por títulos): cada pergunta, com os
+ * títulos de secção da sua resposta (estudo completo), pela ordem.
+ */
+export function threadOutline(thread: readonly Exchange[]): OutlineEntry[] {
+  return thread.map((item) => ({
+    exchangeId: item.id,
+    question: item.question,
+    headings: (item.answer?.text.split(/\n{2,}/) ?? []).flatMap(
+      (paragraph, index) =>
+        SECTION_HEADING.test(paragraph)
+          ? [{ paragraph: index, text: paragraph }]
+          : [],
+    ),
+  }));
+}
+
 type Props = {
   thread: readonly Exchange[];
   onOpenRef: (usfm: string) => void;
@@ -156,6 +204,8 @@ type Props = {
   onRetry: (exchange: Exchange) => void;
   /** « Modifier » na pergunta: leva-a para a barra, para reenviar. */
   onEdit: (exchange: Exchange) => void;
+  /** Prefixo dos ids das âncoras (perguntas e títulos) para o sommaire. */
+  anchors?: string;
 };
 
 type ItemProps = Omit<Props, "thread"> & {
@@ -247,7 +297,7 @@ function QuestionPill({
 
 const ExchangeItem = memo(
   forwardRef<HTMLLIElement, ItemProps>(function ExchangeItem(
-    { item, latest, onOpenRef, onRetry, onEdit },
+    { item, latest, anchors, onOpenRef, onRetry, onEdit },
     ref,
   ) {
     const { t } = useUiLocale();
@@ -257,11 +307,95 @@ const ExchangeItem = memo(
     return (
       <li
         ref={ref}
+        id={anchors ? exchangeAnchor(anchors, item.id) : undefined}
         className={`ai-study-exchange${latest ? " is-latest" : ""}`}
       >
         <QuestionPill item={item} onEdit={onEdit} />
-        {item.status === "pending" ? (
-          <StudyLoading />
+        {answer ? (
+          <div
+            className={`ai-study-answer${streaming ? " is-streaming" : ""}${
+              item.status === "pending" ? " is-retrying" : ""
+            }`}
+          >
+            {answer.text.split(/\n{2,}/).map((paragraph, i) => {
+              const heading = SECTION_HEADING.test(paragraph);
+              return (
+                <p
+                  key={i}
+                  id={heading && anchors ? headingAnchor(anchors, item.id, i) : undefined}
+                  className={heading ? "ai-study-heading" : undefined}
+                >
+                  {splitCitations(paragraph, answer.refs).map((segment, j) =>
+                    segment.kind === "ref" ? (
+                      <button
+                        key={j}
+                        type="button"
+                        className="ai-study-cite"
+                        onClick={() => onOpenRef(segment.usfm)}
+                      >
+                        {segment.text}
+                      </button>
+                    ) : (
+                      segment.text
+                    ),
+                  )}
+                </p>
+              );
+            })}
+            {item.status === "pending" ? (
+              <p className="ai-study-muted ai-study-status" role="status">
+                {t("study.ai.retrying")}
+              </p>
+            ) : streaming && item.slow ? (
+              <p className="ai-study-muted ai-study-status" role="status">
+                {t("study.ai.slow")}
+              </p>
+            ) : item.status === "error" ? (
+              <div className="ai-study-error is-partial" role="alert">
+                <p className="ai-study-muted">
+                  {t("study.ai.partial", {
+                    reason: t(STUDY_ERROR_COPY[item.code ?? "failed"]),
+                  })}
+                </p>
+                {item.code === "forbidden" ? null : (
+                  <button
+                    type="button"
+                    className="ai-study-retry"
+                    onClick={() => onRetry(item)}
+                  >
+                    <YvIcon name="sync" opsz={20} />
+                    {t("study.ai.retry")}
+                  </button>
+                )}
+              </div>
+            ) : answer.stopped ? (
+              <p className="ai-study-muted ai-study-stopped">{t("study.ai.stopped")}</p>
+            ) : null}
+            {item.status === "done" && answer.refs.length ? (
+              <ul className="ai-study-refs">
+                {answer.refs.map((ref) => (
+                  <li key={ref.usfm}>
+                    <button
+                      type="button"
+                      className="ai-study-ref"
+                      onClick={() => onOpenRef(ref.usfm)}
+                    >
+                      {ref.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : item.status === "pending" ? (
+          <>
+            <StudyLoading />
+            {item.slow ? (
+              <p className="ai-study-muted ai-study-status" role="status">
+                {t("study.ai.slow")}
+              </p>
+            ) : null}
+          </>
         ) : item.status === "error" || item.status === "stopped" ? (
           <div className="ai-study-error" role={item.status === "error" ? "alert" : undefined}>
             <p className="ai-study-muted">
@@ -281,50 +415,6 @@ const ExchangeItem = memo(
               </button>
             )}
           </div>
-        ) : answer ? (
-          <div className={`ai-study-answer${streaming ? " is-streaming" : ""}`}>
-            {answer.text.split(/\n{2,}/).map((paragraph, i) => (
-              <p
-                key={i}
-                className={
-                  SECTION_HEADING.test(paragraph) ? "ai-study-heading" : undefined
-                }
-              >
-                {splitCitations(paragraph, answer.refs).map((segment, j) =>
-                  segment.kind === "ref" ? (
-                    <button
-                      key={j}
-                      type="button"
-                      className="ai-study-cite"
-                      onClick={() => onOpenRef(segment.usfm)}
-                    >
-                      {segment.text}
-                    </button>
-                  ) : (
-                    segment.text
-                  ),
-                )}
-              </p>
-            ))}
-            {answer.stopped ? (
-              <p className="ai-study-muted ai-study-stopped">{t("study.ai.stopped")}</p>
-            ) : null}
-            {!streaming && answer.refs.length ? (
-              <ul className="ai-study-refs">
-                {answer.refs.map((ref) => (
-                  <li key={ref.usfm}>
-                    <button
-                      type="button"
-                      className="ai-study-ref"
-                      onClick={() => onOpenRef(ref.usfm)}
-                    >
-                      {ref.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
         ) : null}
       </li>
     );
@@ -333,7 +423,7 @@ const ExchangeItem = memo(
 
 /** `ref` aponta para a última troca (a pergunta nova sobe ao topo). */
 export const StudyThread = forwardRef<HTMLLIElement, Props>(
-  function StudyThread({ thread, onOpenRef, onRetry, onEdit }, lastRef) {
+  function StudyThread({ thread, anchors, onOpenRef, onRetry, onEdit }, lastRef) {
     /* Leitores de ecrã: aria-busy durante o streaming adia o anúncio para a
        resposta completa (não palavra a palavra). */
     const streaming = thread.some((item) => item.status === "streaming");
@@ -347,6 +437,7 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
               ref={latest ? lastRef : undefined}
               item={item}
               latest={latest}
+              anchors={anchors}
               onOpenRef={onOpenRef}
               onRetry={onRetry}
               onEdit={onEdit}

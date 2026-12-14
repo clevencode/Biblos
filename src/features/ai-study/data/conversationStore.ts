@@ -29,8 +29,11 @@ export const MAX_STORE_BYTES = 750_000;
  * a pergunta nunca se perde) e completada depois:
  * - `status: "pending"` — pedido feito, sem resposta ainda (ou a app fechou
  *   a meio: mostra-se « interrompue » com « Réessayer »);
- * - `status: "error"` + `code` — o pedido falhou;
+ * - `status: "error"` + `code` — o pedido falhou (com `answer`: o texto já
+ *   escrito antes da falha, incompleto — nunca se apaga);
  * - `status: "stopped"` — parada antes de qualquer texto;
+ * - `status: "pending"` + `answer` — nova tentativa em curso; `answer` é a
+ *   parcial anterior (se a app fechar, fica essa parcial);
  * - `answer` sem `status` — respondida (parada a meio: `answer.stopped`,
  *   marcada como interrompida, nunca como completa).
  */

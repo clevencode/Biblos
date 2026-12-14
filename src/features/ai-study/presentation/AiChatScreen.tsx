@@ -1,6 +1,7 @@
 /**
  * Secção « IA » (menu da app): conversa geral sobre a Bíblia, no padrão das
- * apps de chat móveis — barra de topo (menu · título · sair), a
+ * apps de chat móveis — barra de topo (menu · título · sair; tocar no título
+ * abre o sommaire: perguntas e títulos de secção, para saltar), a
  * conversa (ou a saudação quando vazia) e a barra de mensagem no fundo. As
  * conversas ficam numa gaveta lateral aberta pelo ícone de menu
  * (`AiChatDrawer`). Retomar uma conversa da aba « Étude » continua-a aqui,
@@ -12,9 +13,11 @@
  * logo na gaveta); a resposta, o erro ou a paragem completam-na depois.
  */
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -23,8 +26,9 @@ import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
 import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
 import { useBackLayer } from "../../../hooks/useBackLayer";
+import { useDismissOnOutsidePress } from "../../../hooks/useDismissOnOutsidePress";
 import { revealLatest } from "./revealLatest";
-import type { VerseStudyService } from "../domain/types";
+import type { VerseStudyAnswer, VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import {
   chatTitle,
@@ -51,6 +55,9 @@ import { AiChatDrawer } from "./AiChatDrawer";
 import {
   StudyThread,
   answeredTurns,
+  exchangeAnchor,
+  headingAnchor,
+  threadOutline,
   exchangesFromRecords,
   mergeWithLive,
   nextExchangeId,
@@ -148,6 +155,8 @@ function askChat(
   versionId: string,
   service: VerseStudyService,
   editOf?: number,
+  /** Nova tentativa: o texto parcial anterior fica até chegar texto novo. */
+  keep?: VerseStudyAnswer,
 ) {
   if (editOf != null) dropFrom(editOf);
   const meta: ConversationMeta = chat.meta ?? {
@@ -164,9 +173,20 @@ function askChat(
     ...chat,
     meta,
     saved: chat.saved || Boolean(key),
-    thread: [...chat.thread, { id, key, question, status: "pending" }],
+    thread: [
+      ...chat.thread,
+      { id, key, question, status: "pending", ...(keep ? { answer: keep } : {}) },
+    ],
   });
-  if (key) recordExchange(meta, { key, question, status: "pending", at: Date.now() });
+  if (key) {
+    recordExchange(meta, {
+      key,
+      question,
+      status: "pending",
+      ...(keep ? { answer: keep } : {}),
+      at: Date.now(),
+    });
+  }
   void runStudyExchange(
     meta.id,
     (options) =>
@@ -180,13 +200,14 @@ function askChat(
         options,
       ),
     (patch) => settle(meta.id, id, patch),
-    key ? { conversationId: meta.id, key } : undefined,
+    { record: key ? { conversationId: meta.id, key } : undefined, keep },
   );
 }
 
 /**
  * Pergunta falhada ou interrompida: sai da conversa (e do histórico) e é
- * perguntada outra vez no fim.
+ * perguntada outra vez no fim — o texto parcial que já tinha fica visível
+ * até a nova resposta começar.
  */
 function retryChat(failed: Exchange, service: VerseStudyService) {
   const conversationId = chat.meta?.id;
@@ -195,7 +216,13 @@ function retryChat(failed: Exchange, service: VerseStudyService) {
     thread: chat.thread.filter((item) => item.id !== failed.id),
   });
   if (conversationId && failed.key) removeExchange(conversationId, failed.key);
-  askChat(failed.question, readBibleTextVersionPref(), service);
+  askChat(
+    failed.question,
+    readBibleTextVersionPref(),
+    service,
+    undefined,
+    failed.answer,
+  );
 }
 
 type PassageConversation = Pick<
@@ -236,9 +263,37 @@ export function AiChatScreen({
   /* « Voltar » (Android / Esc) fecha primeiro a gaveta. */
   useBackLayer(active && drawerOpen, () => setDrawerOpen(false));
 
+  /* Sommaire: tocar no título lista as perguntas e os títulos das respostas;
+     escolher um salta para ele na conversa. */
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const outlineRef = useRef<HTMLDivElement>(null);
+  const outlineId = useId();
+  const anchors = `ai-chat${useId().replace(/:/g, "")}`;
+  const outline = useMemo(() => threadOutline(state.thread), [state.thread]);
+  const canOutline =
+    outline.length > 1 || outline.some((entry) => entry.headings.length);
+  const closeOutline = useCallback(() => setOutlineOpen(false), []);
+  useBackLayer(active && outlineOpen, closeOutline);
+  useDismissOnOutsidePress(outlineOpen, outlineRef, closeOutline);
+
   useEffect(() => {
-    if (!active) setDrawerOpen(false);
+    if (!active) {
+      setDrawerOpen(false);
+      setOutlineOpen(false);
+    }
   }, [active]);
+
+  useEffect(() => {
+    if (!canOutline) setOutlineOpen(false);
+  }, [canOutline]);
+
+  function jumpTo(id: string) {
+    setOutlineOpen(false);
+    const target = document.getElementById(id);
+    if (!target) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }
 
   /* Foco: entra na gaveta ao abrir e volta ao botão de menu ao fechar. */
   const wasOpenRef = useRef(false);
@@ -295,9 +350,81 @@ export function AiChatScreen({
           >
             <YvIcon name="menu" />
           </button>
-          <h1 className="ai-chat-top-title">
-            {meta?.reference ?? t("aiHistory.title")}
-          </h1>
+          <div ref={outlineRef} className="ai-chat-top-center">
+            <h1 className="ai-chat-top-title">
+              {canOutline ? (
+                <button
+                  type="button"
+                  className="ai-chat-title-btn"
+                  aria-label={t("aiChat.outlineOpen", {
+                    title: meta?.reference ?? t("aiHistory.title"),
+                  })}
+                  aria-haspopup="true"
+                  aria-expanded={outlineOpen}
+                  aria-controls={outlineId}
+                  onClick={() => setOutlineOpen((value) => !value)}
+                >
+                  <span className="ai-chat-title-text">
+                    {meta?.reference ?? t("aiHistory.title")}
+                  </span>
+                  <YvIcon
+                    name="keyboard_arrow_down"
+                    opsz={20}
+                    className="ai-chat-title-chevron"
+                  />
+                </button>
+              ) : (
+                (meta?.reference ?? t("aiHistory.title"))
+              )}
+            </h1>
+            {outlineOpen ? (
+              <nav
+                id={outlineId}
+                className="ai-chat-outline"
+                aria-label={t("aiChat.outline")}
+              >
+                <p className="ai-chat-outline-label">{t("aiChat.outline")}</p>
+                <ol>
+                  {outline.map((entry) => (
+                    <li key={entry.exchangeId}>
+                      <button
+                        type="button"
+                        className="ai-chat-outline-item"
+                        onClick={() =>
+                          jumpTo(exchangeAnchor(anchors, entry.exchangeId))
+                        }
+                      >
+                        {entry.question}
+                      </button>
+                      {entry.headings.length ? (
+                        <ol>
+                          {entry.headings.map((heading) => (
+                            <li key={heading.paragraph}>
+                              <button
+                                type="button"
+                                className="ai-chat-outline-item is-heading"
+                                onClick={() =>
+                                  jumpTo(
+                                    headingAnchor(
+                                      anchors,
+                                      entry.exchangeId,
+                                      heading.paragraph,
+                                    ),
+                                  )
+                                }
+                              >
+                                {heading.text}
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            ) : null}
+          </div>
           {/* Nova conversa: « + » na gaveta. */}
           <button
             type="button"
@@ -335,6 +462,7 @@ export function AiChatScreen({
               <StudyThread
                 ref={lastExchangeRef}
                 thread={state.thread}
+                anchors={anchors}
                 onOpenRef={onOpenRef}
                 onRetry={(failed) => retryChat(failed, service)}
                 onEdit={(exchange) => {

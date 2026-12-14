@@ -369,7 +369,7 @@ check(
     "chat-req",
     (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Pourquoi ?", [], options),
     () => {},
-    { conversationId: "chat-req", key: "q1" },
+    { record: { conversationId: "chat-req", key: "q1" } },
   );
   const answered = store.getConversation("chat-req")?.exchanges[0];
   check("resposta completa a troca (sem estado pendente)", Boolean(answered?.answer?.text) && answered?.status === undefined && answered?.key === "q1");
@@ -380,7 +380,7 @@ check(
     "chat-req",
     () => Promise.reject(new (class extends Error { code = "rate_limited"; })()),
     () => {},
-    { conversationId: "chat-req", key: "q2" },
+    { record: { conversationId: "chat-req", key: "q2" } },
   );
   const failed = store.getConversation("chat-req")?.exchanges[1];
   check("erro: a pergunta fica gravada com o estado de erro", failed?.question === "Et ensuite ?" && failed.status === "error" && !failed.answer);
@@ -391,7 +391,7 @@ check(
     "chat-req",
     (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Stop ?", [], options),
     () => {},
-    { conversationId: "chat-req", key: "q3" },
+    { record: { conversationId: "chat-req", key: "q3" } },
   );
   gen.stopGeneration("chat-req");
   await early;
@@ -416,6 +416,81 @@ check(
   check("réessayer: a troca falhada sai do histórico", store.getConversation("chat-req")?.exchanges.map((e) => e.key).join() === "q1,q3");
   store.deleteConversation("chat-req");
   check("conversa apagada: a resposta tardia não a recria", store.updateExchange("chat-req", "q1", { answer: { text: "x", refs: [] } }) === false && store.getConversation("chat-req") === null);
+}
+
+/* ——— Falhas de rede: o texto já gerado nunca se apaga ——— */
+{
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  const { runStudyExchange } = await import("../src/features/ai-study/presentation/studyExchange");
+  const { mergeWithLive, threadOutline } = await import("../src/features/ai-study/presentation/StudyThread");
+  const { StudyServiceError } = await import("../src/features/ai-study/domain/types");
+  const meta = { id: "chat-net", versionId: "s21", reference: "Réseau" };
+  const at = Date.now();
+
+  /* Rede cai a meio: o texto recebido fica, com o erro. */
+  store.recordExchange(meta, { key: "n1", question: "Longue ?", status: "pending", at });
+  const patches: { status?: string; text?: string; code?: string }[] = [];
+  await runStudyExchange(
+    "chat-net",
+    async ({ onText }) => {
+      onText?.("Première partie de la réponse.");
+      await new Promise((r) => setTimeout(r, 30));
+      throw new StudyServiceError("network");
+    },
+    (p) => patches.push({ status: p.status, text: p.answer?.text, code: p.code }),
+    { record: { conversationId: "chat-net", key: "n1" } },
+  );
+  const last = patches.at(-1);
+  check("rede cai a meio: o texto fica no ecrã com o erro", last?.status === "error" && last.code === "network" && last.text === "Première partie de la réponse.");
+  const saved = store.getConversation("chat-net")?.exchanges[0];
+  check("rede cai a meio: o histórico guarda o texto incompleto + erro", saved?.status === "error" && saved.code === "network" && saved.answer?.text === "Première partie de la réponse." && saved.answer.stopped === true);
+  const shown = mergeWithLive(store.getConversation("chat-net")!.exchanges, []);
+  check("reabrir: incompleta mostra texto + erro (Réessayer)", shown[0]?.status === "error" && shown[0]?.answer?.text === "Première partie de la réponse.");
+
+  /* Nova tentativa que falha sem texto: a parcial anterior volta. */
+  const keep = saved!.answer!;
+  const retryPatches: { status?: string; text?: string }[] = [];
+  await runStudyExchange(
+    "chat-net",
+    () => Promise.reject(new StudyServiceError("unavailable")),
+    (p) => retryPatches.push({ status: p.status, text: p.answer?.text }),
+    { keep },
+  );
+  check("nova tentativa falha: a parcial anterior não se perde", retryPatches.at(-1)?.status === "error" && retryPatches.at(-1)?.text === "Première partie de la réponse.");
+
+  /* Falha de rede antes do 1.º texto: uma tentativa automática. */
+  let calls = 0;
+  const auto = await runStudyExchange(
+    "chat-net-auto",
+    async ({ onText }) => {
+      calls += 1;
+      if (calls === 1) throw new StudyServiceError("network");
+      onText?.("Réponse");
+      return { text: "Réponse", refs: [] };
+    },
+    () => {},
+  );
+  check("rede falha antes do texto: repete sozinha uma vez", calls === 2 && auto?.text === "Réponse");
+
+  let calls2 = 0;
+  await runStudyExchange(
+    "chat-net-auto2",
+    () => {
+      calls2 += 1;
+      return Promise.reject(new StudyServiceError("rate_limited"));
+    },
+    () => {},
+  );
+  check("outros erros: sem repetição automática", calls2 === 1);
+
+  /* Sommaire: perguntas + títulos de secção. */
+  const outline = threadOutline([
+    { id: 0, question: "Qui est Jean ?", status: "done", answer: { text: "📖 Texte\n\nJean était…\n\n💡 Synthèse\n\nEn bref…", refs: [] } },
+    { id: 1, question: "Et Pierre ?", status: "pending" },
+  ]);
+  check("sommaire: uma entrada por pergunta", outline.map((e) => e.question).join("|") === "Qui est Jean ?|Et Pierre ?");
+  check("sommaire: títulos da resposta com o parágrafo", outline[0]?.headings.map((h) => `${h.paragraph}:${h.text}`).join("|") === "0:📖 Texte|2:💡 Synthèse" && outline[1]?.headings.length === 0);
+  store.deleteConversation("chat-net");
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

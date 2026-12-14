@@ -15026,6 +15026,151 @@ html[data-reader-fullscreen="true"]
   text-overflow: ellipsis;
 }
 
+/* Título → sommaire (navegação por títulos): o título é o botão, com ⌄. */
+/* O sommaire ancora na barra de topo (largura dela, nunca sai do ecrã). */
+.ai-chat-top {
+  position: relative;
+}
+
+.ai-chat-top-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.ai-chat-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-chat-title-btn:hover,
+.ai-chat-title-btn[aria-expanded="true"] {
+  background: var(--ai-chat-bubble);
+}
+
+.ai-chat-title-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-chat-title-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ai-chat-title-chevron {
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+
+.ai-chat-title-btn[aria-expanded="true"] .ai-chat-title-chevron {
+  transform: rotate(180deg);
+}
+
+.ai-chat-outline {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  max-width: 420px;
+  max-height: min(60vh, 440px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  animation: ai-outline-in 140ms ease-out;
+}
+
+.ai-chat-outline ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-chat-outline-label {
+  margin: 4px 10px 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ai-chat-outline-item {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-chat-outline-item.is-heading {
+  min-height: 36px;
+  padding-block: 7px;
+  padding-inline-start: 24px;
+  font-weight: 450;
+  color: var(--muted);
+  -webkit-line-clamp: 1;
+}
+
+.ai-chat-outline-item:hover,
+.ai-chat-outline-item:focus-visible {
+  background: var(--ai-chat-bubble);
+  outline: none;
+}
+
+@keyframes ai-outline-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-chat-outline,
+  .ai-chat-title-chevron {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Saltos do sommaire: o destino fica abaixo do fading do topo. */
+.ai-chat .ai-study-exchange,
+.ai-chat .ai-study-heading {
+  scroll-margin-top: 20px;
+}
+
 .ai-chat-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -20213,6 +20358,18 @@ button.ai-study-question:focus-visible {
   .ai-study-question-menu {
     animation: none;
   }
+}
+
+/* Nova tentativa: o texto anterior fica, esbatido, até chegar o novo. */
+.ai-study-answer.is-retrying > p:not(.ai-study-status) {
+  opacity: 0.5;
+}
+
+/* Estados por baixo do texto (nova tentativa, ligação lenta, incompleta):
+   metadados na fonte da interface. */
+.ai-study-answer .ai-study-status,
+.ai-study-answer .ai-study-error.is-partial {
+  font-family: var(--font-ui);
 }
 
 /* Estado (« Réponse interrompue »): metadado na fonte da interface. */

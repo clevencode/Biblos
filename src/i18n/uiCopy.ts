@@ -421,6 +421,11 @@ export type UiCopyKey =
   | "study.ai.retry"
   | "study.ai.stop"
   | "study.ai.stopped"
+  | "study.ai.retrying"
+  | "study.ai.slow"
+  | "study.ai.partial"
+  | "aiChat.outline"
+  | "aiChat.outlineOpen"
   | "study.ai.copy"
   | "study.ai.copied"
   | "study.ai.edit"
@@ -939,6 +944,11 @@ const FR: Dict = {
   "study.ai.retry": "Réessayer",
   "study.ai.stop": "Arrêter la réponse",
   "study.ai.stopped": "Réponse interrompue.",
+  "study.ai.retrying": "Nouvelle tentative…",
+  "study.ai.slow": "Connexion lente… la réponse continue.",
+  "study.ai.partial": "Réponse incomplète. {reason}",
+  "aiChat.outline": "Sommaire",
+  "aiChat.outlineOpen": "Sommaire de la conversation : {title}",
   "study.ai.copy": "Copier",
   "study.ai.copied": "Copié",
   "study.ai.edit": "Modifier",
@@ -1458,6 +1468,11 @@ const HT: Dict = {
   "study.ai.retry": "Eseye ankò",
   "study.ai.stop": "Kanpe repons lan",
   "study.ai.stopped": "Repons lan kanpe.",
+  "study.ai.retrying": "N ap eseye ankò…",
+  "study.ai.slow": "Koneksyon an lan… repons lan ap kontinye.",
+  "study.ai.partial": "Repons lan pa fini. {reason}",
+  "aiChat.outline": "Somè",
+  "aiChat.outlineOpen": "Somè konvèsasyon an : {title}",
   "study.ai.copy": "Kopye",
   "study.ai.copied": "Kopye !",
   "study.ai.edit": "Modifye",

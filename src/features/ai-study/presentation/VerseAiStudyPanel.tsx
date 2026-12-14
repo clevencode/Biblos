@@ -14,7 +14,11 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
-import type { VerseStudyRequest, VerseStudyService } from "../domain/types";
+import type {
+  VerseStudyAnswer,
+  VerseStudyRequest,
+  VerseStudyService,
+} from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import { studyReferenceLabel } from "../data/mockVerseStudyService";
 import {
@@ -163,7 +167,7 @@ export function VerseAiStudyPanel({
     writeSession(scope, { thread: rest });
     setThread(rest);
     if (failed.key) removeExchange(scope, failed.key);
-    ask(failed.question);
+    ask(failed.question, undefined, failed.answer);
   }
 
   /**
@@ -182,7 +186,8 @@ export function VerseAiStudyPanel({
     truncateConversation(scope, keepRecords);
   }
 
-  function ask(question: string, editOf?: number) {
+  /** `keep`: parcial de uma tentativa anterior (fica até chegar texto novo). */
+  function ask(question: string, editOf?: number, keep?: VerseStudyAnswer) {
     if (editOf != null) dropFrom(editOf);
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
@@ -192,7 +197,7 @@ export function VerseAiStudyPanel({
     const key = service.demo ? undefined : newExchangeKey();
     const next: Exchange[] = [
       ...previous,
-      { id, key, question, status: "pending" },
+      { id, key, question, status: "pending", ...(keep ? { answer: keep } : {}) },
     ];
     writeSession(scope, { thread: next });
     setThread(next);
@@ -204,12 +209,20 @@ export function VerseAiStudyPanel({
       versionId: request.versionId,
       reference: studyReferenceLabel(request),
     };
-    if (key) recordExchange(meta, { key, question, status: "pending", at: Date.now() });
+    if (key) {
+      recordExchange(meta, {
+        key,
+        question,
+        status: "pending",
+        ...(keep ? { answer: keep } : {}),
+        at: Date.now(),
+      });
+    }
     void runStudyExchange(
       scope,
       (options) => service.ask(request, question, history, options),
       (patch) => settleExchange(scope, id, patch),
-      key ? { conversationId: scope, key } : undefined,
+      { record: key ? { conversationId: scope, key } : undefined, keep },
     );
   }
 
