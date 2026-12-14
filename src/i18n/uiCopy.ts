@@ -17,6 +17,7 @@ export type UiCopyKey =
   | "aiChat.greetingHint"
   | "aiChat.placeholder"
   | "aiChat.openPassage"
+  | "aiHistory.verses"
   | "aiHistory.title"
   | "aiHistory.new"
   | "aiHistory.more"
@@ -32,8 +33,6 @@ export type UiCopyKey =
   | "aiHistory.unarchive"
   | "aiHistory.delete"
   | "aiHistory.deleteConfirm"
-  | "aiHistory.deleteAllConfirm"
-  | "aiHistory.archiveAllConfirm"
   | "aiHistory.empty"
   | "aiHistory.emptyArchived"
   | "aiHistory.noResults"
@@ -42,8 +41,6 @@ export type UiCopyKey =
   | "aiHistory.personalizeHint"
   | "aiHistory.on"
   | "aiHistory.off"
-  | "aiHistory.archiveAll"
-  | "aiHistory.deleteAll"
   | "aiHistory.privacy"
   | "shell.fullscreen"
   | "shell.exitFullscreen"
@@ -446,6 +443,7 @@ const FR: Dict = {
   "aiChat.greetingHint": "Demandez ce que vous voulez : l’IA répond en s’appuyant sur l’Écriture.",
   "aiChat.placeholder": "Écrire à Biblos IA…",
   "aiChat.openPassage": "Ouvrir {ref} dans la Bible",
+  "aiHistory.verses": "Versets lus récemment",
   "aiHistory.title": "Biblos IA",
   "aiHistory.new": "Nouvelle conversation",
   "aiHistory.more": "Options pour {ref}",
@@ -461,8 +459,6 @@ const FR: Dict = {
   "aiHistory.unarchive": "Désarchiver",
   "aiHistory.delete": "Supprimer",
   "aiHistory.deleteConfirm": "Supprimer la conversation « {ref} » ? Cette action est définitive.",
-  "aiHistory.deleteAllConfirm": "Supprimer tout l’historique de l’IA sur cet appareil ? Cette action est définitive.",
-  "aiHistory.archiveAllConfirm": "Archiver toutes les conversations ?",
   "aiHistory.empty": "Aucune conversation pour l’instant.",
   "aiHistory.emptyArchived": "Aucune conversation archivée.",
   "aiHistory.noResults": "Aucun résultat.",
@@ -471,8 +467,6 @@ const FR: Dict = {
   "aiHistory.personalizeHint": "Lectures, surlignages, notes et plans aident l’IA à adapter ses réponses.",
   "aiHistory.on": "activé",
   "aiHistory.off": "désactivé",
-  "aiHistory.archiveAll": "Tout archiver",
-  "aiHistory.deleteAll": "Supprimer tout l’historique",
   "aiHistory.privacy": "L’historique reste sur cet appareil et n’est pas synchronisé. Vos questions sont envoyées à l’IA (xAI) uniquement pour obtenir une réponse.",
   "shell.fullscreen": "Plein écran",
   "shell.exitFullscreen": "Quitter le plein écran",
@@ -907,6 +901,7 @@ const HT: Dict = {
   "aiChat.greetingHint": "Mande sa ou vle : IA a reponn sou baz Ekriti a.",
   "aiChat.placeholder": "Ekri bay Biblos IA…",
   "aiChat.openPassage": "Louvri {ref} nan Bib la",
+  "aiHistory.verses": "Vèsè ou li dènyèman",
   "aiHistory.title": "Biblos IA",
   "aiHistory.new": "Nouvo konvèsasyon",
   "aiHistory.more": "Opsyon pou {ref}",
@@ -922,8 +917,6 @@ const HT: Dict = {
   "aiHistory.unarchive": "Retire nan achiv",
   "aiHistory.delete": "Efase",
   "aiHistory.deleteConfirm": "Efase konvèsasyon « {ref} » ? Ou p ap ka anile sa.",
-  "aiHistory.deleteAllConfirm": "Efase tout istorik IA a sou aparèy sa a ? Ou p ap ka anile sa.",
-  "aiHistory.archiveAllConfirm": "Achive tout konvèsasyon yo ?",
   "aiHistory.empty": "Poko gen konvèsasyon.",
   "aiHistory.emptyArchived": "Pa gen konvèsasyon achive.",
   "aiHistory.noResults": "Pa gen rezilta.",
@@ -932,8 +925,6 @@ const HT: Dict = {
   "aiHistory.personalizeHint": "Lekti, souliyaj, nòt ak plan ede IA a adapte repons li yo.",
   "aiHistory.on": "aktive",
   "aiHistory.off": "dezaktive",
-  "aiHistory.archiveAll": "Achive tout",
-  "aiHistory.deleteAll": "Efase tout istorik la",
   "aiHistory.privacy": "Istorik la rete sou aparèy sa a, li pa senkronize. Kesyon ou yo ale bay IA a (xAI) sèlman pou jwenn yon repons.",
   "shell.fullscreen": "Plen ekran",
   "shell.exitFullscreen": "Sòti nan plen ekran",

@@ -109,6 +109,8 @@ export type ReaderTopBarInput = ReaderNavInput & {
   planExitAvailable: boolean;
   /** Retorno de estudo pronto (Histórico / Marcas / Pesquisa / refs). */
   studyReturnReady: boolean;
+  /** Veio de outro ecrã da app (ex. conversa IA) com retorno para lá. */
+  appReturnAvailable?: boolean;
   /** O gatilho do menu vive no topo (senão flutua no rodapé). */
   menuInHeader: boolean;
 };
@@ -122,6 +124,8 @@ export type ReaderTopBarTools =
   | "studyReturn"
   /** Retorno ao plano: [‹ Retourner à <plano> n/n] · [✕ sai do plano]. */
   | "planReturn"
+  /** Retorno a outro ecrã da app (IA): [‹ Retourner à IA] · [✕]. */
+  | "appReturn"
   /** Gatilho ☰ do menu. */
   | "menu";
 
@@ -142,13 +146,19 @@ export function readerTopBar(i: ReaderTopBarInput): ReaderTopBar {
         ? "journey"
         : studyReturn
           ? "studyReturn"
-          : i.planExitAvailable
+          : i.appReturnAvailable
+            ? "appReturn"
+            : i.planExitAvailable
             ? "planReturn"
             : i.menuInHeader
               ? "menu"
               : null;
   return {
-    showPassage: tools !== "journey" && tools !== "studyReturn" && tools !== "planReturn",
+    showPassage:
+      tools !== "journey" &&
+      tools !== "studyReturn" &&
+      tools !== "planReturn" &&
+      tools !== "appReturn",
     tools,
   };
 }

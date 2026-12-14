@@ -1,8 +1,8 @@
 /**
  * Lista de trocas pergunta → resposta da IA, partilhada pela aba « Étude » do
  * leitor e pelo ecrã de conversa da secção IA: a pergunta fica sempre
- * visível; depois espera (skeleton), erro por código ou resposta com chips de
- * referências navegáveis.
+ * visível; depois espera (skeleton), erro por código ou resposta com as
+ * referências citadas no texto clicáveis e chips de referências navegáveis.
  */
 import { forwardRef } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
@@ -14,6 +14,7 @@ import type {
 } from "../domain/types";
 import type { StudyExchangeRecord } from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
+import { splitCitations } from "../domain/citations";
 
 /** Uma troca da conversa. */
 export type Exchange = {
@@ -108,7 +109,23 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
             ) : item.answer ? (
               <div className="ai-study-answer">
                 {item.answer.text.split(/\n{2,}/).map((paragraph, i) => (
-                  <p key={i}>{paragraph}</p>
+                  <p key={i}>
+                    {splitCitations(paragraph, item.answer!.refs).map(
+                      (segment, j) =>
+                        segment.kind === "ref" ? (
+                          <button
+                            key={j}
+                            type="button"
+                            className="ai-study-cite"
+                            onClick={() => onOpenRef(segment.usfm)}
+                          >
+                            {segment.text}
+                          </button>
+                        ) : (
+                          segment.text
+                        ),
+                    )}
+                  </p>
                 ))}
                 {refChips(item.answer.refs)}
               </div>

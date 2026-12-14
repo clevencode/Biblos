@@ -49,6 +49,26 @@ check(
   check("conversa geral (demo): resposta com referência", answer.text.includes("Le pardon ?") && answer.refs.length === 1);
 }
 
+/* ——— Referências citadas no texto → clicáveis ——— */
+{
+  const { splitCitations } = await import("../src/features/ai-study/domain/citations");
+  const refsOf = (text: string, refs = [] as { label: string; usfm: string }[]) =>
+    splitCitations(text, refs).flatMap((s) => (s.kind === "ref" ? [`${s.text}=${s.usfm}`] : []));
+  check("versículo simples", refsOf("Voir Genèse 16.2 aussi.").join() === "Genèse 16.2=GEN.16.2");
+  check("intervalo e livro numerado", refsOf("Lisez 1 Corinthiens 13.4-7.").join() === "1 Corinthiens 13.4-7=1CO.13.4-7");
+  check("« 1 Jean » não vira « Jean »", refsOf("cf. 1 Jean 4.8").join() === "1 Jean 4.8=1JN.4.8");
+  check("só capítulo e vírgula francesa", refsOf("Jean 3 et Jean 3,16").join("|") === "Jean 3=JHN.3|Jean 3,16=JHN.3.16");
+  check("singular « Psaume »", refsOf("Psaume 23.1").join() === "Psaume 23.1=PSA.23.1");
+  check("nome sem número fica texto", refsOf("Jean dit que Jésus est la lumière.").length === 0);
+  check("rótulo do chip usa o USFM da IA", refsOf("Voir Genèse 30.6-8", [{ label: "Genèse 30.6-8", usfm: "GEN.30.6" }]).join() === "Genèse 30.6-8=GEN.30.6");
+  check("HT98: Jan 3.16 e 1 Korent 13.4-7", refsOf("Li Jan 3.16 ak 1 Korent 13.4-7.").join("|") === "Jan 3.16=JHN.3.16|1 Korent 13.4-7=1CO.13.4-7");
+  check("HT98: Jenèz 1:1 e Sòm 23.1", refsOf("Jenèz 1:1, Sòm 23.1").join("|") === "Jenèz 1:1=GEN.1.1|Sòm 23.1=PSA.23.1");
+  check("HT98: palavra corrente sem versículo fica texto", refsOf("nan menm jan 2 moun travay 3 jou").length === 0);
+  check("HT98: 1 Jan não vira Jan", refsOf("1 Jan 4.8").join() === "1 Jan 4.8=1JN.4.8");
+  const parts = splitCitations("Avant Genèse 1.1 après");
+  check("texto à volta preservado", parts.map((p) => p.text).join("") === "Avant Genèse 1.1 après" && parts.length === 3);
+}
+
 /* ——— Histórico de conversas (secção IA): gravar, arquivar, apagar, pesquisar ——— */
 {
   const memory = new Map<string, string>();
@@ -88,9 +108,10 @@ check(
     store.recordExchange(meta("PSA.23.1", "Psaume 23.1"), { question: `Q${i}`, answer, at: 5000 + i });
   }
   check("teto de trocas por conversa", store.getConversation("PSA.23.1")?.exchanges.length === store.MAX_EXCHANGES);
-  store.archiveAllConversations();
-  store.deleteConversations("archived");
-  check("apagar arquivadas", store.listConversations().length === 0);
+  store.setConversationArchived("PSA.23.1", true);
+  store.deleteConversation("PSA.23.1");
+  store.deleteConversation("GEN.30.4");
+  check("apagar arquivada", store.listConversations().length === 0);
   check("vazio remove a chave do disco", !memory.has("biblos-ai-conversations-v1"));
   const now = new Date(2026, 11, 13, 15).getTime();
   const day = 24 * 3600 * 1000;
@@ -108,7 +129,7 @@ check(
   const general = store.getConversation(chatId);
   check("conversa geral gravada sem passagem", Boolean(general) && general!.verses === undefined && !store.isPassageConversation(general!));
   check("conversa de passagem reconhecida", store.isPassageConversation({ bookId: "GEN", chapterId: "30", verses: [4] }));
-  store.deleteConversations("all");
+  store.deleteConversation(chatId);
   check("personalização ligada por defeito", store.readAiPersonalization());
   store.setAiPersonalization(false);
   check("personalização desligável", !store.readAiPersonalization());

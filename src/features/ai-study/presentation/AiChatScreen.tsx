@@ -12,6 +12,7 @@
  */
 import {
   useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -35,6 +36,7 @@ import {
 } from "../data/conversationStore";
 import { StudyAskBar } from "./StudyAskBar";
 import { AiChatDrawer } from "./AiChatDrawer";
+import type { ReadingHistoryItem } from "../../../bible/readingScope";
 import {
   StudyThread,
   answeredTurns,
@@ -93,6 +95,12 @@ function metaOf(conversation: StudyConversation): ConversationMeta {
   const { id, bookId, chapterId, verses, versionId, reference } = conversation;
   return { id, bookId, chapterId, verses, versionId, reference };
 }
+
+/**
+ * Scroll da conversa ao sair do ecrã (ex. referência aberta no leitor): o
+ * « Retourner à IA » repõe-o em vez de saltar para a última troca.
+ */
+let savedScroll: { id: string | null; top: number } | null = null;
 
 function openConversation(conversation: StudyConversation) {
   setChat({
@@ -165,6 +173,8 @@ export type AiChatScreenProps = {
   onOpenRef: (usfm: string) => void;
   /** Conversa de passagem → abre o passagem no leitor, aba « Étude ». */
   onOpenPassage: (passage: PassageConversation) => void;
+  /** Versículo do histórico de leitura (gaveta) → leitor. */
+  onOpenVerse: (item: ReadingHistoryItem) => void;
   service?: VerseStudyService;
 };
 
@@ -172,6 +182,7 @@ export function AiChatScreen({
   active,
   onOpenRef,
   onOpenPassage,
+  onOpenVerse,
   service = verseStudyService,
 }: AiChatScreenProps) {
   const { t } = useUiLocale();
@@ -198,9 +209,26 @@ export function AiChatScreen({
     wasOpenRef.current = drawerOpen;
   }, [drawerOpen]);
 
-  /* Pergunta nova ou resposta: traz a última troca para a vista. */
+  /* Regresso (« Retourner à IA »): repõe o scroll da mesma conversa antes
+     da pintura, uma vez. */
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const restoredRef = useRef(false);
+  useLayoutEffect(() => {
+    const saved = savedScroll;
+    if (!saved || saved.id !== (chat.meta?.id ?? null) || !bodyRef.current)
+      return;
+    bodyRef.current.scrollTop = saved.top;
+    restoredRef.current = true;
+  }, []);
+
+  /* Pergunta nova ou resposta: traz a última troca para a vista (não ao
+     regressar com o scroll reposto). */
   const lastStatus = state.thread[state.thread.length - 1]?.status;
   useEffect(() => {
+    if (restoredRef.current) {
+      restoredRef.current = false;
+      return;
+    }
     lastExchangeRef.current?.scrollIntoView({
       block: "nearest",
       behavior: "smooth",
@@ -241,7 +269,16 @@ export function AiChatScreen({
         ) : null}
       </header>
 
-      <div className="ai-chat-body">
+      <div
+        ref={bodyRef}
+        className="ai-chat-body"
+        onScroll={(event) => {
+          savedScroll = {
+            id: chat.meta?.id ?? null,
+            top: event.currentTarget.scrollTop,
+          };
+        }}
+      >
         {state.thread.length ? (
           <>
             {passage ? (
@@ -305,6 +342,7 @@ export function AiChatScreen({
             setChat(EMPTY_CHAT);
             setDrawerOpen(false);
           }}
+          onOpenVerse={onOpenVerse}
         />
       </aside>
     </div>

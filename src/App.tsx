@@ -272,13 +272,18 @@ function BiblosConsumerApp() {
     if (!bibleMode) setNavHidden(false);
   }, [bibleMode]);
 
+  /** Leitor aberto a partir da conversa IA: « Retourner à IA » no topo. */
+  const [aiReturn, setAiReturn] = useState(false);
+
   const openBible = useCallback(
     (
       ref?: string,
       versionId?: BibleTextVersionId,
       studyVerses?: readonly number[],
+      fromAi = false,
     ) => {
       setOverlay(null);
+      setAiReturn(fromAi);
       if (ref) {
         setBibleFocusRef(ref);
         setBibleFocusVersion(versionId ?? null);
@@ -340,6 +345,8 @@ function BiblosConsumerApp() {
   );
 
   const toggleOverlay = useCallback((next: ShellOverlay) => {
+    /* Já de volta à IA pelo menu: o retorno no leitor deixa de fazer sentido. */
+    if (next === "ai") setAiReturn(false);
     setOverlay((current) => (current === next ? null : next));
   }, []);
 
@@ -361,6 +368,7 @@ function BiblosConsumerApp() {
         `${bookId}.${chapterId}.${Math.min(...verses)}`,
         isBibleTextVersionId(versionId) ? versionId : undefined,
         verses,
+        true,
       );
     },
     [openBible],
@@ -419,9 +427,17 @@ function BiblosConsumerApp() {
     };
   }, [openPlanWorkspace]);
 
+  /** Volta à conversa IA (a conversa e o scroll ficam como estavam). */
+  const returnToAi = useCallback(() => {
+    setAiReturn(false);
+    setOverlay("ai");
+  }, []);
+
   useShellBackHandler({
     overlayOpen,
     onCloseOverlay: () => setOverlay(null),
+    hasAppReturn: aiReturn && tab === "bible" && !overlayOpen,
+    onAppReturn: returnToAi,
     hasPlanReading: Boolean(planReading),
     onReturnFromPlanReading: returnFromPlanReading,
     hasWorkspacePlan: Boolean(workspacePlan),
@@ -702,8 +718,18 @@ function BiblosConsumerApp() {
                     <Suspense fallback={null}>
                       <AiChatScreen
                         active={aiOpen}
-                        onOpenRef={(usfm) => openBible(usfm)}
+                        onOpenRef={(usfm) =>
+                          openBible(usfm, undefined, undefined, true)
+                        }
                         onOpenPassage={openAiPassage}
+                        onOpenVerse={(item) =>
+                          openBible(
+                            `${item.usfm}.${item.chapter}${item.verse != null ? `.${item.verse}` : ""}`,
+                            item.versionId,
+                            undefined,
+                            true,
+                          )
+                        }
                       />
                     </Suspense>
                   </div>
@@ -740,6 +766,15 @@ function BiblosConsumerApp() {
                       focusVersionId={bibleFocusVersion}
                       focusSeq={bibleFocusSeq}
                       focusStudyVerses={bibleFocusStudyVerses}
+                      appReturn={
+                        aiReturn && aiStudyAllowed
+                          ? {
+                              label: t("shell.ai"),
+                              onReturn: returnToAi,
+                              onDismiss: () => setAiReturn(false),
+                            }
+                          : null
+                      }
                       active={bibleMode && !overlayOpen}
                       compactViewport={narrow}
                       planReading={

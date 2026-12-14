@@ -39,6 +39,13 @@ const top = (p: Partial<ReaderTopBarInput>) =>
     ...p,
   });
 
+check(
+  "retorno à IA no topo (acima do plano, abaixo do retorno de estudo)",
+  top({ appReturnAvailable: true, planExitAvailable: true }).tools === "appReturn" &&
+    top({ appReturnAvailable: true, studyReturnReady: true }).tools === "studyReturn" &&
+    !top({ appReturnAvailable: true }).showPassage,
+);
+
 /* Voltar: camada de cima primeiro (LIFO). */
 check("nada aberto: voltar não consome", back({}) === null);
 check(

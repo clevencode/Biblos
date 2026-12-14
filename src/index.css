@@ -12882,6 +12882,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 .bible-reader--yv.is-menu-journey-open .bible-yv-top.is-free,
 .bible-reader--yv.has-study-return .bible-yv-top,
 .bible-reader--yv.has-plan-return .bible-yv-top,
+.bible-reader--yv.has-app-return .bible-yv-top,
 .bible-reader--yv.has-verse-actions .bible-yv-top.is-top-sheet-open,
 .bible-reader--yv.has-verse-actions .bible-yv-top,
 .bible-reader--yv.is-share-open .bible-yv-top.is-top-sheet-open,
@@ -12892,6 +12893,7 @@ html[data-passage-bar-panel="test"] .bible-yv-top-tools {
 .bible-reader--yv.is-menu-journey-open .bible-yv-top-tools,
 .bible-reader--yv.has-study-return .bible-yv-top-tools,
 .bible-reader--yv.has-plan-return .bible-yv-top-tools,
+.bible-reader--yv.has-app-return .bible-yv-top-tools,
 .bible-reader--yv.has-verse-actions .bible-yv-top-tools,
 .bible-reader--yv.is-share-open .bible-yv-top-tools {
   flex: 1 1 auto;
@@ -15253,6 +15255,20 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   display: none;
 }
 
+/* Todas as grelhas da gaveta numa coluna `minmax(0, 1fr)`: sem isto a
+   coluna cresce até ao texto inteiro (nowrap) e as linhas saem da gaveta,
+   cortadas sem reticências e sem o botão « ⋯ ». */
+.ai-drawer-nav,
+.ai-drawer-section ul,
+.ai-drawer-list,
+.ai-drawer-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ai-drawer > * {
+  min-width: 0;
+}
+
 .ai-drawer-nav,
 .ai-drawer-section ul {
   display: grid;
@@ -15282,10 +15298,28 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   color: var(--muted);
 }
 
+/* Linha de conversa = mesma largura das outras linhas: o fundo (hover,
+   ativa) cobre também o « ⋯ ». */
 .ai-drawer-item {
   position: relative;
   display: flex;
   align-items: center;
+  min-width: 0;
+  border-radius: 12px;
+}
+
+.ai-drawer-item:hover,
+.ai-drawer-item:has(.ai-drawer-row.is-on) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.ai-drawer-item .ai-drawer-row:hover,
+.ai-drawer-item .ai-drawer-row.is-on {
+  background: transparent;
+}
+
+.ai-drawer-item .ai-drawer-icon-btn.is-more {
+  margin-right: 2px;
 }
 
 .ai-drawer-row {
@@ -15436,15 +15470,18 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   font-size: 0.78rem;
 }
 
-/* Interruptor visual (o estado acessível vai no aria-label da linha). */
+/* Interruptor visual (o estado acessível vai no aria-label da linha).
+   Monocromático: ligado = trilho na cor do texto e botão na cor do fundo
+   (no tema escuro o acento é branco e o botão desaparecia). */
 .ai-drawer-switch {
   position: relative;
   flex: 0 0 auto;
-  width: 40px;
-  height: 24px;
+  align-self: center;
+  width: 44px;
+  height: 26px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--text) 22%, transparent);
-  transition: background 160ms ease;
+  transition: background 180ms ease;
 }
 
 .ai-drawer-switch::after {
@@ -15452,19 +15489,23 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #fff;
-  transition: transform 160ms ease;
+  background: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 180ms ease;
 }
 
 .ai-drawer-switch.is-on {
-  background: var(--accent);
+  background: var(--text);
 }
 
 .ai-drawer-switch.is-on::after {
-  transform: translateX(16px);
+  background: var(--bg);
+  transform: translateX(18px);
 }
 
 /* Botão flutuante (pill claro), acima do menu da app. */
@@ -15582,6 +15623,37 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 .ai-study-answer .ai-study-refs {
   margin-top: 2px;
+}
+
+/* Referência citada no texto: link discreto (sublinhado), toca → leitor. */
+.ai-study-cite {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.ai-study-cite:hover,
+.ai-study-cite:active {
+  text-decoration-color: currentColor;
+}
+
+.ai-study-cite:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .ai-study-question {

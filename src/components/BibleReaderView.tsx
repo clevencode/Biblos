@@ -700,6 +700,11 @@ type BibleReaderViewProps = {
   onBack?: () => void;
   /** X canto superior: sair totalmente do plano → hub de planos. */
   onExitPlanToHub?: () => void;
+  /**
+   * Veio de outro ecrã da app (conversa IA): [‹ Retourner à …] no topo volta
+   * lá; [✕] fica no leitor.
+   */
+  appReturn?: { label: string; onReturn: () => void; onDismiss: () => void } | null;
   /** Mode lecture de plan : un pas = un chapitre, › = chapitre suivant. */
   /** Leitura de plano (sessão `usePlanReadingSession`): uma só forma. */
   planReading?: PlanReadingChrome | null;
@@ -885,6 +890,7 @@ export function BibleReaderView({
   active = true,
   onBack,
   onExitPlanToHub,
+  appReturn = null,
   planReading = null,
   existingVerseCardIds,
   existingVerseCardColors,
@@ -4340,6 +4346,38 @@ export function BibleReaderView({
     );
   }
 
+  /**
+   * Retorno a outro ecrã da app (conversa IA) — mesmo padrão do plano:
+   * [‹ Retourner à IA] volta ao ecrã · [✕] fica no leitor sem retorno.
+   * Regra: `readerTopBar` → « appReturn ».
+   */
+  function renderAppReturnTop() {
+    if (!appReturn) return null;
+    const fullLabel = t("study.returnToLabel", { label: appReturn.label });
+    return (
+      <div className="bible-yv-tools-menu is-section-flow">
+        <button
+          type="button"
+          className="bible-yv-section-return"
+          onClick={appReturn.onReturn}
+          aria-label={fullLabel}
+        >
+          <YvIcon name="chevron_left" className="bible-yv-section-return-icon" />
+          <span className="bible-yv-section-return-label">{fullLabel}</span>
+        </button>
+        <button
+          type="button"
+          className="bible-yv-top-passage-arrow is-next is-pick-side is-shown"
+          onClick={appReturn.onDismiss}
+          aria-label={t("common.close")}
+          title={t("common.close")}
+        >
+          <YvIcon name="close" className="bible-yv-top-passage-arrow-icon" />
+        </button>
+      </div>
+    );
+  }
+
   /** Cabeçalho do capítulo — o mesmo no leitor e no topo da lista do painel. */
   function renderChapterHeader() {
     return (
@@ -5219,6 +5257,7 @@ export function BibleReaderView({
     pickerRollOpen: passageRollOpen,
     planExitAvailable: Boolean(planReading && (onExitPlanToHub || onBack)),
     studyReturnReady: showStudyReturnNav,
+    appReturnAvailable: Boolean(appReturn),
     menuInHeader: !compactToolsMenu || isPassageBarPanelCompactTopbar(),
   });
   const topSheetOpen =
@@ -5245,7 +5284,7 @@ export function BibleReaderView({
   return (
     <section
       ref={readerRef}
-      className={`bible-reader bible-reader--yv${readingControlsShown ? " has-reading-controls" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${topBar.tools === "studyReturn" ? " has-study-return" : ""}${topBar.tools === "planReturn" ? " has-plan-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
+      className={`bible-reader bible-reader--yv${readingControlsShown ? " has-reading-controls" : ""}${hasActiveModal ? " is-overlay-active" : ""}${audioPlaying ? " is-audio-playing" : ""}${showCreateCard ? " has-verse-actions" : ""}${verseHubSwap ? " is-verse-hub-swap" : ""}${topBar.tools === "studyReturn" ? " has-study-return" : ""}${topBar.tools === "planReturn" ? " has-plan-return" : ""}${topBar.tools === "appReturn" ? " has-app-return" : ""}${shareSheetOpen ? " is-share-open" : ""}${headCompact ? " is-head-compact" : ""}${surfaceChrome.rootClassPassageRollOpen ? " is-passage-roll-open" : ""}${topSheetOpen ? " is-top-sheet-open" : ""}${compactToolsMenu ? " is-compact-tools" : ""}${toolsMenuOpen ? " is-tools-menu-open" : ""}${menuJourneyOpen ? " is-menu-journey-open" : ""}${historyOpen ? " is-history-open" : ""}${coldOpenEmpty ? " is-cold-open-empty" : ""}`}
       data-bible-font={bibleFont}
       data-bible-align={textAlign}
       data-bible-display={displayMode}
@@ -5357,6 +5396,8 @@ export function BibleReaderView({
             renderStudyReturnTop()
           ) : topBar.tools === "planReturn" ? (
             renderPlanReturnTop()
+          ) : topBar.tools === "appReturn" ? (
+            renderAppReturnTop()
           ) : topBar.tools === "journey" || topBar.tools === "menu" ? (
             renderTopToolsMenu("header")
           ) : null}

@@ -2,7 +2,7 @@
  * Gaveta lateral do ecrã de conversa IA (aberta pelo ícone de menu), no padrão
  * das apps de chat móveis: título + pesquisa no topo, navegação em lista
  * (Conversations / Archivées), recentes numa linha com menu « ⋯ » (arquivar,
- * apagar), controlo dos dados no fim e botão flutuante « Nouvelle
+ * apagar), personalização e nota de privacidade no fim e botão flutuante « Nouvelle
  * conversation ». Tudo local ao aparelho (conversationStore). Abrir uma
  * conversa mostra-a no ecrã de conversa.
  */
@@ -18,10 +18,10 @@ import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import { YvIcon } from "../../../components/YvIcon";
 import { useDismissOnOutsidePress } from "../../../hooks/useDismissOnOutsidePress";
+import type { ReadingHistoryItem } from "../../../bible/readingScope";
+import { AiVerseHistory } from "./AiVerseHistory";
 import {
-  archiveAllConversations,
   deleteConversation,
-  deleteConversations,
   listConversations,
   readAiPersonalization,
   recencyGroup,
@@ -72,6 +72,8 @@ type Props = {
   activeId: string | null;
   onOpenConversation: (conversation: StudyConversation) => void;
   onNewConversation: () => void;
+  /** Versículo lido recentemente → leitor. */
+  onOpenVerse: (item: ReadingHistoryItem) => void;
 };
 
 export function AiChatDrawer({
@@ -79,6 +81,7 @@ export function AiChatDrawer({
   activeId,
   onOpenConversation,
   onNewConversation,
+  onOpenVerse,
 }: Props) {
   const { t } = useUiLocale();
   const { list, personalize } = useSyncExternalStore(subscribe, readSnapshot);
@@ -146,16 +149,6 @@ export function AiChatDrawer({
   function toggleArchived(conversation: StudyConversation) {
     setMenuFor(null);
     setConversationArchived(conversation.id, !conversation.archived);
-  }
-
-  function removeAll() {
-    if (!window.confirm(t("aiHistory.deleteAllConfirm"))) return;
-    deleteConversations("all");
-  }
-
-  function archiveAll() {
-    if (!window.confirm(t("aiHistory.archiveAllConfirm"))) return;
-    archiveAllConversations();
   }
 
   const total = counts.active + counts.archived;
@@ -343,6 +336,10 @@ export function AiChatDrawer({
           <p className="ai-drawer-empty">{t(emptyKey)}</p>
         )}
 
+        {searchOpen || view === "archived" ? null : (
+          <AiVerseHistory open={open} onOpenVerse={onOpenVerse} />
+        )}
+
         {searchOpen ? null : (
           <section className="ai-drawer-section">
             <h2 className="ai-drawer-label">{t("aiHistory.data")}</h2>
@@ -373,42 +370,6 @@ export function AiChatDrawer({
                   />
                 </button>
               </li>
-              {counts.active ? (
-                <li>
-                  <button
-                    type="button"
-                    className="ai-drawer-row"
-                    onClick={archiveAll}
-                  >
-                    <YvIcon
-                      name="archive"
-                      opsz={20}
-                      className="ai-drawer-row-icon"
-                    />
-                    <span className="ai-drawer-row-label">
-                      {t("aiHistory.archiveAll")}
-                    </span>
-                  </button>
-                </li>
-              ) : null}
-              {total ? (
-                <li>
-                  <button
-                    type="button"
-                    className="ai-drawer-row is-danger"
-                    onClick={removeAll}
-                  >
-                    <YvIcon
-                      name="delete"
-                      opsz={20}
-                      className="ai-drawer-row-icon"
-                    />
-                    <span className="ai-drawer-row-label">
-                      {t("aiHistory.deleteAll")}
-                    </span>
-                  </button>
-                </li>
-              ) : null}
             </ul>
             <p className="ai-drawer-note">{t("aiHistory.privacy")}</p>
           </section>

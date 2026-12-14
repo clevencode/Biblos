@@ -155,27 +155,10 @@ export function setConversationArchived(id: string, archived: boolean): void {
   writeStore(store);
 }
 
-export function archiveAllConversations(): void {
-  const store = readStore();
-  for (const id of Object.keys(store)) store[id] = { ...store[id]!, archived: true };
-  writeStore(store);
-}
-
 export function deleteConversation(id: string): void {
   const store = readStore();
   if (!(id in store)) return;
   delete store[id];
-  writeStore(store);
-}
-
-/** `scope`: "active" (não arquivadas), "archived" ou "all". */
-export function deleteConversations(scope: "active" | "archived" | "all"): void {
-  const store = readStore();
-  for (const [id, conversation] of Object.entries(store)) {
-    if (scope === "all" || (scope === "archived") === conversation.archived) {
-      delete store[id];
-    }
-  }
   writeStore(store);
 }
 

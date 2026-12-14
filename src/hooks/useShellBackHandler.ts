@@ -8,6 +8,9 @@ export type ShellBackHandlerOptions = {
   /** Conta, IA ou admin aberto por cima das abas. */
   overlayOpen: boolean;
   onCloseOverlay: () => void;
+  /** Leitor aberto a partir de outro ecrã (conversa IA): voltar regressa lá. */
+  hasAppReturn: boolean;
+  onAppReturn: () => void;
   hasPlanReading: boolean;
   onReturnFromPlanReading: () => void;
   hasWorkspacePlan: boolean;
@@ -44,7 +47,8 @@ function pushBackGuard(): void {
 
 /**
  * « Voltar » único para app e navegador. Prioridade:
- * tela cheia (se não suspensa) → radial → overlays leitor → conta/IA/admin → leitura plano →
+ * tela cheia (se não suspensa) → radial → overlays leitor → conta/IA/admin →
+ * retorno à IA → leitura plano →
  * workspace. Sem nada para fechar: APK sai da app; navegador recua no
  * histórico (sai da página) — como qualquer site.
  *
@@ -72,6 +76,10 @@ export function useShellBackHandler(options: ShellBackHandlerOptions): void {
       if (requestReaderShellBack()) return true;
       if (o.overlayOpen) {
         o.onCloseOverlay();
+        return true;
+      }
+      if (o.hasAppReturn) {
+        o.onAppReturn();
         return true;
       }
       if (o.hasPlanReading) {
