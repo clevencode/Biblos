@@ -30,6 +30,21 @@ import {
   type RecencyGroup,
   type StudyConversation,
 } from "../data/conversationStore";
+import {
+  buildReaderProfile,
+  summarizeReaderProfile,
+  type ProfileSummaryItem,
+} from "../data/readerProfile";
+import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
+
+const SEEN_COPY: Record<ProfileSummaryItem["key"], UiCopyKey> = {
+  readings: "aiHistory.seen.readings",
+  highlights: "aiHistory.seen.highlights",
+  notes: "aiHistory.seen.notes",
+  plans: "aiHistory.seen.plans",
+  searches: "aiHistory.seen.searches",
+  conversations: "aiHistory.seen.conversations",
+};
 
 /** Conversas gerais · estudos de versículos (aba « Étude ») · arquivadas. */
 type View = "chats" | "verses" | "archived";
@@ -100,6 +115,18 @@ export function AiChatDrawer({
     setView("chats");
     setMenuFor(null);
   }, [open]);
+
+  /* Transparência: o que a IA recebe, em números (lido ao abrir a gaveta). */
+  const seen = useMemo(() => {
+    if (!open || !personalize) return [];
+    try {
+      return summarizeReaderProfile(
+        buildReaderProfile(readBibleTextVersionPref()),
+      ).filter((item) => item.count > 0);
+    } catch {
+      return [];
+    }
+  }, [open, personalize, list]);
 
   const counts = useMemo(
     () => ({
@@ -315,6 +342,25 @@ export function AiChatDrawer({
                 </button>
               </li>
             </ul>
+            {personalize ? (
+              <div className="ai-drawer-seen">
+                <h3 className="ai-drawer-seen-title">
+                  {t("aiHistory.seen.title")}
+                </h3>
+                {seen.length ? (
+                  <ul className="ai-drawer-seen-list">
+                    {seen.map((item) => (
+                      <li key={item.key}>
+                        <span>{t(SEEN_COPY[item.key])}</span>
+                        <span className="ai-drawer-count">{item.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="ai-drawer-hint">{t("aiHistory.seen.none")}</p>
+                )}
+              </div>
+            ) : null}
             <p className="ai-drawer-note">{t("aiHistory.privacy")}</p>
           </section>
         </div>

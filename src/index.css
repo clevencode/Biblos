@@ -15528,6 +15528,36 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   font-size: 0.78rem;
 }
 
+/* Transparência: o que a IA recebe (só com a personalização ligada). */
+.ai-drawer-seen {
+  margin: 2px 12px 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.ai-drawer-seen-title {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.ai-drawer-seen-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.ai-drawer-seen-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 /* Interruptor visual (o estado acessível vai no aria-label da linha).
    Monocromático: ligado = trilho na cor do texto e botão na cor do fundo
    (no tema escuro o acento é branco e o botão desaparecia). */

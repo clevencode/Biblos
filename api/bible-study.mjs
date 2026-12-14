@@ -12,7 +12,7 @@
  * Acesso: SÓ ADMIN — ID token do Firebase com claim `admin` (verificado aqui,
  * não só escondido na UI). Cada pedido gera uma linha de auditoria no log.
  *
- * Proteções: só POST + JSON, corpo ≤ 8 KB, campos validados/sanitizados,
+ * Proteções: só POST + JSON, corpo ≤ 32 KB, campos validados/sanitizados,
  * limite por IP, Origin conhecida, timeout 45 s, max_tokens 2400, raciocínio
  * "low" (custo e latência), erros genéricos
  * (detalhes só no log do servidor, nunca a chave).

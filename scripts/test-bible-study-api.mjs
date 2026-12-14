@@ -227,6 +227,32 @@ check("tradução do passagem (HT98) chega ao modelo; sem texto é ignorada", ()
   assert.equal(parseStudyInput({ reference: "Jan 3.16", version: "x", question: "q" }).version, undefined);
 });
 
+check("perfil completo: data, preferências e estatísticas limpas", () => {
+  const profile = normalizeProfile({
+    today: "2026-12-14",
+    preferences: { version: "Segond 21", language: "français" },
+    stats: {
+      readingsTotal: 120,
+      readingsSince: "2026-01-03",
+      readingsCapped: true,
+      booksRead: [{ book: "Genèse", chapters: 40 }, { book: "X", chapters: -3 }, { book: 5, chapters: 2 }],
+      readingsByMonth: [{ month: "2026-12", chapters: 9 }, { month: "dezembro", chapters: 2 }],
+      highlightsTotal: 34,
+      aiConversationsTotal: 8,
+    },
+    aiTopics: ["Analyser mon usage"],
+  });
+  assert.equal(profile.today, "2026-12-14");
+  assert.deepEqual(profile.stats.booksRead, [{ book: "Genèse", chapters: 40 }]);
+  assert.deepEqual(profile.stats.readingsByMonth, [{ month: "2026-12", chapters: 9 }]);
+  const context = profileContext(profile);
+  assert.match(context, /Date du jour : 2026-12-14/);
+  assert.match(context, /120 chapitres enregistrés depuis le 2026-01-03/);
+  assert.match(context, /historique limité/);
+  assert.match(context, /Sujets des conversations précédentes avec l'IA : Analyser mon usage/);
+  assert.equal(normalizeProfile({ today: "hier", stats: { readingsTotal: "lots" } }), null);
+});
+
 check("texto do passagem sem referência → 400", () => {
   assert.throws(() => parseStudyInput({ verseText: "Au commencement", question: "q" }), StudyInputError);
 });

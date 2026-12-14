@@ -38,6 +38,14 @@ export type UiCopyKey =
   | "aiHistory.personalize"
   | "aiHistory.personalizeHint"
   | "aiHistory.privacy"
+  | "aiHistory.seen.title"
+  | "aiHistory.seen.none"
+  | "aiHistory.seen.readings"
+  | "aiHistory.seen.highlights"
+  | "aiHistory.seen.notes"
+  | "aiHistory.seen.plans"
+  | "aiHistory.seen.searches"
+  | "aiHistory.seen.conversations"
   | "shell.fullscreen"
   | "shell.exitFullscreen"
   | "pull.idle"
@@ -460,8 +468,16 @@ const FR: Dict = {
   "aiHistory.emptyArchived": "Aucune conversation archivée.",
   "aiHistory.data": "Données",
   "aiHistory.personalize": "Personnaliser avec mon activité",
-  "aiHistory.personalizeHint": "Lectures, surlignages, notes et plans aident l’IA à adapter ses réponses.",
-  "aiHistory.privacy": "L’historique est enregistré sur cet appareil et synchronisé avec votre compte Biblos. Vos questions sont envoyées à l’IA (xAI) uniquement pour obtenir une réponse.",
+  "aiHistory.personalizeHint": "Toute votre activité (lectures, surlignages, notes, plans, recherches, conversations passées) accompagne vos questions pour des réponses adaptées.",
+  "aiHistory.seen.title": "Ce que l’IA voit",
+  "aiHistory.seen.none": "Aucune activité pour l’instant : lisez, surlignez ou prenez des notes, l’IA en tiendra compte.",
+  "aiHistory.seen.readings": "Chapitres lus",
+  "aiHistory.seen.highlights": "Versets surlignés",
+  "aiHistory.seen.notes": "Notes",
+  "aiHistory.seen.plans": "Plans de lecture",
+  "aiHistory.seen.searches": "Recherches",
+  "aiHistory.seen.conversations": "Conversations IA",
+  "aiHistory.privacy": "L’historique est enregistré sur cet appareil et synchronisé avec votre compte Biblos. Vos questions, et le résumé de votre activité si la personnalisation est activée, sont envoyés à l’IA (xAI) uniquement pour obtenir une réponse.",
   "shell.fullscreen": "Plein écran",
   "shell.exitFullscreen": "Quitter le plein écran",
   "pull.idle": "Tirer pour relancer",
@@ -916,8 +932,16 @@ const HT: Dict = {
   "aiHistory.emptyArchived": "Pa gen konvèsasyon achive.",
   "aiHistory.data": "Done",
   "aiHistory.personalize": "Pèsonalize ak aktivite mwen",
-  "aiHistory.personalizeHint": "Lekti, souliyaj, nòt ak plan ede IA a adapte repons li yo.",
-  "aiHistory.privacy": "Istorik la anrejistre sou aparèy sa a epi li senkronize ak kont Biblos ou. Kesyon ou yo ale bay IA a (xAI) sèlman pou jwenn yon repons.",
+  "aiHistory.personalizeHint": "Tout aktivite ou (lekti, souliyaj, nòt, plan, rechèch, ansyen konvèsasyon) ale ak kesyon ou yo pou repons ki pi adapte.",
+  "aiHistory.seen.title": "Sa IA a wè",
+  "aiHistory.seen.none": "Poko gen aktivite : li, souliye oswa pran nòt, IA a ap konsidere yo.",
+  "aiHistory.seen.readings": "Chapit li",
+  "aiHistory.seen.highlights": "Vèsè souliye",
+  "aiHistory.seen.notes": "Nòt",
+  "aiHistory.seen.plans": "Plan lekti",
+  "aiHistory.seen.searches": "Rechèch",
+  "aiHistory.seen.conversations": "Konvèsasyon IA",
+  "aiHistory.privacy": "Istorik la anrejistre sou aparèy sa a epi li senkronize ak kont Biblos ou. Kesyon ou yo, ak rezime aktivite ou si pèsonalizasyon an aktive, ale bay IA a (xAI) sèlman pou jwenn yon repons.",
   "shell.fullscreen": "Plen ekran",
   "shell.exitFullscreen": "Sòti nan plen ekran",
   "pull.idle": "Rale pou relanse",
