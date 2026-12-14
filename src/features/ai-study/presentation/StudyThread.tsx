@@ -16,6 +16,7 @@
  * Cada troca é memoizada: durante o streaming só a última re-renderiza.
  */
 import {
+  Fragment,
   forwardRef,
   memo,
   useCallback,
@@ -216,9 +217,25 @@ type Props = {
   versionId?: string;
   /** Sugestão de continuação tocada → nova pergunta. */
   onFollowUp?: (question: string) => void;
+  /** Início de nó de contexto: divisor por cima da troca (chave → texto). */
+  dividers?: ReadonlyMap<string, string>;
+  /** Nó novo ainda vazio: divisor no fim do fio. */
+  trailingDivider?: string;
 };
 
-type ItemProps = Omit<Props, "thread" | "onOpenRef"> & {
+/** Divisor discreto entre nós de contexto (o histórico fica visível). */
+function NodeDividerItem({ label }: { label: string }) {
+  return (
+    <li className="ai-study-node-break" role="separator" aria-label={label}>
+      <span>{label}</span>
+    </li>
+  );
+}
+
+type ItemProps = Omit<
+  Props,
+  "thread" | "onOpenRef" | "dividers" | "trailingDivider"
+> & {
   item: Exchange;
   latest: boolean;
   /** Referência tocada (no texto ou chip) → pré-visualização rápida. */
@@ -461,7 +478,17 @@ const ExchangeItem = memo(
 /** `ref` aponta para a última troca (a pergunta nova sobe ao topo). */
 export const StudyThread = forwardRef<HTMLLIElement, Props>(
   function StudyThread(
-    { thread, anchors, versionId, onOpenRef, onRetry, onEdit, onFollowUp },
+    {
+      thread,
+      anchors,
+      versionId,
+      onOpenRef,
+      onRetry,
+      onEdit,
+      onFollowUp,
+      dividers,
+      trailingDivider,
+    },
     lastRef,
   ) {
     /* Leitores de ecrã: aria-busy durante o streaming adia o anúncio para a
@@ -477,21 +504,25 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
       <ol className="ai-study-thread" aria-live="polite" aria-busy={streaming || undefined}>
         {thread.map((item, index) => {
           const latest = index === thread.length - 1;
+          const divider = item.key ? dividers?.get(item.key) : undefined;
           return (
-            <ExchangeItem
-              key={item.id}
-              ref={latest ? lastRef : undefined}
-              item={item}
-              latest={latest}
-              anchors={anchors}
-              versionId={versionId}
-              onPeek={onPeek}
-              onRetry={onRetry}
-              onEdit={onEdit}
-              onFollowUp={onFollowUp}
-            />
+            <Fragment key={item.id}>
+              {divider ? <NodeDividerItem label={divider} /> : null}
+              <ExchangeItem
+                ref={latest ? lastRef : undefined}
+                item={item}
+                latest={latest}
+                anchors={anchors}
+                versionId={versionId}
+                onPeek={onPeek}
+                onRetry={onRetry}
+                onEdit={onEdit}
+                onFollowUp={onFollowUp}
+              />
+            </Fragment>
           );
         })}
+        {trailingDivider ? <NodeDividerItem label={trailingDivider} /> : null}
       </ol>
       <VersePeekSheet
         peek={peek}

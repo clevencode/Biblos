@@ -32,10 +32,10 @@ import {
 } from "../data/conversationStore";
 import { cancelEdit, startEdit, stopGeneration } from "../data/studyGeneration";
 import { runStudyExchange } from "./studyExchange";
+import { contextFor, summarizeFullNode, useNodeDividers } from "./contextFlow";
 import { revealLatest } from "./revealLatest";
 import {
   StudyThread,
-  answeredTurns,
   exchangesFromRecords,
   mergeWithLive,
   nextExchangeId,
@@ -134,6 +134,8 @@ export function VerseAiStudyPanel({
     [bookId, chapterId, versesKey, versionId, verseText],
   );
   const scope = studySelectionScope(bookId, chapterId, verses);
+  /* Nós de contexto (10 trocas cada): « Contexte renouvelé » no fio. */
+  const nodes = useNodeDividers(scope);
   /* Remontagem (Retourner): estado lido da sessão da seleção, sem piscar. */
   const [initial] = useState(() => readSession(scope));
   /* Pedidos em curso continuam: a resposta chega pela sessão (settleExchange). */
@@ -191,7 +193,6 @@ export function VerseAiStudyPanel({
     if (editOf != null) dropFrom(editOf);
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
-    const history = answeredTurns(previous);
     /* Gravada já no pedido (demonstração não entra no histórico): sessão
        primeiro, depois o histórico — o ouvinte encontra a troca viva. */
     const key = service.demo ? undefined : newExchangeKey();
@@ -218,12 +219,13 @@ export function VerseAiStudyPanel({
         at: Date.now(),
       });
     }
+    const window = contextFor(scope, key, previous);
     void runStudyExchange(
       scope,
-      (options) => service.ask(request, question, history, options),
+      (options) => service.ask(request, question, window, options),
       (patch) => settleExchange(scope, id, patch),
       { record: key ? { conversationId: scope, key } : undefined, keep, question },
-    );
+    ).then(() => summarizeFullNode(scope, service));
   }
 
   /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina
@@ -269,6 +271,8 @@ export function VerseAiStudyPanel({
           thread={thread}
           versionId={request.versionId}
           onOpenRef={onOpenRef}
+          dividers={nodes.dividers}
+          trailingDivider={nodes.trailingDivider}
           onFollowUp={(question) => ask(question)}
           onRetry={retry}
           onEdit={(exchange) => startEdit(scope, exchange.id, exchange.question)}

@@ -35,6 +35,15 @@ export type StudyStreamOptions = {
 /** Troca já respondida, enviada como contexto da conversa. */
 export type StudyTurn = { question: string; answer: string };
 
+/**
+ * Contexto enviado com a pergunta (`domain/contextNodes`): resumo do nó
+ * anterior + trocas do nó atual — nunca o histórico todo.
+ */
+export type StudyContextWindow = {
+  summary?: string;
+  turns: readonly StudyTurn[];
+};
+
 /** Falhas que a UI distingue (mensagem própria por código, FR/HT). */
 export type StudyErrorCode =
   | "unavailable"
@@ -67,18 +76,26 @@ export type StudyChatContext = { reference?: string; versionId: string };
 export type VerseStudyService = {
   /** true = conteúdo de exemplo (aviso « Démonstration » na UI). */
   demo: boolean;
-  /** Conversa livre: `history` = trocas anteriores (contexto, mais recentes no fim). */
+  /** Conversa livre: `context` = janela do nó atual (resumo + trocas). */
   ask(
     request: VerseStudyRequest,
     question: string,
-    history: readonly StudyTurn[],
+    context: StudyContextWindow,
     options?: StudyStreamOptions,
   ): Promise<VerseStudyAnswer>;
   /** Conversa geral sobre a Bíblia (secção IA), mesmo contrato de resposta. */
   chat(
     context: StudyChatContext,
     question: string,
-    history: readonly StudyTurn[],
+    window: StudyContextWindow,
     options?: StudyStreamOptions,
   ): Promise<VerseStudyAnswer>;
+  /**
+   * Nó cheio: resumo dos pontos bíblicos discutidos (≤ 3 linhas), pedido em
+   * 2.º plano — passa a ser o contexto inicial do nó seguinte.
+   */
+  summarize(
+    turns: readonly StudyTurn[],
+    previousSummary?: string,
+  ): Promise<string>;
 };

@@ -13,8 +13,12 @@
  * Acesso: SÓ ADMIN — ID token do Firebase com claim `admin` (verificado aqui,
  * não só escondido na UI). Cada pedido gera uma linha de auditoria no log.
  *
+ * Nós de contexto: o cliente envia só o resumo do nó anterior + as trocas do
+ * nó atual (janela deslizante); `mode: "summarize"` resume um nó completo
+ * em ≤ 3 linhas (JSON, sem streaming).
+ *
  * Proteções: só POST + JSON, corpo ≤ 32 KB, campos validados/sanitizados,
- * limite por IP, Origin conhecida, timeout 45 s, max_tokens 2400, raciocínio
+ * limite por utilizador (por minuto e por 10 min; resumos à parte), Origin conhecida, timeout 45 s, max_tokens 2400, raciocínio
  * "low" (custo e latência), pedido ao xAI cancelado quando o cliente fecha,
  * erros genéricos (detalhes só no log do servidor, nunca a chave).
  */
@@ -23,8 +27,10 @@ import {
   LIMITS,
   StudyInputError,
   buildChatMessages,
+  buildSummaryMessages,
   createRateLimiter,
   parseStudyInput,
+  parseSummaryInput,
 } from "./_lib/bible-study-core.mjs";
 import { AdminAuthError, verifyAdminRequest } from "./_lib/firebase-admin-auth.mjs";
 
@@ -52,7 +58,18 @@ const DEFAULT_ORIGINS = [
   "capacitor://localhost",
 ];
 
+/** Resumo de um nó (≤ 3 linhas): curto, sem streaming. */
+const SUMMARY_MAX_TOKENS = 300;
+const SUMMARY_TIMEOUT_MS = 20_000;
+
+/*
+ * Limites por utilizador (memória da instância): por minuto trava ciclos
+ * (cliente em loop, cliques repetidos); por 10 min, o custo de uma sessão.
+ * O resumo silencioso tem o seu próprio teto — não gasta os pedidos do leitor.
+ */
+const allowPerMinute = createRateLimiter({ max: 8, windowMs: 60 * 1000 });
 const allowRequest = createRateLimiter({ max: 20, windowMs: 10 * 60 * 1000 });
+const allowSummary = createRateLimiter({ max: 3, windowMs: 60 * 1000 });
 
 function allowedOrigins(env) {
   const extra = String(env.STUDY_ALLOWED_ORIGINS ?? "")
@@ -137,17 +154,31 @@ export async function handleBibleStudy(req, res, options = {}) {
     send(status, { ok: false, error: err instanceof AdminAuthError ? err.message : "Connexion requise." });
     return;
   }
-  if (!allowRequest(user.uid || clientIp(req))) {
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    const message =
+      err instanceof StudyInputError ? err.message : "Requête invalide : JSON mal formé.";
+    send(400, { ok: false, error: message });
+    return;
+  }
+  const summarize = body?.mode === "summarize";
+  const who = user.uid || clientIp(req);
+  const allowed = summarize
+    ? allowSummary(who)
+    : allowPerMinute(who) && allowRequest(who);
+  if (!allowed) {
     send(429, { ok: false, error: "Trop de demandes : réessayez dans quelques minutes." });
     return;
   }
 
   let input;
   try {
-    input = parseStudyInput(await readJsonBody(req));
+    input = summarize ? parseSummaryInput(body) : parseStudyInput(body);
   } catch (err) {
     const message =
-      err instanceof StudyInputError ? err.message : "Requête invalide : JSON mal formé.";
+      err instanceof StudyInputError ? err.message : "Requête invalide.";
     send(400, { ok: false, error: message });
     return;
   }
@@ -156,6 +187,11 @@ export async function handleBibleStudy(req, res, options = {}) {
   if (!apiKey) {
     console.error("[bible-study] XAI_API_KEY manquante côté serveur");
     send(503, { ok: false, error: "L'étude par IA n'est pas encore disponible." });
+    return;
+  }
+
+  if (summarize) {
+    await summarizeNode(input, { env, apiKey, user, send, client: options.client });
     return;
   }
 
@@ -244,6 +280,7 @@ export async function handleBibleStudy(req, res, options = {}) {
       reference: input.reference,
       questionChars: input.question.length,
       historyTurns: input.history.length,
+      summary: Boolean(input.summary),
       /* Quantos itens de perfil foram usados (não o conteúdo). */
       profileItems: input.profile
         ? Object.values(input.profile).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0)
@@ -254,6 +291,59 @@ export async function handleBibleStudy(req, res, options = {}) {
       ms: Date.now() - startedAt,
     });
     if (!res.writableEnded) res.end();
+  }
+}
+
+/**
+ * Resumo silencioso de um nó completo: os pontos bíblicos em ≤ 3 linhas,
+ * resposta JSON `{ ok, summary }`. Falha → 502 (o cliente usa um resumo local).
+ */
+async function summarizeNode(input, { env, apiKey, user, send, client: injected }) {
+  const startedAt = Date.now();
+  let tokens;
+  let ok = false;
+  try {
+    const client =
+      injected ??
+      new OpenAI({
+        apiKey,
+        baseURL: XAI_BASE_URL,
+        timeout: SUMMARY_TIMEOUT_MS,
+        maxRetries: 0,
+      });
+    const completion = await client.chat.completions.create({
+      model: env.XAI_MODEL || DEFAULT_MODEL,
+      max_tokens: SUMMARY_MAX_TOKENS,
+      reasoning_effort: REASONING_EFFORT,
+      temperature: 0.2,
+      messages: buildSummaryMessages(input),
+    });
+    tokens = completion?.usage?.total_tokens;
+    const summary = String(completion?.choices?.[0]?.message?.content ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 3)
+      .join("\n")
+      .slice(0, LIMITS.summaryMax);
+    if (!summary) {
+      send(502, { ok: false, error: "Résumé vide." });
+      return;
+    }
+    ok = true;
+    send(200, { ok: true, summary });
+  } catch (err) {
+    const status = err instanceof OpenAI.APIError ? err.status : undefined;
+    console.error("[bible-study] échec résumé", { status, name: err?.name });
+    send(502, { ok: false, error: "Le résumé n'a pas pu être généré." });
+  } finally {
+    console.info("[bible-study] audit résumé", {
+      uid: user.uid,
+      historyTurns: input.history.length,
+      ok,
+      tokens,
+      ms: Date.now() - startedAt,
+    });
   }
 }
 

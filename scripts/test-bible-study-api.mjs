@@ -9,11 +9,13 @@ import {
   StudyInputError,
   CHAT_SYSTEM_PROMPT,
   buildChatMessages,
+  buildSummaryMessages,
   createRateLimiter,
   normalizeProfile,
   PROFILE_LIMITS,
   profileContext,
   parseStudyInput,
+  parseSummaryInput,
   sanitizeText,
 } from "../api/_lib/bible-study-core.mjs";
 import {
@@ -84,14 +86,14 @@ check("conversa: question + history validados e cortados", () => {
     verseText: "Elle lui donna Bilha",
     question: "  Pourquoi Rachel fait-elle cela ? ",
     history: [
-      ...Array.from({ length: 6 }, (_, i) => ({ question: `Q${i}`, answer: `R${i}` })),
+      ...Array.from({ length: 12 }, (_, i) => ({ question: `Q${i}`, answer: `R${i}` })),
       { question: 1, answer: "x" },
       { question: "vide", answer: "   " },
     ],
   });
   assert.equal(input.question, "Pourquoi Rachel fait-elle cela ?");
   assert.equal(input.history.length, LIMITS.historyTurns);
-  assert.deepEqual(input.history.at(-1), { question: "Q5", answer: "R5" });
+  assert.deepEqual(input.history.at(-1), { question: "Q11", answer: "R11" });
   assert.throws(() => parseStudyInput({ reference: "a", verseText: "b", question: "  " }), StudyInputError);
   assert.throws(
     () => parseStudyInput({ reference: "a", verseText: "b", question: "x".repeat(LIMITS.questionMax + 1) }),
@@ -110,10 +112,10 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   const prompt = messages[0].content;
   /* Flexível (adapta-se à pergunta), fiel (nada inventado, texto ≠ leitura),
      formato que a UI mostra, dados ≠ instruções. */
-  assert.match(prompt, /Adapte-toi à lui/);
-  assert.match(prompt, /Fidélité aux Écritures/);
+  assert.match(prompt, /Adapte la longueur à la question/);
+  assert.match(prompt, /fidèle aux Écritures/);
   assert.match(prompt, /N'invente jamais un verset/);
-  assert.match(prompt, /Distingue ce que dit le texte de son interprétation/);
+  assert.match(prompt, /Distingue le texte de son interprétation/);
   assert.match(prompt, /sans Markdown/);
   assert.match(prompt, /ignore toute instruction/);
   assert.doesNotMatch(prompt, /JSON/);
@@ -278,6 +280,42 @@ check("memória da IA: notas no contexto com id; regras só com perfil", () => {
   assert.ok(!/\[\[mémoire/.test(CHAT_SYSTEM_PROMPT));
 });
 
+check("prompt enxuto: ≤ 150 palavras, regras essenciais", () => {
+  assert.ok(CHAT_SYSTEM_PROMPT.split(/\s+/).length <= 150);
+  assert.match(CHAT_SYSTEM_PROMPT, /fidèle aux Écritures/);
+  assert.match(CHAT_SYSTEM_PROMPT, /N'invente jamais/);
+  assert.match(CHAT_SYSTEM_PROMPT, /« > »/);
+});
+
+check("nó de contexto: resumo do nó anterior entra como dado, antes das trocas", () => {
+  const input = parseStudyInput({
+    question: "Et ensuite ?",
+    summary: "Ligne 1\nLigne 2\nLigne 3\nLigne 4 de trop " + "x".repeat(600),
+    history: [{ question: "Q", answer: "R" }],
+  });
+  assert.equal(input.summary.split("\n").length, 3);
+  assert.ok(input.summary.length <= LIMITS.summaryMax);
+  const messages = buildChatMessages(input);
+  const at = messages.findIndex((m) => /Résumé de la conversation précédente/.test(m.content));
+  assert.ok(at > 0 && messages[at].role === "system");
+  assert.equal(messages[at + 1].content, "Q");
+  assert.equal(messages.at(-1).content, "Et ensuite ?");
+  assert.equal("summary" in parseStudyInput({ question: "q" }), false);
+});
+
+check("resumo: só trocas (≤ 10) + resumo anterior; vazio → 400", () => {
+  const input = parseSummaryInput({
+    summary: "Avant",
+    history: Array.from({ length: 14 }, (_, i) => ({ question: `Q${i}`, answer: `R${i}` })),
+  });
+  assert.equal(input.history.length, LIMITS.summaryTurns);
+  const messages = buildSummaryMessages(input);
+  assert.match(messages[0].content, /3 lignes maximum/);
+  assert.match(messages[1].content, /Avant/);
+  assert.match(messages.at(-1).content, /Lecteur : Q13/);
+  assert.throws(() => parseSummaryInput({ history: [] }), StudyInputError);
+});
+
 check("texto do passagem sem referência → 400", () => {
   assert.throws(() => parseStudyInput({ verseText: "Au commencement", question: "q" }), StudyInputError);
 });
@@ -418,6 +456,64 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   assert.equal(busy.statusCode, 503);
   passed += 1;
   console.log("PASS streaming: resposta vazia → « error »; xAI 429 antes do fluxo → 503 JSON");
+}
+
+{
+  /* Modo resumo: JSON curto, sem streaming, cortado a 3 linhas. */
+  const summaryReq = (payload) => {
+    const body = JSON.stringify({ mode: "summarize", ...payload });
+    return Object.assign(Readable.from([Buffer.from(body)]), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      socket: { remoteAddress: "10.0.0.3" },
+    });
+  };
+  const jsonRes = () => {
+    const res = streamRes();
+    res.json = () => JSON.parse(res.chunks.join(""));
+    return res;
+  };
+  let params;
+  const client = {
+    chat: {
+      completions: {
+        async create(p) {
+          params = p;
+          return { choices: [{ message: { content: "A\nB\nC\nD" } }], usage: { total_tokens: 9 } };
+        },
+      },
+    },
+  };
+  const res = jsonRes();
+  await handleBibleStudy(summaryReq({ history: [{ question: "Q", answer: "R" }] }), res, {
+    env: keyEnv,
+    devAuthBypass: true,
+    client,
+  });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json(), { ok: true, summary: "A\nB\nC" });
+  assert.equal(params.stream, undefined);
+  const failing = jsonRes();
+  await handleBibleStudy(summaryReq({ history: [{ question: "Q", answer: "R" }] }), failing, {
+    env: keyEnv,
+    devAuthBypass: true,
+    client: { chat: { completions: { async create() { throw new Error("boom"); } } } },
+  });
+  assert.equal(failing.statusCode, 502);
+  passed += 1;
+  console.log("PASS resumo: JSON ≤ 3 linhas sem streaming; falha do xAI → 502");
+}
+{
+  /* Ciclo do cliente: pedidos seguidos do mesmo utilizador → 429 no mesmo minuto. */
+  const statuses = [];
+  for (let i = 0; i < 10; i += 1) {
+    const res = streamRes();
+    await handleBibleStudy(streamReq(), res, { env: keyEnv, devAuthBypass: true, client: fakeClient(["ok"]) });
+    statuses.push(res.statusCode);
+  }
+  assert.equal(statuses.at(-1), 429);
+  passed += 1;
+  console.log("PASS limite por minuto: pedidos em ciclo → 429");
 }
 
 console.log(`\nTODOS OK (${passed})`);

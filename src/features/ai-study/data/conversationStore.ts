@@ -9,8 +9,22 @@
  * `user-sync` (store « aiConversations »: uma entrada por conversa, última
  * alteração ganha, remoções incluídas). A preferência « personalizar com a
  * minha atividade » fica só neste aparelho.
+ *
+ * Modelo (nós de contexto, `domain/contextNodes`): Estudo = conversa;
+ * No_Contexto = `nodes` (≤ 10 mensagens cada, resumo do anterior, referência
+ * bíblica); Mensagem = `exchanges` (cada uma com o `node` a que pertence).
+ * Os nós viajam com a conversa na sincronização.
  */
 import type { StudyErrorCode, VerseStudyAnswer } from "../domain/types";
+import {
+  addMessage,
+  applySummary,
+  currentNode,
+  recount,
+  startNode,
+  type NodeReason,
+  type NoContexto,
+} from "../domain/contextNodes";
 
 const STORAGE_KEY = "biblos-ai-conversations-v1";
 const PERSONALIZE_KEY = "biblos-ai-personalize-v1";
@@ -45,6 +59,8 @@ export type StudyExchangeRecord = {
   status?: "pending" | "error" | "stopped";
   code?: StudyErrorCode;
   at: number;
+  /** Nó de contexto a que pertence (ausente nas antigas: nó implícito). */
+  node?: string;
 };
 
 /** Id de uma troca nova (único neste aparelho). */
@@ -65,6 +81,8 @@ export type StudyConversation = {
   updatedAt: number;
   archived: boolean;
   exchanges: StudyExchangeRecord[];
+  /** Nós de contexto, por ordem (ausente nas antigas: um nó implícito). */
+  nodes?: NoContexto[];
 };
 
 export type ConversationMeta = Pick<
@@ -186,17 +204,75 @@ export function getConversation(id: string): StudyConversation | null {
 export function recordExchange(
   meta: ConversationMeta,
   exchange: StudyExchangeRecord,
+  /** Trecho ancorado (chat): outro trecho → nó limpo (`addMessage`). */
+  anchor?: string | null,
 ): void {
   const store = readStore();
   const prev = store[meta.id];
+  /* No nó atual; nó cheio (10) → abre o seguinte com o resumo (local até
+     chegar o do Grok — `applyNodeSummary`). */
+  const placed = addMessage(
+    { exchanges: prev?.exchanges ?? [], nodes: prev?.nodes },
+    exchange,
+    anchor !== undefined ? { anchor } : {},
+  ).estudo;
+  const kept = recount({
+    exchanges: placed.exchanges.slice(-MAX_EXCHANGES),
+    nodes: placed.nodes,
+  });
   store[meta.id] = {
     ...meta,
     ...(meta.verses ? { verses: [...meta.verses] } : {}),
     createdAt: prev?.createdAt ?? exchange.at,
     updatedAt: exchange.at,
     archived: false,
-    exchanges: [...(prev?.exchanges ?? []), exchange].slice(-MAX_EXCHANGES),
+    exchanges: kept.exchanges,
+    ...(kept.nodes ? { nodes: kept.nodes } : {}),
   };
+  writeStore(store);
+}
+
+/**
+ * Nó limpo (« Nouveau thème », âncora fechada ou outro trecho bíblico): as
+ * mensagens seguintes já não levam o contexto das anteriores. Sem conversa
+ * ou com o nó atual ainda vazio e igual: nada.
+ */
+export function startTopic(
+  id: string,
+  motivo: Exclude<NodeReason, "inicio" | "limite">,
+  referencia?: string,
+): void {
+  const store = readStore();
+  const conversation = store[id];
+  if (!conversation) return;
+  const node = currentNode(conversation);
+  if (
+    node.contador_mensagens === 0 &&
+    node.motivo === motivo &&
+    node.referencia_biblica === referencia
+  ) {
+    return;
+  }
+  const next = startNode(conversation, {
+    motivo,
+    ...(referencia ? { referencia } : {}),
+  });
+  store[id] = { ...conversation, updatedAt: Date.now(), nodes: next.nodes };
+  writeStore(store);
+}
+
+/** Resumo do nó `fromNodeId` (Grok, em 2.º plano) → contexto do nó seguinte. */
+export function applyNodeSummary(
+  id: string,
+  fromNodeId: string,
+  summary: string,
+): void {
+  const store = readStore();
+  const conversation = store[id];
+  if (!conversation || !summary.trim()) return;
+  const next = applySummary(conversation, fromNodeId, summary);
+  if (next === conversation) return;
+  store[id] = { ...conversation, nodes: next.nodes };
   writeStore(store);
 }
 
@@ -214,7 +290,12 @@ export function updateExchange(
   const index = conversation?.exchanges.findIndex((e) => e.key === key) ?? -1;
   if (!conversation || index < 0) return false;
   const prev = conversation.exchanges[index]!;
-  const next: StudyExchangeRecord = { key, question: prev.question, at: prev.at };
+  const next: StudyExchangeRecord = {
+    key,
+    question: prev.question,
+    at: prev.at,
+    ...(prev.node ? { node: prev.node } : {}),
+  };
   if (patch.answer) next.answer = patch.answer;
   if (patch.status) next.status = patch.status;
   if (patch.status === "error" && patch.code) next.code = patch.code;
@@ -232,8 +313,9 @@ export function removeExchange(id: string, key: string): void {
   if (!conversation) return;
   const exchanges = conversation.exchanges.filter((e) => e.key !== key);
   if (exchanges.length === conversation.exchanges.length) return;
-  if (exchanges.length) store[id] = { ...conversation, exchanges };
-  else delete store[id];
+  if (exchanges.length) {
+    store[id] = { ...conversation, ...recount({ ...conversation, exchanges }) };
+  } else delete store[id];
   writeStore(store);
 }
 
@@ -250,7 +332,7 @@ export function truncateConversation(id: string, keep: number): void {
     store[id] = {
       ...conversation,
       updatedAt: Date.now(),
-      exchanges: conversation.exchanges.slice(0, keep),
+      ...recount({ ...conversation, exchanges: conversation.exchanges.slice(0, keep) }),
     };
   writeStore(store);
 }

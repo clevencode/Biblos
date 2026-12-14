@@ -38,6 +38,7 @@ import {
   newExchangeKey,
   recordExchange,
   removeExchange,
+  startTopic,
   subscribeConversations,
   truncateConversation,
   type ConversationMeta,
@@ -45,6 +46,16 @@ import {
 } from "../data/conversationStore";
 import { StudyAskBar } from "./StudyAskBar";
 import { runStudyExchange } from "./studyExchange";
+import {
+  contextFor,
+  summarizeFullNode,
+  useNodeDividers,
+} from "./contextFlow";
+import {
+  dismissReaderAnchor,
+  readReaderAnchor,
+  useReaderAnchor,
+} from "../data/readerAnchor";
 import {
   cancelEdit,
   startEdit,
@@ -54,7 +65,6 @@ import {
 import { AiChatDrawer } from "./AiChatDrawer";
 import {
   StudyThread,
-  answeredTurns,
   exchangeAnchor,
   threadOutline,
   exchangesFromRecords,
@@ -164,7 +174,11 @@ function askChat(
     reference: chatTitle(question),
   };
   const id = nextExchangeId(chat.thread);
-  const history = answeredTurns(chat.thread);
+  /* Âncora do leitor (passagem selecionada/capítulo): outra âncora abre um
+     nó limpo. Conversas de passagem já têm o próprio âmbito. */
+  const anchor = isPassageConversation(meta)
+    ? undefined
+    : (readReaderAnchor()?.label ?? null);
   /* Gravada já no pedido (demonstração não entra no histórico): ecrã
      primeiro, depois o histórico — o ouvinte encontra a troca viva. */
   const key = service.demo ? undefined : newExchangeKey();
@@ -178,29 +192,35 @@ function askChat(
     ],
   });
   if (key) {
-    recordExchange(meta, {
-      key,
-      question,
-      status: "pending",
-      ...(keep ? { answer: keep } : {}),
-      at: Date.now(),
-    });
+    recordExchange(
+      meta,
+      {
+        key,
+        question,
+        status: "pending",
+        ...(keep ? { answer: keep } : {}),
+        at: Date.now(),
+      },
+      anchor,
+    );
   }
+  const window = contextFor(meta.id, key, chat.thread);
+  const reference = isPassageConversation(meta) ? meta.reference : anchor;
   void runStudyExchange(
     meta.id,
     (options) =>
       service.chat(
         {
-          ...(isPassageConversation(meta) ? { reference: meta.reference } : {}),
+          ...(reference ? { reference } : {}),
           versionId: meta.versionId,
         },
         question,
-        history,
+        window,
         options,
       ),
     (patch) => settle(meta.id, id, patch),
     { record: key ? { conversationId: meta.id, key } : undefined, keep, question },
-  );
+  ).then(() => summarizeFullNode(meta.id, service));
 }
 
 /**
@@ -258,6 +278,11 @@ export function AiChatScreen({
   /* Barra: « parar » enquanto a resposta desta conversa é escrita; edição. */
   const scope = state.meta?.id ?? null;
   const generation = useStudyScope(scope);
+  /* Nós de contexto: divisores no fio; âncora do leitor por cima da barra. */
+  const nodes = useNodeDividers(state.saved ? scope : null);
+  const readerAnchor = useReaderAnchor();
+  const passageScoped = state.meta ? isPassageConversation(state.meta) : false;
+  const cardAnchor = passageScoped ? null : readerAnchor;
 
   /* « Voltar » (Android / Esc) fecha primeiro a gaveta. */
   useBackLayer(active && drawerOpen, () => setDrawerOpen(false));
@@ -392,6 +417,8 @@ export function AiChatScreen({
                   askChat(question, readBibleTextVersionPref(), service)
                 }
                 onOpenRef={onOpenRef}
+                dividers={nodes.dividers}
+                trailingDivider={nodes.trailingDivider}
                 onRetry={(failed) => retryChat(failed, service)}
                 onEdit={(exchange) => {
                   if (chat.meta)
@@ -431,6 +458,39 @@ export function AiChatScreen({
             </button>
           ) : null}
         </div>
+        {/* Contexto da próxima pergunta: trecho do leitor (✕ = tema limpo) e
+            « Nouveau thème » (nó limpo antes das 10 mensagens). */}
+        {cardAnchor || (scope && nodes.current > 0) ? (
+          <div className="ai-chat-context">
+            {cardAnchor ? (
+              <span className="ai-chat-anchor">
+                <span className="ai-chat-anchor-label">📖 {cardAnchor.label}</span>
+                <button
+                  type="button"
+                  className="ai-chat-anchor-close"
+                  aria-label={t("aiChat.anchorClose", { ref: cardAnchor.label })}
+                  onClick={() => {
+                    dismissReaderAnchor();
+                    if (scope) startTopic(scope, "tema");
+                  }}
+                >
+                  <YvIcon name="close" opsz={20} />
+                </button>
+              </span>
+            ) : null}
+            {scope && nodes.current > 0 ? (
+              <button
+                type="button"
+                className="ai-chat-new-topic"
+                disabled={generation.generating}
+                onClick={() => startTopic(scope, "tema", cardAnchor?.label)}
+              >
+                <YvIcon name="add" opsz={20} />
+                {t("aiChat.newTopic")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <StudyAskBar
           className="ai-chat-composer"
           placeholder={t("aiChat.placeholder")}

@@ -112,12 +112,18 @@ export function mockChatAnswer(question: string): VerseStudyAnswer {
   };
 }
 
+import { localSummary } from "../domain/contextNodes";
+
 export const mockVerseStudyService: VerseStudyService = {
   demo: true,
-  async ask(request, question, _history, options) {
+  async ask(request, question, _context, options) {
     return streamMock(mockStudyAnswer(request, question), options);
   },
-  async chat(_context, question, _history, options) {
+  async chat(_context, question, _window, options) {
     return streamMock(mockChatAnswer(question), options);
+  },
+  /* Demonstração: resumo local (as perguntas do nó). */
+  async summarize(turns) {
+    return localSummary(turns.map((turn) => ({ question: turn.question, at: 0 })));
   },
 };

@@ -45,7 +45,7 @@ check(
 );
 
 {
-  const answer = await mockVerseStudyService.chat({ versionId: "s21" }, "Le pardon ?", []);
+  const answer = await mockVerseStudyService.chat({ versionId: "s21" }, "Le pardon ?", { turns: [] });
   check("conversa geral (demo): resposta com referência", answer.text.includes("Le pardon ?") && answer.refs.length === 1);
 }
 
@@ -216,7 +216,7 @@ check(
   const patches: { status?: string; text?: string }[] = [];
   const done = await runStudyExchange(
     "s1",
-    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Le pardon ?", [], options),
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Le pardon ?", { turns: [] }, options),
     (p) => patches.push({ status: p.status, text: p.answer?.text }),
   );
   check(
@@ -230,7 +230,7 @@ check(
   const stopPatches: { status?: string; text?: string; stopped?: boolean }[] = [];
   const running = runStudyExchange(
     "s2",
-    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Une longue question ?", [], options),
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Une longue question ?", { turns: [] }, options),
     (p) => stopPatches.push({ status: p.status, text: p.answer?.text, stopped: p.answer?.stopped }),
   );
   check("a gerar: a barra mostra « parar »", gen.readStudyScope("s2").generating);
@@ -249,7 +249,7 @@ check(
   const early: string[] = [];
   const beforeText = runStudyExchange(
     "s3",
-    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Q", [], options),
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Q", { turns: [] }, options),
     (p) => early.push(p.status ?? ""),
   );
   gen.stopGeneration("s3");
@@ -367,7 +367,7 @@ check(
   /* A geração completa a troca gravada. */
   await runStudyExchange(
     "chat-req",
-    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Pourquoi ?", [], options),
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Pourquoi ?", { turns: [] }, options),
     () => {},
     { record: { conversationId: "chat-req", key: "q1" } },
   );
@@ -389,7 +389,7 @@ check(
   store.recordExchange(meta, { key: "q3", question: "Stop ?", status: "pending", at: at + 2 });
   const early = runStudyExchange(
     "chat-req",
-    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Stop ?", [], options),
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Stop ?", { turns: [] }, options),
     () => {},
     { record: { conversationId: "chat-req", key: "q3" } },
   );
@@ -549,6 +549,57 @@ check(
   /* Ações pós-resposta. */
   check("sugestões: « autre traduction » só com versículos citados", followUpsFor({ text: "a", refs: [] }).length === 2 && followUpsFor({ text: "a", refs: [{ label: "Jean 3.16", usfm: "JHN.3.16" }] }).length === 3);
   check("copiar: sem as marcas « > »", answerPlainText({ text: "A\n\n> « B » (Jean 1.1)", refs: [] }) === "A\n\n« B » (Jean 1.1)");
+}
+
+/* ——— Nós de contexto (Session Chunking): 10 mensagens por nó ——— */
+{
+  const nodes = await import("../src/features/ai-study/domain/contextNodes");
+  const { NODE_MAX_MESSAGES, addMessage, applySummary, contextWindow, currentNode, nodeBreaks, nodesOf } = nodes;
+  type Msg = { key: string; node?: string; question: string; answer?: { text: string }; at: number };
+  let estudo: { exchanges: Msg[]; nodes?: import("../src/features/ai-study/domain/contextNodes").NoContexto[] } = { exchanges: [] };
+  const msg = (i: number): Msg => ({ key: `k${i}`, question: `Q${i}`, answer: { text: `R${i}` }, at: 1000 + i });
+  for (let i = 1; i <= 10; i += 1) estudo = addMessage(estudo, msg(i)).estudo;
+  check("10 mensagens: um só nó", nodesOf(estudo).length === 1 && currentNode(estudo).contador_mensagens === 10);
+
+  /* O teste pedido: a 11.ª mensagem cria um nó novo e a janela enviada à API não passa do limite. */
+  const eleventh = addMessage(estudo, { ...msg(11), answer: undefined });
+  estudo = eleventh.estudo;
+  const window11 = contextWindow(estudo, "k11");
+  check(
+    "11.ª mensagem → nó novo (« limite ») com o resumo do anterior",
+    eleventh.created && nodesOf(estudo).length === 2 && eleventh.node.motivo === "limite" &&
+      eleventh.node.contador_mensagens === 1 && Boolean(eleventh.node.resumo_anterior),
+  );
+  check(
+    "janela da 11.ª: só o resumo + trocas do nó atual (nenhuma das 10 anteriores)",
+    window11.turns.length === 0 && window11.summary === eleventh.node.resumo_anterior,
+  );
+  for (let i = 12; i <= 25; i += 1) {
+    estudo = addMessage(estudo, msg(i)).estudo;
+    const sent = contextWindow(estudo, `k${i}`);
+    if (sent.turns.length > NODE_MAX_MESSAGES - 1) check(`janela ≤ ${NODE_MAX_MESSAGES - 1} trocas`, false, String(sent.turns.length));
+  }
+  check("janela nunca passa de 9 trocas + pergunta (3 nós em 25 mensagens)", nodesOf(estudo).length === 3);
+  check("divisores: um por nó novo", nodeBreaks(estudo).map((b) => b.beforeIndex).join(",") === "10,20");
+
+  /* Resumo do Grok chega depois da 11.ª: substitui o resumo local. */
+  const firstId = nodesOf(estudo)[0]!.id;
+  const withGrok = applySummary(estudo, firstId, "Jean 3.16 : l'amour de Dieu\nLigne 2\nLigne 3\nLigne 4");
+  check("resumo do Grok substitui o local (≤ 3 linhas)", nodesOf(withGrok)[1]!.resumo_anterior === "Jean 3.16 : l'amour de Dieu\nLigne 2\nLigne 3");
+
+  /* Âncora: outro trecho bíblico → nó limpo; fechar (null) → tema. */
+  let anchored: typeof estudo = { exchanges: [] };
+  anchored = addMessage(anchored, msg(1), { anchor: "Jean 3" }).estudo;
+  anchored = addMessage(anchored, msg(2), { anchor: "Jean 3" }).estudo;
+  const moved = addMessage(anchored, msg(3), { anchor: "Romains 8.28" });
+  check("outro trecho → nó « ancora » limpo", moved.created && moved.node.motivo === "ancora" && moved.node.referencia_biblica === "Romains 8.28" && contextWindow(moved.estudo, "k3").turns.length === 0);
+  const closed = addMessage(moved.estudo, msg(4), { anchor: null });
+  check("cartão fechado → nó « tema » sem referência", closed.created && closed.node.motivo === "tema" && !closed.node.referencia_biblica);
+
+  /* Conversa antiga (sem nós): nó implícito, nada se perde. */
+  const legacy = { exchanges: Array.from({ length: 12 }, (_, i) => ({ question: `Q${i}`, answer: { text: "R" }, at: i })) };
+  const migrated = addMessage(legacy, { question: "Nova", at: 99 });
+  check("conversa antiga: 12 trocas no nó n0, a seguinte abre nó novo", migrated.created && nodesOf(migrated.estudo)[0]!.id === "n0" && nodesOf(migrated.estudo)[0]!.contador_mensagens === 12);
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

@@ -440,6 +440,9 @@ export type UiCopyKey =
   | "study.ai.partial"
   | "aiChat.outline"
   | "aiChat.jumpLatest"
+  | "aiChat.nodeRenewed"
+  | "aiChat.newTopic"
+  | "aiChat.anchorClose"
   | "study.ai.copy"
   | "study.ai.copied"
   | "study.ai.edit"
@@ -977,6 +980,9 @@ const FR: Dict = {
   "study.ai.partial": "Réponse incomplète. {reason}",
   "aiChat.outline": "Sommaire",
   "aiChat.jumpLatest": "Nouvelle réponse",
+  "aiChat.nodeRenewed": "Contexte renouvelé",
+  "aiChat.newTopic": "Nouveau thème",
+  "aiChat.anchorClose": "Retirer {ref} de la conversation",
   "study.ai.copy": "Copier",
   "study.ai.copied": "Copié",
   "study.ai.edit": "Modifier",
@@ -1515,6 +1521,9 @@ const HT: Dict = {
   "study.ai.partial": "Repons lan pa fini. {reason}",
   "aiChat.outline": "Somè",
   "aiChat.jumpLatest": "Nouvo repons",
+  "aiChat.nodeRenewed": "Kontèks renouvle",
+  "aiChat.newTopic": "Nouvo tèm",
+  "aiChat.anchorClose": "Retire {ref} nan konvèsasyon an",
   "study.ai.copy": "Kopye",
   "study.ai.copied": "Kopye !",
   "study.ai.edit": "Modifye",

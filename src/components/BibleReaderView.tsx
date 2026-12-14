@@ -42,6 +42,10 @@ import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub, type VerseTab } from "./VerseTabsHub";
 import {
+  publishChapterAnchor,
+  publishSelectionAnchor,
+} from "../features/ai-study/data/readerAnchor";
+import {
   studySelectionScope,
   type StudyAskRequest,
 } from "../features/ai-study/domain/studyScope";
@@ -3139,6 +3143,26 @@ export function BibleReaderView({
     ? selectionUsfm(bookId, chapterId, selectedVerses)
     : "";
   const shareVerseText = selectedVerseText;
+
+  /* Âncora da conversa IA: a seleção (ou o capítulo, ao mudar de capítulo). */
+  const anchorBookTitle = selectedBook?.title ?? bookId;
+  useEffect(() => {
+    if (!shareUsfm || !shareRefLabel) return;
+    publishSelectionAnchor({
+      label: shareRefLabel,
+      usfm: shareUsfm,
+      chapter: chapterUsfm(bookId, chapterId),
+    });
+  }, [shareUsfm, shareRefLabel, bookId, chapterId]);
+  useEffect(() => {
+    if (!bookId || !chapterId) return;
+    const chapter = chapterUsfm(bookId, chapterId);
+    publishChapterAnchor({
+      label: `${anchorBookTitle} ${chapterId}`,
+      usfm: chapter,
+      chapter,
+    });
+  }, [bookId, chapterId, anchorBookTitle]);
   /** Imagem de partilha: preferências atuais do leitor, sem opções na folha. */
   const shareVerseCard = useMemo<VerseShareImageInput | null>(() => {
     if (!selectedVerses.length || !passage?.verses) return null;

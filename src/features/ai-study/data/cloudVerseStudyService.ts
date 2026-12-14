@@ -16,6 +16,7 @@ import {
   type StudyChatContext,
   type StudyErrorCode,
   type StudyStreamOptions,
+  type StudyContextWindow,
   type StudyTurn,
   type VerseStudyAnswer,
   type VerseStudyRequest,
@@ -29,6 +30,7 @@ import { buildReaderProfile } from "./readerProfile";
 import { readAiPersonalization } from "./conversationStore";
 import { answerFromText } from "../domain/answerText";
 import { readStudyStream } from "../domain/studyStream";
+import { NODE_MAX_MESSAGES, SUMMARY_MAX_CHARS, cleanSummary } from "../domain/contextNodes";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
 export const VERSE_TEXT_MAX = 1500;
@@ -43,7 +45,8 @@ function codeForStatus(status: number): StudyErrorCode {
 
 /** Espelha LIMITS do servidor (pergunta e contexto da conversa). */
 const QUESTION_MAX = 500;
-const HISTORY_TURNS = 4;
+/** Trocas por pedido: as do nó atual (≤ NODE_MAX_MESSAGES − 1). */
+const HISTORY_TURNS = NODE_MAX_MESSAGES - 1;
 const HISTORY_ANSWER_MAX = 800;
 
 /** Passagem enviado com a pergunta (nada na conversa geral). */
@@ -53,14 +56,19 @@ type StudyPassage = {
   versionId: string;
 };
 
-/** Pergunta + últimas trocas, cortadas aos limites do servidor. */
-function conversationBody(question: string, history: readonly StudyTurn[]) {
+function turnsBody(turns: readonly StudyTurn[]) {
+  return turns.slice(-HISTORY_TURNS).map((turn) => ({
+    question: turn.question.slice(0, QUESTION_MAX),
+    answer: turn.answer.slice(0, HISTORY_ANSWER_MAX),
+  }));
+}
+
+/** Pergunta + janela do nó (resumo do anterior + trocas deste), aos limites do servidor. */
+function conversationBody(question: string, window: StudyContextWindow) {
   return {
     question: question.trim().slice(0, QUESTION_MAX),
-    history: history.slice(-HISTORY_TURNS).map((turn) => ({
-      question: turn.question.slice(0, QUESTION_MAX),
-      answer: turn.answer.slice(0, HISTORY_ANSWER_MAX),
-    })),
+    ...(window.summary ? { summary: window.summary.slice(0, SUMMARY_MAX_CHARS) } : {}),
+    history: turnsBody(window.turns),
   };
 }
 
@@ -90,7 +98,7 @@ function abortError(): Error {
 async function postStudy(
   passage: StudyPassage,
   question: string,
-  history: readonly StudyTurn[],
+  window: StudyContextWindow,
   { signal, onText }: StudyStreamOptions = {},
 ): Promise<VerseStudyAnswer> {
   /* Só admin: o servidor verifica este ID token (claim `admin`); em dev local
@@ -144,7 +152,7 @@ async function postStudy(
           ...(readAiPersonalization()
             ? { profile: buildReaderProfile(passage.versionId) }
             : {}),
-          ...conversationBody(question, history),
+          ...conversationBody(question, window),
         }),
         signal: controller.signal,
       });
@@ -185,10 +193,62 @@ async function postStudy(
   }
 }
 
+/** Tempo máximo do resumo (pedido curto, em 2.º plano). */
+const SUMMARY_TIMEOUT_MS = 20_000;
+
+/**
+ * Resumo de um nó cheio (`mode: "summarize"`, resposta JSON curta). Falhas
+ * → StudyServiceError: quem chama usa o resumo local.
+ */
+async function postSummary(
+  turns: readonly StudyTurn[],
+  previousSummary?: string,
+): Promise<string> {
+  const idToken = await aiStudyIdToken().catch(() => null);
+  if (!idToken && !AI_STUDY_DEV_OPEN) throw new StudyServiceError("forbidden");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SUMMARY_TIMEOUT_MS);
+  try {
+    const response = await fetch(apiUrl("/api/bible-study"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+      },
+      body: JSON.stringify({
+        mode: "summarize",
+        ...(previousSummary
+          ? { summary: previousSummary.slice(0, SUMMARY_MAX_CHARS) }
+          : {}),
+        history: turns.slice(-NODE_MAX_MESSAGES).map((turn) => ({
+          question: turn.question.slice(0, QUESTION_MAX),
+          answer: turn.answer.slice(0, HISTORY_ANSWER_MAX),
+        })),
+      }),
+      signal: controller.signal,
+    });
+    const { data } = await readApiJson<{ summary?: string; error?: string }>(
+      response,
+    );
+    if (!response.ok) {
+      throw new StudyServiceError(codeForStatus(response.status), data?.error);
+    }
+    const summary = cleanSummary(String(data?.summary ?? ""));
+    if (!summary) throw new StudyServiceError("failed");
+    return summary;
+  } catch (error) {
+    throw error instanceof StudyServiceError
+      ? error
+      : new StudyServiceError("network");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const cloudVerseStudyService: VerseStudyService = {
   demo: false,
 
-  async ask(request: VerseStudyRequest, question, history, options) {
+  async ask(request: VerseStudyRequest, question, context, options) {
     const verseText = request.verseText.trim().slice(0, VERSE_TEXT_MAX);
     if (!verseText) throw new StudyServiceError("invalid");
     return postStudy(
@@ -198,12 +258,16 @@ export const cloudVerseStudyService: VerseStudyService = {
         versionId: request.versionId,
       },
       question,
-      history,
+      context,
       options,
     );
   },
 
-  chat(context: StudyChatContext, question, history, options) {
-    return postStudy(context, question, history, options);
+  chat(context: StudyChatContext, question, window, options) {
+    return postStudy(context, question, window, options);
+  },
+
+  summarize(turns, previousSummary) {
+    return postSummary(turns, previousSummary);
   },
 };
