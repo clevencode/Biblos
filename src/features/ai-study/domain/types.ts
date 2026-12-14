@@ -49,6 +49,8 @@ export type StudyContextWindow = {
 /** Falhas que a UI distingue (mensagem própria por código, FR/HT). */
 export type StudyErrorCode =
   | "unavailable"
+  /** Serviço momentaneamente sobrecarregado (xAI ocupado, 502/503/504). */
+  | "busy"
   | "rate_limited"
   | "invalid"
   | "network"
@@ -57,10 +59,13 @@ export type StudyErrorCode =
 
 export class StudyServiceError extends Error {
   readonly code: StudyErrorCode;
-  constructor(code: StudyErrorCode, message?: string) {
+  /** `Retry-After` do servidor (429/503), em ms: quando voltar a tentar. */
+  readonly retryAfterMs?: number;
+  constructor(code: StudyErrorCode, message?: string, retryAfterMs?: number) {
     super(message ?? code);
     this.name = "StudyServiceError";
     this.code = code;
+    if (retryAfterMs != null) this.retryAfterMs = retryAfterMs;
   }
 }
 

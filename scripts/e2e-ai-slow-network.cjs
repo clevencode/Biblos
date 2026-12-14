@@ -1,5 +1,8 @@
 /**
  * Verificação headless da UX de geração com rede lenta/instável (chat IA).
+ * Cenários: 1.º byte lento, pausa a meio, queda a meio, falha e nova
+ * tentativa, servidor inalcançável, aparelho offline (fila até a rede
+ * voltar), ocupado com Retry-After, limite com Retry-After longo, parar.
  * Não entra no portão (precisa do servidor de dev); correr à mão:
  *   VITE_AI_STUDY=cloud npx vite --port 5173   (noutro terminal)
  *   node scripts/e2e-ai-slow-network.cjs [pasta-dos-prints] [cenário]
@@ -21,8 +24,14 @@ const scenarios = {
   dropMidStream: { steps: [['wait', 800], ['delta', 'Texte déjà reçu avant la coupure. '], ['wait', 1500], ['drop']] },
   // falha de rede antes do 1.º byte na 1.ª tentativa; a 2.ª funciona
   failThenRetry: { attempts: [{ steps: [['wait', 1500], ['reject']] }, { steps: [['wait', 700], ['delta', 'Réponse après nouvelle tentative.'], ['done']] }] },
-  // offline: todas as tentativas falham
-  offline: { attempts: [{ steps: [['wait', 1200], ['reject']] }, { steps: [['wait', 1200], ['reject']] }] },
+  // servidor responde mas a rede some: todas as tentativas falham (onLine continua true)
+  serverUnreachable: { attempts: [{ steps: [['wait', 1200], ['reject']] }] },
+  // aparelho offline (navigator.onLine = false) ao perguntar; rede volta aos 5 s
+  deviceOffline: { offlineFor: 5000, steps: [['wait', 500], ['delta', 'Réponse envoyée au retour du réseau.'], ['done']] },
+  // xAI ocupado: 503 + Retry-After 2 s, depois responde
+  busyRetryAfter: { attempts: [{ steps: [['http', 503, '2']] }, { steps: [['wait', 300], ['delta', 'Réponse après la surcharge.'], ['done']] }] },
+  // limite: 429 + Retry-After 95 s → erro com o tempo, sem esperar sozinho
+  rateLimitedLong: { attempts: [{ steps: [['http', 429, '95']] }] },
   // espera longa e o leitor carrega em « parar » aos 4 s
   stopWhileWaiting: { stopAt: 4000, steps: [['wait', 20000], ['delta', 'trop tard'], ['done']] },
   // texto a meio e « parar »
@@ -45,10 +54,12 @@ const init = (scenario) => {
     return (async () => {
       // antes do 1.º byte: esperas e falhas acontecem antes da Response
       let i = 0;
+      if (!navigator.onLine) throw new TypeError('Failed to fetch');
       for (; i < plan.steps.length; i++) {
-        const [kind, arg] = plan.steps[i];
+        const [kind, arg, extra] = plan.steps[i];
         if (kind === 'wait') await sleep(arg);
         else if (kind === 'reject') throw new TypeError('Failed to fetch');
+        else if (kind === 'http') return new Response(JSON.stringify({ ok: false, error: 'x' }), { status: arg, headers: { 'content-type': 'application/json', 'retry-after': extra } });
         else break;
       }
       const rest = plan.steps.slice(i);
@@ -72,6 +83,7 @@ const snap = () => {
   const last = [...document.querySelectorAll('.ai-chat .ai-study-exchange')].at(-1);
   const txt = (sel) => last?.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 90) ?? null;
   return {
+    online: navigator.onLine,
     loading: txt('.ai-study-loading'),
     status: txt('.ai-study-status'),
     answer: txt('.ai-study-answer'),
@@ -99,8 +111,10 @@ const snap = () => {
     await p.click('.mode-tabs-item[aria-label="IA"]');
     await p.waitForTimeout(600);
     await p.fill('.ai-chat-main input', 'Que dit Jésus sur le pardon ?');
+    if (scenario.offlineFor) await p.context().setOffline(true);
     await p.keyboard.press('Enter');
     const t0 = Date.now();
+    if (scenario.offlineFor) setTimeout(() => p.context().setOffline(false).catch(() => {}), scenario.offlineFor);
     const log = [];
     let last = '';
     let shot = 0;

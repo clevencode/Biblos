@@ -15928,6 +15928,21 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   margin: 0;
 }
 
+/* À espera da rede / de nova tentativa: ícone + texto, esqueleto parado. */
+.ai-study-loading.is-waiting .ai-study-stage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-study-wait-icon {
+  flex: 0 0 auto;
+}
+
+.ai-study-loading.is-waiting .ai-study-skel {
+  animation: none;
+}
+
 .ai-study-skeleton {
   display: grid;
   gap: 10px;

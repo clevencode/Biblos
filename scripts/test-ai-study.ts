@@ -481,11 +481,52 @@ check(
     "chat-net-auto2",
     () => {
       calls2 += 1;
-      return Promise.reject(new StudyServiceError("rate_limited"));
+      return Promise.reject(new StudyServiceError("forbidden"));
     },
     () => {},
   );
-  check("outros erros: sem repetição automática", calls2 === 1);
+  check("erros não transitórios (acesso, pedido inválido): sem repetição automática", calls2 === 1);
+
+  /* 429 com Retry-After longo (> 20 s): não espera sozinho — diz quando voltar. */
+  let calls3 = 0;
+  let lastPatch: Record<string, unknown> = {};
+  await runStudyExchange(
+    "chat-net-auto3",
+    () => {
+      calls3 += 1;
+      return Promise.reject(new StudyServiceError("rate_limited", "x", 95_000));
+    },
+    (patch) => (lastPatch = { ...lastPatch, ...patch }),
+  );
+  const retryAt = lastPatch.retryAt as number;
+  const { errorText } = await import("../src/features/ai-study/presentation/StudyThread");
+  const tx = (k: string, v?: Record<string, string>) => `${k}|${v?.time ?? ""}`;
+  check(
+    "429 com Retry-After longo: sem espera automática, erro com « dans 2 min »; depois do prazo, mensagem geral",
+    calls3 === 1 && lastPatch.status === "error" && retryAt > Date.now() + 90_000 &&
+      errorText({ code: "rate_limited", retryAt }, tx as never) === "study.ai.err.retryIn|2 min" &&
+      errorText({ code: "rate_limited", retryAt }, tx as never, retryAt + 1) === "study.ai.err.rateLimited|",
+  );
+
+  /* Ocupado (503 + Retry-After curto): espera o indicado e repete, visível. */
+  let calls4 = 0;
+  const waits: unknown[] = [];
+  const t4 = Date.now();
+  const busyAnswer = await runStudyExchange(
+    "chat-net-auto4",
+    async () => {
+      calls4 += 1;
+      if (calls4 === 1) throw new StudyServiceError("busy", "x", 300);
+      return { text: "Enfin", refs: [] };
+    },
+    (patch) => { if ("wait" in patch) waits.push(patch.wait); },
+  );
+  const waited = Date.now() - t4;
+  check(
+    "ocupado com Retry-After curto: espera o indicado, mostra a espera e repete",
+    busyAnswer?.text === "Enfin" && calls4 === 2 && waited >= 280 &&
+      (waits[0] as { reason?: string })?.reason === "retry" && waits.at(-1) === undefined,
+  );
 
   /* Sommaire: perguntas + títulos de secção. */
   const outline = threadOutline([
@@ -643,6 +684,60 @@ check(
     "resumo falhou → nó seguinte com resumo local; pedido único",
     calls === 1 && nodesOf(conv).length === 2 && currentNode(conv).motivo === "limite" && /Sujet 10/.test(currentNode(conv).resumo_anterior ?? ""),
   );
+}
+
+/* Política de novas tentativas (pura) e fila offline. */
+{
+  const policy = await import("../src/features/ai-study/domain/retryPolicy");
+  const { StudyServiceError } = await import("../src/features/ai-study/domain/types");
+  const net = new StudyServiceError("network");
+  check("backoff exponencial com jitter e teto de tentativas",
+    policy.retryDelay(net, 0, () => 0) === 750 && policy.retryDelay(net, 0, () => 1) === 1500 &&
+    policy.retryDelay(net, 1, () => 1) === 3000 && policy.retryDelay(net, policy.MAX_AUTO_RETRIES) === null);
+  check("Retry-After manda (segundos e data HTTP); longo demais → o leitor decide",
+    policy.retryDelay(new StudyServiceError("busy", "", 4000), 0) === 4000 &&
+    policy.retryDelay(new StudyServiceError("rate_limited", "", 60_000), 0) === null &&
+    policy.parseRetryAfter("5") === 5000 && policy.parseRetryAfter(new Date(10_000).toUTCString(), 4000) === 6000 &&
+    policy.parseRetryAfter("abc") === undefined);
+  check("não transitórios nunca repetem", ["forbidden", "invalid", "unavailable"].every((c) => policy.retryDelay(new StudyServiceError(c as never), 0) === null));
+
+  /* Sem rede: a pergunta espera (estado visível) e parte quando a rede volta. */
+  const { runStudyExchange } = await import("../src/features/ai-study/presentation/studyExchange");
+  const g = globalThis as { navigator?: unknown; window?: unknown };
+  const savedNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const savedWin = g.window;
+  const state = { onLine: false };
+  Object.defineProperty(globalThis, "navigator", { value: state, configurable: true });
+  const win = new EventTarget();
+  g.window = win;
+  let sent = 0;
+  const seen: string[] = [];
+  const run = runStudyExchange(
+    "chat-offline",
+    async () => { sent += 1; return { text: "Arrivée", refs: [] }; },
+    (patch) => { const w = (patch as { wait?: { reason: string } }).wait; if ("wait" in patch) seen.push(w ? w.reason : "fim"); },
+  );
+  await new Promise((r) => setTimeout(r, 60));
+  const waitedOffline = sent === 0 && seen[0] === "offline";
+  state.onLine = true;
+  win.dispatchEvent(new Event("online"));
+  const offlineAnswer = await run;
+  check("offline: pergunta em espera (sem pedido) e enviada quando a rede volta", waitedOffline && sent === 1 && offlineAnswer?.text === "Arrivée" && seen.includes("fim"));
+
+  /* Parar durante a espera offline → « parada », sem pedido. */
+  state.onLine = false;
+  const gen = await import("../src/features/ai-study/data/studyGeneration");
+  let sent2 = 0;
+  let final2: Record<string, unknown> = {};
+  const run2 = runStudyExchange("chat-offline-stop", async () => { sent2 += 1; return { text: "x", refs: [] }; }, (patch) => (final2 = { ...final2, ...patch }));
+  await new Promise((r) => setTimeout(r, 40));
+  gen.stopGeneration("chat-offline-stop");
+  await run2;
+  check("offline + parar: cancelada sem enviar", sent2 === 0 && final2.status === "stopped");
+
+  if (savedNav) Object.defineProperty(globalThis, "navigator", savedNav);
+  else delete (globalThis as { navigator?: unknown }).navigator;
+  g.window = savedWin;
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

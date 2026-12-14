@@ -58,6 +58,9 @@ const DEFAULT_ORIGINS = [
   "capacitor://localhost",
 ];
 
+/** xAI ocupado (429/503): `Retry-After` sugerido ao cliente, em segundos. */
+const XAI_BUSY_RETRY_S = 3;
+
 /** Resumo de um nó (≤ 3 linhas): curto, sem streaming. */
 const SUMMARY_MAX_TOKENS = 300;
 const SUMMARY_TIMEOUT_MS = 20_000;
@@ -165,11 +168,14 @@ export async function handleBibleStudy(req, res, options = {}) {
   }
   const summarize = body?.mode === "summarize";
   const who = user.uid || clientIp(req);
-  const allowed = summarize
-    ? allowSummary(who)
-    : allowPerMinute(who) && allowRequest(who);
-  if (!allowed) {
-    send(429, { ok: false, error: "Trop de demandes : réessayez dans quelques minutes." });
+  const limiters = summarize ? [allowSummary] : [allowPerMinute, allowRequest];
+  const blocked = limiters.find((allow) => !allow(who));
+  if (blocked) {
+    /* Quando a janela abre: o cliente espera sozinho se for curto (≤ 20 s)
+       ou diz ao leitor quanto falta (RFC 9110 Retry-After). */
+    const seconds = Math.max(1, Math.ceil(blocked.retryAfterMs(who) / 1000));
+    res.setHeader("Retry-After", String(seconds));
+    send(429, { ok: false, error: "Trop de demandes : réessayez plus tard." });
     return;
   }
 
@@ -232,7 +238,9 @@ export async function handleBibleStudy(req, res, options = {}) {
     if (upstream.signal.aborted) return;
     const status = err instanceof OpenAI.APIError ? err.status : undefined;
     console.error("[bible-study] échec xAI", { status, name: err?.name });
-    if (status === 429) {
+    if (status === 429 || status === 503) {
+      /* xAI sobrecarregado: transitório — o cliente volta a tentar sozinho. */
+      res.setHeader("Retry-After", String(XAI_BUSY_RETRY_S));
       send(503, { ok: false, error: "Le service est très sollicité : réessayez bientôt." });
       return;
     }

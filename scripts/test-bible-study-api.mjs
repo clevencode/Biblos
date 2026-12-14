@@ -72,6 +72,11 @@ check("rate limit por chave e janela", () => {
   assert.equal(allow("ip"), true);
   assert.equal(allow("ip"), true);
   assert.equal(allow("ip"), false);
+  /* Retry-After: a janela abre quando o pedido mais antigo sai dela. */
+  t = 400;
+  assert.equal(allow.retryAfterMs("ip"), 600);
+  assert.equal(allow.retryAfterMs("outro"), 0);
+  t = 0;
   assert.equal(allow("outro"), true);
   t = 1001;
   assert.equal(allow("ip"), true);
@@ -469,6 +474,8 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   const err = new OpenAI.APIError(429, {}, "busy", new Headers());
   await handleBibleStudy(streamReq(), busy, { env: keyEnv, devAuthBypass: true, client: fakeClient([], { failWith: err }) });
   assert.equal(busy.statusCode, 503);
+  /* xAI ocupado é transitório: Retry-After curto para o cliente repetir. */
+  assert.equal(busy.headers["retry-after"], "3");
   passed += 1;
   console.log("PASS streaming: resposta vazia → « error »; xAI 429 antes do fluxo → 503 JSON");
 }
@@ -521,12 +528,15 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
 {
   /* Ciclo do cliente: pedidos seguidos do mesmo utilizador → 429 no mesmo minuto. */
   const statuses = [];
+  let lastRes;
   for (let i = 0; i < 10; i += 1) {
     const res = streamRes();
     await handleBibleStudy(streamReq(), res, { env: keyEnv, devAuthBypass: true, client: fakeClient(["ok"]) });
     statuses.push(res.statusCode);
+    lastRes = res;
   }
   assert.equal(statuses.at(-1), 429);
+  assert.ok(Number(lastRes.headers["retry-after"]) >= 1 && Number(lastRes.headers["retry-after"]) <= 60);
   passed += 1;
   console.log("PASS limite por minuto: pedidos em ciclo → 429");
 }

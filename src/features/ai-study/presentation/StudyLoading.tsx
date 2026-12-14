@@ -6,6 +6,7 @@
  * dizer « a redigir » quando nada está a chegar.
  */
 import { useEffect, useState } from "react";
+import { YvIcon } from "../../../components/YvIcon";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 
@@ -29,13 +30,51 @@ function useStage(count: number): number {
   return stage;
 }
 
-export function StudyLoading({ slow = false }: { slow?: boolean }) {
+/** Segundos até `until` (atualizado a cada segundo). */
+function useCountdown(until: number | undefined): number {
+  const left = () => (until ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : 0);
+  const [seconds, setSeconds] = useState(left);
+  useEffect(() => {
+    if (!until) return;
+    setSeconds(left());
+    const timer = setInterval(() => setSeconds(left()), 1000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [until]);
+  return seconds;
+}
+
+type Wait = { reason: "offline" } | { reason: "retry"; until: number };
+
+export function StudyLoading({
+  slow = false,
+  wait,
+}: {
+  slow?: boolean;
+  /** Sem rede (fila) ou nova tentativa marcada: substitui a etapa. */
+  wait?: Wait;
+}) {
   const { t } = useUiLocale();
   const stage = useStage(ANSWER_STAGES.length);
+  const seconds = useCountdown(wait?.reason === "retry" ? wait.until : undefined);
+  const note = wait
+    ? wait.reason === "offline"
+      ? t("study.ai.waitOffline")
+      : t("study.ai.retryIn", { seconds: String(Math.max(1, seconds)) })
+    : slow
+      ? t("study.ai.slow")
+      : t(ANSWER_STAGES[stage]!);
   return (
-    <div className="ai-study-loading" role="status" aria-live="polite">
+    <div
+      className={`ai-study-loading${wait ? " is-waiting" : ""}`}
+      role="status"
+      aria-live="polite"
+    >
       <p className="ai-study-muted ai-study-stage">
-        {slow ? t("study.ai.slow") : t(ANSWER_STAGES[stage]!)}
+        {wait?.reason === "offline" ? (
+          <YvIcon name="cloud_off" opsz={20} className="ai-study-wait-icon" />
+        ) : null}
+        {note}
       </p>
       <div className="ai-study-skeleton" aria-hidden="true">
         <span className="ai-study-skel" />

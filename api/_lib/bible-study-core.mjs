@@ -485,10 +485,14 @@ export function buildChatMessages({
   return messages;
 }
 
-/** Limite simples por IP (memória da instância — best effort em serverless). */
+/**
+ * Limite simples por chave (memória da instância — best effort em
+ * serverless). `allow.retryAfterMs(key)`: quanto falta para a janela abrir
+ * (para o cabeçalho `Retry-After` do 429).
+ */
 export function createRateLimiter({ max, windowMs, now = () => Date.now() }) {
   const hits = new Map();
-  return (key) => {
+  const allow = (key) => {
     const t = now();
     const recent = (hits.get(key) ?? []).filter((at) => t - at < windowMs);
     if (recent.length >= max) {
@@ -500,4 +504,11 @@ export function createRateLimiter({ max, windowMs, now = () => Date.now() }) {
     if (hits.size > 5000) hits.clear();
     return true;
   };
+  allow.retryAfterMs = (key) => {
+    const t = now();
+    const recent = (hits.get(key) ?? []).filter((at) => t - at < windowMs);
+    if (recent.length < max) return 0;
+    return Math.max(0, recent[recent.length - max] + windowMs - t);
+  };
+  return allow;
 }

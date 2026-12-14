@@ -80,8 +80,9 @@ manual — o teste em dispositivo continua do utilizador). Recolher sempre:
   `content-visibility`), vazio, erro, 360px de largura;
 - screenshot lido pelo agente (não só "correu sem exceção").
 - Geração da IA (pedir/streaming/erros): `scripts/e2e-ai-slow-network.cjs`
-  — 7 cenários de rede (1.º byte lento, pausa a meio, queda a meio, falha e
-  nova tentativa, offline, parar à espera, parar a meio).
+  — 11 cenários de rede (1.º byte lento, pausa a meio, queda a meio, falha e
+  nova tentativa, servidor inalcançável, aparelho offline com fila, ocupado
+  com Retry-After, limite longo, parar à espera, parar a meio).
 
 **Regras:**
 - **Sinal ignorado = erro escondido.** Aviso, falha intermitente, valor

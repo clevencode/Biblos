@@ -25,6 +25,7 @@ import {
 import { studyReferenceLabel } from "./mockVerseStudyService";
 import { AI_STUDY_DEV_OPEN, aiStudyIdToken } from "./aiStudyAccess";
 import { readMemoryTags, readTopicTag } from "../domain/memoryTags";
+import { parseRetryAfter } from "../domain/retryPolicy";
 import { applyMemoryTags } from "./aiMemory";
 import { buildReaderProfile } from "./readerProfile";
 import { readAiPersonalization } from "./conversationStore";
@@ -35,12 +36,30 @@ import { NODE_MAX_MESSAGES, SUMMARY_MAX_CHARS, cleanSummary } from "../domain/co
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
 export const VERSE_TEXT_MAX = 1500;
 
-function codeForStatus(status: number): StudyErrorCode {
+/**
+ * Código HTTP → código da UI. 503 com `Retry-After` = ocupado (transitório);
+ * 503 sem ele = IA não configurada no servidor (não adianta repetir).
+ */
+function codeForStatus(status: number, retryAfter?: number): StudyErrorCode {
   if (status === 401 || status === 403) return "forbidden";
   if (status === 429) return "rate_limited";
   if (status === 400 || status === 413 || status === 415) return "invalid";
-  if (status === 503) return "unavailable";
+  if (status === 503) return retryAfter != null ? "busy" : "unavailable";
+  if (status === 502 || status === 504) return "busy";
   return "failed";
+}
+
+/** Resposta de erro → StudyServiceError com o código e o `Retry-After`. */
+async function errorFromResponse(response: Response): Promise<StudyServiceError> {
+  const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
+  const { data } = await readApiJson<{ error?: string }>(response).catch(() => ({
+    data: null,
+  }));
+  return new StudyServiceError(
+    codeForStatus(response.status, retryAfter),
+    data?.error,
+    retryAfter,
+  );
 }
 
 /** Espelha LIMITS do servidor (pergunta e contexto da conversa). */
@@ -160,12 +179,7 @@ async function postStudy(
       return fail(error);
     }
 
-    if (!response.ok) {
-      const { data } = await readApiJson<{ error?: string }>(response).catch(
-        () => ({ data: null }),
-      );
-      throw new StudyServiceError(codeForStatus(response.status), data?.error);
-    }
+    if (!response.ok) throw await errorFromResponse(response);
 
     let result: { raw: string; done: boolean };
     try {
@@ -230,12 +244,10 @@ async function postSummary(
       }),
       signal: controller.signal,
     });
+    if (!response.ok) throw await errorFromResponse(response);
     const { data } = await readApiJson<{ summary?: string; error?: string }>(
       response,
     );
-    if (!response.ok) {
-      throw new StudyServiceError(codeForStatus(response.status), data?.error);
-    }
     const summary = cleanSummary(String(data?.summary ?? ""));
     if (!summary) throw new StudyServiceError("failed");
     return summary;

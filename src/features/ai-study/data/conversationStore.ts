@@ -56,6 +56,8 @@ export type StudyExchangeRecord = {
   answer?: VerseStudyAnswer;
   status?: "pending" | "error" | "stopped";
   code?: StudyErrorCode;
+  /** Erro com `Retry-After`: a partir de quando se pode voltar a tentar (ms). */
+  retryAt?: number;
   at: number;
   /** Nó de contexto a que pertence (ausente nas antigas: nó implícito). */
   node?: string;
@@ -264,7 +266,7 @@ export function applyNodeSummary(
 export function updateExchange(
   id: string,
   key: string,
-  patch: Pick<StudyExchangeRecord, "answer" | "status" | "code">,
+  patch: Pick<StudyExchangeRecord, "answer" | "status" | "code" | "retryAt">,
 ): boolean {
   const store = readStore();
   const conversation = store[id];
@@ -280,6 +282,7 @@ export function updateExchange(
   if (patch.answer) next.answer = patch.answer;
   if (patch.status) next.status = patch.status;
   if (patch.status === "error" && patch.code) next.code = patch.code;
+  if (patch.status === "error" && patch.retryAt) next.retryAt = patch.retryAt;
   const exchanges = [...conversation.exchanges];
   exchanges[index] = next;
   store[id] = { ...conversation, updatedAt: Date.now(), exchanges };

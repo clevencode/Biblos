@@ -411,6 +411,10 @@ export type UiCopyKey =
   | "study.ai.stage.writing"
   | "study.ai.error"
   | "study.ai.err.unavailable"
+  | "study.ai.err.busy"
+  | "study.ai.err.retryIn"
+  | "study.ai.waitOffline"
+  | "study.ai.retryIn"
   | "study.ai.err.rateLimited"
   | "study.ai.err.invalid"
   | "study.ai.err.network"
@@ -941,6 +945,10 @@ const FR: Dict = {
   "study.ai.stage.writing": "Rédaction de la réponse…",
   "study.ai.error": "La réponse n’a pas pu être obtenue. Reposez la question.",
   "study.ai.err.unavailable": "L’étude par IA n’est pas encore disponible.",
+  "study.ai.err.busy": "Le service est très sollicité : réessayez dans un instant.",
+  "study.ai.err.retryIn": "Trop de demandes : réessayez dans {time}.",
+  "study.ai.waitOffline": "Hors ligne — la question partira dès le retour du réseau.",
+  "study.ai.retryIn": "Nouvelle tentative dans {seconds} s…",
   "study.ai.err.rateLimited": "Trop de demandes : réessayez dans quelques minutes.",
   "study.ai.err.invalid": "Passage trop long ou invalide : sélectionnez moins de versets.",
   "study.ai.err.network": "Pas de connexion : vérifiez le réseau et réessayez.",
@@ -1472,6 +1480,10 @@ const HT: Dict = {
   "study.ai.stage.writing": "Redaksyon repons lan…",
   "study.ai.error": "Nou pa t ka jwenn repons lan. Poze kesyon an ankò.",
   "study.ai.err.unavailable": "Etid ak IA a poko disponib.",
+  "study.ai.err.busy": "Sèvis la chaje anpil : eseye ankò nan yon ti moman.",
+  "study.ai.err.retryIn": "Twòp demann : eseye ankò nan {time}.",
+  "study.ai.waitOffline": "Pa gen rezo — kesyon an ap pati depi rezo a tounen.",
+  "study.ai.retryIn": "N ap eseye ankò nan {seconds} s…",
   "study.ai.err.rateLimited": "Twòp demann : eseye ankò nan kèk minit.",
   "study.ai.err.invalid": "Pasaj la twò long oswa li pa valab : chwazi mwens vèsè.",
   "study.ai.err.network": "Pa gen koneksyon : tcheke rezo a epi eseye ankò.",

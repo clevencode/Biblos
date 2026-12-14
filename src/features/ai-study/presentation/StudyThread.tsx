@@ -58,11 +58,19 @@ export type Exchange = {
   code?: StudyErrorCode;
   /** Sem texto novo há algum tempo: aviso de demora (não cancela). */
   slow?: boolean;
+  /**
+   * À espera antes de (re)enviar: sem rede (parte quando ela volta) ou nova
+   * tentativa automática marcada para `until`. « Parar » cancela.
+   */
+  wait?: { reason: "offline" } | { reason: "retry"; until: number };
+  /** Erro com `Retry-After` do servidor: a partir de quando tentar (ms). */
+  retryAt?: number;
 };
 
 /** Mensagem por tipo de falha (FR/HT). */
 const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
   unavailable: "study.ai.err.unavailable",
+  busy: "study.ai.err.busy",
   rate_limited: "study.ai.err.rateLimited",
   invalid: "study.ai.err.invalid",
   network: "study.ai.err.network",
@@ -86,6 +94,7 @@ function exchangeFromRecord(
       ...base,
       status: "error",
       code: record.code ?? "failed",
+      ...(record.retryAt ? { retryAt: record.retryAt } : {}),
       ...(record.answer ? { answer: record.answer } : {}),
     };
   /* Com texto: completa, ou parcial (parada / nova tentativa por acabar). */
@@ -201,6 +210,27 @@ export function threadOutline(thread: readonly Exchange[]): OutlineEntry[] {
     question: item.question,
     size: item.answer?.text.length ?? 0,
   }));
+}
+
+/** « 45 s » / « 3 min » (arredondado para cima). */
+export function waitLabel(seconds: number): string {
+  return seconds < 60 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
+}
+
+/**
+ * Mensagem do erro; com `Retry-After` (limite/ocupado) ainda no futuro, diz
+ * quanto falta (calculado agora: também ao reabrir a conversa).
+ */
+export function errorText(
+  item: Pick<Exchange, "code" | "retryAt">,
+  t: (key: UiCopyKey, vars?: Record<string, string>) => string,
+  now = Date.now(),
+): string {
+  const seconds = item.retryAt ? Math.ceil((item.retryAt - now) / 1000) : 0;
+  if (seconds > 0 && (item.code === "rate_limited" || item.code === "busy")) {
+    return t("study.ai.err.retryIn", { time: waitLabel(seconds) });
+  }
+  return t(STUDY_ERROR_COPY[item.code ?? "failed"]);
 }
 
 type Props = {
@@ -394,7 +424,7 @@ const ExchangeItem = memo(
               <div className="ai-study-error is-partial" role="alert">
                 <p className="ai-study-muted">
                   {t("study.ai.partial", {
-                    reason: t(STUDY_ERROR_COPY[item.code ?? "failed"]),
+                    reason: errorText(item, t),
                   })}
                 </p>
                 {item.code === "forbidden" ? null : (
@@ -436,13 +466,18 @@ const ExchangeItem = memo(
             ) : null}
           </div>
         ) : item.status === "pending" ? (
-          <StudyLoading slow={item.slow} />
+          /* Depois de uma espera (rede, nova tentativa) as etapas recomeçam. */
+          <StudyLoading
+            key={item.wait ? item.wait.reason : "run"}
+            slow={item.slow}
+            wait={item.wait}
+          />
         ) : item.status === "error" || item.status === "stopped" ? (
           <div className="ai-study-error" role={item.status === "error" ? "alert" : undefined}>
             <p className="ai-study-muted">
               {item.status === "stopped"
                 ? t("study.ai.stopped")
-                : t(STUDY_ERROR_COPY[item.code ?? "failed"])}
+                : errorText(item, t)}
             </p>
             {/* Sem acesso, repetir não adianta. */}
             {item.code === "forbidden" ? null : (

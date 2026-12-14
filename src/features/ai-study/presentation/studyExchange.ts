@@ -9,19 +9,26 @@
  *   com o erro e « Réessayer » por baixo;
  * - nova tentativa (`keep` = resposta parcial anterior): continua visível até
  *   chegar texto novo; se esta também falhar sem texto, volta a ser a parcial.
- * Falha de rede antes do 1.º texto: uma nova tentativa automática (o pedido
- * ainda não produziu nada; padrão « retry com espera »). Sem texto novo
- * durante SLOW_MS: `slow` (« Cela prend plus de temps… »), sem cancelar.
+ * Rede e servidor antes do 1.º texto (`domain/retryPolicy`):
+ * - sem rede: a pergunta fica « en attente du réseau » (fila offline) e parte
+ *   sozinha quando a rede volta; « parar » cancela;
+ * - falha transitória (rede, ocupado, limite): até 2 novas tentativas
+ *   automáticas, com espera exponencial + jitter ou o `Retry-After` do
+ *   servidor, visível (« Nouvelle tentative dans 3 s… »);
+ * depois do 1.º texto nunca se repete sozinho (o texto fica + « Réessayer »).
+ * Sem texto novo durante SLOW_MS: `slow` (« Cela prend plus de temps… »).
  * Com `record`, a troca (já gravada no pedido como « pending ») é completada
  * no histórico com o mesmo resultado. Devolve a resposta (ou null).
  */
 import {
+  StudyServiceError,
   studyErrorCode,
   type StudyErrorCode,
   type StudyStreamOptions,
   type VerseStudyAnswer,
 } from "../domain/types";
 import { answerFromText, normalizeAnswerText } from "../domain/answerText";
+import { isOffline, retryDelay, waitForOnline } from "../domain/retryPolicy";
 import {
   beginGeneration,
   endGeneration,
@@ -36,8 +43,8 @@ export type ExchangeRecordRef = { conversationId: string; key: string };
 
 /** Sem texto novo durante este tempo: aviso de demora (rede ou modelo: o cliente não distingue). */
 export const SLOW_MS = 8_000;
-/** Espera antes da nova tentativa automática (falha de rede sem texto). */
-export const AUTO_RETRY_MS = 1_500;
+/** Esperas seguidas pela rede numa só pergunta (rede que vai e vem). */
+const MAX_OFFLINE_WAITS = 5;
 
 type RunOptions = {
   record?: ExchangeRecordRef;
@@ -104,24 +111,47 @@ export async function runStudyExchange(
     return keep?.text ? { ...keep, stopped: true } : undefined;
   };
 
-  watchSlow();
+  /** Pausa visível (sem aviso de demora durante a espera). */
+  const pause = async (wait: Exchange["wait"], until: Promise<void>) => {
+    clearTimeout(slowTimer);
+    update({ wait, slow: false });
+    await until;
+    update({ wait: undefined });
+    watchSlow();
+  };
+  let retries = 0;
+  let offlineWaits = 0;
   try {
     let answer: VerseStudyAnswer;
-    try {
-      answer = await call(options);
-    } catch (error) {
-      if (
-        signal.aborted ||
-        raw ||
-        studyErrorCode(error) !== "network"
-      ) {
-        throw error;
+    for (;;) {
+      if (isOffline() && offlineWaits < MAX_OFFLINE_WAITS) {
+        offlineWaits += 1;
+        await pause({ reason: "offline" }, waitForOnline(signal));
+        if (signal.aborted) throw new DOMException("Arrêté", "AbortError");
       }
-      /* Rede caiu antes de qualquer texto: tentar outra vez, uma vez. */
-      await wait(AUTO_RETRY_MS, signal);
-      if (signal.aborted) throw error;
       watchSlow();
-      answer = await call(options);
+      try {
+        answer = await call(options);
+        break;
+      } catch (error) {
+        if (signal.aborted || raw) throw error;
+        /* Caiu a rede: espera por ela (não gasta as novas tentativas). */
+        if (
+          studyErrorCode(error) === "network" &&
+          isOffline() &&
+          offlineWaits < MAX_OFFLINE_WAITS
+        ) {
+          continue;
+        }
+        const delay = retryDelay(error, retries);
+        if (delay == null) throw error;
+        retries += 1;
+        await pause(
+          { reason: "retry", until: Date.now() + delay },
+          wait(delay, signal),
+        );
+        if (signal.aborted) throw error;
+      }
     }
     frame.cancel();
     update({ status: "done", slow: false, answer });
@@ -136,15 +166,31 @@ export async function runStudyExchange(
         persist({ answer: kept });
         return kept;
       }
-      update({ status: "stopped", slow: false, answer: undefined });
+      update({ status: "stopped", slow: false, wait: undefined, answer: undefined });
       persist({ status: "stopped" });
       return null;
     }
     const code: StudyErrorCode = studyErrorCode(error);
     /* Falha com texto já escrito: o texto fica (incompleto) com o erro. */
-    update({ status: "error", code, slow: false, answer: kept });
+    const retryAt =
+      error instanceof StudyServiceError && error.retryAfterMs
+        ? Date.now() + error.retryAfterMs
+        : undefined;
+    update({
+      status: "error",
+      code,
+      slow: false,
+      wait: undefined,
+      answer: kept,
+      ...(retryAt ? { retryAt } : {}),
+    });
     if (question) restoreDraft(scope, question);
-    persist(kept ? { status: "error", code, answer: kept } : { status: "error", code });
+    persist({
+      status: "error",
+      code,
+      ...(kept ? { answer: kept } : {}),
+      ...(retryAt ? { retryAt } : {}),
+    });
     return null;
   } finally {
     clearTimeout(slowTimer);
