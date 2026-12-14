@@ -59,9 +59,11 @@ Scripts úteis: `bible:s21`, `bible:study:export`, `bible:study:stage`, `icons:g
 5. Não misturar pasta `Downloads\Archiv1\Bible` (arquivo pessoal) com o repo — só importar via scripts/`data/`.
 6. Commits só quando o utilizador pedir; push a `master` só com pedido explícito.
 7. Preferir português na comunicação com o utilizador.
-8. **Verificação é do utilizador:** não abrir o browser/preview nem conduzir a
-   app para validar mudanças — o utilizador testa. Correr só checagens
-   automáticas rápidas (`tsc`, `test:*` relevantes). Ler o retorno assim:
+8. **Verificação manual é do utilizador:** não conduzir a app num browser
+   visível nem no dispositivo — o utilizador testa. O agente corre as
+   checagens automáticas exigidas pela criticidade (`tsc`, `test:*`, e nas
+   criticidades Alta/Média com UI a verificação **headless** — skill
+   `regression-test` §3.1: nenhum erro passa despercebido). Ler o retorno assim:
    - **sem comentário** sobre a mudança anterior = deu certo, seguir em frente;
    - **pedido de alteração** sobre o mesmo ponto = o resultado ainda não foi
      atingido — rever a abordagem, não repetir a mesma solução.

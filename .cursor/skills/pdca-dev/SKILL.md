@@ -59,6 +59,9 @@ Após implementar:
 - Valide se o código atende aos critérios definidos no PLAN.
 - Execute ou oriente testes (unitários, manuais, em dispositivo/emulador).
 - Verifique regressões (skill `regression-test`: portão `npm run test:regression` + `validated.md`), navegabilidade, segurança e alinhamento arquitetural.
+- Recolha os sinais de erro exigidos pela **criticidade** da mudança
+  (`regression-test` §3.1: Crítica / Alta / Média / Baixa) — nenhum sinal
+  recolhido fica sem explicação; o que estiver fora do escopo é relatado.
 - Confirme que não introduziu dívida técnica desnecessária nem vazamento de dados.
 - Confirme que não ficou código morto ou legado na área tocada — nem o que já existia, nem o que a mudança tornou órfão (imports, estado, CSS, i18n).
 - Relate de forma objetiva o que foi testado e o resultado.
@@ -67,6 +70,8 @@ Após implementar:
 ### 4. ACT (Agir / Melhorar)
 - Se passou no CHECK: consolide (documente decisão importante se necessário, sugira salvar como módulo validado).
 - Se falhou: ajuste o plano com base no erro real e repita o ciclo.
+- Erro que escapou a uma entrega anterior → registo em
+  `regression-test/escaped.md` + verificação nova que o apanharia.
 - Registre lições (erros de configuração, abordagens que não funcionaram, padrões que funcionaram) para não repeti-los.
 - Proponha melhoria contínua apenas quando agregar valor claro.
 
@@ -80,9 +85,11 @@ Após implementar:
 
 ## Integração com as regras do BiblosApp
 Esta skill organiza o trabalho; as regras de `biblos-app` continuam a valer:
-- **CHECK automático pelo agente:** só checagens rápidas (`tsc`, `npm run test:*`
-  relevantes). Não abrir browser/preview nem conduzir a app — o teste manual
-  (browser, dispositivo, APK) é do utilizador; indicar o que ele deve testar.
+- **CHECK automático pelo agente:** `tsc`, `npm run test:*` relevantes e, nas
+  criticidades Alta/Média com UI, a verificação **headless** (Playwright sem
+  janela: erros da página, overflow, estados difíceis — `regression-test`
+  §3.1). O teste manual (dispositivo, APK, áudio, nativo) é do utilizador;
+  indicar exatamente o que ele deve testar.
 - **Leitura do retorno do utilizador:** sem comentário = CHECK manual passou;
   novo pedido sobre o mesmo ponto = falhou → voltar ao PLAN com outra abordagem
   (não repetir a mesma solução).

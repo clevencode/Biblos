@@ -5,6 +5,8 @@ description: >-
   estava correto. Use em qualquer alteração de código — antes (mapear o que a
   mudança toca e o que já foi validado), durante (não mexer fora do escopo) e
   depois (portão `npm run test:regression`, registo de comportamentos validados).
+  Inclui a deteção de erros por nível de criticidade: nenhum erro passa
+  despercebido (portão bloqueante, sinais obrigatórios, registo de escapes).
 ---
 
 # regression-test — Cada pedido novo não quebra o que já funcionava
@@ -48,6 +50,50 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
   → acrescentar o caso ao teste da área para a regressão ficar coberta.
 - Relatar na resposta: o que correu e o resultado (ex. `test:regression 12/12`).
   Sem verificação não há "pronto".
+
+## 3.1 Nenhum erro passa despercebido — deteção por criticidade
+Cada mudança recebe um **nível de criticidade** (o mais alto que se aplicar;
+na dúvida, subir). O nível define que sinais de erro **têm** de ser recolhidos
+antes de dizer "pronto" — e nenhum sinal recolhido pode ser ignorado.
+
+| Criticidade | Quando | Sinais obrigatórios (todos) |
+|-------------|--------|-----------------------------|
+| **Crítica** | Dados do utilizador (localStorage, migração), sync/Firestore, auth, segurança/chaves, custos de API (IA, limites), servidor `api/`, build/nativo | Portão completo · teste novo que cobre o caso (incl. caminho de falha: rede, quota, dados antigos) · revisão do diff linha a linha · migração provada com dados antigos · plano de reverter dito na resposta |
+| **Alta** | Fluxo principal (leitor, navegação/voltar, IA: pedir/streaming/histórico), estado partilhado (stores, hooks, CSS global) | Portão completo · verificação **headless** do fluxo (abaixo) sem `pageerror`/erros de consola · consumidores do partilhado revistos (`grep`) |
+| **Média** | UI/UX visível numa área (layout, componentes, CSS local) | `tsc` + teste da área · verificação headless a 360px: sem overflow horizontal, sem erros na página · tema claro **e** escuro quando mexe em cores |
+| **Baixa** | Texto/i18n, comentários, docs | `tsc` · chave nova presente em **todas** as línguas (`fr` e `ht`) · `grep` sem chaves órfãs |
+
+**Portão bloqueante (todos os níveis com código):** commit/push só numa cadeia
+que pára sozinha se algo falhar — nunca correr o portão e enviar "à parte":
+
+```bash
+npm run -s test:regression 2>&1 | tail -1 | grep -q "SEM REGRESSÃO" && npm run -s build >/dev/null 2>&1 && git commit … && git fetch -q origin master && git merge-base --is-ancestor origin/master HEAD && git push …
+```
+
+**Verificação headless (Alta/Média):** Playwright sem janela (não é teste
+manual — o teste em dispositivo continua do utilizador). Recolher sempre:
+- `page.on("pageerror")` e `console` de nível `error` → lista vazia;
+- overflow horizontal: para o ecrã tocado, nenhum elemento com
+  `scrollWidth > clientWidth` no contentor de scroll nem
+  `getBoundingClientRect().right` além da coluna;
+- estados difíceis, não só o feliz: conversa/lista longa (itens fora do ecrã,
+  `content-visibility`), vazio, erro, 360px de largura;
+- screenshot lido pelo agente (não só "correu sem exceção").
+
+**Regras:**
+- **Sinal ignorado = erro escondido.** Aviso, falha intermitente, valor
+  estranho num print (texto cortado, elemento sobreposto) → investigar antes
+  de entregar; se for fora do escopo, **relatar** na resposta (nunca calar).
+- **Falha nunca é "pré-existente" sem prova** (`git stash` / commit anterior).
+  Pré-existente provado → relatar e propor correção.
+- **Sem verificação possível** (nativo, áudio, dispositivo) → dizê-lo e dar o
+  passo-a-passo exato do teste manual; não declarar "verificado".
+
+**Erro que escapou** (o utilizador ou um print revelou-o depois da entrega):
+1. Corrigir e acrescentar o caso a um teste ou à verificação headless.
+2. Registar em [`escaped.md`](escaped.md): data · commit · criticidade ·
+   sintoma · causa · **porque escapou** · que verificação passa a apanhá-lo.
+3. Se a classe de erro for nova, acrescentar o sinal à tabela acima.
 
 ## 4. Consolidar (ACT) — registo de validados
 - Sem objeção do utilizador a uma entrega (regra `biblos-app`: silêncio = deu
