@@ -595,7 +595,40 @@ check(
   /* Conversa antiga (sem nós): nó implícito, nada se perde. */
   const legacy = { exchanges: Array.from({ length: 12 }, (_, i) => ({ question: `Q${i}`, answer: { text: "R" }, at: i })) };
   const migrated = addMessage(legacy, { question: "Nova", at: 99 });
+  /* Dados vindos da sync: nós corrompidos ou mensagens órfãs não se perdem. */
+  check("« nodes » corrompido (texto) → nó implícito, sem lixo", nodesOf({ exchanges: [msg(1)], nodes: "xx" as never }).length === 1);
+  const orphan = addMessage({ exchanges: [{ ...msg(1), node: "nA" }, { ...msg(2), node: "nA" }, msg(3)] }, msg(4));
+  check(
+    "mensagens órfãs (versão antiga regravou sem « nodes ») contam e entram na janela",
+    currentNode(orphan.estudo).contador_mensagens === 4 && contextWindow(orphan.estudo, "k4").turns.length === 3,
+  );
+  const partial = addMessage(
+    { exchanges: [{ ...msg(1), node: "nA" }, { ...msg(2), node: "nGone" }], nodes: [{ id: "nA", contador_mensagens: 1, motivo: "inicio", criado_em: 0 }] },
+    msg(3),
+  );
+  check("mensagem com nó apagado herda o nó anterior", nodesOf(partial.estudo).length === 1 && currentNode(partial.estudo).contador_mensagens === 3);
   check("conversa antiga: 12 trocas no nó n0, a seguinte abre nó novo", migrated.created && nodesOf(migrated.estudo)[0]!.id === "n0" && nodesOf(migrated.estudo)[0]!.contador_mensagens === 12);
+}
+
+/* Resumo silencioso: falha do Grok → resumo local; um só pedido por nó. */
+{
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  const { summarizeFullNode } = await import("../src/features/ai-study/presentation/contextFlow");
+  const { currentNode, nodesOf } = await import("../src/features/ai-study/domain/contextNodes");
+  const id = "chat-summary-test";
+  for (let i = 1; i <= 10; i += 1) {
+    store.recordExchange({ id, versionId: "s21", reference: "Q" }, { key: `s${i}`, question: `Sujet ${i}`, answer: { text: "R", refs: [] }, at: 20_000 + i });
+  }
+  let calls = 0;
+  const failing = { ...mockVerseStudyService, summarize: async () => { calls += 1; throw new Error("rede"); } };
+  summarizeFullNode(id, failing);
+  summarizeFullNode(id, failing);
+  await new Promise((r) => setTimeout(r, 20));
+  const conv = store.getConversation(id)!;
+  check(
+    "resumo falhou → nó seguinte com resumo local; pedido único",
+    calls === 1 && nodesOf(conv).length === 2 && currentNode(conv).motivo === "limite" && /Sujet 10/.test(currentNode(conv).resumo_anterior ?? ""),
+  );
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

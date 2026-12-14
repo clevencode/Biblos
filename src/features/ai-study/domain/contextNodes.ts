@@ -55,11 +55,38 @@ export type Estudo<M extends Mensagem = Mensagem> = {
 /** Nó implícito das conversas anteriores aos nós (migração sem perda). */
 export const LEGACY_NODE = "n0";
 
-const nodeOf = (message: Mensagem) => message.node ?? LEGACY_NODE;
+/** Nó lido do histórico/sync: só os bem formados contam. */
+function isNode(value: unknown): value is NoContexto {
+  const node = value as Partial<NoContexto> | null;
+  return Boolean(
+    node &&
+      typeof node === "object" &&
+      typeof node.id === "string" &&
+      typeof node.motivo === "string",
+  );
+}
 
-/** Nós do estudo (antigo sem nós → um nó implícito com tudo). */
+/**
+ * Nó de cada mensagem, pela ordem. Mensagem órfã (sem nó ou com um nó que
+ * já não existe — p. ex. conversa regravada por uma versão antiga da app
+ * noutro aparelho) fica no nó da mensagem anterior (a 1.ª, no 1.º nó):
+ * nada se perde da contagem nem da janela.
+ */
+function assignments(estudo: Estudo): string[] {
+  const nodes = nodesOf(estudo);
+  const known = new Set(nodes.map((node) => node.id));
+  let previous = nodes[0]!.id;
+  return estudo.exchanges.map((message) => {
+    const id = message.node ?? LEGACY_NODE;
+    previous = known.has(id) ? id : previous;
+    return previous;
+  });
+}
+
+/** Nós do estudo (antigo sem nós, ou nós corrompidos → um nó implícito com tudo). */
 export function nodesOf(estudo: Estudo): NoContexto[] {
-  if (estudo.nodes?.length) return estudo.nodes;
+  const valid = Array.isArray(estudo.nodes) ? estudo.nodes.filter(isNode) : [];
+  if (valid.length) return valid;
   return [
     {
       id: LEGACY_NODE,
@@ -79,7 +106,8 @@ export function nodeMessages<M extends Mensagem>(
   estudo: Estudo<M>,
   nodeId: string,
 ): M[] {
-  return estudo.exchanges.filter((message) => nodeOf(message) === nodeId);
+  const owners = assignments(estudo);
+  return estudo.exchanges.filter((_message, index) => owners[index] === nodeId);
 }
 
 /**
@@ -88,12 +116,17 @@ export function nodeMessages<M extends Mensagem>(
  */
 export function recount<M extends Mensagem>(estudo: Estudo<M>): Estudo<M> {
   const counts = new Map<string, number>();
-  for (const message of estudo.exchanges) {
-    counts.set(nodeOf(message), (counts.get(nodeOf(message)) ?? 0) + 1);
-  }
+  const owners = assignments(estudo);
+  for (const id of owners) counts.set(id, (counts.get(id) ?? 0) + 1);
   const nodes = nodesOf(estudo);
   return {
     ...estudo,
+    /* Órfãs passam a ter o nó explícito (o histórico fica coerente). */
+    exchanges: estudo.exchanges.map((message, index) =>
+      message.node === owners[index] || (!message.node && owners[index] === LEGACY_NODE)
+        ? message
+        : { ...message, node: owners[index] },
+    ),
     nodes: nodes
       .map((node) => ({ ...node, contador_mensagens: counts.get(node.id) ?? 0 }))
       .filter(
@@ -303,10 +336,11 @@ export type NodeBreak = {
 
 export function nodeBreaks(estudo: Estudo): NodeBreak[] {
   const nodes = nodesOf(estudo);
+  const owners = assignments(estudo);
   const breaks: NodeBreak[] = [];
   nodes.forEach((node, index) => {
     if (index === 0) return;
-    const first = estudo.exchanges.findIndex((m) => nodeOf(m) === node.id);
+    const first = owners.indexOf(node.id);
     breaks.push({
       node,
       beforeIndex: first >= 0 ? first : estudo.exchanges.length,

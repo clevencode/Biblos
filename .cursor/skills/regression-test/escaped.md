@@ -15,3 +15,18 @@ nova verificação. Ler antes de mexer numa área que já tem entradas.
   conversa curta · **headless**: conversa longa com itens fora do ecrã +
   medição de overflow horizontal a 360px; em CSS usar
   `contain-intrinsic-block-size` (só altura).
+- 2026-12-14 · `558d06b` → corrigido na revisão · Crítica · nós de contexto:
+  `nodes` corrompido (texto) lido como lista; mensagens com nó desconhecido
+  (conversa regravada por versão antiga noutro aparelho) fora da contagem e
+  da janela · `nodesOf` sem validação, `nodeOf` sem resolver órfãs · os
+  testes só cobriram dados bem formados · **teste**: dados corrompidos e
+  órfãos vindos da sync em `test:ai-study`; regra: todo o dado lido do
+  histórico/sync é validado no domínio.
+- 2026-12-14 · `558d06b` → coberto na revisão · Crítica · falha do resumo
+  do Grok sem teste do lado do cliente (fallback local e pedido único) ·
+  só o servidor (502) foi testado · **teste**: `summarizeFullNode` com
+  serviço que falha.
+- 2026-12-14 · anterior à sessão → corrigido na revisão · Baixa · gaveta IA
+  « 1 jours de lecture … 1 jour(s) » · plural fixo no texto · revisão de
+  texto não lia o caso n = 1 · **regra**: textos com número sem plural
+  dependente (formato « rótulo : n »).
