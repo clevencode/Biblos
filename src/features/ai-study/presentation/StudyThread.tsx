@@ -9,7 +9,7 @@
  * parada a meio → fica com « Réponse interrompue »; falha a meio (rede) →
  * fica com « Réponse incomplète » + erro + « Réessayer »; nova tentativa →
  * o texto anterior fica (esbatido) até chegar o novo. Ligação lenta →
- * « Connexion lente… » sem cancelar. Com `anchors`, cada troca tem um id
+ * aviso de demora sem cancelar. Com `anchors`, cada troca tem um id
  * para o sumário (`threadOutline`: só as perguntas). Cada troca é gravada
  * no histórico logo no pedido (mergeWithLive junta o guardado com o que se está a gerar).
  * Cada troca é memoizada: durante o streaming só a última re-renderiza.
@@ -56,7 +56,7 @@ export type Exchange = {
    */
   answer?: VerseStudyAnswer;
   code?: StudyErrorCode;
-  /** Sem texto novo há algum tempo: « Connexion lente… » (não cancela). */
+  /** Sem texto novo há algum tempo: aviso de demora (não cancela). */
   slow?: boolean;
 };
 
@@ -436,14 +436,7 @@ const ExchangeItem = memo(
             ) : null}
           </div>
         ) : item.status === "pending" ? (
-          <>
-            <StudyLoading />
-            {item.slow ? (
-              <p className="ai-study-muted ai-study-status" role="status">
-                {t("study.ai.slow")}
-              </p>
-            ) : null}
-          </>
+          <StudyLoading slow={item.slow} />
         ) : item.status === "error" || item.status === "stopped" ? (
           <div className="ai-study-error" role={item.status === "error" ? "alert" : undefined}>
             <p className="ai-study-muted">

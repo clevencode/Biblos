@@ -2,6 +2,8 @@
  * Espera da resposta da IA (10–15 s): skeleton da resposta + etapa que
  * avança, para a demora parecer progresso e não um ecrã parado.
  * `prefers-reduced-motion`: sem shimmer (CSS); as etapas continuam.
+ * `slow` (nada chegou há 8 s): o aviso de demora SUBSTITUI a etapa — não
+ * dizer « a redigir » quando nada está a chegar.
  */
 import { useEffect, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
@@ -27,13 +29,13 @@ function useStage(count: number): number {
   return stage;
 }
 
-export function StudyLoading() {
+export function StudyLoading({ slow = false }: { slow?: boolean }) {
   const { t } = useUiLocale();
   const stage = useStage(ANSWER_STAGES.length);
   return (
     <div className="ai-study-loading" role="status" aria-live="polite">
       <p className="ai-study-muted ai-study-stage">
-        {t(ANSWER_STAGES[stage]!)}
+        {slow ? t("study.ai.slow") : t(ANSWER_STAGES[stage]!)}
       </p>
       <div className="ai-study-skeleton" aria-hidden="true">
         <span className="ai-study-skel" />

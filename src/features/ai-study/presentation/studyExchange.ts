@@ -11,7 +11,7 @@
  *   chegar texto novo; se esta também falhar sem texto, volta a ser a parcial.
  * Falha de rede antes do 1.º texto: uma nova tentativa automática (o pedido
  * ainda não produziu nada; padrão « retry com espera »). Sem texto novo
- * durante SLOW_MS: `slow` (« Connexion lente… »), sem cancelar.
+ * durante SLOW_MS: `slow` (« Cela prend plus de temps… »), sem cancelar.
  * Com `record`, a troca (já gravada no pedido como « pending ») é completada
  * no histórico com o mesmo resultado. Devolve a resposta (ou null).
  */
@@ -34,7 +34,7 @@ import type { Exchange } from "./StudyThread";
 /** Troca gravada no histórico: conversa + chave. */
 export type ExchangeRecordRef = { conversationId: string; key: string };
 
-/** Sem texto novo durante este tempo: aviso « Connexion lente ». */
+/** Sem texto novo durante este tempo: aviso de demora (rede ou modelo: o cliente não distingue). */
 export const SLOW_MS = 8_000;
 /** Espera antes da nova tentativa automática (falha de rede sem texto). */
 export const AUTO_RETRY_MS = 1_500;
