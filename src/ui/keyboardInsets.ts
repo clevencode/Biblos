@@ -2,6 +2,10 @@
  * Teclado mobile: marca `html[data-keyboard="open"]` + `--keyboard-inset`.
  * Navbar (`.mode-tabs`) esconde-se via CSS; o layout Android usa `adjustNothing`
  * para o teclado não empurrar a barra para cima.
+ *
+ * Campos dentro de `[data-keyboard-inplace]` (ex. barra de pergunta da IA)
+ * não forçam o estado nem rolam ao focar: o layout à volta não muda; só o
+ * teclado real (visualViewport) marca « open ».
  */
 const DATA = "keyboard";
 const OPEN = "open";
@@ -27,6 +31,11 @@ function isTextField(el: EventTarget | null): el is HTMLElement {
     ].includes(type);
   }
   return el.isContentEditable;
+}
+
+/** Campo que, ao focar, assume teclado aberto e é centrado no ecrã. */
+function forcesKeyboard(el: EventTarget | null): el is HTMLElement {
+  return isTextField(el) && !el.closest("[data-keyboard-inplace]");
 }
 
 function keyboardInsetPx(): number {
@@ -76,7 +85,7 @@ export function bootKeyboardInsets(): void {
   const sync = () => applyKeyboardState(focusOpen || undefined);
 
   const onFocusIn = (event: FocusEvent) => {
-    if (!isTextField(event.target)) return;
+    if (!forcesKeyboard(event.target)) return;
     window.clearTimeout(blurTimer);
     focusOpen = true;
     applyKeyboardState(true);
@@ -94,7 +103,7 @@ export function bootKeyboardInsets(): void {
     window.clearTimeout(blurTimer);
     blurTimer = window.setTimeout(() => {
       const active = document.activeElement;
-      focusOpen = isTextField(active);
+      focusOpen = forcesKeyboard(active);
       sync();
     }, 180);
   };

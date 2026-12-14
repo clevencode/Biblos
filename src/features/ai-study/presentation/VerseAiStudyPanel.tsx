@@ -2,7 +2,8 @@
  * Aba « Étude » do painel do versículo (MVP de UI): estudo investigativo da
  * seleção — língua original, contexto histórico e cultural, pistas com
  * versículos — e conversa com a IA (padrão chat: pergunta e resposta logo
- * abaixo do título, barra de pergunta fixa no mesmo sítio da barra flutuante).
+ * abaixo do título). A barra de pergunta é UMA só, do leitor, fixa sobre o
+ * navbar; o painel recebe as perguntas por `askRequest`.
  * Dados pela porta `VerseStudyService` (mock hoje, IA na cloud depois).
  *
  * O leitor monta-o com `key` = seleção: mudar de versículos recomeça o estado.
@@ -17,11 +18,17 @@ import type {
   VerseStudyService,
 } from "../domain/types";
 import { mockVerseStudyService } from "../data/mockVerseStudyService";
-import { StudyAskBar } from "./StudyAskBar";
+
+/** Pergunta da barra do leitor; `scope` = seleção a que se destina. */
+export type StudyAskRequest = { id: number; scope: string; question: string };
+
+/** Chave estável da seleção (livro.capítulo.versículos ordenados). */
+export function studySelectionScope(bookId: string, chapterId: string, verses: readonly number[]) {
+  return `${bookId}.${chapterId}.${[...verses].sort((a, b) => a - b).join(",")}`;
+}
 
 type Props = VerseStudyRequest & {
-  /** Pergunta enviada pela barra flutuante: perguntada uma vez ao montar. */
-  initialQuestion?: string | null;
+  askRequest?: StudyAskRequest | null;
   onOpenRef: (usfm: string) => void;
   service?: VerseStudyService;
 };
@@ -44,7 +51,7 @@ export function VerseAiStudyPanel({
   chapterId,
   verses,
   versionId,
-  initialQuestion,
+  askRequest,
   onOpenRef,
   service = mockVerseStudyService,
 }: Props) {
@@ -60,7 +67,6 @@ export function VerseAiStudyPanel({
   const nextIdRef = useRef(0);
   const mountedRef = useRef(true);
   const lastExchangeRef = useRef<HTMLLIElement>(null);
-  const pending = thread.some((item) => item.status === "pending");
 
   useEffect(() => {
     mountedRef.current = true;
@@ -93,15 +99,17 @@ export function VerseAiStudyPanel({
       .catch(() => settle({ status: "error" }));
   }
 
-  /* Pergunta da barra flutuante: uma única vez por montagem (StrictMode-safe). */
-  const askedInitialRef = useRef(false);
+  /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina
+     (StrictMode-safe; remontar com outra seleção não repete a pergunta). */
+  const askedIdRef = useRef<number | null>(null);
+  const scope = studySelectionScope(bookId, chapterId, verses);
   useEffect(() => {
-    const question = initialQuestion?.trim();
-    if (!question || askedInitialRef.current) return;
-    askedInitialRef.current = true;
-    ask(question);
+    if (!askRequest || askRequest.scope !== scope) return;
+    if (askedIdRef.current === askRequest.id) return;
+    askedIdRef.current = askRequest.id;
+    ask(askRequest.question);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [askRequest, scope]);
 
   /* Nova troca ou resposta: traz a última para a vista. */
   const lastStatus = thread[thread.length - 1]?.status;
@@ -176,9 +184,6 @@ export function VerseAiStudyPanel({
       ) : (
         renderInsight(load.insight)
       )}
-
-      {/* Mesmo sítio da barra flutuante do painel « Verset ». */}
-      <StudyAskBar className="is-docked" onSubmit={ask} busy={pending} />
     </div>
   );
 

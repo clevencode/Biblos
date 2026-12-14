@@ -39,7 +39,11 @@ import { isLocalBibleOfflineError } from "../bible/localBible";
 import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub, type VerseTab } from "./VerseTabsHub";
-import { VerseAiStudyPanel } from "../features/ai-study/presentation/VerseAiStudyPanel";
+import {
+  VerseAiStudyPanel,
+  studySelectionScope,
+  type StudyAskRequest,
+} from "../features/ai-study/presentation/VerseAiStudyPanel";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
 import { versionForMarkedBook } from "../bible/markVersion";
 import {
@@ -1029,8 +1033,9 @@ export function BibleReaderView({
   const [verseActionsTab, setVerseActionsTab] = useState<VerseTab>(
     "verse",
   );
-  /** Pergunta enviada pela barra flutuante → aba « Étude » pergunta ao abrir. */
-  const [studyQuestion, setStudyQuestion] = useState<string | null>(null);
+  /** Última pergunta da barra da IA → a aba « Étude » pergunta-a (uma vez). */
+  const [studyAsk, setStudyAsk] = useState<StudyAskRequest | null>(null);
+  const studyAskIdRef = useRef(0);
   /** Mount lazy do painel Référence (evita trabalho até a 1.ª visita). */
   const [refsPanelMounted, setRefsPanelMounted] = useState(false);
   /** Pilha LIFO de estudo (Aller au verset) — só pop / × a limpam. */
@@ -3431,7 +3436,7 @@ export function BibleReaderView({
   useEffect(() => {
     if (verseActionsTab === "refs") setRefsPanelMounted(true);
     /* Pergunta consumida: voltar à aba não a repete. */
-    if (verseActionsTab !== "study") setStudyQuestion(null);
+    if (verseActionsTab !== "study") setStudyAsk(null);
   }, [verseActionsTab]);
 
   /* Após pop: reabrir a superfície de origem só com capítulo carregado. */
@@ -4390,12 +4395,12 @@ export function BibleReaderView({
             >
               {verseActionsTab === "study" && selectedVerses.length ? (
                 <VerseAiStudyPanel
-                  key={`${bookId}.${chapterId}.${selectedVerses.join(",")}`}
+                  key={studySelectionScope(bookId, chapterId, selectedVerses)}
                   bookId={bookId}
                   chapterId={chapterId}
                   verses={selectedVerses}
                   versionId={textVersion}
-                  initialQuestion={studyQuestion}
+                  askRequest={studyAsk}
                   onOpenRef={(usfm) => openRefFromStudyModal(usfm)}
                 />
               ) : null}
@@ -5448,13 +5453,19 @@ export function BibleReaderView({
       {showCreateCard &&
       !colorEditorOpen &&
       !verseHubOpen &&
-      verseActionsTab === "verse" &&
+      verseActionsTab !== "refs" &&
       selectedVerses.length ? (
-        /* Versículo selecionado: pergunta à IA → aba « Étude » (estudo a fundo). */
+        /* Barra única da IA, fixa sobre o navbar (abas Verset e Étude):
+           enviar abre/continua a conversa na aba « Étude ». */
         <StudyAskBar
           className="is-floating"
-          onSubmit={(q) => {
-            setStudyQuestion(q);
+          onSubmit={(question) => {
+            studyAskIdRef.current += 1;
+            setStudyAsk({
+              id: studyAskIdRef.current,
+              scope: studySelectionScope(bookId, chapterId, selectedVerses),
+              question,
+            });
             setVerseHubOpen(false);
             setVerseActionsTab("study");
           }}
