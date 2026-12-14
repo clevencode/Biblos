@@ -151,6 +151,16 @@ export function VerseAiStudyPanel({
     if (top > 0 && rootRef.current) rootRef.current.scrollTop = top;
   }, [initial]);
 
+  /* Pergunta falhada: sai da conversa e é perguntada outra vez. */
+  function retry(failed: Exchange) {
+    const rest = (readSession(scope)?.thread ?? thread).filter(
+      (item) => item.id !== failed.id,
+    );
+    writeSession(scope, { thread: rest });
+    setThread(rest);
+    ask(failed.question);
+  }
+
   function ask(question: string) {
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
@@ -172,7 +182,8 @@ export function VerseAiStudyPanel({
         /* Sessão primeiro: o histórico gravado a seguir já coincide com ela.
            Demonstração não entra no histórico (não é conversa real). */
         settleExchange(scope, id, { status: "done", answer });
-        if (!service.demo) recordExchange(meta, { question, answer, at: Date.now() });
+        if (!service.demo)
+          recordExchange(meta, { question, answer, at: Date.now() });
       })
       .catch((error) =>
         settleExchange(scope, id, {
@@ -225,7 +236,12 @@ export function VerseAiStudyPanel({
       </header>
 
       {thread.length ? (
-        <StudyThread ref={lastExchangeRef} thread={thread} onOpenRef={onOpenRef} />
+        <StudyThread
+          ref={lastExchangeRef}
+          thread={thread}
+          onOpenRef={onOpenRef}
+          onRetry={retry}
+        />
       ) : (
         <p className="ai-study-muted">{t("study.ai.empty")}</p>
       )}

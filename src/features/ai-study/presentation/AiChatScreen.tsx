@@ -1,6 +1,6 @@
 /**
  * Secção « IA » (menu da app): conversa geral sobre a Bíblia, no padrão das
- * apps de chat móveis — barra de topo (menu · título · nova conversa), a
+ * apps de chat móveis — barra de topo (menu · título · sair), a
  * conversa (ou a saudação quando vazia) e a barra de mensagem no fundo. As
  * conversas ficam numa gaveta lateral aberta pelo ícone de menu
  * (`AiChatDrawer`). Retomar uma conversa da aba « Étude » continua-a aqui,
@@ -160,6 +160,15 @@ function askChat(
     );
 }
 
+/** Pergunta falhada: sai da conversa e é perguntada outra vez. */
+function retryChat(failed: Exchange, service: VerseStudyService) {
+  setChat({
+    ...chat,
+    thread: chat.thread.filter((item) => item.id !== failed.id),
+  });
+  askChat(failed.question, readBibleTextVersionPref(), service);
+}
+
 type PassageConversation = Pick<
   StudyConversation,
   "bookId" | "chapterId" | "verses" | "versionId"
@@ -172,6 +181,8 @@ export type AiChatScreenProps = {
   onOpenRef: (usfm: string) => void;
   /** Conversa de passagem → abre o passagem no leitor, aba « Étude ». */
   onOpenPassage: (passage: PassageConversation) => void;
+  /** ✕ do topo: sai da secção IA para a Bíblia (a conversa fica guardada). */
+  onExit: () => void;
   service?: VerseStudyService;
 };
 
@@ -179,6 +190,7 @@ export function AiChatScreen({
   active,
   onOpenRef,
   onOpenPassage,
+  onExit,
   service = verseStudyService,
 }: AiChatScreenProps) {
   const { t } = useUiLocale();
@@ -236,83 +248,86 @@ export function AiChatScreen({
 
   return (
     <div className="ai-chat">
-      <header className="ai-chat-top">
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className="ai-drawer-icon-btn"
-          aria-label={t("aiChat.menu")}
-          title={t("aiChat.menu")}
-          aria-expanded={drawerOpen}
-          aria-controls={drawerId}
-          onClick={() => setDrawerOpen(true)}
-        >
-          <YvIcon name="menu" />
-        </button>
-        <h1 className="ai-chat-top-title">
-          {meta?.reference ?? t("aiHistory.title")}
-        </h1>
-        {state.thread.length ? (
+      {/* Gaveta aberta: o resto do ecrã fica inerte (foco preso na gaveta). */}
+      <div className="ai-chat-main" inert={drawerOpen}>
+        <header className="ai-chat-top">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="ai-drawer-icon-btn"
+            aria-label={t("aiChat.menu")}
+            title={t("aiChat.menu")}
+            aria-expanded={drawerOpen}
+            aria-controls={drawerId}
+            onClick={() => setDrawerOpen(true)}
+          >
+            <YvIcon name="menu" />
+          </button>
+          <h1 className="ai-chat-top-title">
+            {meta?.reference ?? t("aiHistory.title")}
+          </h1>
+          {/* Nova conversa: « + » na gaveta. */}
           <button
             type="button"
             className="ai-drawer-icon-btn"
-            aria-label={t("aiHistory.new")}
-            title={t("aiHistory.new")}
-            onClick={() => setChat(EMPTY_CHAT)}
+            aria-label={t("common.close")}
+            title={t("common.close")}
+            onClick={onExit}
           >
-            <YvIcon name="add" />
+            <YvIcon name="close" />
           </button>
-        ) : null}
-      </header>
+        </header>
 
-      <div
-        ref={bodyRef}
-        className="ai-chat-body"
-        onScroll={(event) => {
-          savedScroll = {
-            id: chat.meta?.id ?? null,
-            top: event.currentTarget.scrollTop,
-          };
-        }}
-      >
-        {state.thread.length ? (
-          <>
-            {passage ? (
-              <button
-                type="button"
-                className="ai-chat-passage"
-                onClick={() => onOpenPassage(passage)}
-              >
-                <YvIcon name="menu_book" opsz={20} />
-                {t("aiChat.openPassage", { ref: passage.reference })}
-              </button>
-            ) : null}
-            <StudyThread
-              ref={lastExchangeRef}
-              thread={state.thread}
-              onOpenRef={onOpenRef}
-            />
-          </>
-        ) : (
-          <div className="ai-chat-empty">
-            <YvIcon name="chat" filled className="ai-chat-empty-icon" />
-            <p className="ai-chat-greeting">{t("aiChat.greeting")}</p>
-            <p className="ai-chat-hint">{t("aiChat.greetingHint")}</p>
-            {service.demo ? (
-              <p className="ai-chat-hint">{t("study.ai.demo")}</p>
-            ) : null}
-          </div>
-        )}
+        <div
+          ref={bodyRef}
+          className="ai-chat-body"
+          onScroll={(event) => {
+            savedScroll = {
+              id: chat.meta?.id ?? null,
+              top: event.currentTarget.scrollTop,
+            };
+          }}
+        >
+          {state.thread.length ? (
+            <>
+              {passage ? (
+                <button
+                  type="button"
+                  className="ai-chat-passage"
+                  onClick={() => onOpenPassage(passage)}
+                >
+                  <YvIcon name="menu_book" opsz={20} />
+                  {t("aiChat.openPassage", { ref: passage.reference })}
+                </button>
+              ) : null}
+              <StudyThread
+                ref={lastExchangeRef}
+                thread={state.thread}
+                onOpenRef={onOpenRef}
+                onRetry={(failed) => retryChat(failed, service)}
+              />
+            </>
+          ) : (
+            <div className="ai-chat-empty">
+              <YvIcon name="chat" filled className="ai-chat-empty-icon" />
+              <p className="ai-chat-greeting">{t("aiChat.greeting")}</p>
+              <p className="ai-chat-hint">{t("aiChat.greetingHint")}</p>
+              {service.demo ? (
+                <p className="ai-chat-hint">{t("study.ai.demo")}</p>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        <StudyAskBar
+          className="ai-chat-composer"
+          placeholder={t("aiChat.placeholder")}
+          /* Versão do leitor: perfil de leitura das conversas novas. */
+          onSubmit={(question) =>
+            askChat(question, readBibleTextVersionPref(), service)
+          }
+        />
       </div>
-
-      <StudyAskBar
-        className="ai-chat-composer"
-        placeholder={t("aiChat.placeholder")}
-        /* Versão do leitor: perfil de leitura das conversas novas. */
-        onSubmit={(question) =>
-          askChat(question, readBibleTextVersionPref(), service)
-        }
-      />
 
       <div
         className={`ai-chat-scrim${drawerOpen ? " is-open" : ""}`}

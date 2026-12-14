@@ -22,6 +22,8 @@ export type UiCopyKey =
   | "aiHistory.more"
   | "aiHistory.tab.active"
   | "aiHistory.tab.archived"
+  | "aiHistory.tab.verses"
+  | "aiHistory.emptyVerses"
   | "aiHistory.group.today"
   | "aiHistory.group.week"
   | "aiHistory.group.month"
@@ -35,8 +37,6 @@ export type UiCopyKey =
   | "aiHistory.data"
   | "aiHistory.personalize"
   | "aiHistory.personalizeHint"
-  | "aiHistory.on"
-  | "aiHistory.off"
   | "aiHistory.privacy"
   | "shell.fullscreen"
   | "shell.exitFullscreen"
@@ -361,6 +361,7 @@ export type UiCopyKey =
   | "study.ai.askLabel"
   | "study.ai.askPlaceholder"
   | "study.ai.ask"
+  | "study.ai.retry"
   | "verse.mark"
   | "verse.unmark"
   | "verse.markDone"
@@ -444,6 +445,9 @@ const FR: Dict = {
   "aiHistory.more": "Options pour {ref}",
   "aiHistory.tab.active": "Conversations",
   "aiHistory.tab.archived": "Archivées",
+  "aiHistory.tab.verses": "Études de versets",
+  "aiHistory.emptyVerses":
+    "Aucune étude de verset. Touchez un verset dans la Bible, puis « Étude », pour interroger l’IA.",
   "aiHistory.group.today": "Aujourd’hui",
   "aiHistory.group.week": "7 derniers jours",
   "aiHistory.group.month": "30 derniers jours",
@@ -457,8 +461,6 @@ const FR: Dict = {
   "aiHistory.data": "Données",
   "aiHistory.personalize": "Personnaliser avec mon activité",
   "aiHistory.personalizeHint": "Lectures, surlignages, notes et plans aident l’IA à adapter ses réponses.",
-  "aiHistory.on": "activé",
-  "aiHistory.off": "désactivé",
   "aiHistory.privacy": "L’historique reste sur cet appareil et n’est pas synchronisé. Vos questions sont envoyées à l’IA (xAI) uniquement pour obtenir une réponse.",
   "shell.fullscreen": "Plein écran",
   "shell.exitFullscreen": "Quitter le plein écran",
@@ -812,6 +814,7 @@ const FR: Dict = {
   "study.ai.askLabel": "Poser une question sur ce passage",
   "study.ai.askPlaceholder": "Ex. : pourquoi ce mot plutôt qu’un autre ?",
   "study.ai.ask": "Demander",
+  "study.ai.retry": "Réessayer",
   "verse.mark": "Marquer",
   "verse.unmark": "Démarquer",
   "verse.editMark": "Modifier la couleur",
@@ -898,6 +901,9 @@ const HT: Dict = {
   "aiHistory.more": "Opsyon pou {ref}",
   "aiHistory.tab.active": "Konvèsasyon",
   "aiHistory.tab.archived": "Achive",
+  "aiHistory.tab.verses": "Etid vèsè",
+  "aiHistory.emptyVerses":
+    "Pa gen etid vèsè ankò. Touche yon vèsè nan Bib la, apre « Etid », pou poze IA a kesyon.",
   "aiHistory.group.today": "Jodi a",
   "aiHistory.group.week": "7 dènye jou",
   "aiHistory.group.month": "30 dènye jou",
@@ -911,8 +917,6 @@ const HT: Dict = {
   "aiHistory.data": "Done",
   "aiHistory.personalize": "Pèsonalize ak aktivite mwen",
   "aiHistory.personalizeHint": "Lekti, souliyaj, nòt ak plan ede IA a adapte repons li yo.",
-  "aiHistory.on": "aktive",
-  "aiHistory.off": "dezaktive",
   "aiHistory.privacy": "Istorik la rete sou aparèy sa a, li pa senkronize. Kesyon ou yo ale bay IA a (xAI) sèlman pou jwenn yon repons.",
   "shell.fullscreen": "Plen ekran",
   "shell.exitFullscreen": "Sòti nan plen ekran",
@@ -1264,6 +1268,7 @@ const HT: Dict = {
   "study.ai.askLabel": "Poze yon kesyon sou pasaj sa a",
   "study.ai.askPlaceholder": "Egz. : poukisa mo sa a olye yon lòt ?",
   "study.ai.ask": "Mande",
+  "study.ai.retry": "Eseye ankò",
   "verse.mark": "Make",
   "verse.unmark": "Demake",
   "verse.editMark": "Modifye koulè a",

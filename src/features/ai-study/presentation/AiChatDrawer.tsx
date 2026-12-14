@@ -31,7 +31,14 @@ import {
   type StudyConversation,
 } from "../data/conversationStore";
 
-type View = "active" | "archived";
+/** Conversas gerais · estudos de versículos (aba « Étude ») · arquivadas. */
+type View = "chats" | "verses" | "archived";
+
+function inView(conversation: StudyConversation, view: View): boolean {
+  if (view === "archived") return Boolean(conversation.archived);
+  if (conversation.archived) return false;
+  return isPassageConversation(conversation) === (view === "verses");
+}
 
 const GROUP_COPY: Record<RecencyGroup, UiCopyKey> = {
   today: "aiHistory.group.today",
@@ -79,7 +86,7 @@ export function AiChatDrawer({
 }: Props) {
   const { t } = useUiLocale();
   const { list, personalize } = useSyncExternalStore(subscribe, readSnapshot);
-  const [view, setView] = useState<View>("active");
+  const [view, setView] = useState<View>("chats");
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -87,23 +94,24 @@ export function AiChatDrawer({
   const closeMenu = useCallback(() => setMenuFor(null), []);
   useDismissOnOutsidePress(menuFor !== null, menuRef, closeMenu);
 
-  /* Reabrir a gaveta: começa limpa (lista ativa, sem pesquisa nem menu). */
+  /* Reabrir a gaveta: começa limpa (conversas, sem menu aberto). */
   useEffect(() => {
     if (open) return;
-    setView("active");
+    setView("chats");
     setMenuFor(null);
   }, [open]);
 
   const counts = useMemo(
     () => ({
-      active: list.filter((c) => !c.archived).length,
-      archived: list.filter((c) => c.archived).length,
+      chats: list.filter((c) => inView(c, "chats")).length,
+      verses: list.filter((c) => inView(c, "verses")).length,
+      archived: list.filter((c) => inView(c, "archived")).length,
     }),
     [list],
   );
 
   const groups = useMemo(() => {
-    const visible = list.filter((c) => c.archived === (view === "archived"));
+    const visible = list.filter((c) => inView(c, view));
     const now = Date.now();
     return GROUP_ORDER.map((group) => ({
       group,
@@ -129,10 +137,15 @@ export function AiChatDrawer({
   }
 
   const emptyKey: UiCopyKey =
-    view === "archived" ? "aiHistory.emptyArchived" : "aiHistory.empty";
+    view === "archived"
+      ? "aiHistory.emptyArchived"
+      : view === "verses"
+        ? "aiHistory.emptyVerses"
+        : "aiHistory.empty";
 
   const navItems: readonly { id: View; icon: string; label: UiCopyKey }[] = [
-    { id: "active", icon: "chat", label: "aiHistory.tab.active" },
+    { id: "chats", icon: "chat", label: "aiHistory.tab.active" },
+    { id: "verses", icon: "menu_book", label: "aiHistory.tab.verses" },
     { id: "archived", icon: "archive", label: "aiHistory.tab.archived" },
   ];
 
@@ -140,7 +153,7 @@ export function AiChatDrawer({
     <div className="ai-drawer-wrap">
       <div className="ai-drawer">
         <header className="ai-drawer-head">
-          <h1 className="ai-drawer-title">{t("aiHistory.title")}</h1>
+          <h2 className="ai-drawer-title">{t("aiHistory.title")}</h2>
         </header>
 
         <nav className="ai-drawer-nav" aria-label={t("aiHistory.title")}>
@@ -168,7 +181,7 @@ export function AiChatDrawer({
           })}
         </nav>
 
-        <div className="ai-drawer-list" aria-live="polite">
+        <div className="ai-drawer-list">
           {groups.length ? (
             groups.map(({ group, items }) => (
               <section key={group} className="ai-drawer-section">
@@ -280,9 +293,8 @@ export function AiChatDrawer({
                 <button
                   type="button"
                   className="ai-drawer-row"
-                  aria-label={`${t("aiHistory.personalize")} — ${t(
-                    personalize ? "aiHistory.on" : "aiHistory.off",
-                  )}`}
+                  role="switch"
+                  aria-checked={personalize}
                   onClick={() => setAiPersonalization(!personalize)}
                 >
                   <YvIcon
@@ -309,7 +321,6 @@ export function AiChatDrawer({
       </div>
 
       {/* Fora do contentor com fading: o botão fica sempre nítido. */}
-
       <button
         type="button"
         className="ai-drawer-new"

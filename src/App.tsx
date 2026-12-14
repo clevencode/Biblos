@@ -22,18 +22,9 @@ import type { ReadingPlan } from "./features/reading-plans";
 import { loadPublishedPlansCache } from "./features/reading-plans/data/readingPlansLocalCache";
 import { usePlanReadingSession } from "./features/reading-plans/presentation/hooks/usePlanReadingSession";
 import { useShellBackHandler } from "./hooks/useShellBackHandler";
-import {
-  recordBibleRead,
-  appendActivity,
-} from "./activityLog";
-import {
-  consumePlanShareFromUrl,
-  consumeShareRefFromUrl,
-} from "./shareVerse";
-import {
-  isOverFreeMarkQuota,
-  subscribeVerseMarksRevision,
-} from "./verseMarks";
+import { recordBibleRead, appendActivity } from "./activityLog";
+import { consumePlanShareFromUrl, consumeShareRefFromUrl } from "./shareVerse";
+import { isOverFreeMarkQuota, subscribeVerseMarksRevision } from "./verseMarks";
 import {
   completeOnboarding,
   isClevencodeAdminEmail,
@@ -70,15 +61,12 @@ type AiPassage = Pick<
   StudyConversation,
   "bookId" | "chapterId" | "verses" | "versionId"
 >;
-import { isBibleTextVersionId, type BibleTextVersionId } from "./bible/bibleVersions";
 import {
-  languageForVersion,
-  versionBadgeFor,
-} from "./bible/readingScope";
-import {
-  applyPendingSwUpdate,
-  subscribeSwUpdate,
-} from "./swUpdateManager";
+  isBibleTextVersionId,
+  type BibleTextVersionId,
+} from "./bible/bibleVersions";
+import { languageForVersion, versionBadgeFor } from "./bible/readingScope";
+import { applyPendingSwUpdate, subscribeSwUpdate } from "./swUpdateManager";
 import { InstallBanner } from "./components/InstallBanner";
 
 /* Ecrãs só de admin: chunks à parte, fora do arranque de quem lê. */
@@ -92,9 +80,11 @@ const AiChatScreen = lazy(
   () => import("./features/ai-study/presentation/AiChatScreen"),
 );
 const EditorialAdminApp = lazy(() =>
-  import("./features/editorial-auth/presentation/EditorialAdminApp").then((m) => ({
-    default: m.EditorialAdminApp,
-  })),
+  import("./features/editorial-auth/presentation/EditorialAdminApp").then(
+    (m) => ({
+      default: m.EditorialAdminApp,
+    }),
+  ),
 );
 import { PullToRelaunchIndicator } from "./components/PullToRelaunchIndicator";
 import { useApkUpdate } from "./hooks/useApkUpdate";
@@ -118,7 +108,9 @@ function isEditorialAdminRoute(): boolean {
 export function App() {
   useEffect(() => bootPowerGovernor(), []);
   const { markShellReady, markContentReady } = useAppReadiness();
-  const [editorialAdmin, setEditorialAdmin] = useState(() => isEditorialAdminRoute());
+  const [editorialAdmin, setEditorialAdmin] = useState(() =>
+    isEditorialAdminRoute(),
+  );
   useEffect(() => {
     const onHash = () => setEditorialAdmin(isEditorialAdminRoute());
     window.addEventListener("hashchange", onHash);
@@ -151,19 +143,15 @@ function BiblosConsumerApp() {
   const narrow = useNarrow();
   const { t } = useUiLocale();
   const { markShellReady, markContentReady } = useAppReadiness();
-  const {
-    profile,
-    refreshProfile,
-    isAuthenticated,
-    session,
-    user,
-  } = useConsumerAuth();
-  const showAdminNav =
-    isAuthenticated && isClevencodeAdminEmail(user?.email);
+  const { profile, refreshProfile, isAuthenticated, session, user } =
+    useConsumerAuth();
+  const showAdminNav = isAuthenticated && isClevencodeAdminEmail(user?.email);
   const pwaInstall = usePwaInstall({ allowApkDownload: showAdminNav });
   const apkUpdate = useApkUpdate({ enabled: showAdminNav });
   const [tab, setTab] = useState<ShellTab>(() => loadShellTab());
-  const [bibleMounted, setBibleMounted] = useState(() => loadShellTab() === "bible");
+  const [bibleMounted, setBibleMounted] = useState(
+    () => loadShellTab() === "bible",
+  );
   const [navHidden, setNavHidden] = useState(false);
   const [themePref, setThemePref] = useState<ThemePref>(() => loadThemePref());
   const [bibleFocusRef, setBibleFocusRef] = useState<string | null>(null);
@@ -194,7 +182,9 @@ function BiblosConsumerApp() {
   );
   const [showWelcomeOnboarding, setShowWelcomeOnboarding] = useState(false);
   const [authorizedMarkSeq, setAuthorizedMarkSeq] = useState(0);
-  const [authorizedMark, setAuthorizedMark] = useState<MarkPayload | null>(null);
+  const [authorizedMark, setAuthorizedMark] = useState<MarkPayload | null>(
+    null,
+  );
   const [markQuotaHit, setMarkQuotaHit] = useState(() => isOverFreeMarkQuota());
   const pendingMarkRef = useRef<MarkPayload | null>(null);
   const offlineToastSeen = useRef(false);
@@ -204,8 +194,7 @@ function BiblosConsumerApp() {
 
   /** Soft gate: após cota, guest precisa de conta — nunca durante boot auth. */
   const authReady = session.status !== "initializing";
-  const requireAccountToMark =
-    authReady && !isAuthenticated && markQuotaHit;
+  const requireAccountToMark = authReady && !isAuthenticated && markQuotaHit;
 
   const bibleMode = tab === "bible";
   const bibleCompactTools = BIBLE_COMPACT_TOOLS_MENU && narrow && bibleMode;
@@ -666,7 +655,10 @@ function BiblosConsumerApp() {
       {/* Puxar no topo para relançar — igual no navegador, PWA e APK. */}
       <PullToRelaunchIndicator />
 
-      <main id="workspace" className={`workspace${narrow ? " is-mobile-vista" : ""}`}>
+      <main
+        id="workspace"
+        className={`workspace${narrow ? " is-mobile-vista" : ""}`}
+      >
         <div className="note-shell">
           <div className="note-shell-main">
             <section className="graph-pane" aria-label={t("shell.nav")}>
@@ -722,6 +714,7 @@ function BiblosConsumerApp() {
                           openBible(usfm, undefined, undefined, true)
                         }
                         onOpenPassage={openAiPassage}
+                        onExit={() => selectTab("bible")}
                       />
                     </Suspense>
                   </div>
@@ -770,13 +763,9 @@ function BiblosConsumerApp() {
                       active={bibleMode && !overlayOpen}
                       compactViewport={narrow}
                       planReading={
-                        bibleMode && !overlayOpen
-                          ? planReading
-                          : null
+                        bibleMode && !overlayOpen ? planReading : null
                       }
-                      onBack={
-                        planReading ? returnFromPlanReading : undefined
-                      }
+                      onBack={planReading ? returnFromPlanReading : undefined}
                       onExitPlanToHub={
                         planReading ? exitPlanReadingToHub : undefined
                       }
@@ -800,7 +789,9 @@ function BiblosConsumerApp() {
                         });
                         if (logged) setActivityTick((n) => n + 1);
                       }}
-                      onReadingHistoryChange={() => setActivityTick((n) => n + 1)}
+                      onReadingHistoryChange={() =>
+                        setActivityTick((n) => n + 1)
+                      }
                       onReadingChromeChange={narrow ? setNavHidden : undefined}
                       compactToolsMenu={bibleCompactTools}
                       allowApkDownload={showAdminNav}

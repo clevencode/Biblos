@@ -14,6 +14,7 @@ import type {
 } from "../domain/types";
 import type { StudyExchangeRecord } from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
+import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
 
 /** Uma troca da conversa. */
@@ -67,11 +68,13 @@ export function nextExchangeId(thread: readonly Exchange[]): number {
 type Props = {
   thread: readonly Exchange[];
   onOpenRef: (usfm: string) => void;
+  /** Troca falhada → pergunta outra vez (sem a reescrever). */
+  onRetry: (exchange: Exchange) => void;
 };
 
 /** `ref` aponta para a última troca (scroll até à resposta nova). */
 export const StudyThread = forwardRef<HTMLLIElement, Props>(
-  function StudyThread({ thread, onOpenRef }, lastRef) {
+  function StudyThread({ thread, onOpenRef, onRetry }, lastRef) {
     const { t } = useUiLocale();
 
     const refChips = (refs: readonly StudyRef[]) =>
@@ -103,9 +106,22 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
             {item.status === "pending" ? (
               <StudyLoading />
             ) : item.status === "error" ? (
-              <p className="ai-study-muted" role="alert">
-                {t(STUDY_ERROR_COPY[item.code ?? "failed"])}
-              </p>
+              <div className="ai-study-error" role="alert">
+                <p className="ai-study-muted">
+                  {t(STUDY_ERROR_COPY[item.code ?? "failed"])}
+                </p>
+                {/* Sem acesso, repetir não adianta. */}
+                {item.code === "forbidden" ? null : (
+                  <button
+                    type="button"
+                    className="ai-study-retry"
+                    onClick={() => onRetry(item)}
+                  >
+                    <YvIcon name="sync" opsz={20} />
+                    {t("study.ai.retry")}
+                  </button>
+                )}
+              </div>
             ) : item.answer ? (
               <div className="ai-study-answer">
                 {item.answer.text.split(/\n{2,}/).map((paragraph, i) => (
