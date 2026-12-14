@@ -47,6 +47,8 @@ import {
   User,
   ZoomIn,
   ZoomOut,
+  Pencil,
+  Square,
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
@@ -56,6 +58,7 @@ import {
   CircleCheck as CircleCheckFill,
   ListOrdered as ListOrderedFill,
   Pause as PauseFill,
+  Square as SquareFill,
   Play as PlayFill,
 } from "@coolicons/react/fill/round";
 
@@ -83,6 +86,8 @@ export type BiblosIconName =
   | "bookmark"
   | "bookmark_remove"
   | "pause"
+  | "stop"
+  | "edit"
   | "play_arrow"
   | "check"
   | "person"
@@ -138,6 +143,8 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   bookmark: { line: Bookmark, fill: BookmarkFill },
   bookmark_remove: { line: BookmarkMinus },
   pause: { line: Pause, fill: PauseFill },
+  stop: { line: Square, fill: SquareFill },
+  edit: { line: Pencil },
   play_arrow: { line: Play, fill: PlayFill },
   check: { line: Check },
   person: { line: User },

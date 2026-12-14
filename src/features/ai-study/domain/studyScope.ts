@@ -12,5 +12,13 @@ export function studySelectionScope(
   return `${bookId}.${chapterId}.${[...verses].sort((a, b) => a - b).join(",")}`;
 }
 
-/** Pergunta da barra do leitor; `scope` = seleção a que se destina. */
-export type StudyAskRequest = { id: number; scope: string; question: string };
+/**
+ * Pergunta da barra do leitor; `scope` = seleção a que se destina;
+ * `editOf` = troca substituída (pergunta modificada).
+ */
+export type StudyAskRequest = {
+  id: number;
+  scope: string;
+  question: string;
+  editOf?: number;
+};

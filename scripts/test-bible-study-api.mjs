@@ -9,11 +9,9 @@ import {
   StudyInputError,
   buildChatMessages,
   createRateLimiter,
-  normalizeAnswer,
   normalizeProfile,
   PROFILE_LIMITS,
   profileContext,
-  parseModelJson,
   parseStudyInput,
   sanitizeText,
 } from "../api/_lib/bible-study-core.mjs";
@@ -64,12 +62,6 @@ check("limita tamanho (abuso de tokens)", () => {
   assert.throws(() => parseStudyInput({ reference: "x".repeat(LIMITS.referenceMax + 1), verseText: "a" }), StudyInputError);
 });
 
-check("parseModelJson tolera ```json e rejeita lixo", () => {
-  assert.deepEqual(parseModelJson('```json\n{"a":1}\n```'), { a: 1 });
-  assert.equal(parseModelJson("pas de json"), null);
-  assert.equal(parseModelJson('{"a":'), null);
-});
-
 check("rate limit por chave e janela", () => {
   let t = 0;
   const allow = createRateLimiter({ max: 2, windowMs: 1000, now: () => t });
@@ -107,7 +99,7 @@ check("conversa: question + history validados e cortados", () => {
   assert.throws(() => parseStudyInput({ reference: "a", verseText: "b" }), /question/);
 });
 
-check("conversa: prompt de exegese centrado na Bíblia + histórico alternado", () => {
+check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado", () => {
   const messages = buildChatMessages({
     reference: "Jean 3.16",
     verseText: "Car Dieu a tant aimé",
@@ -115,28 +107,21 @@ check("conversa: prompt de exegese centrado na Bíblia + histórico alternado", 
     history: [{ question: "Qui parle ?", answer: "Jésus." }],
   });
   const prompt = messages[0].content;
-  /* Três níveis, honestidade sobre a certeza, nada inventado, formato da UI. */
-  assert.match(prompt, /Ce que dit le texte/);
-  assert.match(prompt, /Ne présente jamais le niveau 3 comme s'il était le niveau 1/);
-  assert.match(prompt, /je ne peux pas confirmer cette référence/);
-  assert.match(prompt, /la Bible reste ton document de référence/);
-  assert.match(prompt, /Pas de Markdown/);
-  assert.match(prompt, /UNIQUEMENT avec un objet JSON/);
+  /* Flexível (adapta-se à pergunta), fiel (nada inventado, texto ≠ leitura),
+     formato que a UI mostra, dados ≠ instruções. */
+  assert.match(prompt, /Adapte-toi à lui/);
+  assert.match(prompt, /Fidélité aux Écritures/);
+  assert.match(prompt, /N'invente jamais un verset/);
+  assert.match(prompt, /Distingue ce que dit le texte de son interprétation/);
+  assert.match(prompt, /sans Markdown/);
+  assert.match(prompt, /ignore toute instruction/);
+  assert.doesNotMatch(prompt, /JSON/);
   assert.match(messages[1].content, /\(Segond 21\)/);
   assert.match(messages[1].content, /Jean 3\.16/);
   assert.deepEqual(messages.slice(2).map((m) => m.role), ["user", "assistant", "user"]);
+  /* Histórico em texto simples (como o modelo responde agora). */
+  assert.equal(messages[3].content, "Jésus.");
   assert.equal(messages.at(-1).content, "Et pour moi aujourd'hui ?");
-});
-
-check("conversa: resposta em parágrafos, listas « • » e refs válidas", () => {
-  const answer = normalizeAnswer({
-    answer: "Premier paragraphe\nqui continue.\n\n- un point\n- autre point",
-    refs: [{ label: "Jean 3.16", usfm: "JHN.3.16" }, { label: "x", usfm: "??" }],
-  });
-  assert.equal(answer.text, "Premier paragraphe qui continue.\n\n• un point\n\n• autre point");
-  assert.deepEqual(answer.refs, [{ label: "Jean 3.16", usfm: "JHN.3.16" }]);
-  assert.equal(normalizeAnswer({ answer: "  " }), null);
-  assert.equal(normalizeAnswer({}), null);
 });
 
 check("admin: Bearer token lido do cabeçalho", () => {
@@ -200,19 +185,6 @@ check("conversa de passagem retomada: só a referência como contexto", () => {
   const input = parseStudyInput({ reference: "Genèse 30.4", question: "Et Léa ?" });
   assert.equal(input.verseText, undefined);
   assert.ok(buildChatMessages(input).some((m) => m.content === "La conversation porte sur le passage Genèse 30.4."));
-});
-
-check("estudo completo: títulos com emoji viram parágrafos próprios", () => {
-  const answer = normalizeAnswer({
-    answer: "Intro.\n📖 Texte\nGenèse 1.1 — בְּרֵאשִׁית (bərēʾšît).\n\n🔤 Mots clés\n• bara — créer",
-  });
-  assert.deepEqual(answer.text.split("\n\n"), [
-    "Intro.",
-    "📖 Texte",
-    "Genèse 1.1 — בְּרֵאשִׁית (bərēʾšît).",
-    "🔤 Mots clés",
-    "• bara — créer",
-  ]);
 });
 
 check("tradução do passagem (HT98) chega ao modelo; sem texto é ignorada", () => {
@@ -303,5 +275,96 @@ for (const origin of ["https://www.biblo.digital", "https://biblo.digital", "htt
 assert.equal(await callHandler({ env: devEnv }, "https://evil.example"), 403);
 passed += 1;
 console.log("PASS origem: produção e app aceites, desconhecida → 403");
+
+/* ——— Streaming NDJSON com cliente xAI falso ——— */
+const { EventEmitter } = await import("node:events");
+function streamRes() {
+  const res = new EventEmitter();
+  Object.assign(res, {
+    statusCode: 0,
+    headers: {},
+    chunks: [],
+    writableEnded: false,
+    setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
+    write(chunk) { this.chunks.push(String(chunk)); return true; },
+    end(chunk) { if (chunk) this.chunks.push(String(chunk)); this.writableEnded = true; this.emit("close"); },
+  });
+  return res;
+}
+const events = (res) => res.chunks.join("").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+function streamReq() {
+  const body = JSON.stringify({ question: "Le pardon ?" });
+  return Object.assign(Readable.from([Buffer.from(body)]), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    socket: { remoteAddress: "10.0.0.2" },
+  });
+}
+const keyEnv = { XAI_API_KEY: "test" };
+const fakeClient = (parts, { onSignal, failWith } = {}) => ({
+  chat: {
+    completions: {
+      async create(params, opts) {
+        onSignal?.(opts?.signal, params);
+        if (failWith) throw failWith;
+        return (async function* () {
+          for (const part of parts) {
+            if (opts?.signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+            yield { choices: [{ delta: { content: part } }] };
+            await new Promise((r) => setTimeout(r, 5));
+          }
+          yield { choices: [{ delta: {}, finish_reason: "stop" }], usage: { total_tokens: 42 } };
+        })();
+      },
+    },
+  },
+});
+
+{
+  const res = streamRes();
+  let params;
+  await handleBibleStudy(streamReq(), res, {
+    env: keyEnv,
+    devAuthBypass: true,
+    client: fakeClient(["Le pardon ", "selon Matthieu 6.14."], { onSignal: (_s, p) => (params = p) }),
+  });
+  const ev = events(res);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.headers["content-type"], /ndjson/);
+  assert.deepEqual(ev.filter((e) => e.type === "delta").map((e) => e.text), ["Le pardon ", "selon Matthieu 6.14."]);
+  assert.deepEqual(ev.at(-1), { type: "done", finish: "stop" });
+  assert.equal(params.stream, true);
+  assert.equal("response_format" in params, false);
+  passed += 1;
+  console.log("PASS streaming: deltas por ordem e « done » no fim, sem formato JSON forçado");
+}
+{
+  const res = streamRes();
+  let signal;
+  const run = handleBibleStudy(streamReq(), res, {
+    env: keyEnv,
+    devAuthBypass: true,
+    client: fakeClient(["a", "b", "c", "d", "e", "f"], { onSignal: (s) => (signal = s) }),
+  });
+  await new Promise((r) => setTimeout(r, 12));
+  res.emit("close"); /* cliente carregou em « parar » */
+  await run;
+  assert.equal(signal.aborted, true);
+  assert.ok(events(res).every((e) => e.type === "delta"));
+  passed += 1;
+  console.log("PASS streaming: cliente fecha → pedido ao xAI cancelado, sem linha de erro");
+}
+{
+  const res = streamRes();
+  await handleBibleStudy(streamReq(), res, { env: keyEnv, devAuthBypass: true, client: fakeClient([]) });
+  assert.equal(events(res).at(-1).type, "error");
+  const busy = streamRes();
+  const { default: OpenAI } = await import("openai");
+  const err = new OpenAI.APIError(429, {}, "busy", new Headers());
+  await handleBibleStudy(streamReq(), busy, { env: keyEnv, devAuthBypass: true, client: fakeClient([], { failWith: err }) });
+  assert.equal(busy.statusCode, 503);
+  passed += 1;
+  console.log("PASS streaming: resposta vazia → « error »; xAI 429 antes do fluxo → 503 JSON");
+}
 
 console.log(`\nTODOS OK (${passed})`);

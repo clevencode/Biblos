@@ -5,9 +5,13 @@
  * - tocar em qualquer ponto da pill foca o campo;
  * - Enter envia, Esc limpa (e, se vazio, sai do campo);
  * - ao enviar, o teclado fecha para a resposta ficar à vista;
- * - focar não altera o resto do layout (`data-keyboard-inplace`).
+ * - focar não altera o resto do layout (`data-keyboard-inplace`);
+ * - durante a resposta, o envio vira « parar » (■) — padrão das apps de chat;
+ * - « Modifier » numa pergunta traz o texto para aqui (faixa « Modifier la
+ *   question ✕ »); reenviar substitui essa troca e as seguintes.
  */
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -17,38 +21,75 @@ import {
 } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
+import type { StudyEditDraft } from "../data/studyGeneration";
 
 /** Limite da pergunta (contrato com o serviço; evita colagens enormes). */
 const MAX_QUESTION_CHARS = 500;
 
 type Props = {
-  onSubmit: (question: string) => void;
+  /** `editOf` = troca a substituir (pergunta modificada). */
+  onSubmit: (question: string, editOf?: number) => void;
   className?: string;
   /** Texto do campo vazio (por defeito, o da pergunta sobre a seleção). */
   placeholder?: string;
+  /** Resposta a ser escrita: o envio vira « parar ». */
+  busy?: boolean;
+  onStop?: () => void;
+  /** Pergunta em edição (vem do menu da pergunta). */
+  edit?: StudyEditDraft | null;
+  onCancelEdit?: () => void;
 };
 
-export function StudyAskBar({ onSubmit, className = "", placeholder }: Props) {
+export function StudyAskBar({
+  onSubmit,
+  className = "",
+  placeholder,
+  busy = false,
+  onStop,
+  edit = null,
+  onCancelEdit,
+}: Props) {
   const { t } = useUiLocale();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [question, setQuestion] = useState("");
   const q = question.trim();
-  const canSend = Boolean(q);
+  /* A editar pode-se reenviar mesmo com uma resposta a ser escrita (pára-a). */
+  const showStop = busy && !edit;
+  const canSend = Boolean(q) && !showStop;
+
+  /* « Modifier »: o texto da pergunta entra no campo, com o cursor no fim. */
+  useEffect(() => {
+    if (!edit) return;
+    setQuestion(edit.text);
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+    });
+  }, [edit]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!canSend) return;
-    onSubmit(q);
+    onSubmit(q, edit?.exchangeId);
     setQuestion("");
     inputRef.current?.blur();
+  }
+
+  function cancelEdit() {
+    setQuestion("");
+    onCancelEdit?.();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== "Escape") return;
     /* Esc é do campo: não fecha a folha do versículo por baixo. */
     event.stopPropagation();
-    if (question) setQuestion("");
+    if (edit) cancelEdit();
+    else if (question) setQuestion("");
     else event.currentTarget.blur();
   }
 
@@ -62,12 +103,28 @@ export function StudyAskBar({ onSubmit, className = "", placeholder }: Props) {
 
   return (
     <form
-      className={`ai-study-ask-bar ${className}`.trim()}
+      className={`ai-study-ask-bar${edit ? " is-editing" : ""} ${className}`.trim()}
       onSubmit={submit}
       onPointerDown={onBarPointerDown}
       /* Focar não mexe no layout à volta (keyboardInsets). */
       data-keyboard-inplace=""
     >
+      {edit ? (
+        <div className="ai-study-ask-edit">
+          <YvIcon name="edit" opsz={20} />
+          <span>{t("study.ai.editing")}</span>
+          <button
+            type="button"
+            className="ai-study-ask-edit-cancel"
+            aria-label={t("study.ai.cancelEdit")}
+            title={t("study.ai.cancelEdit")}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={cancelEdit}
+          >
+            <YvIcon name="close" opsz={20} />
+          </button>
+        </div>
+      ) : null}
       <label htmlFor={inputId} className="sr-only">
         {t("study.ai.askLabel")}
       </label>
@@ -87,16 +144,29 @@ export function StudyAskBar({ onSubmit, className = "", placeholder }: Props) {
         onKeyDown={onKeyDown}
         placeholder={placeholder ?? t("study.ai.askPlaceholder")}
       />
-      <button
-        type="submit"
-        className="ai-study-send"
-        disabled={!canSend}
-        aria-label={t("study.ai.ask")}
-        /* Não roubar o foco ao campo: o teclado não pisca antes de enviar. */
-        onPointerDown={(event) => event.preventDefault()}
-      >
-        <YvIcon name="arrow_forward" />
-      </button>
+      {showStop ? (
+        <button
+          type="button"
+          className="ai-study-send is-stop"
+          aria-label={t("study.ai.stop")}
+          title={t("study.ai.stop")}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => onStop?.()}
+        >
+          <YvIcon name="stop" filled />
+        </button>
+      ) : (
+        <button
+          type="submit"
+          className="ai-study-send"
+          disabled={!canSend}
+          aria-label={t("study.ai.ask")}
+          /* Não roubar o foco ao campo: o teclado não pisca antes de enviar. */
+          onPointerDown={(event) => event.preventDefault()}
+        >
+          <YvIcon name="arrow_forward" />
+        </button>
+      )}
     </form>
   );
 }

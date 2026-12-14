@@ -1,15 +1,17 @@
 /**
  * Lista de trocas pergunta → resposta da IA, partilhada pela aba « Étude » do
  * leitor e pelo ecrã de conversa da secção IA: a pergunta fica sempre
- * visível; depois espera (skeleton), erro por código ou resposta com as
- * referências citadas no texto clicáveis e chips de referências navegáveis.
+ * visível (tocar abre Copier / Modifier); depois espera (skeleton), texto a
+ * chegar em streaming, erro por código, ou resposta com as referências
+ * citadas clicáveis e chips navegáveis. Parada a meio: o texto fica, com o
+ * aviso « Réponse interrompue ».
+ * Cada troca é memoizada: durante o streaming só a última re-renderiza.
  */
-import { forwardRef } from "react";
+import { forwardRef, memo, useEffect, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import type {
   StudyErrorCode,
-  StudyRef,
   VerseStudyAnswer,
 } from "../domain/types";
 import type { StudyExchangeRecord } from "../data/conversationStore";
@@ -17,11 +19,15 @@ import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
 
-/** Uma troca da conversa. */
+/**
+ * Uma troca da conversa: `pending` (à espera do 1.º texto) → `streaming`
+ * (texto parcial em `answer`) → `done` (também parada com texto:
+ * `answer.stopped`). `stopped` = parada antes de qualquer texto.
+ */
 export type Exchange = {
   id: number;
   question: string;
-  status: "pending" | "error" | "done";
+  status: "pending" | "streaming" | "error" | "stopped" | "done";
   answer?: VerseStudyAnswer;
   code?: StudyErrorCode;
 };
@@ -65,99 +71,249 @@ export function nextExchangeId(thread: readonly Exchange[]): number {
   return thread.reduce((max, item) => Math.max(max, item.id + 1), 0);
 }
 
+/**
+ * Editar a pergunta `exchangeId`: ela e as seguintes saem da conversa.
+ * `keepRecords` = trocas respondidas que ficam (as guardadas no histórico).
+ */
+export function threadBefore(thread: readonly Exchange[], exchangeId: number) {
+  const index = thread.findIndex((item) => item.id === exchangeId);
+  const kept = index < 0 ? [...thread] : thread.slice(0, index);
+  return {
+    kept,
+    keepRecords: kept.filter((item) => item.status === "done" && item.answer).length,
+  };
+}
+
+/** A geração ainda está na conversa (não foi substituída por uma edição). */
+export function hasExchange(thread: readonly Exchange[], id: number): boolean {
+  return thread.some((item) => item.id === id);
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    /* WebView sem Clipboard API: seleção + execCommand. */
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
+
 /** Título de secção de um estudo completo (« 📖 Texte », « 💡 Synthèse »…). */
 const SECTION_HEADING = /^\p{Extended_Pictographic}\uFE0F?\s\S[^\n]{0,46}$/u;
 
 type Props = {
   thread: readonly Exchange[];
   onOpenRef: (usfm: string) => void;
-  /** Troca falhada → pergunta outra vez (sem a reescrever). */
+  /** Troca falhada ou parada sem texto → pergunta outra vez. */
   onRetry: (exchange: Exchange) => void;
+  /** « Modifier » na pergunta: leva-a para a barra, para reenviar. */
+  onEdit: (exchange: Exchange) => void;
 };
 
-/** `ref` aponta para a última troca (scroll até à resposta nova). */
-export const StudyThread = forwardRef<HTMLLIElement, Props>(
-  function StudyThread({ thread, onOpenRef, onRetry }, lastRef) {
-    const { t } = useUiLocale();
+type ItemProps = Omit<Props, "thread"> & {
+  item: Exchange;
+  latest: boolean;
+};
 
-    const refChips = (refs: readonly StudyRef[]) =>
-      refs.length ? (
-        <ul className="ai-study-refs">
-          {refs.map((ref) => (
-            <li key={ref.usfm}>
-              <button
-                type="button"
-                className="ai-study-ref"
-                onClick={() => onOpenRef(ref.usfm)}
-              >
-                {ref.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null;
+/** Pergunta: tocar abre o menu Copier / Modifier (padrão das apps de chat). */
+function QuestionPill({
+  item,
+  onEdit,
+}: {
+  item: Exchange;
+  onEdit: (exchange: Exchange) => void;
+}) {
+  const { t } = useUiLocale();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => {
+      setCopied(false);
+      setOpen(false);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <div ref={rootRef} className={`ai-study-question-wrap${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="ai-study-question"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {item.question}
+      </button>
+      {open ? (
+        <div className="ai-study-question-menu" role="menu" aria-label={t("study.ai.questionActions")}>
+          <button
+            type="button"
+            role="menuitem"
+            className="ai-study-question-action"
+            onClick={() => {
+              void copyText(item.question).then(setCopied);
+            }}
+          >
+            <YvIcon name={copied ? "check" : "content_copy"} opsz={20} />
+            {copied ? t("study.ai.copied") : t("study.ai.copy")}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="ai-study-question-action"
+            onClick={() => {
+              setOpen(false);
+              onEdit(item);
+            }}
+          >
+            <YvIcon name="edit" opsz={20} />
+            {t("study.ai.edit")}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const ExchangeItem = memo(
+  forwardRef<HTMLLIElement, ItemProps>(function ExchangeItem(
+    { item, latest, onOpenRef, onRetry, onEdit },
+    ref,
+  ) {
+    const { t } = useUiLocale();
+    const answer = item.answer;
+    const streaming = item.status === "streaming";
 
     return (
-      <ol className="ai-study-thread" aria-live="polite">
-        {thread.map((item, index) => (
-          <li
-            key={item.id}
-            ref={index === thread.length - 1 ? lastRef : undefined}
-            className="ai-study-exchange"
-          >
-            <p className="ai-study-question">{item.question}</p>
-            {item.status === "pending" ? (
-              <StudyLoading />
-            ) : item.status === "error" ? (
-              <div className="ai-study-error" role="alert">
-                <p className="ai-study-muted">
-                  {t(STUDY_ERROR_COPY[item.code ?? "failed"])}
-                </p>
-                {/* Sem acesso, repetir não adianta. */}
-                {item.code === "forbidden" ? null : (
-                  <button
-                    type="button"
-                    className="ai-study-retry"
-                    onClick={() => onRetry(item)}
-                  >
-                    <YvIcon name="sync" opsz={20} />
-                    {t("study.ai.retry")}
-                  </button>
+      <li
+        ref={ref}
+        className={`ai-study-exchange${latest ? " is-latest" : ""}`}
+      >
+        <QuestionPill item={item} onEdit={onEdit} />
+        {item.status === "pending" ? (
+          <StudyLoading />
+        ) : item.status === "error" || item.status === "stopped" ? (
+          <div className="ai-study-error" role={item.status === "error" ? "alert" : undefined}>
+            <p className="ai-study-muted">
+              {item.status === "stopped"
+                ? t("study.ai.stopped")
+                : t(STUDY_ERROR_COPY[item.code ?? "failed"])}
+            </p>
+            {/* Sem acesso, repetir não adianta. */}
+            {item.code === "forbidden" ? null : (
+              <button
+                type="button"
+                className="ai-study-retry"
+                onClick={() => onRetry(item)}
+              >
+                <YvIcon name="sync" opsz={20} />
+                {t("study.ai.retry")}
+              </button>
+            )}
+          </div>
+        ) : answer ? (
+          <div className={`ai-study-answer${streaming ? " is-streaming" : ""}`}>
+            {answer.text.split(/\n{2,}/).map((paragraph, i) => (
+              <p
+                key={i}
+                className={
+                  SECTION_HEADING.test(paragraph) ? "ai-study-heading" : undefined
+                }
+              >
+                {splitCitations(paragraph, answer.refs).map((segment, j) =>
+                  segment.kind === "ref" ? (
+                    <button
+                      key={j}
+                      type="button"
+                      className="ai-study-cite"
+                      onClick={() => onOpenRef(segment.usfm)}
+                    >
+                      {segment.text}
+                    </button>
+                  ) : (
+                    segment.text
+                  ),
                 )}
-              </div>
-            ) : item.answer ? (
-              <div className="ai-study-answer">
-                {item.answer.text.split(/\n{2,}/).map((paragraph, i) => (
-                  <p
-                    key={i}
-                    className={
-                      SECTION_HEADING.test(paragraph)
-                        ? "ai-study-heading"
-                        : undefined
-                    }
-                  >
-                    {splitCitations(paragraph, item.answer!.refs).map(
-                      (segment, j) =>
-                        segment.kind === "ref" ? (
-                          <button
-                            key={j}
-                            type="button"
-                            className="ai-study-cite"
-                            onClick={() => onOpenRef(segment.usfm)}
-                          >
-                            {segment.text}
-                          </button>
-                        ) : (
-                          segment.text
-                        ),
-                    )}
-                  </p>
-                ))}
-                {refChips(item.answer.refs)}
-              </div>
+              </p>
+            ))}
+            {answer.stopped ? (
+              <p className="ai-study-muted ai-study-stopped">{t("study.ai.stopped")}</p>
             ) : null}
-          </li>
-        ))}
+            {!streaming && answer.refs.length ? (
+              <ul className="ai-study-refs">
+                {answer.refs.map((ref) => (
+                  <li key={ref.usfm}>
+                    <button
+                      type="button"
+                      className="ai-study-ref"
+                      onClick={() => onOpenRef(ref.usfm)}
+                    >
+                      {ref.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </li>
+    );
+  }),
+);
+
+/** `ref` aponta para a última troca (a pergunta nova sobe ao topo). */
+export const StudyThread = forwardRef<HTMLLIElement, Props>(
+  function StudyThread({ thread, onOpenRef, onRetry, onEdit }, lastRef) {
+    /* Leitores de ecrã: aria-busy durante o streaming adia o anúncio para a
+       resposta completa (não palavra a palavra). */
+    const streaming = thread.some((item) => item.status === "streaming");
+    return (
+      <ol className="ai-study-thread" aria-live="polite" aria-busy={streaming || undefined}>
+        {thread.map((item, index) => {
+          const latest = index === thread.length - 1;
+          return (
+            <ExchangeItem
+              key={item.id}
+              ref={latest ? lastRef : undefined}
+              item={item}
+              latest={latest}
+              onOpenRef={onOpenRef}
+              onRetry={onRetry}
+              onEdit={onEdit}
+            />
+          );
+        })}
       </ol>
     );
   },

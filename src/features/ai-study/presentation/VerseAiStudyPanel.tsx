@@ -11,26 +11,28 @@
  * respondidas ficam no histórico do aparelho (conversationStore — secção IA:
  * reabrir, continuar, arquivar, apagar); a sessão em memória segue-o.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
-import {
-  studyErrorCode,
-  type VerseStudyRequest,
-  type VerseStudyService,
-} from "../domain/types";
+import type { VerseStudyRequest, VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import { studyReferenceLabel } from "../data/mockVerseStudyService";
 import {
   getConversation,
   recordExchange,
   subscribeConversations,
+  truncateConversation,
   type ConversationMeta,
 } from "../data/conversationStore";
+import { cancelEdit, startEdit, stopGeneration } from "../data/studyGeneration";
+import { runStudyExchange } from "./studyExchange";
+import { revealLatest } from "./revealLatest";
 import {
   StudyThread,
   answeredTurns,
   exchangesFromRecords,
+  hasExchange,
   nextExchangeId,
+  threadBefore,
   type Exchange,
 } from "./StudyThread";
 import {
@@ -82,7 +84,9 @@ subscribeConversations(() => {
     const saved = threadFromHistory(scope);
     const answered = session.thread.filter((item) => item.status === "done");
     if (saved.length === answered.length) continue;
-    const pending = session.thread.filter((item) => item.status === "pending");
+    const pending = session.thread.filter(
+      (item) => item.status === "pending" || item.status === "streaming",
+    );
     const thread = [...saved, ...pending];
     sessions.set(scope, { ...session, thread, scrollTop: 0 });
     threadListeners.get(scope)?.(thread);
@@ -161,7 +165,24 @@ export function VerseAiStudyPanel({
     ask(failed.question);
   }
 
-  function ask(question: string) {
+  /**
+   * Pergunta modificada: ela e as seguintes saem (sessão primeiro, depois o
+   * histórico — o ouvinte não as repõe) e a geração em curso pára.
+   */
+  function dropFrom(exchangeId: number) {
+    cancelEdit(scope);
+    const { kept, keepRecords } = threadBefore(
+      readSession(scope)?.thread ?? thread,
+      exchangeId,
+    );
+    writeSession(scope, { thread: kept });
+    setThread(kept);
+    stopGeneration(scope);
+    truncateConversation(scope, keepRecords);
+  }
+
+  function ask(question: string, editOf?: number) {
+    if (editOf != null) dropFrom(editOf);
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
     const history = answeredTurns(previous);
@@ -176,21 +197,18 @@ export function VerseAiStudyPanel({
       versionId: request.versionId,
       reference: studyReferenceLabel(request),
     };
-    service
-      .ask(request, question, history)
-      .then((answer) => {
-        /* Sessão primeiro: o histórico gravado a seguir já coincide com ela.
-           Demonstração não entra no histórico (não é conversa real). */
-        settleExchange(scope, id, { status: "done", answer });
-        if (!service.demo)
-          recordExchange(meta, { question, answer, at: Date.now() });
-      })
-      .catch((error) =>
-        settleExchange(scope, id, {
-          status: "error",
-          code: studyErrorCode(error),
-        }),
-      );
+    void runStudyExchange(
+      scope,
+      (options) => service.ask(request, question, history, options),
+      (patch) => settleExchange(scope, id, patch),
+    ).then((answer) => {
+      /* Sessão primeiro: o histórico gravado a seguir já coincide com ela.
+         Demonstração não entra no histórico (não é conversa real); troca
+         substituída por uma edição também não. */
+      if (!answer || service.demo) return;
+      if (!hasExchange(readSession(scope)?.thread ?? [], id)) return;
+      recordExchange(meta, { question, answer, at: Date.now() });
+    });
   }
 
   /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina
@@ -201,23 +219,18 @@ export function VerseAiStudyPanel({
     if (askedIdRef.current === askRequest.id) return;
     askedIdRef.current = askRequest.id;
     writeSession(scope, { askedId: askRequest.id });
-    ask(askRequest.question);
+    ask(askRequest.question, askRequest.editOf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askRequest, scope]);
 
-  /* Nova troca ou resposta: traz a última para a vista (não ao remontar). */
-  const lastStatus = thread[thread.length - 1]?.status;
-  const restoredRef = useRef(true);
-  useEffect(() => {
-    if (restoredRef.current) {
-      restoredRef.current = false;
-      return;
-    }
-    lastExchangeRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: "smooth",
-    });
-  }, [thread.length, lastStatus]);
+  /* Pergunta nova: sobe ao topo e a resposta escreve-se por baixo, sem
+     seguir cada palavra do streaming (não ao remontar com o scroll reposto). */
+  const lengthRef = useRef(thread.length);
+  useLayoutEffect(() => {
+    const grew = thread.length > lengthRef.current;
+    lengthRef.current = thread.length;
+    if (grew) revealLatest(rootRef.current, lastExchangeRef.current);
+  }, [thread.length]);
 
   return (
     <div
@@ -241,6 +254,7 @@ export function VerseAiStudyPanel({
           thread={thread}
           onOpenRef={onOpenRef}
           onRetry={retry}
+          onEdit={(exchange) => startEdit(scope, exchange.id, exchange.question)}
         />
       ) : (
         <p className="ai-study-muted">{t("study.ai.empty")}</p>

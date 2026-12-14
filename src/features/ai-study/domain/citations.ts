@@ -174,3 +174,19 @@ export function splitCitations(
     segments.push({ kind: "text", text: text.slice(last) });
   return segments;
 }
+
+/**
+ * Referências citadas no texto, sem repetidos, pela ordem — os chips da
+ * resposta (o modelo já não as devolve à parte).
+ */
+export function citationRefs(text: string, max: number): StudyRef[] {
+  const seen = new Set<string>();
+  const refs: StudyRef[] = [];
+  for (const segment of splitCitations(text)) {
+    if (segment.kind !== "ref" || seen.has(segment.usfm)) continue;
+    seen.add(segment.usfm);
+    refs.push({ label: segment.text, usfm: segment.usfm });
+    if (refs.length >= max) break;
+  }
+  return refs;
+}

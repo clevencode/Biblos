@@ -16,7 +16,21 @@ export type VerseStudyRequest = {
 /** Referência navegável (chip): rótulo legível + USFM (ex. JHN.3.16). */
 export type StudyRef = { label: string; usfm: string };
 
-export type VerseStudyAnswer = { text: string; refs: StudyRef[] };
+export type VerseStudyAnswer = {
+  text: string;
+  refs: StudyRef[];
+  /** Parada pelo leitor (« parar »): texto parcial, guardado como está. */
+  stopped?: boolean;
+};
+
+/**
+ * Streaming da resposta: `onText` recebe o texto acumulado (bruto) a cada
+ * pedaço; `signal` para a geração (a promessa rejeita com AbortError).
+ */
+export type StudyStreamOptions = {
+  signal?: AbortSignal;
+  onText?: (text: string) => void;
+};
 
 /** Troca já respondida, enviada como contexto da conversa. */
 export type StudyTurn = { question: string; answer: string };
@@ -58,11 +72,13 @@ export type VerseStudyService = {
     request: VerseStudyRequest,
     question: string,
     history: readonly StudyTurn[],
+    options?: StudyStreamOptions,
   ): Promise<VerseStudyAnswer>;
   /** Conversa geral sobre a Bíblia (secção IA), mesmo contrato de resposta. */
   chat(
     context: StudyChatContext,
     question: string,
     history: readonly StudyTurn[],
+    options?: StudyStreamOptions,
   ): Promise<VerseStudyAnswer>;
 };

@@ -370,6 +370,14 @@ export type UiCopyKey =
   | "study.ai.askPlaceholder"
   | "study.ai.ask"
   | "study.ai.retry"
+  | "study.ai.stop"
+  | "study.ai.stopped"
+  | "study.ai.copy"
+  | "study.ai.copied"
+  | "study.ai.edit"
+  | "study.ai.editing"
+  | "study.ai.cancelEdit"
+  | "study.ai.questionActions"
   | "verse.mark"
   | "verse.unmark"
   | "verse.markDone"
@@ -831,6 +839,14 @@ const FR: Dict = {
   "study.ai.askPlaceholder": "Ex. : pourquoi ce mot plutôt qu’un autre ?",
   "study.ai.ask": "Demander",
   "study.ai.retry": "Réessayer",
+  "study.ai.stop": "Arrêter la réponse",
+  "study.ai.stopped": "Réponse interrompue.",
+  "study.ai.copy": "Copier",
+  "study.ai.copied": "Copié",
+  "study.ai.edit": "Modifier",
+  "study.ai.editing": "Modifier la question",
+  "study.ai.cancelEdit": "Annuler la modification",
+  "study.ai.questionActions": "Actions de la question",
   "verse.mark": "Marquer",
   "verse.unmark": "Démarquer",
   "verse.editMark": "Modifier la couleur",
@@ -1293,6 +1309,14 @@ const HT: Dict = {
   "study.ai.askPlaceholder": "Egz. : poukisa mo sa a olye yon lòt ?",
   "study.ai.ask": "Mande",
   "study.ai.retry": "Eseye ankò",
+  "study.ai.stop": "Kanpe repons lan",
+  "study.ai.stopped": "Repons lan kanpe.",
+  "study.ai.copy": "Kopye",
+  "study.ai.copied": "Kopye !",
+  "study.ai.edit": "Modifye",
+  "study.ai.editing": "Modifye kesyon an",
+  "study.ai.cancelEdit": "Anile modifikasyon an",
+  "study.ai.questionActions": "Aksyon kesyon an",
   "verse.mark": "Make",
   "verse.unmark": "Demake",
   "verse.editMark": "Modifye koulè a",

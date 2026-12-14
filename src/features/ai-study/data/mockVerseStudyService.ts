@@ -5,6 +5,7 @@
  */
 import { CANON_BOOKS } from "../../../youversion/canon";
 import type {
+  StudyStreamOptions,
   VerseStudyAnswer,
   VerseStudyRequest,
   VerseStudyService,
@@ -51,7 +52,43 @@ function sampleKey(request: VerseStudyRequest): string {
 }
 
 const LATENCY_MS = 650;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Ritmo da escrita simulada (por palavra). */
+const WORD_MS = 18;
+const wait = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Génération arrêtée", "AbortError"));
+      return;
+    }
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(new DOMException("Génération arrêtée", "AbortError"));
+      },
+      { once: true },
+    );
+  });
+
+/**
+ * Demonstração em streaming: espera, depois o texto chega palavra a palavra
+ * (mesmo contrato do serviço real: `onText` acumulado, `signal` para).
+ */
+async function streamMock(
+  answer: VerseStudyAnswer,
+  { signal, onText }: StudyStreamOptions = {},
+): Promise<VerseStudyAnswer> {
+  await wait(LATENCY_MS, signal);
+  const words = answer.text.split(/(?<=\s)/);
+  let text = "";
+  for (const word of words) {
+    text += word;
+    onText?.(text);
+    await wait(WORD_MS, signal);
+  }
+  return answer;
+}
 
 export function mockStudyAnswer(
   request: VerseStudyRequest,
@@ -77,12 +114,10 @@ export function mockChatAnswer(question: string): VerseStudyAnswer {
 
 export const mockVerseStudyService: VerseStudyService = {
   demo: true,
-  async ask(request, question) {
-    await wait(LATENCY_MS);
-    return mockStudyAnswer(request, question);
+  async ask(request, question, _history, options) {
+    return streamMock(mockStudyAnswer(request, question), options);
   },
-  async chat(_context, question) {
-    await wait(LATENCY_MS);
-    return mockChatAnswer(question);
+  async chat(_context, question, _history, options) {
+    return streamMock(mockChatAnswer(question), options);
   },
 };

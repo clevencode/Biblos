@@ -159,5 +159,129 @@ check(
   stop();
 }
 
+/* ——— Resposta em texto simples: formato da UI e chips pelas citações ——— */
+{
+  const { normalizeAnswerText, answerFromText } = await import("../src/features/ai-study/domain/answerText");
+  check(
+    "parágrafos, listas « • » e intertítulos com emoji",
+    normalizeAnswerText("Intro\nqui continue.\n📖 Texte\n- un point\n* autre\n\n**Gras** fin").split("\n\n").join("|") ===
+      "Intro qui continue.|📖 Texte|• un point|• autre|Gras fin",
+  );
+  check("# de Markdown removido", normalizeAnswerText("## Titre\nTexte") === "Titre Texte");
+  check("texto parcial (streaming) também formata", normalizeAnswerText("Début du para") === "Début du para");
+  const answer = answerFromText("Voir Jean 3.16 et Romains 8.28, puis Jean 3.16 encore.");
+  check("chips = citações sem repetidos", answer.refs.map((r) => r.usfm).join() === "JHN.3.16,ROM.8.28" && !answer.stopped);
+  check("parada: marcada como interrompida", answerFromText("Début", true).stopped === true);
+}
+
+/* ——— Streaming NDJSON (protocolo do servidor) ——— */
+{
+  const { readStudyStream } = await import("../src/features/ai-study/domain/studyStream");
+  const { StudyServiceError } = await import("../src/features/ai-study/domain/types");
+  const enc = new TextEncoder();
+  const body = (parts: string[]) =>
+    new Response(
+      new ReadableStream({
+        start(c) {
+          for (const p of parts) c.enqueue(enc.encode(p));
+          c.close();
+        },
+      }),
+    );
+  const seen: string[] = [];
+  /* Linhas partidas entre pedaços (como chegam na rede). */
+  const r1 = await readStudyStream(
+    body(['{"type":"delta","text":"Le "}\n{"type":"del', 'ta","text":"pardon"}\n', '{"type":"done"}\n']),
+    (t) => seen.push(t),
+  );
+  check("streaming: texto acumulado por pedaço, linhas partidas", seen.join("|") === "Le |Le pardon" && r1.raw === "Le pardon" && r1.done);
+  const r2 = await readStudyStream(body(['{"type":"delta","text":"Coupé"}\n']));
+  check("streaming cortado (sem « done »)", r2.raw === "Coupé" && !r2.done);
+  let threwFailed = false;
+  await readStudyStream(body(['{"type":"delta","text":"x"}\n{"type":"error","error":"boom"}\n'])).catch((e) => {
+    threwFailed = e instanceof StudyServiceError && e.code === "failed";
+  });
+  check("streaming: evento « error » → falha", threwFailed);
+  const r3 = await readStudyStream(new Response('{"type":"delta","text":"Tout"}\n{"type":"done"}'), undefined);
+  check("sem streaming (corpo inteiro): mesmas linhas", r3.raw === "Tout" && r3.done);
+}
+
+/* ——— Gerar, parar e editar (estado partilhado + troca) ——— */
+{
+  const { runStudyExchange } = await import("../src/features/ai-study/presentation/studyExchange");
+  const gen = await import("../src/features/ai-study/data/studyGeneration");
+  const { threadBefore, answeredTurns } = await import("../src/features/ai-study/presentation/StudyThread");
+  const { mockVerseStudyService } = await import("../src/features/ai-study/data/mockVerseStudyService");
+
+  const patches: { status?: string; text?: string }[] = [];
+  const done = await runStudyExchange(
+    "s1",
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Le pardon ?", [], options),
+    (p) => patches.push({ status: p.status, text: p.answer?.text }),
+  );
+  check(
+    "streaming: « streaming » com texto parcial e depois « done »",
+    patches.some((p) => p.status === "streaming" && (p.text?.length ?? 0) > 0) &&
+      patches.at(-1)?.status === "done" &&
+      done?.text.includes("Le pardon ?") === true,
+  );
+  check("fim da geração liberta a conversa", !gen.readStudyScope("s1").generating);
+
+  const stopPatches: { status?: string; text?: string; stopped?: boolean }[] = [];
+  const running = runStudyExchange(
+    "s2",
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Une longue question ?", [], options),
+    (p) => stopPatches.push({ status: p.status, text: p.answer?.text, stopped: p.answer?.stopped }),
+  );
+  check("a gerar: a barra mostra « parar »", gen.readStudyScope("s2").generating);
+  /* Espera o 1.º texto e pára. */
+  for (let i = 0; i < 200 && !stopPatches.some((p) => p.status === "streaming"); i += 1) {
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  gen.stopGeneration("s2");
+  const stopped = await running;
+  check(
+    "parar: o texto já escrito fica, marcado como interrompido",
+    Boolean(stopped?.stopped) && (stopped?.text.length ?? 0) > 0 && stopPatches.at(-1)?.status === "done",
+  );
+  check("parar liberta a conversa", !gen.readStudyScope("s2").generating);
+
+  const early: string[] = [];
+  const beforeText = runStudyExchange(
+    "s3",
+    (options) => mockVerseStudyService.chat({ versionId: "s21" }, "Q", [], options),
+    (p) => early.push(p.status ?? ""),
+  );
+  gen.stopGeneration("s3");
+  check("parar antes do 1.º texto: « stopped », nada a guardar", (await beforeText) === null && early.at(-1) === "stopped");
+
+  gen.startEdit("s4", 7, "Ancienne question");
+  check("editar: rascunho com o texto e a troca", gen.readStudyScope("s4").edit?.text === "Ancienne question" && gen.readStudyScope("s4").edit?.exchangeId === 7);
+  gen.cancelEdit("s4");
+  check("cancelar a edição", gen.readStudyScope("s4").edit === null);
+
+  const answer = (text: string) => ({ text, refs: [] });
+  const thread = [
+    { id: 0, question: "A", status: "done" as const, answer: answer("a") },
+    { id: 1, question: "B", status: "done" as const, answer: answer("b") },
+    { id: 2, question: "C", status: "error" as const },
+    { id: 3, question: "D", status: "done" as const, answer: answer("d") },
+  ];
+  const cut = threadBefore(thread, 1);
+  check("editar a 2.ª: ela e as seguintes saem; fica 1 guardada", cut.kept.map((e) => e.question).join() === "A" && cut.keepRecords === 1);
+  check(
+    "contexto inclui respostas paradas com texto",
+    answeredTurns([{ id: 0, question: "P", status: "done", answer: { text: "partiel", refs: [], stopped: true } }]).length === 1,
+  );
+
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  const meta = { id: "chat-edit", versionId: "s21", reference: "A" };
+  for (const q of ["A", "B", "C"]) store.recordExchange(meta, { question: q, answer: answer(q), at: Date.now() });
+  store.truncateConversation("chat-edit", 1);
+  check("histórico: editar corta as trocas seguintes", store.getConversation("chat-edit")?.exchanges.map((e) => e.question).join() === "A");
+  store.truncateConversation("chat-edit", 0);
+  check("histórico: editar a 1.ª pergunta tira a conversa", store.getConversation("chat-edit") === null);
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

@@ -2,7 +2,8 @@
  * 📁 src/features/ai-study/data/cloudVerseStudyService.ts  (cliente)
  *
  * Serviço « cloud » da conversa: chama SÓ o nosso endpoint POST /api/bible-study
- * (api/bible-study.mjs), que fala com o Grok no servidor — pergunta livre +
+ * (api/bible-study.mjs), que fala com o Grok no servidor e devolve a resposta
+ * em streaming (texto mostrado à medida que chega) — pergunta livre +
  * últimas trocas, ancorada no passagem selecionado (aba Étude) ou livre sobre a
  * Bíblia (secção IA). Este ficheiro não
  * conhece nem importa nenhuma chave: a XAI_API_KEY existe apenas no servidor.
@@ -14,6 +15,7 @@ import {
   StudyServiceError,
   type StudyChatContext,
   type StudyErrorCode,
+  type StudyStreamOptions,
   type StudyTurn,
   type VerseStudyAnswer,
   type VerseStudyRequest,
@@ -23,11 +25,11 @@ import { studyReferenceLabel } from "./mockVerseStudyService";
 import { AI_STUDY_DEV_OPEN, aiStudyIdToken } from "./aiStudyAccess";
 import { buildReaderProfile } from "./readerProfile";
 import { readAiPersonalization } from "./conversationStore";
+import { answerFromText } from "../domain/answerText";
+import { readStudyStream } from "../domain/studyStream";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
 export const VERSE_TEXT_MAX = 1500;
-/** Acima do timeout do servidor (45 s): o erro amigável dele chega primeiro. */
-const TIMEOUT_MS = 55_000;
 
 function codeForStatus(status: number): StudyErrorCode {
   if (status === 401 || status === 403) return "forbidden";
@@ -67,72 +69,122 @@ function conversationBody(question: string, history: readonly StudyTurn[]) {
   };
 }
 
-/** POST ao nosso endpoint; erros → StudyServiceError com código para a UI. */
+/**
+ * `fetch` que deixa ler o corpo em streaming: no APK o CapacitorHttp troca o
+ * `fetch` global por um nativo que só devolve o corpo no fim — o original do
+ * WebView fica em `CapacitorWebFetch` (a API responde com CORS).
+ */
+function streamingFetch(): typeof fetch {
+  const webFetch = (globalThis as { CapacitorWebFetch?: typeof fetch })
+    .CapacitorWebFetch;
+  return webFetch ?? fetch;
+}
+
+/** Sem bytes novos durante este tempo: ligação presa → erro de rede. */
+const IDLE_TIMEOUT_MS = 30_000;
+
+function abortError(): Error {
+  return new DOMException("Génération arrêtée", "AbortError");
+}
+
+/**
+ * POST ao nosso endpoint e leitura do streaming NDJSON: `onText` recebe o
+ * texto acumulado a cada pedaço. Erros → StudyServiceError com código para a
+ * UI; `signal` abortado → AbortError (o chamador guarda o texto parcial).
+ */
 async function postStudy(
   passage: StudyPassage,
   question: string,
   history: readonly StudyTurn[],
+  { signal, onText }: StudyStreamOptions = {},
 ): Promise<VerseStudyAnswer> {
   /* Só admin: o servidor verifica este ID token (claim `admin`); em dev local
      o middleware dispensa-o, por isso seguir sem token. */
   const idToken = await aiStudyIdToken().catch(() => null);
   if (!idToken && !AI_STUDY_DEV_OPEN) throw new StudyServiceError("forbidden");
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let response: Response;
-  try {
-    response = await fetch(apiUrl("/api/bible-study"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
-      },
-      body: JSON.stringify({
-        ...(passage.reference ? { reference: passage.reference } : {}),
-        ...(passage.verseText
-          ? {
-              verseText: passage.verseText,
-              /* A IA sabe de que tradução vem o texto (S21 ou HT98). */
-              version: versionTitle(passage.versionId),
-            }
-          : {}),
-        /* Personalização (secção IA, desligável): atividade do leitor lida no
-           momento do pedido; desligada, nada do perfil sai do aparelho. */
-        ...(readAiPersonalization()
-          ? { profile: buildReaderProfile(passage.versionId) }
-          : {}),
-        ...conversationBody(question, history),
-      }),
-      signal: controller.signal,
-    });
-  } catch {
-    throw new StudyServiceError("network");
-  } finally {
-    clearTimeout(timer);
-  }
-  const { data } = await readApiJson<{
-    ok?: boolean;
-    error?: string;
-    answer?: unknown;
-  }>(response);
-  if (!response.ok || !data?.ok) {
-    throw new StudyServiceError(codeForStatus(response.status), data?.error);
-  }
-  if (!isAnswer(data.answer)) throw new StudyServiceError("failed");
-  return data.answer;
-}
+  if (signal?.aborted) throw abortError();
 
-function isAnswer(value: unknown): value is VerseStudyAnswer {
-  const v = value as Partial<VerseStudyAnswer> | null;
-  return Boolean(
-    v && typeof v.text === "string" && v.text && Array.isArray(v.refs),
-  );
+  const controller = new AbortController();
+  let timedOut = false;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const touch = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, IDLE_TIMEOUT_MS);
+  };
+  const onStop = () => controller.abort();
+  signal?.addEventListener("abort", onStop, { once: true });
+  touch();
+
+  const fail = (error: unknown): never => {
+    if (signal?.aborted) throw abortError();
+    if (timedOut) throw new StudyServiceError("network");
+    throw error instanceof StudyServiceError
+      ? error
+      : new StudyServiceError("network");
+  };
+
+  try {
+    let response: Response;
+    try {
+      response = await streamingFetch()(apiUrl("/api/bible-study"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
+        body: JSON.stringify({
+          ...(passage.reference ? { reference: passage.reference } : {}),
+          ...(passage.verseText
+            ? {
+                verseText: passage.verseText,
+                /* A IA sabe de que tradução vem o texto (S21 ou HT98). */
+                version: versionTitle(passage.versionId),
+              }
+            : {}),
+          /* Personalização (secção IA, desligável): atividade do leitor lida no
+             momento do pedido; desligada, nada do perfil sai do aparelho. */
+          ...(readAiPersonalization()
+            ? { profile: buildReaderProfile(passage.versionId) }
+            : {}),
+          ...conversationBody(question, history),
+        }),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      return fail(error);
+    }
+
+    if (!response.ok) {
+      const { data } = await readApiJson<{ error?: string }>(response).catch(
+        () => ({ data: null }),
+      );
+      throw new StudyServiceError(codeForStatus(response.status), data?.error);
+    }
+
+    let result: { raw: string; done: boolean };
+    try {
+      result = await readStudyStream(response, onText, touch);
+    } catch (error) {
+      return fail(error);
+    }
+    const { raw, done } = result;
+
+    const answer = answerFromText(raw, !done);
+    if (!answer.text) throw new StudyServiceError("failed");
+    return answer;
+  } finally {
+    clearTimeout(idle);
+    signal?.removeEventListener("abort", onStop);
+  }
 }
 
 export const cloudVerseStudyService: VerseStudyService = {
   demo: false,
 
-  async ask(request: VerseStudyRequest, question, history) {
+  async ask(request: VerseStudyRequest, question, history, options) {
     const verseText = request.verseText.trim().slice(0, VERSE_TEXT_MAX);
     if (!verseText) throw new StudyServiceError("invalid");
     return postStudy(
@@ -143,10 +195,11 @@ export const cloudVerseStudyService: VerseStudyService = {
       },
       question,
       history,
+      options,
     );
   },
 
-  chat(context: StudyChatContext, question, history) {
-    return postStudy(context, question, history);
+  chat(context: StudyChatContext, question, history, options) {
+    return postStudy(context, question, history, options);
   },
 };

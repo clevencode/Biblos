@@ -175,6 +175,24 @@ export function recordExchange(
   writeStore(store);
 }
 
+/**
+ * Pergunta editada: ficam só as primeiras `keep` trocas (a editada e as
+ * seguintes saem); sem nenhuma, a conversa sai do histórico.
+ */
+export function truncateConversation(id: string, keep: number): void {
+  const store = readStore();
+  const conversation = store[id];
+  if (!conversation || conversation.exchanges.length <= keep) return;
+  if (keep <= 0) delete store[id];
+  else
+    store[id] = {
+      ...conversation,
+      updatedAt: Date.now(),
+      exchanges: conversation.exchanges.slice(0, keep),
+    };
+  writeStore(store);
+}
+
 export function setConversationArchived(id: string, archived: boolean): void {
   const store = readStore();
   const conversation = store[id];

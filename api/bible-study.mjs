@@ -1,9 +1,10 @@
 /**
  * 📁 api/bible-study.mjs  (função serverless Vercel → POST /api/bible-study)
  *
- * Proxy seguro para o Grok (xAI): conversa sobre o passagem selecionado —
- * `reference` + `verseText` + `question` (+ `history`) → `{ ok, answer }`
- * (IA livre que consulta a Bíblia como documento de referência).
+ * Proxy seguro para o Grok (xAI): conversa livre ancorada na Bíblia —
+ * `question` (+ `history`, passagem e perfil opcionais) → resposta em texto
+ * simples, em streaming NDJSON (`delta` … `done` | `error`). Erros antes do
+ * streaming: JSON `{ ok: false, error }` com o código HTTP.
  * A chave `XAI_API_KEY` vive APENAS aqui (variável de ambiente
  * do servidor — Vercel → Settings → Environment Variables; em dev, `.env.local`
  * lida pelo middleware de vite.notion.ts). Nunca usar prefixo `VITE_`: tudo o
@@ -14,8 +15,8 @@
  *
  * Proteções: só POST + JSON, corpo ≤ 32 KB, campos validados/sanitizados,
  * limite por IP, Origin conhecida, timeout 45 s, max_tokens 2400, raciocínio
- * "low" (custo e latência), erros genéricos
- * (detalhes só no log do servidor, nunca a chave).
+ * "low" (custo e latência), pedido ao xAI cancelado quando o cliente fecha,
+ * erros genéricos (detalhes só no log do servidor, nunca a chave).
  */
 import OpenAI from "openai";
 import {
@@ -23,8 +24,6 @@ import {
   StudyInputError,
   buildChatMessages,
   createRateLimiter,
-  normalizeAnswer,
-  parseModelJson,
   parseStudyInput,
 } from "./_lib/bible-study-core.mjs";
 import { AdminAuthError, verifyAdminRequest } from "./_lib/firebase-admin-auth.mjs";
@@ -32,7 +31,7 @@ import { AdminAuthError, verifyAdminRequest } from "./_lib/firebase-admin-auth.m
 const XAI_BASE_URL = "https://api.x.ai/v1";
 /** Modelo configurável sem redeploy de código (Vercel env `XAI_MODEL`). */
 const DEFAULT_MODEL = "grok-4.7";
-/** Até um estudo completo (~700 palavras + JSON, também em hebraico/grego). */
+/** Até um estudo completo (~700 palavras, também em hebraico/grego). */
 const MAX_TOKENS = 2400;
 /**
  * grok-4.x raciocina antes de responder: em "low" o estudo leva ~11 s
@@ -88,9 +87,11 @@ async function readJsonBody(req) {
 /**
  * @param {import("node:http").IncomingMessage & { body?: unknown }} req
  * @param {import("node:http").ServerResponse} res
- * @param {{ env?: Record<string, string | undefined>, devAuthBypass?: boolean }} [options]
+ * @param {{ env?: Record<string, string | undefined>, devAuthBypass?: boolean,
+ *   client?: { chat: { completions: { create: Function } } } }} [options]
  *   env (dev: loadEnv); devAuthBypass só pelo middleware do `vite dev` local —
- *   a função da Vercel chama sem opções e exige sempre admin.
+ *   a função da Vercel chama sem opções e exige sempre admin; client só nos
+ *   testes (cliente xAI falso).
  */
 export async function handleBibleStudy(req, res, options = {}) {
   const env = options.env ?? process.env;
@@ -158,24 +159,85 @@ export async function handleBibleStudy(req, res, options = {}) {
     return;
   }
 
+  /* Cliente fechou (botão « parar », saiu do ecrã): corta o pedido ao xAI —
+     não se paga por tokens que ninguém lê. */
+  const upstream = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) upstream.abort();
+  };
+  res.on("close", onClose);
+
+  let stream;
+  const startedAt = Date.now();
   try {
-    const client = new OpenAI({
-      apiKey,
-      baseURL: XAI_BASE_URL,
-      timeout: XAI_TIMEOUT_MS,
-      maxRetries: 0,
-    });
-    const startedAt = Date.now();
-    const completion = await client.chat.completions.create({
-      model: env.XAI_MODEL || DEFAULT_MODEL,
-      max_tokens: MAX_TOKENS,
-      reasoning_effort: REASONING_EFFORT,
-      /* Exegese: precisão antes de variedade, sem perder o tom natural. */
-      temperature: 0.4,
-      response_format: { type: "json_object" },
-      messages: buildChatMessages(input),
-    });
-    const choice = completion.choices?.[0];
+    const client =
+      options.client ??
+      new OpenAI({
+        apiKey,
+        baseURL: XAI_BASE_URL,
+        timeout: XAI_TIMEOUT_MS,
+        maxRetries: 0,
+      });
+    stream = await client.chat.completions.create(
+      {
+        model: env.XAI_MODEL || DEFAULT_MODEL,
+        max_tokens: MAX_TOKENS,
+        reasoning_effort: REASONING_EFFORT,
+        /* Fiel ao texto sem perder o tom natural. */
+        temperature: 0.4,
+        stream: true,
+        stream_options: { include_usage: true },
+        messages: buildChatMessages(input),
+      },
+      { signal: upstream.signal },
+    );
+  } catch (err) {
+    res.off("close", onClose);
+    if (upstream.signal.aborted) return;
+    const status = err instanceof OpenAI.APIError ? err.status : undefined;
+    console.error("[bible-study] échec xAI", { status, name: err?.name });
+    if (status === 429) {
+      send(503, { ok: false, error: "Le service est très sollicité : réessayez bientôt." });
+      return;
+    }
+    send(502, { ok: false, error: "La réponse n'a pas pu être générée. Réessayez." });
+    return;
+  }
+
+  /* Streaming NDJSON: uma linha JSON por evento — « delta » (texto novo),
+     depois « done » ou « error ». O cliente mostra o texto à medida que chega. */
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store, no-transform");
+  res.setHeader("X-Accel-Buffering", "no");
+  const line = (event) => res.write(`${JSON.stringify(event)}\n`);
+  let chars = 0;
+  let tokens;
+  let finish;
+  try {
+    for await (const chunk of stream) {
+      const choice = chunk.choices?.[0];
+      const text = choice?.delta?.content;
+      if (text) {
+        chars += text.length;
+        line({ type: "delta", text });
+      }
+      if (choice?.finish_reason) finish = choice.finish_reason;
+      if (chunk.usage) tokens = chunk.usage.total_tokens;
+    }
+    if (!chars) {
+      console.error("[bible-study] réponse vide", { finish });
+      line({ type: "error", error: "La réponse de l'IA est vide. Réessayez." });
+    } else {
+      line({ type: "done", finish: finish ?? null });
+    }
+  } catch (err) {
+    if (!upstream.signal.aborted) {
+      console.error("[bible-study] flux interrompu", { name: err?.name });
+      line({ type: "error", error: "La réponse a été interrompue. Réessayez." });
+    }
+  } finally {
+    res.off("close", onClose);
     /* Auditoria (sem conteúdo nem chave): quem, o quê, custo, tempo. */
     console.info("[bible-study] audit", {
       uid: user.uid,
@@ -184,27 +246,14 @@ export async function handleBibleStudy(req, res, options = {}) {
       historyTurns: input.history.length,
       /* Quantos itens de perfil foram usados (não o conteúdo). */
       profileItems: input.profile
-        ? Object.values(input.profile).reduce((n, list) => n + list.length, 0)
+        ? Object.values(input.profile).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0)
         : 0,
-      tokens: completion.usage?.total_tokens,
+      answerChars: chars,
+      stopped: upstream.signal.aborted,
+      tokens,
       ms: Date.now() - startedAt,
     });
-    const parsed = parseModelJson(choice?.message?.content);
-    const result = normalizeAnswer(parsed);
-    if (!result) {
-      console.error("[bible-study] réponse inexploitable", { finish: choice?.finish_reason });
-      send(502, { ok: false, error: "La réponse de l'IA est incomplète. Réessayez." });
-      return;
-    }
-    send(200, { ok: true, answer: result });
-  } catch (err) {
-    const status = err instanceof OpenAI.APIError ? err.status : undefined;
-    console.error("[bible-study] échec xAI", { status, name: err?.name });
-    if (status === 429) {
-      send(503, { ok: false, error: "Le service est très sollicité : réessayez bientôt." });
-      return;
-    }
-    send(502, { ok: false, error: "La réponse n'a pas pu être générée. Réessayez." });
+    if (!res.writableEnded) res.end();
   }
 }
 

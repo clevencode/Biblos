@@ -22,7 +22,8 @@ import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
 import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
 import { useBackLayer } from "../../../hooks/useBackLayer";
-import { studyErrorCode, type VerseStudyService } from "../domain/types";
+import { revealLatest } from "./revealLatest";
+import type { VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import {
   chatTitle,
@@ -31,16 +32,26 @@ import {
   newChatId,
   recordExchange,
   subscribeConversations,
+  truncateConversation,
   type ConversationMeta,
   type StudyConversation,
 } from "../data/conversationStore";
 import { StudyAskBar } from "./StudyAskBar";
+import { runStudyExchange } from "./studyExchange";
+import {
+  cancelEdit,
+  startEdit,
+  stopGeneration,
+  useStudyScope,
+} from "../data/studyGeneration";
 import { AiChatDrawer } from "./AiChatDrawer";
 import {
   StudyThread,
   answeredTurns,
   exchangesFromRecords,
+  hasExchange,
   nextExchangeId,
+  threadBefore,
   type Exchange,
 } from "./StudyThread";
 
@@ -83,7 +94,9 @@ subscribeConversations(() => {
   }
   const answered = chat.thread.filter((item) => item.status === "done");
   if (stored.exchanges.length === answered.length) return;
-  const pending = chat.thread.filter((item) => item.status === "pending");
+  const pending = chat.thread.filter(
+    (item) => item.status === "pending" || item.status === "streaming",
+  );
   setChat({
     ...chat,
     thread: [...exchangesFromRecords(stored.exchanges), ...pending],
@@ -120,11 +133,29 @@ function settle(conversationId: string, id: number, patch: Partial<Exchange>) {
   });
 }
 
+/**
+ * Pergunta modificada: ela e as seguintes saem da conversa (ecrã primeiro,
+ * depois o histórico — o ouvinte do histórico não as repõe) e a geração em
+ * curso pára.
+ */
+function dropFrom(exchangeId: number) {
+  const meta = chat.meta;
+  if (!meta) return;
+  cancelEdit(meta.id);
+  const { kept, keepRecords } = threadBefore(chat.thread, exchangeId);
+  const wasSaved = chat.saved;
+  setChat({ ...chat, thread: kept, saved: wasSaved && keepRecords > 0 });
+  stopGeneration(meta.id);
+  if (wasSaved) truncateConversation(meta.id, keepRecords);
+}
+
 function askChat(
   question: string,
   versionId: string,
   service: VerseStudyService,
+  editOf?: number,
 ) {
+  if (editOf != null) dropFrom(editOf);
   const meta: ConversationMeta = chat.meta ?? {
     id: newChatId(),
     versionId,
@@ -137,27 +168,30 @@ function askChat(
     meta,
     thread: [...chat.thread, { id, question, status: "pending" }],
   });
-  service
-    .chat(
-      {
-        ...(isPassageConversation(meta) ? { reference: meta.reference } : {}),
-        versionId: meta.versionId,
-      },
-      question,
-      history,
-    )
-    .then((answer) => {
-      /* Ecrã primeiro: o histórico gravado a seguir já coincide com ele.
-         Demonstração não entra no histórico (não é conversa real). */
-      settle(meta.id, id, { status: "done", answer });
-      if (service.demo || deletedIds.has(meta.id)) return;
-      recordExchange(meta, { question, answer, at: Date.now() });
-      if (chat.meta?.id === meta.id && !chat.saved)
-        setChat({ ...chat, saved: true });
-    })
-    .catch((error) =>
-      settle(meta.id, id, { status: "error", code: studyErrorCode(error) }),
-    );
+  void runStudyExchange(
+    meta.id,
+    (options) =>
+      service.chat(
+        {
+          ...(isPassageConversation(meta) ? { reference: meta.reference } : {}),
+          versionId: meta.versionId,
+        },
+        question,
+        history,
+        options,
+      ),
+    (patch) => settle(meta.id, id, patch),
+  ).then((answer) => {
+    /* Ecrã primeiro: o histórico gravado a seguir já coincide com ele.
+       Demonstração não entra no histórico (não é conversa real); troca
+       substituída por uma edição também não. */
+    if (!answer || service.demo || deletedIds.has(meta.id)) return;
+    const onScreen = chat.meta?.id === meta.id;
+    if (onScreen && !hasExchange(chat.thread, id)) return;
+    recordExchange(meta, { question, answer, at: Date.now() });
+    if (chat.meta?.id === meta.id && !chat.saved)
+      setChat({ ...chat, saved: true });
+  });
 }
 
 /** Pergunta falhada: sai da conversa e é perguntada outra vez. */
@@ -200,6 +234,9 @@ export function AiChatScreen({
   const drawerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const lastExchangeRef = useRef<HTMLLIElement>(null);
+  /* Barra: « parar » enquanto a resposta desta conversa é escrita; edição. */
+  const scope = state.meta?.id ?? null;
+  const generation = useStudyScope(scope);
 
   /* « Voltar » (Android / Esc) fecha primeiro a gaveta. */
   useBackLayer(active && drawerOpen, () => setDrawerOpen(false));
@@ -229,19 +266,19 @@ export function AiChatScreen({
     restoredRef.current = true;
   }, []);
 
-  /* Pergunta nova ou resposta: traz a última troca para a vista (não ao
-     regressar com o scroll reposto). */
-  const lastStatus = state.thread[state.thread.length - 1]?.status;
-  useEffect(() => {
+  /* Pergunta nova: sobe ao topo da conversa e a resposta escreve-se por
+     baixo, sem o ecrã seguir cada palavra (lê-se do início; padrão das apps
+     de chat atuais). Não ao regressar com o scroll reposto. */
+  const lengthRef = useRef(state.thread.length);
+  useLayoutEffect(() => {
+    const grew = state.thread.length > lengthRef.current;
+    lengthRef.current = state.thread.length;
     if (restoredRef.current) {
       restoredRef.current = false;
       return;
     }
-    lastExchangeRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: "smooth",
-    });
-  }, [state.thread.length, lastStatus]);
+    if (grew) revealLatest(bodyRef.current, lastExchangeRef.current);
+  }, [state.thread.length]);
 
   const meta = state.meta;
   const passage = meta && isPassageConversation(meta) ? meta : null;
@@ -305,6 +342,10 @@ export function AiChatScreen({
                 thread={state.thread}
                 onOpenRef={onOpenRef}
                 onRetry={(failed) => retryChat(failed, service)}
+                onEdit={(exchange) => {
+                  if (chat.meta)
+                    startEdit(chat.meta.id, exchange.id, exchange.question);
+                }}
               />
             </>
           ) : (
@@ -323,9 +364,17 @@ export function AiChatScreen({
           className="ai-chat-composer"
           placeholder={t("aiChat.placeholder")}
           /* Versão do leitor: perfil de leitura das conversas novas. */
-          onSubmit={(question) =>
-            askChat(question, readBibleTextVersionPref(), service)
+          onSubmit={(question, editOf) =>
+            askChat(question, readBibleTextVersionPref(), service, editOf)
           }
+          busy={generation.generating}
+          onStop={() => {
+            if (scope) stopGeneration(scope);
+          }}
+          edit={generation.edit}
+          onCancelEdit={() => {
+            if (scope) cancelEdit(scope);
+          }}
         />
       </div>
 

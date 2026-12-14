@@ -46,6 +46,11 @@ import {
   type StudyAskRequest,
 } from "../features/ai-study/domain/studyScope";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
+import {
+  cancelEdit as cancelStudyEdit,
+  stopGeneration as stopStudyGeneration,
+  useStudyScope,
+} from "../features/ai-study/data/studyGeneration";
 import { useAiStudyAccess } from "../features/ai-study/data/aiStudyAccess";
 import { afterBootContent } from "../boot/hideSplash";
 import { versionForMarkedBook } from "../bible/markVersion";
@@ -3139,6 +3144,11 @@ export function BibleReaderView({
     passageVerseNumbers: passage?.verses?.map((verse) => verse.number),
   });
   const selectedVerses = selection ?? EMPTY_VERSES;
+  /** Conversa da aba Étude desta seleção: « parar » e edição na barra. */
+  const studyScopeKey = selectedVerses.length
+    ? studySelectionScope(bookId, chapterId, selectedVerses)
+    : null;
+  const studyGeneration = useStudyScope(studyScopeKey);
   const selectedVerseSet = useMemo(
     () => new Set(selectedVerses),
     [selectedVerses],
@@ -5563,15 +5573,24 @@ export function BibleReaderView({
            enviar abre/continua a conversa na aba « Étude ». */
         <StudyAskBar
           className="is-floating"
-          onSubmit={(question) => {
+          onSubmit={(question, editOf) => {
             studyAskIdRef.current += 1;
             setStudyAsk({
               id: studyAskIdRef.current,
               scope: studySelectionScope(bookId, chapterId, selectedVerses),
               question,
+              ...(editOf != null ? { editOf } : {}),
             });
             setVerseHubOpen(false);
             setVerseActionsTab("study");
+          }}
+          busy={studyGeneration.generating}
+          onStop={() => {
+            if (studyScopeKey) stopStudyGeneration(studyScopeKey);
+          }}
+          edit={studyGeneration.edit}
+          onCancelEdit={() => {
+            if (studyScopeKey) cancelStudyEdit(studyScopeKey);
           }}
         />
       ) : null}

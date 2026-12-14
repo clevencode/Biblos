@@ -19980,3 +19980,182 @@ html:has(.bible-color-sheet.top-floating-sheet.is-open) .note-shell .mode-tabs:n
     margin-inline: auto;
   }
 }
+
+/*
+ * Conversa com a IA — UX de chat (padrões das apps de chat):
+ * pergunta tocável (Copier / Modifier), resposta em streaming com cursor,
+ * « parar » no lugar do envio, faixa « Modifier la question », e a pergunta
+ * nova no topo com a área visível reservada para a resposta.
+ */
+.ai-study-question-wrap {
+  position: relative;
+  justify-self: end;
+  max-width: 85%;
+  display: grid;
+  justify-items: end;
+}
+
+/* A pill é um botão: herda a bolha de .ai-study-question, sem estilo nativo. */
+button.ai-study-question {
+  max-width: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+button.ai-study-question:active {
+  transform: scale(0.98);
+}
+
+.ai-study-question-wrap.is-open button.ai-study-question,
+button.ai-study-question:focus-visible {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  outline: none;
+}
+
+.ai-study-question-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  min-width: 168px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  border-radius: 16px;
+  background: var(--yv-chrome-surface, var(--surface));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent),
+    0 10px 28px rgb(0 0 0 / 0.22);
+  font-family: var(--font-ui);
+  animation: ai-menu-in 140ms ease-out;
+}
+
+@keyframes ai-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.ai-study-question-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-study-question-action:hover,
+.ai-study-question-action:focus-visible {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  outline: none;
+}
+
+/* Pergunta nova: a área visível fica para ela e a resposta (sem saltos). */
+.ai-study-exchange.is-latest {
+  min-height: calc(var(--ai-latest-min-h, 0px) - 48px);
+  align-content: start;
+}
+
+/* Texto a chegar: cursor discreto no fim do último parágrafo. */
+.ai-study-answer.is-streaming > p:last-of-type::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline-start: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+  vertical-align: 0.1em;
+  animation: ai-caret 1s ease-in-out infinite;
+}
+
+@keyframes ai-caret {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-study-answer.is-streaming > p:last-of-type::after,
+  .ai-study-question-menu {
+    animation: none;
+  }
+}
+
+.ai-study-answer .ai-study-stopped {
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* « Parar »: mesmo círculo do envio, sempre ativo. */
+.ai-study-send.is-stop .yv-icon,
+.ai-study-send.is-stop svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Faixa « Modifier la question ✕ » por cima da barra. */
+.ai-study-ask-bar {
+  position: relative;
+}
+
+.ai-study-ask-bar.is-floating {
+  position: absolute;
+}
+
+.ai-study-ask-edit {
+  position: absolute;
+  left: 10px;
+  bottom: calc(100% + 8px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  background: var(--yv-chrome-surface, var(--surface));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent),
+    0 6px 18px rgb(0 0 0 / 0.18);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--yv-text, var(--text));
+  cursor: default;
+}
+
+.ai-study-ask-edit-cancel {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ai-study-ask-edit-cancel:hover,
+.ai-study-ask-edit-cancel:focus-visible {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  outline: none;
+}
