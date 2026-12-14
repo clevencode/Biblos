@@ -3,13 +3,15 @@
  *
  * Serviço « cloud » da conversa: chama SÓ o nosso endpoint POST /api/bible-study
  * (api/bible-study.mjs), que fala com o Grok no servidor — pergunta livre +
- * últimas trocas, ancorada no passagem selecionado. Este ficheiro não
+ * últimas trocas, ancorada no passagem selecionado (aba Étude) ou livre sobre a
+ * Bíblia (secção IA). Este ficheiro não
  * conhece nem importa nenhuma chave: a XAI_API_KEY existe apenas no servidor.
  * `apiUrl()` resolve a origem de produção no APK Capacitor.
  */
 import { apiUrl, readApiJson } from "../../../apiBase";
 import {
   StudyServiceError,
+  type StudyChatContext,
   type StudyErrorCode,
   type StudyTurn,
   type VerseStudyAnswer,
@@ -39,13 +41,26 @@ const QUESTION_MAX = 500;
 const HISTORY_TURNS = 4;
 const HISTORY_ANSWER_MAX = 800;
 
+/** Passagem enviado com a pergunta (nada na conversa geral). */
+type StudyPassage = { reference?: string; verseText?: string; versionId: string };
+
+/** Pergunta + últimas trocas, cortadas aos limites do servidor. */
+function conversationBody(question: string, history: readonly StudyTurn[]) {
+  return {
+    question: question.trim().slice(0, QUESTION_MAX),
+    history: history.slice(-HISTORY_TURNS).map((turn) => ({
+      question: turn.question.slice(0, QUESTION_MAX),
+      answer: turn.answer.slice(0, HISTORY_ANSWER_MAX),
+    })),
+  };
+}
+
 /** POST ao nosso endpoint; erros → StudyServiceError com código para a UI. */
-async function postStudy<T>(
-  request: VerseStudyRequest,
-  extra: { question: string; history: StudyTurn[] },
-): Promise<T> {
-  const verseText = request.verseText.trim().slice(0, VERSE_TEXT_MAX);
-  if (!verseText) throw new StudyServiceError("invalid");
+async function postStudy(
+  passage: StudyPassage,
+  question: string,
+  history: readonly StudyTurn[],
+): Promise<VerseStudyAnswer> {
   /* Só admin: o servidor verifica este ID token (claim `admin`); em dev local
      o middleware dispensa-o, por isso seguir sem token. */
   const idToken = await aiStudyIdToken().catch(() => null);
@@ -61,14 +76,14 @@ async function postStudy<T>(
         ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
       },
       body: JSON.stringify({
-        reference: studyReferenceLabel(request),
-        verseText,
+        ...(passage.reference ? { reference: passage.reference } : {}),
+        ...(passage.verseText ? { verseText: passage.verseText } : {}),
         /* Personalização (secção IA, desligável): atividade do leitor lida no
            momento do pedido; desligada, nada do perfil sai do aparelho. */
         ...(readAiPersonalization()
-          ? { profile: buildReaderProfile(request.versionId) }
+          ? { profile: buildReaderProfile(passage.versionId) }
           : {}),
-        ...extra,
+        ...conversationBody(question, history),
       }),
       signal: controller.signal,
     });
@@ -77,13 +92,16 @@ async function postStudy<T>(
   } finally {
     clearTimeout(timer);
   }
-  const { data } = await readApiJson<{ ok?: boolean; error?: string } & T>(
-    response,
-  );
+  const { data } = await readApiJson<{
+    ok?: boolean;
+    error?: string;
+    answer?: unknown;
+  }>(response);
   if (!response.ok || !data?.ok) {
     throw new StudyServiceError(codeForStatus(response.status), data?.error);
   }
-  return data;
+  if (!isAnswer(data.answer)) throw new StudyServiceError("failed");
+  return data.answer;
 }
 
 function isAnswer(value: unknown): value is VerseStudyAnswer {
@@ -96,15 +114,21 @@ function isAnswer(value: unknown): value is VerseStudyAnswer {
 export const cloudVerseStudyService: VerseStudyService = {
   demo: false,
 
-  async ask(request, question, history) {
-    const data = await postStudy<{ answer?: unknown }>(request, {
-      question: question.trim().slice(0, QUESTION_MAX),
-      history: history.slice(-HISTORY_TURNS).map((turn) => ({
-        question: turn.question.slice(0, QUESTION_MAX),
-        answer: turn.answer.slice(0, HISTORY_ANSWER_MAX),
-      })),
-    });
-    if (!isAnswer(data.answer)) throw new StudyServiceError("failed");
-    return data.answer;
+  async ask(request: VerseStudyRequest, question, history) {
+    const verseText = request.verseText.trim().slice(0, VERSE_TEXT_MAX);
+    if (!verseText) throw new StudyServiceError("invalid");
+    return postStudy(
+      {
+        reference: studyReferenceLabel(request),
+        verseText,
+        versionId: request.versionId,
+      },
+      question,
+      history,
+    );
+  },
+
+  chat(context: StudyChatContext, question, history) {
+    return postStudy(context, question, history);
   },
 };

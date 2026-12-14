@@ -9,29 +9,15 @@
  * Sessão por seleção (memória): conversa e scroll sobrevivem ao salto para
  * uma referência e ao « Retourner » (o painel remonta igual). As trocas
  * respondidas ficam no histórico do aparelho (conversationStore — secção IA:
- * reabrir, arquivar, apagar); apagar lá limpa também a sessão em memória.
+ * reabrir, continuar, arquivar, apagar); a sessão em memória segue-o.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
-import type { UiCopyKey } from "../../../i18n/uiCopy";
 import {
   studyErrorCode,
-  type StudyErrorCode,
-  type StudyRef,
-  type VerseStudyAnswer,
   type VerseStudyRequest,
   type VerseStudyService,
 } from "../domain/types";
-
-/** Mensagem por tipo de falha (loading → sucesso → erro do bottom sheet). */
-const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
-  unavailable: "study.ai.err.unavailable",
-  rate_limited: "study.ai.err.rateLimited",
-  invalid: "study.ai.err.invalid",
-  network: "study.ai.err.network",
-  forbidden: "study.ai.err.forbidden",
-  failed: "study.ai.error",
-};
 import { verseStudyService } from "../data/verseStudyService";
 import { studyReferenceLabel } from "../data/mockVerseStudyService";
 import {
@@ -40,7 +26,13 @@ import {
   subscribeConversations,
   type ConversationMeta,
 } from "../data/conversationStore";
-import { StudyLoading } from "./StudyLoading";
+import {
+  StudyThread,
+  answeredTurns,
+  exchangesFromRecords,
+  nextExchangeId,
+  type Exchange,
+} from "./StudyThread";
 import {
   studySelectionScope,
   type StudyAskRequest,
@@ -77,27 +69,25 @@ function writeSession(scope: string, patch: Partial<StudySession>) {
 /** Painel montado por seleção: recebe respostas que chegam após remontar. */
 const threadListeners = new Map<string, (thread: Exchange[]) => void>();
 
-/* Conversa apagada na secção IA: a sessão em memória também sai (exceto
-   pedidos ainda em curso, que voltam a gravá-la ao responder). */
-subscribeConversations(() => {
-  for (const [scope, session] of sessions) {
-    if (getConversation(scope)) continue;
-    const pending = session.thread.filter((item) => item.status === "pending");
-    if (pending.length === session.thread.length) continue;
-    sessions.set(scope, { ...session, thread: pending, scrollTop: 0 });
-    threadListeners.get(scope)?.(pending);
-  }
-});
-
 /** Conversa guardada → trocas do painel (reabrir a partir do histórico). */
 function threadFromHistory(scope: string): Exchange[] {
-  return (getConversation(scope)?.exchanges ?? []).map((item, index) => ({
-    id: index,
-    question: item.question,
-    status: "done",
-    answer: item.answer,
-  }));
+  return exchangesFromRecords(getConversation(scope)?.exchanges ?? []);
 }
+
+/* Histórico mudou fora do painel (conversa apagada na secção IA, ou
+   continuada no ecrã de conversa): a sessão em memória segue o guardado,
+   mantendo os pedidos ainda em curso. */
+subscribeConversations(() => {
+  for (const [scope, session] of sessions) {
+    const saved = threadFromHistory(scope);
+    const answered = session.thread.filter((item) => item.status === "done");
+    if (saved.length === answered.length) continue;
+    const pending = session.thread.filter((item) => item.status === "pending");
+    const thread = [...saved, ...pending];
+    sessions.set(scope, { ...session, thread, scrollTop: 0 });
+    threadListeners.get(scope)?.(thread);
+  }
+});
 
 /** Resolve uma troca na sessão (painel montado ou não) e avisa o painel. */
 function settleExchange(scope: string, id: number, patch: Partial<Exchange>) {
@@ -112,15 +102,6 @@ type Props = VerseStudyRequest & {
   askRequest?: StudyAskRequest | null;
   onOpenRef: (usfm: string) => void;
   service?: VerseStudyService;
-};
-
-/** Uma troca da conversa: a pergunta fica sempre visível. */
-type Exchange = {
-  id: number;
-  question: string;
-  status: "pending" | "error" | "done";
-  answer?: VerseStudyAnswer;
-  code?: StudyErrorCode;
 };
 
 export function VerseAiStudyPanel({
@@ -152,9 +133,7 @@ export function VerseAiStudyPanel({
   const [thread, setThread] = useState<Exchange[]>(
     () => initial?.thread ?? threadFromHistory(scope),
   );
-  const nextIdRef = useRef(
-    thread.reduce((max, item) => Math.max(max, item.id + 1), 0),
-  );
+  const nextIdRef = useRef(nextExchangeId(thread));
   const rootRef = useRef<HTMLDivElement>(null);
   const lastExchangeRef = useRef<HTMLLIElement>(null);
 
@@ -175,12 +154,7 @@ export function VerseAiStudyPanel({
   function ask(question: string) {
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
-    /* Contexto da conversa: trocas já respondidas, por ordem. */
-    const history = previous.flatMap((item) =>
-      item.status === "done" && item.answer
-        ? [{ question: item.question, answer: item.answer.text }]
-        : [],
-    );
+    const history = answeredTurns(previous);
     const next: Exchange[] = [...previous, { id, question, status: "pending" }];
     writeSession(scope, { thread: next });
     setThread(next);
@@ -195,9 +169,10 @@ export function VerseAiStudyPanel({
     service
       .ask(request, question, history)
       .then((answer) => {
-        /* Demonstração não entra no histórico (não é conversa real). */
-        if (!service.demo) recordExchange(meta, { question, answer, at: Date.now() });
+        /* Sessão primeiro: o histórico gravado a seguir já coincide com ela.
+           Demonstração não entra no histórico (não é conversa real). */
         settleExchange(scope, id, { status: "done", answer });
+        if (!service.demo) recordExchange(meta, { question, answer, at: Date.now() });
       })
       .catch((error) =>
         settleExchange(scope, id, {
@@ -233,51 +208,6 @@ export function VerseAiStudyPanel({
     });
   }, [thread.length, lastStatus]);
 
-  const refChips = (refs: readonly StudyRef[]) =>
-    refs.length ? (
-      <ul className="ai-study-refs">
-        {refs.map((ref) => (
-          <li key={ref.usfm}>
-            <button
-              type="button"
-              className="ai-study-ref"
-              onClick={() => onOpenRef(ref.usfm)}
-            >
-              {ref.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    ) : null;
-
-  const conversation = thread.length ? (
-    <ol className="ai-study-thread" aria-live="polite">
-      {thread.map((item, index) => (
-        <li
-          key={item.id}
-          ref={index === thread.length - 1 ? lastExchangeRef : undefined}
-          className="ai-study-exchange"
-        >
-          <p className="ai-study-question">{item.question}</p>
-          {item.status === "pending" ? (
-            <StudyLoading />
-          ) : item.status === "error" ? (
-            <p className="ai-study-muted" role="alert">
-              {t(STUDY_ERROR_COPY[item.code ?? "failed"])}
-            </p>
-          ) : item.answer ? (
-            <>
-              {item.answer.text.split(/\n{2,}/).map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
-              {refChips(item.answer.refs)}
-            </>
-          ) : null}
-        </li>
-      ))}
-    </ol>
-  ) : null;
-
   return (
     <div
       ref={rootRef}
@@ -294,7 +224,11 @@ export function VerseAiStudyPanel({
         ) : null}
       </header>
 
-      {conversation ?? <p className="ai-study-muted">{t("study.ai.empty")}</p>}
+      {thread.length ? (
+        <StudyThread ref={lastExchangeRef} thread={thread} onOpenRef={onOpenRef} />
+      ) : (
+        <p className="ai-study-muted">{t("study.ai.empty")}</p>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /**
  * Serviço MOCK da conversa com IA (demonstração): uma resposta-exemplo e uma
- * resposta genérica para o resto. Troca-se pela IA na cloud sem tocar na UI
+ * resposta genérica para o resto (aba Étude e conversa geral). Troca-se pela IA na cloud sem tocar na UI
  * (mesma porta `VerseStudyService`).
  */
 import { CANON_BOOKS } from "../../../youversion/canon";
@@ -63,10 +63,22 @@ export function mockStudyAnswer(
   };
 }
 
+/** Conversa geral (secção IA): resposta genérica ancorada num versículo. */
+export function mockChatAnswer(question: string): VerseStudyAnswer {
+  return {
+    text: `Bonne question. Pour « ${question.trim()} », commencez par ce que dit le texte lui-même : « Ta parole est une lampe à mes pieds, et une lumière sur mon sentier. » (Réponse de démonstration — l’IA n’est pas encore connectée.)`,
+    refs: [{ label: "Psaume 119.105", usfm: "PSA.119.105" }],
+  };
+}
+
 export const mockVerseStudyService: VerseStudyService = {
   demo: true,
   async ask(request, question) {
     await wait(LATENCY_MS);
     return mockStudyAnswer(request, question);
+  },
+  async chat(_context, question) {
+    await wait(LATENCY_MS);
+    return mockChatAnswer(question);
   },
 };

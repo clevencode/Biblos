@@ -2,8 +2,9 @@
  * 📁 src/features/ai-study/data/conversationStore.ts  (cliente)
  *
  * Histórico das conversas com a IA — controlo de dados do leitor (secção IA):
- * listar, pesquisar, arquivar, apagar. Uma conversa por passagem selecionada
- * (`id` = livro.capítulo.versículos, o mesmo `scope` do painel « Étude »).
+ * listar, pesquisar, arquivar, apagar. Dois tipos: conversa de passagem (aba
+ * « Étude »; `id` = livro.capítulo.versículos, o `scope` do painel) e conversa
+ * geral sobre a Bíblia (secção IA; `id` = `chat-…`, sem passagem).
  * Fica SÓ neste aparelho (localStorage); nada disto é sincronizado.
  * Também guarda a preferência « personalizar com a minha atividade ».
  */
@@ -23,11 +24,12 @@ export type StudyExchangeRecord = {
 
 export type StudyConversation = {
   id: string;
-  bookId: string;
-  chapterId: string;
-  verses: number[];
+  /** Passagem (só nas conversas da aba « Étude »). */
+  bookId?: string;
+  chapterId?: string;
+  verses?: number[];
   versionId: string;
-  /** « Genèse 30.4 » — título da conversa. */
+  /** Título: « Genèse 30.4 » ou o início da 1.ª pergunta (conversa geral). */
   reference: string;
   createdAt: number;
   updatedAt: number;
@@ -42,6 +44,32 @@ export type ConversationMeta = Pick<
 
 type Store = Record<string, StudyConversation>;
 
+/** Conversa da aba « Étude » (tem versículos para reabrir no leitor). */
+export function isPassageConversation(
+  conversation: Pick<StudyConversation, "bookId" | "chapterId" | "verses">,
+): conversation is StudyConversation & {
+  bookId: string;
+  chapterId: string;
+  verses: number[];
+} {
+  return Boolean(
+    conversation.bookId && conversation.chapterId && conversation.verses?.length,
+  );
+}
+
+/** Id de uma conversa geral nova (único neste aparelho). */
+export function newChatId(now = Date.now()): string {
+  return `chat-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const TITLE_MAX = 60;
+
+/** Título da conversa geral: início da 1.ª pergunta, numa linha. */
+export function chatTitle(question: string): string {
+  const line = question.replace(/\s+/g, " ").trim();
+  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1).trimEnd()}…` : line;
+}
+
 const listeners = new Set<() => void>();
 
 function isConversation(value: unknown): value is StudyConversation {
@@ -51,7 +79,7 @@ function isConversation(value: unknown): value is StudyConversation {
       typeof v.id === "string" &&
       typeof v.reference === "string" &&
       typeof v.updatedAt === "number" &&
-      Array.isArray(v.verses) &&
+      (v.verses === undefined || Array.isArray(v.verses)) &&
       Array.isArray(v.exchanges),
   );
 }
@@ -110,7 +138,7 @@ export function recordExchange(
   const prev = store[meta.id];
   store[meta.id] = {
     ...meta,
-    verses: [...meta.verses],
+    ...(meta.verses ? { verses: [...meta.verses] } : {}),
     createdAt: prev?.createdAt ?? exchange.at,
     updatedAt: exchange.at,
     archived: false,

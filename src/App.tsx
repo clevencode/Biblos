@@ -65,6 +65,11 @@ import {
 } from "./shellNav";
 import { useAiStudyAccess } from "./features/ai-study/data/aiStudyAccess";
 import type { StudyConversation } from "./features/ai-study/data/conversationStore";
+
+type AiPassage = Pick<
+  StudyConversation,
+  "bookId" | "chapterId" | "verses" | "versionId"
+>;
 import { isBibleTextVersionId, type BibleTextVersionId } from "./bible/bibleVersions";
 import {
   languageForVersion,
@@ -83,8 +88,8 @@ const AdminReadingPlansWorkspace = lazy(() =>
   ),
 );
 /* Secção IA (histórico e dados): só para quem tem acesso à IA. */
-const AiHistoryPanel = lazy(
-  () => import("./features/ai-study/presentation/AiHistoryPanel"),
+const AiChatScreen = lazy(
+  () => import("./features/ai-study/presentation/AiChatScreen"),
 );
 const EditorialAdminApp = lazy(() =>
   import("./features/editorial-auth/presentation/EditorialAdminApp").then((m) => ({
@@ -348,13 +353,14 @@ function BiblosConsumerApp() {
     [aiStudyAllowed, showAdminNav],
   );
 
-  const openAiConversation = useCallback(
-    (conversation: StudyConversation) => {
-      const first = Math.min(...conversation.verses);
+  /** Conversa de passagem (secção IA) → passagem no leitor, aba « Étude ». */
+  const openAiPassage = useCallback(
+    ({ bookId, chapterId, verses, versionId }: AiPassage) => {
+      if (!bookId || !chapterId || !verses?.length) return;
       openBible(
-        `${conversation.bookId}.${conversation.chapterId}.${first}`,
-        isBibleTextVersionId(conversation.versionId) ? conversation.versionId : undefined,
-        conversation.verses,
+        `${bookId}.${chapterId}.${Math.min(...verses)}`,
+        isBibleTextVersionId(versionId) ? versionId : undefined,
+        verses,
       );
     },
     [openBible],
@@ -694,10 +700,10 @@ function BiblosConsumerApp() {
                     className="pane-body account-shell-panel"
                   >
                     <Suspense fallback={null}>
-                      <AiHistoryPanel
+                      <AiChatScreen
                         active={aiOpen}
-                        onOpenConversation={openAiConversation}
-                        onNewConversation={() => selectTab("bible")}
+                        onOpenRef={(usfm) => openBible(usfm)}
+                        onOpenPassage={openAiPassage}
                       />
                     </Suspense>
                   </div>

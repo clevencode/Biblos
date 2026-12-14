@@ -1,6 +1,7 @@
 /**
- * Barra de pergunta da IA: pill (999) com campo e envio circular, fixa sobre
- * o navbar nas abas Verset e Étude. Comportamento de campo de chat:
+ * Barra de pergunta da IA: pill (999) com campo e envio circular — fixa sobre
+ * o navbar nas abas Verset e Étude do leitor, e no fundo do ecrã de conversa
+ * da secção IA. Comportamento de campo de chat:
  * - tocar em qualquer ponto da pill foca o campo;
  * - Enter envia, Esc limpa (e, se vazio, sai do campo);
  * - ao enviar, o teclado fecha para a resposta ficar à vista;
@@ -23,9 +24,11 @@ const MAX_QUESTION_CHARS = 500;
 type Props = {
   onSubmit: (question: string) => void;
   className?: string;
+  /** Texto do campo vazio (por defeito, o da pergunta sobre a seleção). */
+  placeholder?: string;
 };
 
-export function StudyAskBar({ onSubmit, className = "" }: Props) {
+export function StudyAskBar({ onSubmit, className = "", placeholder }: Props) {
   const { t } = useUiLocale();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -82,7 +85,7 @@ export function StudyAskBar({ onSubmit, className = "" }: Props) {
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={onKeyDown}
-        placeholder={t("study.ai.askPlaceholder")}
+        placeholder={placeholder ?? t("study.ai.askPlaceholder")}
       />
       <button
         type="submit"

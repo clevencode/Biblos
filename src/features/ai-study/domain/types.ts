@@ -43,6 +43,12 @@ export function studyErrorCode(error: unknown): StudyErrorCode {
   return error instanceof StudyServiceError ? error.code : "failed";
 }
 
+/**
+ * Conversa geral (secção IA): sem texto selecionado. `reference` só quando a
+ * conversa nasceu de um passagem (retomada a partir do histórico).
+ */
+export type StudyChatContext = { reference?: string; versionId: string };
+
 /** Porta do serviço: mock (demonstração) ou IA na cloud (proxy /api/bible-study). */
 export type VerseStudyService = {
   /** true = conteúdo de exemplo (aviso « Démonstration » na UI). */
@@ -50,6 +56,12 @@ export type VerseStudyService = {
   /** Conversa livre: `history` = trocas anteriores (contexto, mais recentes no fim). */
   ask(
     request: VerseStudyRequest,
+    question: string,
+    history: readonly StudyTurn[],
+  ): Promise<VerseStudyAnswer>;
+  /** Conversa geral sobre a Bíblia (secção IA), mesmo contrato de resposta. */
+  chat(
+    context: StudyChatContext,
     question: string,
     history: readonly StudyTurn[],
   ): Promise<VerseStudyAnswer>;

@@ -122,9 +122,11 @@ export function sanitizeText(value) {
 }
 
 /**
- * Valida o corpo: `reference`, `verseText` e `question` (obrigatórios, com
- * teto) e `history` opcional (últimas trocas, cortadas).
- * @returns {{ reference: string, verseText: string, question: string,
+ * Valida o corpo: `question` obrigatória e `history` opcional (últimas trocas,
+ * cortadas). Passagem opcional: conversa geral (secção IA) sem nada; aba Étude
+ * com `reference` + `verseText`; conversa de passagem retomada só com
+ * `reference`. Tudo com teto.
+ * @returns {{ reference?: string, verseText?: string, question: string,
  *   history: { question: string, answer: string }[] }}
  */
 export function parseStudyInput(body) {
@@ -132,13 +134,19 @@ export function parseStudyInput(body) {
     throw new StudyInputError("Requête invalide : un objet JSON est attendu.");
   }
   const { reference, verseText } = body;
-  if (typeof reference !== "string" || typeof verseText !== "string") {
-    throw new StudyInputError("Les champs « reference » et « verseText » sont requis.");
+  if (
+    (reference !== undefined && typeof reference !== "string") ||
+    (verseText !== undefined && typeof verseText !== "string")
+  ) {
+    throw new StudyInputError("« reference » et « verseText » doivent être des textes.");
   }
-  const ref = sanitizeText(reference);
-  const text = sanitizeText(verseText);
-  if (!ref || !text) {
-    throw new StudyInputError("La référence et le texte du verset ne peuvent pas être vides.");
+  const ref = sanitizeText(reference ?? "");
+  const text = sanitizeText(verseText ?? "");
+  if (verseText !== undefined && !text) {
+    throw new StudyInputError("Le texte du verset ne peut pas être vide.");
+  }
+  if (text && !ref) {
+    throw new StudyInputError("La référence du passage est requise avec son texte.");
   }
   if (ref.length > LIMITS.referenceMax) {
     throw new StudyInputError("Référence trop longue.");
@@ -149,7 +157,11 @@ export function parseStudyInput(body) {
     );
   }
   const profile = normalizeProfile(body.profile);
-  const input = { reference: ref, verseText: text, ...(profile ? { profile } : {}) };
+  const input = {
+    ...(ref ? { reference: ref } : {}),
+    ...(text ? { verseText: text } : {}),
+    ...(profile ? { profile } : {}),
+  };
   if (typeof body.question !== "string") {
     throw new StudyInputError("Le champ « question » est requis.");
   }
@@ -170,7 +182,7 @@ export function parseStudyInput(body) {
 }
 
 export const CHAT_SYSTEM_PROMPT = `Tu es l'assistant de Biblos, une application de lecture de la Bible. Tu converses librement, comme un assistant ordinaire : tu réponds à toute question (sens d'un mot, histoire, géographie, vie pratique, doute, prière, comparaison avec d'autres textes…), avec naturel et sans plan imposé.
-Ta particularité : la Bible est ton document de référence. Quelle que soit la question, ramène toujours la réponse vers le texte biblique — le passage ouvert par le lecteur d'abord, puis le reste de l'Écriture — et appuie-toi sur des versets précis.
+Ta particularité : la Bible est ton document de référence. Quelle que soit la question, ramène toujours la réponse vers le texte biblique — le passage ouvert par le lecteur d'abord s'il y en a un, puis le reste de l'Écriture — et appuie-toi sur des versets précis.
 Règles :
 - Réponds dans la langue de la question (français ou créole haïtien), avec un ton chaleureux, curieux et clair ; adapte la longueur à la question (souvent 2 à 5 courts paragraphes).
 - Cite les versets dans le texte (ex. « Genèse 16.2 ») et liste-les aussi dans "refs".
@@ -182,19 +194,26 @@ Réponds UNIQUEMENT avec un objet JSON :
 { "answer": string, "refs": [{ "label": string, "usfm": string }] }
 "usfm" au format LIVRE.CHAPITRE.VERSET (codes USFM, ex. GEN.16.2, 1CO.13.4), "label" en français ; 0 à 5 références.`;
 
-/** Conversa: contexto do passagem + histórico (alternado) + nova pergunta. */
+/** Passagem como dado: com texto (aba Étude), só referência, ou nenhum. */
+function passageContext(reference, verseText) {
+  if (reference && verseText) {
+    return `Passage ouvert par le lecteur — ${reference} (Segond 21) :
+"""
+${verseText}
+"""`;
+  }
+  if (reference) return `La conversation porte sur le passage ${reference}.`;
+  return null;
+}
+
+/** Conversa: contexto do passagem (opcional) + histórico (alternado) + pergunta. */
 export function buildChatMessages({ reference, verseText, question, history = [], profile }) {
   const reader = profileContext(profile);
+  const passage = passageContext(reference, verseText);
   const messages = [
     { role: "system", content: CHAT_SYSTEM_PROMPT },
     ...(reader ? [{ role: "system", content: reader }] : []),
-    {
-      role: "system",
-      content: `Passage ouvert par le lecteur — ${reference} (Segond 21) :
-"""
-${verseText}
-"""`,
-    },
+    ...(passage ? [{ role: "system", content: passage }] : []),
   ];
   for (const turn of history) {
     messages.push({ role: "user", content: turn.question });

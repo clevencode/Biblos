@@ -1,10 +1,10 @@
 /**
- * Secção « IA » (menu da app): controlo dos dados da conversa com a IA.
- * Linguagem visual das apps de chat móveis (gaveta de conversas): título +
- * pesquisa no topo, navegação em lista (Conversations / Archivées), recentes
- * numa linha com menu « ⋯ » (arquivar, apagar), dados no fim e botão
- * flutuante « Nouvelle question ». Tudo local ao aparelho (conversationStore).
- * Abrir uma conversa leva ao passagem, aba « Étude ».
+ * Gaveta lateral do ecrã de conversa IA (aberta pelo ícone de menu), no padrão
+ * das apps de chat móveis: título + pesquisa no topo, navegação em lista
+ * (Conversations / Archivées), recentes numa linha com menu « ⋯ » (arquivar,
+ * apagar), controlo dos dados no fim e botão flutuante « Nouvelle
+ * conversation ». Tudo local ao aparelho (conversationStore). Abrir uma
+ * conversa mostra-a no ecrã de conversa.
  */
 import {
   useCallback,
@@ -29,6 +29,7 @@ import {
   setAiPersonalization,
   setConversationArchived,
   subscribeConversations,
+  isPassageConversation,
   type RecencyGroup,
   type StudyConversation,
 } from "../data/conversationStore";
@@ -64,18 +65,21 @@ function subscribe(onChange: () => void) {
   });
 }
 
-export type AiHistoryPanelProps = {
-  active: boolean;
+type Props = {
+  /** Gaveta visível; fechada, a vista volta ao início (lista ativa). */
+  open: boolean;
+  /** Conversa mostrada no ecrã (linha destacada). */
+  activeId: string | null;
   onOpenConversation: (conversation: StudyConversation) => void;
-  /** Nova pergunta: vai ao leitor (selecionar um versículo e perguntar). */
   onNewConversation: () => void;
 };
 
-export function AiHistoryPanel({
-  active,
+export function AiChatDrawer({
+  open,
+  activeId,
   onOpenConversation,
   onNewConversation,
-}: AiHistoryPanelProps) {
+}: Props) {
   const { t } = useUiLocale();
   const { list, personalize } = useSyncExternalStore(subscribe, readSnapshot);
   const [view, setView] = useState<View>("active");
@@ -89,14 +93,14 @@ export function AiHistoryPanel({
   const closeMenu = useCallback(() => setMenuFor(null), []);
   useDismissOnOutsidePress(menuFor !== null, menuRef, closeMenu);
 
-  /* Reabrir a secção: começa limpa (lista ativa, sem pesquisa nem menu). */
+  /* Reabrir a gaveta: começa limpa (lista ativa, sem pesquisa nem menu). */
   useEffect(() => {
-    if (active) return;
+    if (open) return;
     setView("active");
     setQuery("");
     setSearchOpen(false);
     setMenuFor(null);
-  }, [active]);
+  }, [open]);
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus({ preventScroll: true });
@@ -245,23 +249,31 @@ export function AiHistoryPanel({
               <h2 className="ai-drawer-label">{t(GROUP_COPY[group])}</h2>
               <ul>
                 {items.map((conversation) => {
-                  const last =
-                    conversation.exchanges[conversation.exchanges.length - 1];
+                  /* Passagem: título é a referência, a pergunta vem a seguir;
+                     conversa geral: o título já é a pergunta. */
+                  const passage = isPassageConversation(conversation);
+                  const last = passage
+                    ? conversation.exchanges[conversation.exchanges.length - 1]
+                    : undefined;
                   const menuOpen = menuFor === conversation.id;
+                  const current = conversation.id === activeId;
                   return (
                     <li key={conversation.id} className="ai-drawer-item">
                       <button
                         type="button"
-                        className="ai-drawer-row"
+                        className={`ai-drawer-row${current ? " is-on" : ""}`}
+                        aria-current={current ? "page" : undefined}
                         onClick={() => onOpenConversation(conversation)}
                       >
                         <YvIcon
-                          name="chat"
+                          name={passage ? "menu_book" : "chat"}
                           opsz={20}
                           className="ai-drawer-row-icon"
                         />
                         <span className="ai-drawer-row-label">
-                          <span className="ai-drawer-ref">
+                          <span
+                            className={passage ? "ai-drawer-ref" : undefined}
+                          >
                             {conversation.reference}
                           </span>
                           {last ? (
@@ -414,6 +426,3 @@ export function AiHistoryPanel({
     </div>
   );
 }
-
-/** Para `React.lazy` na shell (chunk à parte, só com acesso à IA). */
-export default AiHistoryPanel;

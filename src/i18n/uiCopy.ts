@@ -12,6 +12,11 @@ export type UiCopyKey =
   | "shell.profile"
   | "shell.admin"
   | "shell.ai"
+  | "aiChat.menu"
+  | "aiChat.greeting"
+  | "aiChat.greetingHint"
+  | "aiChat.placeholder"
+  | "aiChat.openPassage"
   | "aiHistory.title"
   | "aiHistory.new"
   | "aiHistory.more"
@@ -436,8 +441,13 @@ const FR: Dict = {
   "shell.profile": "Profil",
   "shell.admin": "Admin",
   "shell.ai": "IA",
+  "aiChat.menu": "Conversations",
+  "aiChat.greeting": "Une question sur la Bible ?",
+  "aiChat.greetingHint": "Demandez ce que vous voulez : l’IA répond en s’appuyant sur l’Écriture.",
+  "aiChat.placeholder": "Écrire à Biblos IA…",
+  "aiChat.openPassage": "Ouvrir {ref} dans la Bible",
   "aiHistory.title": "Biblos IA",
-  "aiHistory.new": "Nouvelle question",
+  "aiHistory.new": "Nouvelle conversation",
   "aiHistory.more": "Options pour {ref}",
   "aiHistory.searchClose": "Fermer la recherche",
   "aiHistory.search": "Rechercher dans les conversations",
@@ -453,7 +463,7 @@ const FR: Dict = {
   "aiHistory.deleteConfirm": "Supprimer la conversation « {ref} » ? Cette action est définitive.",
   "aiHistory.deleteAllConfirm": "Supprimer tout l’historique de l’IA sur cet appareil ? Cette action est définitive.",
   "aiHistory.archiveAllConfirm": "Archiver toutes les conversations ?",
-  "aiHistory.empty": "Aucune conversation pour l’instant. Sélectionnez un verset et posez une question à l’IA.",
+  "aiHistory.empty": "Aucune conversation pour l’instant.",
   "aiHistory.emptyArchived": "Aucune conversation archivée.",
   "aiHistory.noResults": "Aucun résultat.",
   "aiHistory.data": "Données",
@@ -892,8 +902,13 @@ const HT: Dict = {
   "shell.profile": "Pwofil",
   "shell.admin": "Admin",
   "shell.ai": "IA",
+  "aiChat.menu": "Konvèsasyon",
+  "aiChat.greeting": "Yon kesyon sou Bib la ?",
+  "aiChat.greetingHint": "Mande sa ou vle : IA a reponn sou baz Ekriti a.",
+  "aiChat.placeholder": "Ekri bay Biblos IA…",
+  "aiChat.openPassage": "Louvri {ref} nan Bib la",
   "aiHistory.title": "Biblos IA",
-  "aiHistory.new": "Nouvo kesyon",
+  "aiHistory.new": "Nouvo konvèsasyon",
   "aiHistory.more": "Opsyon pou {ref}",
   "aiHistory.searchClose": "Fèmen rechèch la",
   "aiHistory.search": "Chèche nan konvèsasyon yo",
@@ -909,7 +924,7 @@ const HT: Dict = {
   "aiHistory.deleteConfirm": "Efase konvèsasyon « {ref} » ? Ou p ap ka anile sa.",
   "aiHistory.deleteAllConfirm": "Efase tout istorik IA a sou aparèy sa a ? Ou p ap ka anile sa.",
   "aiHistory.archiveAllConfirm": "Achive tout konvèsasyon yo ?",
-  "aiHistory.empty": "Poko gen konvèsasyon. Chwazi yon vèsè epi poze IA a yon kesyon.",
+  "aiHistory.empty": "Poko gen konvèsasyon.",
   "aiHistory.emptyArchived": "Pa gen konvèsasyon achive.",
   "aiHistory.noResults": "Pa gen rezilta.",
   "aiHistory.data": "Done",

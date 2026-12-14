@@ -44,6 +44,11 @@ check(
   !("study" in mockVerseStudyService) && typeof mockVerseStudyService.ask === "function",
 );
 
+{
+  const answer = await mockVerseStudyService.chat({ versionId: "s21" }, "Le pardon ?", []);
+  check("conversa geral (demo): resposta com referência", answer.text.includes("Le pardon ?") && answer.refs.length === 1);
+}
+
 /* ——— Histórico de conversas (secção IA): gravar, arquivar, apagar, pesquisar ——— */
 {
   const memory = new Map<string, string>();
@@ -96,6 +101,14 @@ check(
       store.recencyGroup(now - 20 * day, now) === "month" &&
       store.recencyGroup(now - 60 * day, now) === "older",
   );
+  const chatId = store.newChatId(now);
+  check("id de conversa geral", chatId.startsWith("chat-") && chatId !== store.newChatId(now));
+  check("título = início da pergunta numa linha", store.chatTitle("  Que dit\n la Bible ?  ") === "Que dit la Bible ?" && store.chatTitle("x".repeat(80)).length === 60);
+  store.recordExchange({ id: chatId, versionId: "s21", reference: "Le pardon ?" }, { question: "Le pardon ?", answer, at: 9000 });
+  const general = store.getConversation(chatId);
+  check("conversa geral gravada sem passagem", Boolean(general) && general!.verses === undefined && !store.isPassageConversation(general!));
+  check("conversa de passagem reconhecida", store.isPassageConversation({ bookId: "GEN", chapterId: "30", verses: [4] }));
+  store.deleteConversations("all");
   check("personalização ligada por defeito", store.readAiPersonalization());
   store.setAiPersonalization(false);
   check("personalização desligável", !store.readAiPersonalization());

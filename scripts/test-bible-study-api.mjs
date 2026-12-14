@@ -180,6 +180,25 @@ check("perfil: contexto marcado como dado e incluído na conversa", () => {
   );
 });
 
+check("conversa geral (secção IA): só a pergunta, sem passagem", () => {
+  const input = parseStudyInput({ question: "Que dit la Bible sur le pardon ?" });
+  assert.equal(input.reference, undefined);
+  assert.equal(input.verseText, undefined);
+  const messages = buildChatMessages(input);
+  assert.ok(messages.every((m) => !/Passage ouvert|porte sur le passage/.test(m.content)));
+  assert.equal(messages.at(-1).content, "Que dit la Bible sur le pardon ?");
+});
+
+check("conversa de passagem retomada: só a referência como contexto", () => {
+  const input = parseStudyInput({ reference: "Genèse 30.4", question: "Et Léa ?" });
+  assert.equal(input.verseText, undefined);
+  assert.ok(buildChatMessages(input).some((m) => m.content === "La conversation porte sur le passage Genèse 30.4."));
+});
+
+check("texto do passagem sem referência → 400", () => {
+  assert.throws(() => parseStudyInput({ verseText: "Au commencement", question: "q" }), StudyInputError);
+});
+
 const authChecks = [
   ["sem projeto → 503", undefined, {}, 503],
   ["sem token → 401", undefined, { FIREBASE_PROJECT_ID: "p" }, 401],
