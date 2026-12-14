@@ -27,6 +27,7 @@ const STEPS = [
   ["reader-nav", "npm run -s test:reader-nav"],
   ["plan-passages", "npm run -s test:plan-passages"],
   ["ai-study", "npm run -s test:ai-study"],
+  ["flashcards", "npm run -s test:flashcards"],
   ["bible-study-api", "npm run -s test:bible-study-api"],
 ];
 

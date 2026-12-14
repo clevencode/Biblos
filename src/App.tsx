@@ -75,6 +75,12 @@ const AdminReadingPlansWorkspace = lazy(() =>
     (m) => ({ default: m.AdminReadingPlansWorkspace }),
   ),
 );
+/* Secção Cartes: cartões de memorização e revisão espaçada. */
+const FlashcardsScreen = lazy(() =>
+  import("./features/flashcards/presentation/FlashcardsScreen").then((m) => ({
+    default: m.FlashcardsScreen,
+  })),
+);
 /* Secção IA (histórico e dados): só para quem tem acesso à IA. */
 const AiChatScreen = lazy(
   () => import("./features/ai-study/presentation/AiChatScreen"),
@@ -164,6 +170,7 @@ function BiblosConsumerApp() {
   const accountOpen = overlay === "account";
   const aiOpen = overlay === "ai";
   const adminOpen = overlay === "admin";
+  const cardsOpen = overlay === "cards";
   const overlayOpen = overlay !== null;
   const aiStudyAllowed = useAiStudyAccess();
   /** Abrir uma conversa do histórico IA: versículos a selecionar (aba Étude). */
@@ -343,6 +350,7 @@ function BiblosConsumerApp() {
   const availableOverlays = useMemo<ShellOverlay[]>(
     () => [
       ...(aiStudyAllowed ? (["ai"] as const) : []),
+      "cards",
       "account",
       ...(showAdminNav ? (["admin"] as const) : []),
     ],
@@ -715,6 +723,24 @@ function BiblosConsumerApp() {
                         }
                         onOpenPassage={openAiPassage}
                         onExit={() => selectTab("bible")}
+                      />
+                    </Suspense>
+                  </div>
+                ) : null}
+                {cardsOpen ? (
+                  <div
+                    id="panel-cards"
+                    role="region"
+                    aria-labelledby="shell-label-cards"
+                    className="pane-body account-shell-panel"
+                  >
+                    <Suspense fallback={null}>
+                      <FlashcardsScreen
+                        active={cardsOpen}
+                        onOpenRef={(usfm, versionId) =>
+                          openBible(usfm, versionId as BibleTextVersionId)
+                        }
+                        onExit={() => setOverlay(null)}
                       />
                     </Suspense>
                   </div>

@@ -49,6 +49,8 @@ import {
   ZoomOut,
   Pencil,
   Square,
+  Layers,
+  Bulb,
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
@@ -59,6 +61,7 @@ import {
   ListOrdered as ListOrderedFill,
   Pause as PauseFill,
   Square as SquareFill,
+  Layers as LayersFill,
   Play as PlayFill,
 } from "@coolicons/react/fill/round";
 
@@ -112,7 +115,9 @@ export type BiblosIconName =
   | "archive"
   | "unarchive"
   | "more_horiz"
-  | "add";
+  | "add"
+  | "cards"
+  | "hint";
 
 type IconEntry = {
   line: IconComponent;
@@ -171,6 +176,8 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   unarchive: { line: ArchiveRestore },
   more_horiz: { line: MoreHorizontal },
   add: { line: Plus },
+  cards: { line: Layers, fill: LayersFill },
+  hint: { line: Bulb },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

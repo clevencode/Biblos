@@ -69,13 +69,14 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
 | Cores de marca por tema | `test:verse-colors-theme` |
 | Pesquisa de versículos S21 | `test:s21-search` |
 | Cartão de partilha (imagem) | `test:share-card-layout` |
-| Sync Firestore (marcas, notas, planos, atividade, conversas IA, memória da IA) | `test:user-sync` |
+| Sync Firestore (marcas, notas, planos, atividade, conversas IA, memória da IA, cartões) | `test:user-sync` |
 | Dicionário crioulo | `test:dict-rebuild` |
 | Livro de Hénoch (import / integridade) | `test:henoch-import`, `test:henoch-integrity` |
 | Catálogo de áudio S21 (RSS → episódios) | `test:bible-audio` |
 | Skips entre marcas (fluxo Surlignages) | `test:mark-skip` |
 | Skips do plano em dias com várias passagens | `test:plan-passages` |
 | Estudo com IA (aba Étude, contrato do serviço, streaming, memória: hábitos e notas) | `test:ai-study` |
+| Cartões de memorização (FSRS, fila, dicas, baralho) | `test:flashcards` |
 | Proxy /api/bible-study (validação, prompt, perfil/hábitos/memória, streaming) | `test:bible-study-api` |
 | Escopo do rodapé do leitor (Partager / painel / overlays / retornos / skips) | `test:reader-bottom-scope` |
 | Navegação do leitor: voltar (Android / Escape / pill ‹), ✕ das jornadas e topo | `test:reader-nav` |

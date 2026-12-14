@@ -24,6 +24,12 @@ import {
 } from "../../src/features/ai-study/data/conversationStore";
 import { readReadingHabits } from "../../src/readingHabits";
 import {
+  createFlashcard,
+  deleteFlashcard,
+  getFlashcard,
+  saveFlashcardReview,
+} from "../../src/features/flashcards/data/flashcardStore";
+import {
   applyMemoryTags,
   deleteMemoryNote,
   listMemoryNotes,
@@ -240,6 +246,27 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   await wait(1400);
   await useDevice("A");
   check("13e nota esquecida em B some em A", listMemoryNotes().length === 0);
+  stopUserDataSync();
+
+  /* ===== 14. cartões de memorização entre aparelhos ===== */
+  storage.clear();
+  devices.clear();
+  current = "A";
+  await startUserDataSync(UID);
+  await wait(30);
+  const fc = createFlashcard({ versionId: "s21", bookId: "JHN", chapterId: "3", verses: [16] });
+  await wait(1400);
+  check("14a cartão no Firestore (sem texto bíblico)", Boolean(fc && doc("flashcards")?.entries?.[fc.id]) && !JSON.stringify(doc("flashcards")).includes("aimé"));
+  await useDevice("B");
+  check("14b B recebe o cartão", getFlashcard(fc!.id)?.srs.state === 0);
+  saveFlashcardReview(fc!.id, { ...getFlashcard(fc!.id)!.srs, state: 2, reps: 1, due: "2027-01-01T00:00:00.000Z" });
+  await wait(1400);
+  await useDevice("A");
+  check("14c revisão feita em B chega a A", getFlashcard(fc!.id)?.srs.reps === 1);
+  deleteFlashcard(fc!.id);
+  await wait(1400);
+  await useDevice("B");
+  check("14d cartão retirado em A some em B", getFlashcard(fc!.id) === null);
   stopUserDataSync();
 
   console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

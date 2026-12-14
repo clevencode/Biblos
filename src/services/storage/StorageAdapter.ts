@@ -184,6 +184,7 @@ export const STORAGE_PREF_KEYS = {
   activity: "biblos-activity-v1",
   readingHabits: "biblos-reading-habits-v1",
   aiMemory: "biblos-ai-memory-v1",
+  flashcards: "biblos-flashcards-v1",
   readingPlansCatalog: "biblos-reading-plans-catalog-v1",
 } as const;
 

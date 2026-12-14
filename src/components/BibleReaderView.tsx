@@ -180,7 +180,6 @@ import {
   prepareNativeBibleAudio,
   seekNativeBibleAudio,
 } from "../bibleNativeAudio";
-import { verseCardId } from "../verseCard";
 import { formatSelectedVersesForShare } from "../shareVerse";
 import {
   clearOfflineBible,
@@ -235,7 +234,11 @@ import {
   bookCodeToId,
   encodeUsfmId,
 } from "../bible/navigation-flow";
-import type { Flashcard } from "../types";
+import {
+  useChapterFlashcardVerses,
+  useVerseFlashcard,
+} from "../features/flashcards/presentation/useFlashcards";
+import { FlashcardButton } from "../features/flashcards/presentation/FlashcardButton";
 
 const STORAGE_KEY = BIBLE_READER_PREFS_KEY;
 
@@ -389,32 +392,6 @@ function selectionUsfm(bookId: string, chapterId: string, verses: number[]): str
   const base = chapterUsfm(bookId, chapterId);
   const list = formatVerseList(verses).replace(/ · /g, ".");
   return list ? `${base}.${list}` : base;
-}
-
-/** Versets du chapitre qui ont déjà une flashcard. */
-function verseNumbersWithCards(
-  bookId: string,
-  chapterId: string,
-  ids: ReadonlySet<string> | undefined,
-): Set<number> {
-  const found = new Set<number>();
-  if (!ids?.size) return found;
-  const chapterPrefix = `verse-${chapterUsfm(bookId, chapterId)}.`.toUpperCase();
-  for (const id of ids) {
-    const upper = String(id || "").toUpperCase();
-    if (!upper.startsWith(chapterPrefix)) continue;
-    const listPart = upper.slice(chapterPrefix.length);
-    for (const chunk of listPart.split(".")) {
-      const match = chunk.match(/^(\d+)(?:-(\d+))?$/);
-      if (!match) continue;
-      const start = Number(match[1]);
-      const end = match[2] ? Number(match[2]) : start;
-      const a = Math.min(start, end);
-      const b = Math.max(start, end);
-      for (let n = a; n <= b; n += 1) found.add(n);
-    }
-  }
-  return found;
 }
 
 type BibleVerseButtonProps = {
@@ -634,7 +611,7 @@ const BibleVerseButton = memo(function BibleVerseButton({
       style={markStyle}
       aria-label={
         hasFlashcard
-          ? `Verset ${verse.number}, flashcard`
+          ? `Verset ${verse.number}, carte de mémorisation`
           : `Verset ${verse.number}`
       }
       aria-pressed={selected}
@@ -660,7 +637,7 @@ const BibleVerseButton = memo(function BibleVerseButton({
         )}
         {hasFlashcard ? (
           <span className="bible-verse-card-icon" aria-hidden="true">
-            <YvIcon name="style" />
+            <YvIcon name="cards" />
           </span>
         ) : null}
         {dropCap ? (
@@ -713,16 +690,6 @@ type BibleReaderViewProps = {
   /** Mode lecture de plan : un pas = un chapitre, › = chapitre suivant. */
   /** Leitura de plano (sessão `usePlanReadingSession`): uma só forma. */
   planReading?: PlanReadingChrome | null;
-  /** Après création d’une VERSECARD (catalogue local). */
-  onFlashcardCreated?: (card: Flashcard) => void;
-  /** Ids des VERSECARD déjà enregistrées (ex. verse-HAG.2.10). */
-  existingVerseCardIds?: ReadonlySet<string>;
-  /** Couleurs actuelles des VERSECARD (id → hex). */
-  existingVerseCardColors?: ReadonlyMap<string, string>;
-  /** Persiste une nouvelle couleur sur un flashcard existant. */
-  onUpdateVerseCardColor?: (cardId: string, color: string) => void;
-  /** Ouvre Cartes sur la flashcard du verset. */
-  onViewFlashcard?: (cardId: string) => void;
   /** Navbar shell: hide só com modal ativo (não ao scroll). */
   onReadingChromeChange?: (hidden: boolean) => void;
   /** Soft gate: exige compte après cota de marques guest. */
@@ -897,9 +864,6 @@ export function BibleReaderView({
   onExitPlanToHub,
   appReturn = null,
   planReading = null,
-  existingVerseCardIds,
-  existingVerseCardColors,
-  onUpdateVerseCardColor,
   onReadingChromeChange,
   requireAccountToMark = false,
   onRequestAccountToMark,
@@ -2298,10 +2262,11 @@ export function BibleReaderView({
   }
 
   /**
-   * Painel do versículo: o pill dos skips [‹ | ›] passa a [Marquer | Partager]
-   * (mesma geometria e superfície). Marquer abre a roda de cor e marca com a
-   * cor escolhida; com a seleção já marcada, abre a roda em modo edição
-   * (Modifier / Démarquer). O ícone cheio indica que já está marcada.
+   * Painel do versículo: o pill dos skips [‹ | ›] passa a
+   * [Marquer | Carte | Partager] (mesma geometria e superfície). Marquer abre
+   * a roda de cor e marca com a cor escolhida; com a seleção já marcada, abre
+   * a roda em modo edição (Modifier / Démarquer). Carte cria / retira o cartão
+   * de memorização da seleção. O ícone cheio indica o estado ativo.
    */
   function renderVerseActionFabs() {
     const markLabel = selectionHasMark ? t("verse.editMark") : t("verse.mark");
@@ -2318,6 +2283,13 @@ export function BibleReaderView({
         >
           <YvIcon name="bookmark" filled={selectionHasMark} className="bible-chapter-fab-icon" />
         </button>
+        <FlashcardButton
+          key="card"
+          className="bible-chapter-fab is-mid is-verse-action"
+          iconClassName="bible-chapter-fab-icon"
+          reference={formatSelectionRef(bookTitle, chapterId, selectedVerses)}
+          flashcard={selectionFlashcard}
+        />
         <button
           key="share"
           type="button"
@@ -3207,30 +3179,23 @@ export function BibleReaderView({
   useLayoutEffect(() => {
     if (shareSheetOpen && (!active || !canShareVerse)) setShareSheetOpen(false);
   }, [shareSheetOpen, active, canShareVerse]);
-  const selectedVerseCardId = useMemo(() => {
-    if (!selection?.length) return null;
-    return verseCardId(selectionUsfm(bookId, chapterId, selection));
-  }, [bookId, chapterId, selection]);
-  const existingVerseCard =
-    Boolean(selectedVerseCardId && existingVerseCardIds?.has(selectedVerseCardId));
-  const chapterCardVerses = useMemo(
-    () => verseNumbersWithCards(bookId, chapterId, existingVerseCardIds),
-    [bookId, chapterId, existingVerseCardIds],
+  /* Cartão de memorização da seleção (botão « Carte » do painel) e
+     versículos do capítulo que já têm cartão (marcador no texto). */
+  const flashcardSelection = useMemo(
+    () =>
+      selectedVerses.length
+        ? { versionId: textVersion, bookId, chapterId, verses: selectedVerses }
+        : null,
+    [textVersion, bookId, chapterId, selectedVerses],
   );
-
-  useEffect(() => {
-    if (!selectedVerseCardId) return;
-    const stored = existingVerseCardColors?.get(selectedVerseCardId);
-    setCardColor(stored ? normalizeVerseColor(stored) : loadPreferredVerseColor());
-  }, [selectedVerseCardId, existingVerseCardColors]);
+  const selectionFlashcard = useVerseFlashcard(flashcardSelection);
+  const existingVerseCard = Boolean(selectionFlashcard.card);
+  const chapterCardVerses = useChapterFlashcardVerses(textVersion, bookId, chapterId);
 
   function pickVerseColor(hex: string) {
     const next = adaptVerseColorForTheme(normalizeVerseColor(hex), uiTheme);
     setCardColor(next);
     savePreferredVerseColor(next);
-    if (existingVerseCard && selectedVerseCardId && onUpdateVerseCardColor) {
-      onUpdateVerseCardColor(selectedVerseCardId, next);
-    }
   }
 
   function markSelection(hex: string) {
@@ -4765,7 +4730,7 @@ export function BibleReaderView({
           </span>
           {verseOptionsOpen && !colorSheetOpen && existingVerseCard ? (
             <span className="bible-verse-actions-card-icon" aria-hidden="true">
-              <YvIcon name="style" />
+              <YvIcon name="cards" filled />
             </span>
           ) : null}
         </button>
@@ -5820,7 +5785,11 @@ export function BibleReaderView({
         />
       ) : null}
 
-      <div className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}`}>
+      <div
+        className={`bible-chapter-fabs${showCreateCard ? " is-over-verse-sheet" : ""}${
+          bottomScope === "verse_panel" && !colorEditorOpen ? " has-mid" : ""
+        }`}
+      >
         {bottomScope === "verse_panel" ? (
           colorEditorOpen ? null : renderVerseActionFabs()
         ) : markSkipsShown ? (

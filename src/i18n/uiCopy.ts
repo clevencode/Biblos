@@ -12,6 +12,45 @@ export type UiCopyKey =
   | "shell.profile"
   | "shell.admin"
   | "shell.ai"
+  | "shell.cards"
+  | "cards.title"
+  | "cards.create"
+  | "cards.remove"
+  | "cards.created"
+  | "cards.removed"
+  | "cards.removeConfirm"
+  | "cards.summary"
+  | "cards.reviewCount"
+  | "cards.nothingDue"
+  | "cards.empty"
+  | "cards.group.due"
+  | "cards.group.later"
+  | "cards.status.new"
+  | "cards.status.due"
+  | "cards.status.in"
+  | "cards.open"
+  | "cards.reset"
+  | "cards.delete"
+  | "cards.more"
+  | "cards.recite"
+  | "cards.hint"
+  | "cards.show"
+  | "cards.textUnavailable"
+  | "cards.gradeQuestion"
+  | "cards.grade.again"
+  | "cards.grade.hard"
+  | "cards.grade.good"
+  | "cards.grade.easy"
+  | "cards.progress"
+  | "cards.done"
+  | "cards.doneSummary"
+  | "cards.backToDeck"
+  | "cards.endSession"
+  | "cards.unit.min"
+  | "cards.unit.hour"
+  | "cards.unit.day"
+  | "cards.unit.month"
+  | "cards.unit.year"
   | "aiChat.menu"
   | "aiChat.greeting"
   | "aiChat.greetingHint"
@@ -459,6 +498,45 @@ const FR: Dict = {
   "shell.profile": "Profil",
   "shell.admin": "Admin",
   "shell.ai": "IA",
+  "shell.cards": "Cartes",
+  "cards.title": "Cartes",
+  "cards.create": "Créer une carte",
+  "cards.remove": "Retirer la carte",
+  "cards.created": "Carte « {ref} » ajoutée à vos révisions.",
+  "cards.removed": "Carte « {ref} » retirée.",
+  "cards.removeConfirm": "Retirer la carte « {ref} » ? Sa progression de révision sera perdue.",
+  "cards.summary": "{due} à revoir · {total} carte(s)",
+  "cards.reviewCount": "Réviser ({count})",
+  "cards.nothingDue": "Rien à revoir pour l’instant. Prochaine révision dans {when}.",
+  "cards.empty": "Aucune carte. Dans la Bible, touchez un verset puis l’icône Carte pour l’apprendre par cœur.",
+  "cards.group.due": "À revoir",
+  "cards.group.later": "Plus tard",
+  "cards.status.new": "Nouvelle",
+  "cards.status.due": "À revoir",
+  "cards.status.in": "Dans {when}",
+  "cards.open": "Ouvrir dans la Bible",
+  "cards.reset": "Recommencer",
+  "cards.delete": "Retirer",
+  "cards.more": "Options de la carte {ref}",
+  "cards.recite": "Récitez le verset de mémoire, puis vérifiez.",
+  "cards.hint": "Indice",
+  "cards.show": "Afficher le verset",
+  "cards.textUnavailable": "Texte indisponible pour cette version.",
+  "cards.gradeQuestion": "Comment l’avez-vous retenu ?",
+  "cards.grade.again": "À revoir",
+  "cards.grade.hard": "Difficile",
+  "cards.grade.good": "Correct",
+  "cards.grade.easy": "Facile",
+  "cards.progress": "Carte {n} sur {total}",
+  "cards.done": "Session terminée",
+  "cards.doneSummary": "{count} révision(s) faite(s). Les cartes reviendront au bon moment pour être retenues durablement.",
+  "cards.backToDeck": "Retour aux cartes",
+  "cards.endSession": "Arrêter la révision",
+  "cards.unit.min": "min",
+  "cards.unit.hour": "h",
+  "cards.unit.day": "j",
+  "cards.unit.month": "mois",
+  "cards.unit.year": "an",
   "aiChat.menu": "Conversations",
   "aiChat.greeting": "Une question sur la Bible ?",
   "aiChat.greetingHint": "Demandez ce que vous voulez : l’IA répond en s’appuyant sur l’Écriture.",
@@ -939,6 +1017,45 @@ const HT: Dict = {
   "shell.profile": "Pwofil",
   "shell.admin": "Admin",
   "shell.ai": "IA",
+  "shell.cards": "Kat",
+  "cards.title": "Kat",
+  "cards.create": "Kreye yon kat",
+  "cards.remove": "Retire kat la",
+  "cards.created": "Kat « {ref} » ajoute nan revizyon ou yo.",
+  "cards.removed": "Kat « {ref} » retire.",
+  "cards.removeConfirm": "Retire kat « {ref} » ? Pwogrè revizyon li ap pèdi.",
+  "cards.summary": "{due} pou revize · {total} kat",
+  "cards.reviewCount": "Revize ({count})",
+  "cards.nothingDue": "Anyen pou revize kounye a. Pwochen revizyon nan {when}.",
+  "cards.empty": "Pa gen kat. Nan Bib la, touche yon vèsè epi ikòn Kat la pou aprann li pa kè.",
+  "cards.group.due": "Pou revize",
+  "cards.group.later": "Pita",
+  "cards.status.new": "Nouvo",
+  "cards.status.due": "Pou revize",
+  "cards.status.in": "Nan {when}",
+  "cards.open": "Louvri nan Bib la",
+  "cards.reset": "Rekòmanse",
+  "cards.delete": "Retire",
+  "cards.more": "Opsyon kat {ref}",
+  "cards.recite": "Resite vèsè a pa kè, epi verifye.",
+  "cards.hint": "Endis",
+  "cards.show": "Montre vèsè a",
+  "cards.textUnavailable": "Tèks la pa disponib pou vèsyon sa a.",
+  "cards.gradeQuestion": "Kijan ou te sonje l ?",
+  "cards.grade.again": "Ankò",
+  "cards.grade.hard": "Difisil",
+  "cards.grade.good": "Bon",
+  "cards.grade.easy": "Fasil",
+  "cards.progress": "Kat {n} sou {total}",
+  "cards.done": "Sesyon an fini",
+  "cards.doneSummary": "{count} revizyon fèt. Kat yo ap tounen nan bon moman pou ou kenbe yo lontan.",
+  "cards.backToDeck": "Tounen nan kat yo",
+  "cards.endSession": "Kanpe revizyon an",
+  "cards.unit.min": "min",
+  "cards.unit.hour": "è",
+  "cards.unit.day": "j",
+  "cards.unit.month": "mwa",
+  "cards.unit.year": "an",
   "aiChat.menu": "Konvèsasyon",
   "aiChat.greeting": "Yon kesyon sou Bib la ?",
   "aiChat.greetingHint": "Mande sa ou vle : IA a reponn sou baz Ekriti a.",

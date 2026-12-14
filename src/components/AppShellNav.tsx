@@ -38,13 +38,20 @@ type RadialDest = ShellTab | ShellOverlay;
 
 type RadialItem = {
   id: RadialDest;
-  labelKey: "shell.plan" | "shell.bible" | "shell.profile" | "shell.ai" | "shell.admin";
+  labelKey:
+    | "shell.plan"
+    | "shell.bible"
+    | "shell.profile"
+    | "shell.ai"
+    | "shell.cards"
+    | "shell.admin";
   panelId: string;
 };
 
 const OVERLAY_ITEMS: Record<ShellOverlay, RadialItem> = {
   account: { id: "account", labelKey: "shell.profile", panelId: "panel-account" },
   ai: { id: "ai", labelKey: "shell.ai", panelId: "panel-ai" },
+  cards: { id: "cards", labelKey: "shell.cards", panelId: "panel-cards" },
   admin: { id: "admin", labelKey: "shell.admin", panelId: "panel-admin" },
 };
 
@@ -52,6 +59,7 @@ const OVERLAY_ITEMS: Record<ShellOverlay, RadialItem> = {
 const OVERLAY_ICONS: Record<ShellOverlay, string> = {
   account: "person",
   ai: "chat",
+  cards: "cards",
   admin: "settings",
 };
 
@@ -213,6 +221,9 @@ export function AppShellNav({
         </span>
         <span id="shell-label-ai" className="sr-only">
           {t("shell.ai")}
+        </span>
+        <span id="shell-label-cards" className="sr-only">
+          {t("shell.cards")}
         </span>
         <span id="shell-label-admin" className="sr-only">
           {t("shell.admin")}

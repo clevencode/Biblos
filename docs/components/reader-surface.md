@@ -17,7 +17,7 @@
 | Abertura (boot) | Splash cor até shell estável; sinal = `.bible-yv-top-loading-bar` (sem skeleton de versos) |
 | Reload / troca | Barra `.bible-yv-top-loading-bar` + `stalePassage` (texto anterior) |
 | Texto pronto | Grelha `.bible-verses` → botões `.bible-verse` |
-| Seleção activa | `showCreateCard` → `.bible-verse-actions` (marcas, partilha, flashcard) |
+| Seleção activa | `showCreateCard` → `.bible-verse-actions` (marcas, cartão de memorização, partilha — pill [Marquer | Carte | Partager]) |
 
 A passagem bloqueia interacção quando overlays estão abertos (`readerSurfaceChrome.passageInputBlocked`).
 

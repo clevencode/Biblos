@@ -6,7 +6,8 @@
  * remoções incluídas) é feita pelo motor, igual para todos.
  *
  * Nunca textos bíblicos: só dados pessoais (marcas, notas, planos, histórico,
- * conversas com a IA, memória dos hábitos de leitura e o que a IA retém).
+ * conversas com a IA, memória dos hábitos de leitura, o que a IA retém e os
+ * cartões de memorização — só referências e repetição espaçada).
  */
 
 import {
@@ -66,11 +67,18 @@ import {
   replaceAiMemory,
   subscribeAiMemory,
 } from "../../ai-study/data/aiMemory";
+import {
+  clearFlashcardsLocal,
+  exportFlashcards,
+  replaceFlashcards,
+  subscribeFlashcards,
+} from "../../flashcards/data/flashcardStore";
 import { metaFromTimes, type Entries, type MetaMap } from "./syncEntries";
 import {
   userActivityDoc,
   userAiConversationsDoc,
   userAiMemoryDoc,
+  userFlashcardsDoc,
   userHighlightsDoc,
   userNotesDoc,
   userPlanProgressDoc,
@@ -86,7 +94,8 @@ export type SyncedStoreId =
   | "activity"
   | "aiConversations"
   | "readingHabits"
-  | "aiMemory";
+  | "aiMemory"
+  | "flashcards";
 
 export type SyncedStore = {
   id: SyncedStoreId;
@@ -343,6 +352,20 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
     clearLocal: clearAiMemoryLocal,
     migrateLocal: {
       timeOf: (_key, value) => str((value as { at?: unknown } | null)?.at),
+    },
+    legacyRemote: () => ({ entries: {}, meta: {} }),
+  },
+  {
+    /* Um cartão por entrada; cada revisão renova `updatedAt`. */
+    id: "flashcards",
+    docPath: userFlashcardsDoc,
+    readEntries: () => exportFlashcards(),
+    writeEntries: (entries) => replaceFlashcards(entries),
+    subscribe: subscribeFlashcards,
+    clearLocal: clearFlashcardsLocal,
+    migrateLocal: {
+      timeOf: (_key, value) =>
+        str((value as { updatedAt?: unknown } | null)?.updatedAt),
     },
     legacyRemote: () => ({ entries: {}, meta: {} }),
   },

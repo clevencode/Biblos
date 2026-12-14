@@ -281,7 +281,7 @@ export function tonalInkOn(bg: string): string {
 export type VerseActionTone = {
   /** Couleur de surlignage / carte. */
   tint: string;
-  /** Fond du CTA « Créer flashcard ». */
+  /** Fond du CTA coloré (suit la teinte sélectionnée). */
   fill: string;
   /** Texte : même matiz, foncée et saturée (tonal, ≥ 4.5:1, alvo 7:1). */
   ink: string;

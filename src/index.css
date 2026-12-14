@@ -20205,3 +20205,482 @@ button.ai-study-question:focus-visible {
   background: color-mix(in srgb, var(--text) 10%, transparent);
   outline: none;
 }
+
+/* ——— Cartões de memorização ———————————————————————————————————————————
+   Pill do painel do versículo com 3 segmentos [Marquer | Carte | Partager]:
+   o do meio fica entre as duas metades (sem cantos), a metade esquerda recua
+   um segmento. */
+.bible-chapter-fab.is-mid {
+  --bible-skip-half-w: var(--mode-tabs-hub-size, 50px);
+  position: fixed;
+  top: auto;
+  left: auto;
+  bottom: var(--bible-audio-float-bottom, 22px);
+  right: calc(
+    var(
+        --bible-bottom-right-x,
+        max(var(--bible-chrome-inset-x), env(safe-area-inset-right, 0px))
+      ) + var(--bible-skip-half-w)
+  );
+  width: var(--bible-skip-half-w);
+  border-radius: 0;
+  transform: none;
+}
+
+.bible-chapter-fabs.has-mid .bible-chapter-fab.is-prev {
+  right: calc(
+    var(
+        --bible-bottom-right-x,
+        max(var(--bible-chrome-inset-x), env(safe-area-inset-right, 0px))
+      ) + 2 * var(--bible-skip-half-w)
+  );
+}
+
+/* Cartão criado: o ícone cheio entra com um pequeno salto. */
+.flashcard-toggle-icon {
+  transition: transform 160ms ease;
+}
+
+.is-on > .flashcard-toggle-icon {
+  animation: flashcard-pop 260ms ease-out;
+}
+
+@keyframes flashcard-pop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/* Aviso curto (criar / retirar), acima da barra inferior. */
+.flashcard-notice-region {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bible-audio-float-bottom, 22px) + var(--mode-tabs-hub-size, 50px) + 14px);
+  z-index: 400;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.flashcard-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  animation: flashcard-notice-in 200ms ease-out;
+}
+
+.flashcard-notice-icon {
+  flex: none;
+  font-size: 18px;
+}
+
+@keyframes flashcard-notice-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Secção « Cartes » (menu): baralho e revisão. */
+.cards-screen {
+  --cards-max: 640px;
+  --cards-soft: color-mix(in srgb, var(--text) 6%, transparent);
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-family: var(--font-ui);
+  line-height: 1.45;
+}
+
+.cards-top {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  width: min(100%, var(--cards-max));
+  min-height: 48px;
+  margin-top: -8px;
+}
+
+.cards-top-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.cards-icon-btn {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cards-icon-btn:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.cards-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 2px 32px;
+}
+
+.cards-body > * {
+  max-width: var(--cards-max);
+  margin-inline: auto;
+}
+
+.cards-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.cards-hero {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--cards-soft);
+}
+
+.cards-hero-summary {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.cards-primary,
+.cards-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cards-primary {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.cards-secondary {
+  background: var(--cards-soft);
+  color: var(--text);
+}
+
+.cards-primary:disabled,
+.cards-secondary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cards-primary:focus-visible,
+.cards-secondary:focus-visible,
+.cards-grade:focus-visible,
+.cards-row-main:focus-visible,
+.cards-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cards-group {
+  margin-top: 22px;
+}
+
+.cards-group-title {
+  margin: 0 0 6px;
+  padding-inline: 4px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cards-group ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cards-row-main {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cards-row-main:hover {
+  background: var(--cards-soft);
+}
+
+.cards-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cards-row-ref {
+  min-width: 0;
+  font-weight: 650;
+}
+
+.cards-version {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.cards-row-status {
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cards-row-snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-bible);
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.cards-menu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 4px;
+  z-index: 5;
+  display: grid;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.cards-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cards-menu-item:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.cards-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.cards-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.cards-empty-icon {
+  font-size: 40px;
+  color: var(--muted);
+}
+
+/* Revisão: progresso, cartão, ações / notas. */
+.cards-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+}
+
+.cards-review.is-done {
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.cards-done-icon {
+  font-size: 44px;
+}
+
+.cards-done-title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.cards-progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cards-soft);
+}
+
+.cards-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transition: width 240ms ease;
+}
+
+.cards-progress-label {
+  margin-top: -8px;
+  font-size: 0.8rem;
+}
+
+.cards-card {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  min-height: 260px;
+  padding: 24px 20px;
+  border-radius: 24px;
+  background: var(--cards-soft);
+  text-align: center;
+  outline: none;
+}
+
+.cards-card-ref {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.cards-card-text,
+.cards-card-hint {
+  margin: 0;
+  font-family: var(--font-bible);
+  font-size: 1.12rem;
+  line-height: 1.6;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.cards-card-hint {
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.cards-card.is-revealed .cards-card-text {
+  animation: flashcard-notice-in 220ms ease-out;
+}
+
+.cards-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.cards-grades {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cards-grade {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-height: 60px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cards-soft);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cards-grade-when {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.cards-grade-label {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.cards-grade.is-again .cards-grade-label {
+  color: var(--danger);
+}
+
+.cards-grade.is-good {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-on > .flashcard-toggle-icon,
+  .flashcard-notice,
+  .cards-card.is-revealed .cards-card-text {
+    animation: none;
+  }
+}

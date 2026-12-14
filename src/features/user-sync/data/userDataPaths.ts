@@ -36,3 +36,8 @@ export function userReadingHabitsDoc(uid: string) {
 export function userAiMemoryDoc(uid: string) {
   return `users/${uid}/aiMemory/state`;
 }
+
+/** Cartões de memorização (referências + repetição espaçada; sem textos). */
+export function userFlashcardsDoc(uid: string) {
+  return `users/${uid}/flashcards/state`;
+}
