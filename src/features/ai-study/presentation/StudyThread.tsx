@@ -37,7 +37,6 @@ import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
 import { scriptureQuote } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
-import { VersePeekSheet, type PeekRef } from "./VersePeekSheet";
 
 /**
  * Uma troca da conversa: `pending` (à espera do 1.º texto) → `streaming`
@@ -265,8 +264,8 @@ type ItemProps = Omit<
 > & {
   item: Exchange;
   latest: boolean;
-  /** Referência tocada (no texto ou chip) → pré-visualização rápida. */
-  onPeek: (peek: PeekRef) => void;
+  /** Referência tocada (no texto ou chip) → abre no leitor (com retorno). */
+  onOpenRef: (usfm: string) => void;
 };
 
 /** Pergunta: tocar abre o menu Copier / Modifier (padrão das apps de chat). */
@@ -353,14 +352,14 @@ function QuestionPill({
 
 const ExchangeItem = memo(
   forwardRef<HTMLLIElement, ItemProps>(function ExchangeItem(
-    { item, latest, anchors, versionId, onPeek, onRetry, onEdit },
+    { item, latest, anchors, versionId, onOpenRef, onRetry, onEdit },
     ref,
   ) {
     const { t } = useUiLocale();
     const answer = item.answer;
     const streaming = item.status === "streaming";
 
-    /* Texto com as referências citadas clicáveis (→ pré-visualização). */
+    /* Texto com as referências citadas clicáveis (→ Bíblia, direto). */
     const withCitations = (text: string): ReactNode[] =>
       splitCitations(text, answer?.refs ?? []).map((segment, j) =>
         segment.kind === "ref" ? (
@@ -368,8 +367,7 @@ const ExchangeItem = memo(
             key={j}
             type="button"
             className="ai-study-cite"
-            aria-haspopup="dialog"
-            onClick={() => onPeek({ usfm: segment.usfm, label: segment.text })}
+            onClick={() => onOpenRef(segment.usfm)}
           >
             {segment.text}
           </button>
@@ -448,8 +446,7 @@ const ExchangeItem = memo(
                     <button
                       type="button"
                       className="ai-study-ref"
-                      aria-haspopup="dialog"
-                      onClick={() => onPeek({ usfm: ref.usfm, label: ref.label })}
+                      onClick={() => onOpenRef(ref.usfm)}
                     >
                       {ref.label}
                     </button>
@@ -515,11 +512,15 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
     /* Leitores de ecrã: aria-busy durante o streaming adia o anúncio para a
        resposta completa (não palavra a palavra). */
     const streaming = thread.some((item) => item.status === "streaming");
-    /* Referência tocada: folha rápida por cima da conversa (estável para o
-       memo das trocas). */
-    const [peek, setPeek] = useState<PeekRef | null>(null);
-    const onPeek = useCallback((next: PeekRef) => setPeek(next), []);
-    const closePeek = useCallback(() => setPeek(null), []);
+    /* Estável para o memo das trocas (o pai pode recriar `onOpenRef`). */
+    const openRefLatest = useRef(onOpenRef);
+    useEffect(() => {
+      openRefLatest.current = onOpenRef;
+    });
+    const openRef = useCallback(
+      (usfm: string) => openRefLatest.current(usfm),
+      [],
+    );
     return (
       <>
       <ol className="ai-study-thread" aria-live="polite" aria-busy={streaming || undefined}>
@@ -535,7 +536,7 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
                 latest={latest}
                 anchors={anchors}
                 versionId={versionId}
-                onPeek={onPeek}
+                onOpenRef={openRef}
                 onRetry={onRetry}
                 onEdit={onEdit}
               />
@@ -544,12 +545,6 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
         })}
         {trailingDivider ? <NodeDividerItem label={trailingDivider} /> : null}
       </ol>
-      <VersePeekSheet
-        peek={peek}
-        versionId={versionId ?? "s21"}
-        onClose={closePeek}
-        onOpenInBible={onOpenRef}
-      />
       </>
     );
   },

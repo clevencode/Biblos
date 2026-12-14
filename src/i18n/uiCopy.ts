@@ -429,8 +429,6 @@ export type UiCopyKey =
   | "study.ai.meta"
   | "study.ai.quoteMore"
   | "study.ai.quoteLess"
-  | "study.ai.peekOpen"
-  | "study.ai.peekEmpty"
   | "study.ai.slow"
   | "study.ai.partial"
   | "aiChat.outline"
@@ -963,8 +961,6 @@ const FR: Dict = {
   "study.ai.meta": "{version} · Réponse générée par IA, à vérifier dans la Bible",
   "study.ai.quoteMore": "Voir le passage complet",
   "study.ai.quoteLess": "Réduire",
-  "study.ai.peekOpen": "Ouvrir dans la Bible",
-  "study.ai.peekEmpty": "Texte indisponible pour cette référence.",
   "study.ai.slow": "Cela prend plus de temps que d’habitude… la réponse continue.",
   "study.ai.partial": "Réponse incomplète. {reason}",
   "aiChat.outline": "Sommaire",
@@ -1498,8 +1494,6 @@ const HT: Dict = {
   "study.ai.meta": "{version} · Repons IA fè, tcheke l nan Bib la",
   "study.ai.quoteMore": "Wè tout pasaj la",
   "study.ai.quoteLess": "Redui",
-  "study.ai.peekOpen": "Louvri nan Bib la",
-  "study.ai.peekEmpty": "Tèks la pa disponib pou referans sa a.",
   "study.ai.slow": "Sa pran plis tan pase dabitid… repons lan ap kontinye.",
   "study.ai.partial": "Repons lan pa fini. {reason}",
   "aiChat.outline": "Somè",

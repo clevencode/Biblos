@@ -547,7 +547,6 @@ check(
   const { StudyServiceError } = await import("../src/features/ai-study/domain/types");
   const { normalizeAnswerText, scriptureQuote } = await import("../src/features/ai-study/domain/answerText");
   const { splitCitations } = await import("../src/features/ai-study/domain/citations");
-  const { parseUsfm } = await import("../src/bible/verseText");
 
   /* Agrupamento do streaming: muitos pedaços → poucos renders, o último ganha. */
   const applied: string[] = [];
@@ -588,7 +587,6 @@ check(
   check("abreviaturas: Rm 8:28, 1 Co 13.4-7, Jn 3.16", refs("Rm 8:28 ; 1 Co 13.4-7 ; Jn 3.16") === "ROM.8.28,1CO.13.4-7,JHN.3.16");
   check("abreviatura sem versículo não conta (« Rm 8 », « il est 3 »)", refs("voir Rm 8 car il est 3 heures") === "");
   check("Jean 3:16 com dois pontos", refs("Jean 3:16") === "JHN.3.16");
-  check("USFM → partes", JSON.stringify(parseUsfm("JHN.3.16-18")) === JSON.stringify({ bookId: "JHN", chapter: 3, from: 16, to: 18 }) && parseUsfm("1CO.13")?.from === undefined && parseUsfm("x") === null);
 
 }
 
