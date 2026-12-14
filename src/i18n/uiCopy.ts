@@ -440,7 +440,6 @@ export type UiCopyKey =
   | "study.ai.partial"
   | "aiChat.outline"
   | "aiChat.jumpLatest"
-  | "aiChat.outlineOpen"
   | "study.ai.copy"
   | "study.ai.copied"
   | "study.ai.edit"
@@ -978,7 +977,6 @@ const FR: Dict = {
   "study.ai.partial": "Réponse incomplète. {reason}",
   "aiChat.outline": "Sommaire",
   "aiChat.jumpLatest": "Nouvelle réponse",
-  "aiChat.outlineOpen": "Sommaire de la conversation : {title}",
   "study.ai.copy": "Copier",
   "study.ai.copied": "Copié",
   "study.ai.edit": "Modifier",
@@ -1517,7 +1515,6 @@ const HT: Dict = {
   "study.ai.partial": "Repons lan pa fini. {reason}",
   "aiChat.outline": "Somè",
   "aiChat.jumpLatest": "Nouvo repons",
-  "aiChat.outlineOpen": "Somè konvèsasyon an : {title}",
   "study.ai.copy": "Kopye",
   "study.ai.copied": "Kopye !",
   "study.ai.edit": "Modifye",

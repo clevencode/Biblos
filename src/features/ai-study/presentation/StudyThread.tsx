@@ -10,9 +10,9 @@
  * parada a meio → fica com « Réponse interrompue »; falha a meio (rede) →
  * fica com « Réponse incomplète » + erro + « Réessayer »; nova tentativa →
  * o texto anterior fica (esbatido) até chegar o novo. Ligação lenta →
- * « Connexion lente… » sem cancelar. Com `anchors`, perguntas e títulos de
- * secção têm ids para o sommaire (`threadOutline`). Cada troca é gravada no histórico logo no
- * pedido (mergeWithLive junta o guardado com o que se está a gerar).
+ * « Connexion lente… » sem cancelar. Com `anchors`, cada troca tem um id
+ * para o sumário (`threadOutline`: só as perguntas). Cada troca é gravada
+ * no histórico logo no pedido (mergeWithLive junta o guardado com o que se está a gerar).
  * Cada troca é memoizada: durante o streaming só a última re-renderiza.
  */
 import {
@@ -182,33 +182,24 @@ const SECTION_HEADING = /^\p{Extended_Pictographic}\uFE0F?\s\S[^\n]{0,46}$/u;
 
 export const exchangeAnchor = (prefix: string, exchangeId: number) =>
   `${prefix}-x${exchangeId}`;
-export const headingAnchor = (
-  prefix: string,
-  exchangeId: number,
-  paragraph: number,
-) => `${prefix}-x${exchangeId}-p${paragraph}`;
 
-/** Entrada do sommaire: uma pergunta e os títulos de secção da resposta. */
+/** Entrada do sumário: só a pergunta (o título do pedido). */
 export type OutlineEntry = {
   exchangeId: number;
   question: string;
-  headings: { paragraph: number; text: string }[];
+  /** Tamanho da resposta (caracteres): largura do traço na barra lateral. */
+  size: number;
 };
 
 /**
- * Sommaire da conversa (navegação por títulos): cada pergunta, com os
- * títulos de secção da sua resposta (estudo completo), pela ordem.
+ * Sumário da conversa: uma entrada por pergunta, pela ordem — os títulos
+ * internos das respostas não entram (navega-se entre pedidos).
  */
 export function threadOutline(thread: readonly Exchange[]): OutlineEntry[] {
   return thread.map((item) => ({
     exchangeId: item.id,
     question: item.question,
-    headings: (item.answer?.text.split(/\n{2,}/) ?? []).flatMap(
-      (paragraph, index) =>
-        SECTION_HEADING.test(paragraph)
-          ? [{ paragraph: index, text: paragraph }]
-          : [],
-    ),
+    size: item.answer?.text.length ?? 0,
   }));
 }
 
@@ -219,7 +210,7 @@ type Props = {
   onRetry: (exchange: Exchange) => void;
   /** « Modifier » na pergunta: leva-a para a barra, para reenviar. */
   onEdit: (exchange: Exchange) => void;
-  /** Prefixo dos ids das âncoras (perguntas e títulos) para o sommaire. */
+  /** Prefixo dos ids das âncoras das perguntas (sumário / barra lateral). */
   anchors?: string;
   /** Versão bíblica da conversa (pré-visualização e rodapé da resposta). */
   versionId?: string;
@@ -366,12 +357,12 @@ const ExchangeItem = memo(
                   </ScriptureQuote>
                 );
               }
-              const heading = SECTION_HEADING.test(paragraph);
               return (
                 <p
                   key={i}
-                  id={heading && anchors ? headingAnchor(anchors, item.id, i) : undefined}
-                  className={heading ? "ai-study-heading" : undefined}
+                  className={
+                    SECTION_HEADING.test(paragraph) ? "ai-study-heading" : undefined
+                  }
                 >
                   {withCitations(paragraph)}
                 </p>

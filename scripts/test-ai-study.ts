@@ -488,8 +488,10 @@ check(
     { id: 0, question: "Qui est Jean ?", status: "done", answer: { text: "📖 Texte\n\nJean était…\n\n💡 Synthèse\n\nEn bref…", refs: [] } },
     { id: 1, question: "Et Pierre ?", status: "pending" },
   ]);
-  check("sommaire: uma entrada por pergunta", outline.map((e) => e.question).join("|") === "Qui est Jean ?|Et Pierre ?");
-  check("sommaire: títulos da resposta com o parágrafo", outline[0]?.headings.map((h) => `${h.paragraph}:${h.text}`).join("|") === "0:📖 Texte|2:💡 Synthèse" && outline[1]?.headings.length === 0);
+  check("sumário: uma entrada por pergunta", outline.map((e) => e.question).join("|") === "Qui est Jean ?|Et Pierre ?");
+  check("sumário: só as perguntas (sem os títulos internos das respostas)", outline.length === 2 && outline.every((e) => !("headings" in e)) && outline[0]!.size > 0 && outline[1]!.size === 0);
+  const { barWidth } = await import("../src/features/ai-study/presentation/ConversationNav");
+  check("barra lateral: traço maior para resposta maior (10–22 px)", barWidth(0) === 10 && barWidth(9000) <= 22 && barWidth(2000) > barWidth(100));
   store.deleteConversation("chat-net");
 }
 
