@@ -15032,36 +15032,43 @@ html[data-reader-fullscreen="true"]
 .ai-conv-nav {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: 6px;
   z-index: 4;
   transform: translateY(-50%);
 }
 
+/* Cápsula com fundo próprio: os traços nunca se confundem com o texto que
+   passa por baixo ao rolar. */
 .ai-conv-rail {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   gap: 6px;
   max-height: 40vh;
-  min-width: 32px;
-  padding: 10px 4px 10px 8px;
+  width: 40px;
+  padding: 12px 6px;
   overflow: hidden;
-  border: 0;
-  border-radius: 12px 0 0 12px;
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface, var(--bg)) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .ai-conv-rail:hover,
 .ai-conv-rail[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
+  background: var(--surface, var(--bg));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
 }
 
 .ai-conv-rail:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 .ai-conv-bar {
@@ -15071,7 +15078,7 @@ html[data-reader-fullscreen="true"]
   border-radius: 2px;
   background: color-mix(in srgb, var(--text) 28%, transparent);
   transition: background-color 160ms ease, transform 160ms ease;
-  transform-origin: right center;
+  transform-origin: center;
 }
 
 .ai-conv-bar.is-active {
@@ -15432,10 +15439,12 @@ html[data-reader-fullscreen="true"]
 
 /* Conversas longas: trocas antigas fora do ecrã não são pintadas nem
    dispostas (virtualização nativa do browser, sem biblioteca); `auto`
-   lembra a altura real para o scroll não saltar. A última fica sempre viva. */
+   lembra a altura real para o scroll não saltar. A última fica sempre viva.
+   Só a altura é estimada: a largura vem da coluna (um valor único em
+   `contain-intrinsic-size` fixaria também a largura → texto cortado). */
 .ai-study-exchange:not(.is-latest) {
   content-visibility: auto;
-  contain-intrinsic-size: auto 360px;
+  contain-intrinsic-block-size: auto 360px;
 }
 
 /* Teclado aberto (o menu da app esconde-se): a barra fica logo acima dele. */
@@ -16037,6 +16046,8 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   padding: 0;
   list-style: none;
   display: grid;
+  /* Coluna nunca mais larga que o ecrã (itens de grelha não encolhem). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
