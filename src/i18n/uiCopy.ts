@@ -13,7 +13,9 @@ export type UiCopyKey =
   | "shell.admin"
   | "shell.ai"
   | "aiHistory.title"
-  | "aiHistory.lead"
+  | "aiHistory.new"
+  | "aiHistory.more"
+  | "aiHistory.searchClose"
   | "aiHistory.search"
   | "aiHistory.tab.active"
   | "aiHistory.tab.archived"
@@ -21,8 +23,6 @@ export type UiCopyKey =
   | "aiHistory.group.week"
   | "aiHistory.group.month"
   | "aiHistory.group.older"
-  | "aiHistory.questions"
-  | "aiHistory.questionsOne"
   | "aiHistory.archive"
   | "aiHistory.unarchive"
   | "aiHistory.delete"
@@ -436,8 +436,10 @@ const FR: Dict = {
   "shell.profile": "Profil",
   "shell.admin": "Admin",
   "shell.ai": "IA",
-  "aiHistory.title": "Conversations IA",
-  "aiHistory.lead": "Vos échanges avec l’IA, par passage : retrouvez-les, archivez-les ou supprimez-les.",
+  "aiHistory.title": "Biblos IA",
+  "aiHistory.new": "Nouvelle question",
+  "aiHistory.more": "Options pour {ref}",
+  "aiHistory.searchClose": "Fermer la recherche",
   "aiHistory.search": "Rechercher dans les conversations",
   "aiHistory.tab.active": "Conversations",
   "aiHistory.tab.archived": "Archivées",
@@ -445,8 +447,6 @@ const FR: Dict = {
   "aiHistory.group.week": "7 derniers jours",
   "aiHistory.group.month": "30 derniers jours",
   "aiHistory.group.older": "Plus ancien",
-  "aiHistory.questions": "{n} questions",
-  "aiHistory.questionsOne": "{n} question",
   "aiHistory.archive": "Archiver",
   "aiHistory.unarchive": "Désarchiver",
   "aiHistory.delete": "Supprimer",
@@ -892,8 +892,10 @@ const HT: Dict = {
   "shell.profile": "Pwofil",
   "shell.admin": "Admin",
   "shell.ai": "IA",
-  "aiHistory.title": "Konvèsasyon IA",
-  "aiHistory.lead": "Echanj ou yo ak IA a, pa pasaj : jwenn yo, achive yo oswa efase yo.",
+  "aiHistory.title": "Biblos IA",
+  "aiHistory.new": "Nouvo kesyon",
+  "aiHistory.more": "Opsyon pou {ref}",
+  "aiHistory.searchClose": "Fèmen rechèch la",
   "aiHistory.search": "Chèche nan konvèsasyon yo",
   "aiHistory.tab.active": "Konvèsasyon",
   "aiHistory.tab.archived": "Achive",
@@ -901,8 +903,6 @@ const HT: Dict = {
   "aiHistory.group.week": "7 dènye jou",
   "aiHistory.group.month": "30 dènye jou",
   "aiHistory.group.older": "Pi ansyen",
-  "aiHistory.questions": "{n} kesyon",
-  "aiHistory.questionsOne": "{n} kesyon",
   "aiHistory.archive": "Achive",
   "aiHistory.unarchive": "Retire nan achiv",
   "aiHistory.delete": "Efase",

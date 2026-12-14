@@ -1,15 +1,23 @@
 /**
- * Secção « IA » (menu da app): controlo dos dados da conversa com a IA,
- * no padrão das apps de IA — histórico por data, pesquisa, arquivar, apagar,
- * apagar tudo e personalização desligável. Tudo local ao aparelho
- * (conversationStore). Abrir uma conversa leva ao passagem, aba « Étude ».
+ * Secção « IA » (menu da app): controlo dos dados da conversa com a IA.
+ * Linguagem visual das apps de chat móveis (gaveta de conversas): título +
+ * pesquisa no topo, navegação em lista (Conversations / Archivées), recentes
+ * numa linha com menu « ⋯ » (arquivar, apagar), dados no fim e botão
+ * flutuante « Nouvelle question ». Tudo local ao aparelho (conversationStore).
+ * Abrir uma conversa leva ao passagem, aba « Étude ».
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import { YvIcon } from "../../../components/YvIcon";
-import { SettingsGroup } from "../../../components/profile/SettingsGroup";
-import { SettingsRow } from "../../../components/profile/SettingsRow";
+import { useDismissOnOutsidePress } from "../../../hooks/useDismissOnOutsidePress";
 import {
   archiveAllConversations,
   deleteConversation,
@@ -33,12 +41,20 @@ const GROUP_COPY: Record<RecencyGroup, UiCopyKey> = {
   month: "aiHistory.group.month",
   older: "aiHistory.group.older",
 };
-const GROUP_ORDER: readonly RecencyGroup[] = ["today", "week", "month", "older"];
+const GROUP_ORDER: readonly RecencyGroup[] = [
+  "today",
+  "week",
+  "month",
+  "older",
+];
 
 /* Snapshot estável para useSyncExternalStore: só muda quando o store muda. */
 let snapshot: { list: StudyConversation[]; personalize: boolean } | null = null;
 function readSnapshot() {
-  snapshot ??= { list: listConversations(), personalize: readAiPersonalization() };
+  snapshot ??= {
+    list: listConversations(),
+    personalize: readAiPersonalization(),
+  };
   return snapshot;
 }
 function subscribe(onChange: () => void) {
@@ -51,20 +67,40 @@ function subscribe(onChange: () => void) {
 export type AiHistoryPanelProps = {
   active: boolean;
   onOpenConversation: (conversation: StudyConversation) => void;
+  /** Nova pergunta: vai ao leitor (selecionar um versículo e perguntar). */
+  onNewConversation: () => void;
 };
 
-export function AiHistoryPanel({ active, onOpenConversation }: AiHistoryPanelProps) {
-  const { t, dateLocale } = useUiLocale();
+export function AiHistoryPanel({
+  active,
+  onOpenConversation,
+  onNewConversation,
+}: AiHistoryPanelProps) {
+  const { t } = useUiLocale();
   const { list, personalize } = useSyncExternalStore(subscribe, readSnapshot);
   const [view, setView] = useState<View>("active");
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  /* Reabrir a secção: começa limpa (lista ativa, sem filtro). */
+  /* Toque fora fecha o menu « ⋯ » (como os outros menus flutuantes). */
+  const closeMenu = useCallback(() => setMenuFor(null), []);
+  useDismissOnOutsidePress(menuFor !== null, menuRef, closeMenu);
+
+  /* Reabrir a secção: começa limpa (lista ativa, sem pesquisa nem menu). */
   useEffect(() => {
     if (active) return;
     setView("active");
     setQuery("");
+    setSearchOpen(false);
+    setMenuFor(null);
   }, [active]);
+
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus({ preventScroll: true });
+  }, [searchOpen]);
 
   const counts = useMemo(
     () => ({
@@ -86,20 +122,26 @@ export function AiHistoryPanel({ active, onOpenConversation }: AiHistoryPanelPro
     })).filter((entry) => entry.items.length);
   }, [list, view, query]);
 
-  const dateFormat = useMemo(
-    () => new Intl.DateTimeFormat(dateLocale, { day: "numeric", month: "short" }),
-    [dateLocale],
-  );
-  const timeFormat = useMemo(
-    () => new Intl.DateTimeFormat(dateLocale, { hour: "2-digit", minute: "2-digit" }),
-    [dateLocale],
-  );
+  function closeSearch() {
+    setSearchOpen(false);
+    setQuery("");
+  }
 
   function remove(conversation: StudyConversation) {
-    if (!window.confirm(t("aiHistory.deleteConfirm", { ref: conversation.reference }))) {
+    setMenuFor(null);
+    if (
+      !window.confirm(
+        t("aiHistory.deleteConfirm", { ref: conversation.reference }),
+      )
+    ) {
       return;
     }
     deleteConversation(conversation.id);
+  }
+
+  function toggleArchived(conversation: StudyConversation) {
+    setMenuFor(null);
+    setConversationArchived(conversation.id, !conversation.archived);
   }
 
   function removeAll() {
@@ -119,120 +161,166 @@ export function AiHistoryPanel({ active, onOpenConversation }: AiHistoryPanelPro
       ? "aiHistory.emptyArchived"
       : "aiHistory.empty";
 
+  const navItems: readonly { id: View; icon: string; label: UiCopyKey }[] = [
+    { id: "active", icon: "chat", label: "aiHistory.tab.active" },
+    { id: "archived", icon: "archive", label: "aiHistory.tab.archived" },
+  ];
+
   return (
-    <div className="profile-settings ai-history">
-      <header className="ai-history-head">
-        <h1 className="ai-history-title">{t("aiHistory.title")}</h1>
-        <p className="ai-history-lead">{t("aiHistory.lead")}</p>
+    <div className="ai-drawer">
+      <header className="ai-drawer-head">
+        {searchOpen ? (
+          <label className="ai-drawer-search">
+            <YvIcon name="search" opsz={20} />
+            <span className="sr-only">{t("aiHistory.search")}</span>
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              placeholder={t("aiHistory.search")}
+              enterKeyHint="search"
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                event.stopPropagation();
+                closeSearch();
+              }}
+            />
+            <button
+              type="button"
+              className="ai-drawer-icon-btn"
+              aria-label={t("aiHistory.searchClose")}
+              onClick={closeSearch}
+            >
+              <YvIcon name="close" opsz={20} />
+            </button>
+          </label>
+        ) : (
+          <>
+            <h1 className="ai-drawer-title">{t("aiHistory.title")}</h1>
+            {total ? (
+              <button
+                type="button"
+                className="ai-drawer-icon-btn"
+                aria-label={t("aiHistory.search")}
+                title={t("aiHistory.search")}
+                onClick={() => setSearchOpen(true)}
+              >
+                <YvIcon name="search" />
+              </button>
+            ) : null}
+          </>
+        )}
       </header>
 
-      {total ? (
-        <label className="ai-history-search">
-          <YvIcon name="search" className="ai-history-search-icon" opsz={20} />
-          <span className="sr-only">{t("aiHistory.search")}</span>
-          <input
-            type="search"
-            value={query}
-            placeholder={t("aiHistory.search")}
-            enterKeyHint="search"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && query) {
-                event.stopPropagation();
-                setQuery("");
-              }
-            }}
-          />
-        </label>
-      ) : null}
-
-      <div className="profile-settings-tabs" role="tablist" aria-label={t("aiHistory.title")}>
-        {(["active", "archived"] as const).map((id) => {
-          const selected = view === id;
+      <nav className="ai-drawer-nav" aria-label={t("aiHistory.title")}>
+        {navItems.map((item) => {
+          const selected = view === item.id;
           return (
             <button
-              key={id}
+              key={item.id}
               type="button"
-              role="tab"
-              id={`ai-history-tab-${id}`}
-              className={`profile-settings-tab${selected ? " is-active" : ""}`}
-              aria-selected={selected}
-              aria-controls="ai-history-list"
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setView(id)}
+              className={`ai-drawer-row is-nav${selected ? " is-on" : ""}`}
+              aria-pressed={selected}
+              onClick={() => setView(item.id)}
             >
-              {t(id === "active" ? "aiHistory.tab.active" : "aiHistory.tab.archived")}
-              {counts[id] ? <span className="ai-history-count">{counts[id]}</span> : null}
+              <YvIcon
+                name={item.icon}
+                opsz={20}
+                className="ai-drawer-row-icon"
+              />
+              <span className="ai-drawer-row-label">{t(item.label)}</span>
+              {counts[item.id] ? (
+                <span className="ai-drawer-count">{counts[item.id]}</span>
+              ) : null}
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      <div
-        id="ai-history-list"
-        role="tabpanel"
-        aria-labelledby={`ai-history-tab-${view}`}
-        className="ai-history-list"
-      >
+      <div className="ai-drawer-list" aria-live="polite">
         {groups.length ? (
           groups.map(({ group, items }) => (
-            <section key={group} className="ai-history-group" aria-label={t(GROUP_COPY[group])}>
-              <h2 className="settings-group-title">{t(GROUP_COPY[group])}</h2>
+            <section key={group} className="ai-drawer-section">
+              <h2 className="ai-drawer-label">{t(GROUP_COPY[group])}</h2>
               <ul>
                 {items.map((conversation) => {
-                  const last = conversation.exchanges[conversation.exchanges.length - 1];
-                  const when = new Date(conversation.updatedAt);
-                  const stamp =
-                    group === "today" ? timeFormat.format(when) : dateFormat.format(when);
-                  const count = conversation.exchanges.length;
+                  const last =
+                    conversation.exchanges[conversation.exchanges.length - 1];
+                  const menuOpen = menuFor === conversation.id;
                   return (
-                    <li key={conversation.id} className="ai-history-item">
+                    <li key={conversation.id} className="ai-drawer-item">
                       <button
                         type="button"
-                        className="ai-history-open"
+                        className="ai-drawer-row"
                         onClick={() => onOpenConversation(conversation)}
                       >
-                        <span className="ai-history-ref">{conversation.reference}</span>
-                        {last ? (
-                          <span className="ai-history-snippet">{last.question}</span>
-                        ) : null}
-                        <span className="ai-history-meta">
-                          {t(count === 1 ? "aiHistory.questionsOne" : "aiHistory.questions", {
-                            n: count,
-                          })}
-                          {" · "}
-                          {stamp}
+                        <YvIcon
+                          name="chat"
+                          opsz={20}
+                          className="ai-drawer-row-icon"
+                        />
+                        <span className="ai-drawer-row-label">
+                          <span className="ai-drawer-ref">
+                            {conversation.reference}
+                          </span>
+                          {last ? (
+                            <span className="ai-drawer-snippet">
+                              {" "}
+                              · {last.question}
+                            </span>
+                          ) : null}
                         </span>
                       </button>
-                      <div className="ai-history-actions">
-                        <button
-                          type="button"
-                          className="ai-history-action"
-                          aria-label={t(
-                            conversation.archived ? "aiHistory.unarchive" : "aiHistory.archive",
-                          )}
-                          title={t(
-                            conversation.archived ? "aiHistory.unarchive" : "aiHistory.archive",
-                          )}
-                          onClick={() =>
-                            setConversationArchived(conversation.id, !conversation.archived)
-                          }
+                      <button
+                        type="button"
+                        className="ai-drawer-icon-btn is-more"
+                        aria-label={t("aiHistory.more", {
+                          ref: conversation.reference,
+                        })}
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        onClick={() =>
+                          setMenuFor(menuOpen ? null : conversation.id)
+                        }
+                      >
+                        <YvIcon name="more_horiz" opsz={20} />
+                      </button>
+                      {menuOpen ? (
+                        <div
+                          ref={menuRef}
+                          className="ai-drawer-menu"
+                          role="menu"
                         >
-                          <YvIcon
-                            name={conversation.archived ? "unarchive" : "archive"}
-                            opsz={20}
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          className="ai-history-action is-danger"
-                          aria-label={t("aiHistory.delete")}
-                          title={t("aiHistory.delete")}
-                          onClick={() => remove(conversation)}
-                        >
-                          <YvIcon name="delete" opsz={20} />
-                        </button>
-                      </div>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="ai-drawer-menu-item"
+                            onClick={() => toggleArchived(conversation)}
+                          >
+                            <YvIcon
+                              name={
+                                conversation.archived ? "unarchive" : "archive"
+                              }
+                              opsz={20}
+                            />
+                            {t(
+                              conversation.archived
+                                ? "aiHistory.unarchive"
+                                : "aiHistory.archive",
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="ai-drawer-menu-item is-danger"
+                            onClick={() => remove(conversation)}
+                          >
+                            <YvIcon name="delete" opsz={20} />
+                            {t("aiHistory.delete")}
+                          </button>
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}
@@ -240,40 +328,89 @@ export function AiHistoryPanel({ active, onOpenConversation }: AiHistoryPanelPro
             </section>
           ))
         ) : (
-          <p className="ai-history-empty">{t(emptyKey)}</p>
+          <p className="ai-drawer-empty">{t(emptyKey)}</p>
+        )}
+
+        {searchOpen ? null : (
+          <section className="ai-drawer-section">
+            <h2 className="ai-drawer-label">{t("aiHistory.data")}</h2>
+            <ul>
+              <li>
+                <button
+                  type="button"
+                  className="ai-drawer-row"
+                  aria-label={`${t("aiHistory.personalize")} — ${t(
+                    personalize ? "aiHistory.on" : "aiHistory.off",
+                  )}`}
+                  onClick={() => setAiPersonalization(!personalize)}
+                >
+                  <YvIcon
+                    name="person"
+                    opsz={20}
+                    className="ai-drawer-row-icon"
+                  />
+                  <span className="ai-drawer-row-label is-wrap">
+                    {t("aiHistory.personalize")}
+                    <span className="ai-drawer-hint">
+                      {t("aiHistory.personalizeHint")}
+                    </span>
+                  </span>
+                  <span
+                    className={`ai-drawer-switch${personalize ? " is-on" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+              {counts.active ? (
+                <li>
+                  <button
+                    type="button"
+                    className="ai-drawer-row"
+                    onClick={archiveAll}
+                  >
+                    <YvIcon
+                      name="archive"
+                      opsz={20}
+                      className="ai-drawer-row-icon"
+                    />
+                    <span className="ai-drawer-row-label">
+                      {t("aiHistory.archiveAll")}
+                    </span>
+                  </button>
+                </li>
+              ) : null}
+              {total ? (
+                <li>
+                  <button
+                    type="button"
+                    className="ai-drawer-row is-danger"
+                    onClick={removeAll}
+                  >
+                    <YvIcon
+                      name="delete"
+                      opsz={20}
+                      className="ai-drawer-row-icon"
+                    />
+                    <span className="ai-drawer-row-label">
+                      {t("aiHistory.deleteAll")}
+                    </span>
+                  </button>
+                </li>
+              ) : null}
+            </ul>
+            <p className="ai-drawer-note">{t("aiHistory.privacy")}</p>
+          </section>
         )}
       </div>
 
-      <SettingsGroup title={t("aiHistory.data")}>
-        <SettingsRow
-          icon="person"
-          label={t("aiHistory.personalize")}
-          value={t("aiHistory.personalizeHint")}
-          onClick={() => setAiPersonalization(!personalize)}
-          aria-label={`${t("aiHistory.personalize")} — ${t(
-            personalize ? "aiHistory.on" : "aiHistory.off",
-          )}`}
-          trailing={
-            <span
-              className={`ai-history-switch${personalize ? " is-on" : ""}`}
-              aria-hidden="true"
-            />
-          }
-        />
-        {counts.active ? (
-          <SettingsRow icon="archive" label={t("aiHistory.archiveAll")} onClick={archiveAll} />
-        ) : null}
-        {total ? (
-          <SettingsRow
-            icon="delete"
-            danger
-            label={t("aiHistory.deleteAll")}
-            onClick={removeAll}
-          />
-        ) : null}
-      </SettingsGroup>
-
-      <p className="ai-history-note">{t("aiHistory.privacy")}</p>
+      <button
+        type="button"
+        className="ai-drawer-new"
+        onClick={onNewConversation}
+      >
+        <YvIcon name="add" opsz={20} />
+        {t("aiHistory.new")}
+      </button>
     </div>
   );
 }

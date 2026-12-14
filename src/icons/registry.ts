@@ -29,8 +29,10 @@ import {
   Menu,
   Monitor,
   Moon,
+  MoreHorizontal,
   Pause,
   Play,
+  Plus,
   Reload,
   Search,
   Settings,
@@ -103,7 +105,9 @@ export type BiblosIconName =
   | "zoom_out"
   | "chat"
   | "archive"
-  | "unarchive";
+  | "unarchive"
+  | "more_horiz"
+  | "add";
 
 type IconEntry = {
   line: IconComponent;
@@ -158,6 +162,8 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   chat: { line: ChatCircleDots, fill: ChatCircleDotsFill },
   archive: { line: Archive },
   unarchive: { line: ArchiveRestore },
+  more_horiz: { line: MoreHorizontal },
+  add: { line: Plus },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

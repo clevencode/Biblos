@@ -14905,181 +14905,262 @@ html[data-reader-fullscreen="true"]
   line-height: 1.5;
 }
 
-/* ——— Secção IA (menu): histórico e controlo dos dados ———
-   Reutiliza .profile-settings / tabs / settings-group do Perfil. */
-.ai-history-head {
-  display: grid;
+/* ——— Secção IA (menu): gaveta de conversas, estilo chat móvel ———
+   Título + pesquisa, navegação em lista, recentes numa linha com « ⋯ »,
+   dados no fim e botão flutuante « Nouvelle question ». */
+/* Contentor de scroll (como .profile-settings no painel da conta, que já
+   reserva o espaço do menu da app em baixo). */
+.ai-drawer {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  padding: 4px 0 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
-.ai-history-title {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 1.5rem;
-  font-weight: 750;
-  line-height: 1.15;
-}
-
-.ai-history-lead,
-.ai-history-note {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-
-.ai-history-note {
-  padding: 0 4px 8px;
-  font-size: 0.8rem;
-}
-
-.ai-history-search {
+.ai-drawer-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  color: var(--muted);
+  min-height: 52px;
+  padding: 0 4px 0 8px;
 }
 
-.ai-history-search:focus-within {
-  box-shadow: inset 0 0 0 2px var(--accent);
-  color: var(--text);
-}
-
-.ai-history-search input {
+.ai-drawer-title {
   flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  /* 16 px: sem zoom automático do iOS ao focar. */
-  font: inherit;
-  font-size: 16px;
-  outline: none;
-}
-
-.ai-history-search input::-webkit-search-cancel-button {
-  cursor: pointer;
-}
-
-.ai-history-count {
-  margin-left: 6px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-}
-
-.ai-history-list {
-  display: grid;
-  gap: 18px;
-}
-
-.ai-history-group {
-  display: grid;
-  gap: 8px;
-}
-
-.ai-history-group ul {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  /* Mesmo cartão das settings-group do Perfil. */
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent);
+  font-family: var(--font-bible, serif);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.ai-history-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-right: 6px;
-}
-
-.ai-history-item + .ai-history-item {
-  border-top: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
-}
-
-.ai-history-open {
-  flex: 1;
-  min-width: 0;
+.ai-drawer-icon-btn {
   display: grid;
-  gap: 2px;
-  padding: 12px 14px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ai-history-open:hover {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-
-.ai-history-open:focus-visible,
-.ai-history-action:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.ai-history-ref {
-  font-weight: 700;
-}
-
-.ai-history-snippet {
-  overflow: hidden;
-  font-size: 0.9rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.ai-history-meta {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-.ai-history-actions {
-  display: flex;
   flex: 0 0 auto;
-}
-
-.ai-history-action {
-  display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--muted);
+  color: var(--text);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.ai-history-action:hover {
-  color: var(--text);
+.ai-drawer-icon-btn:hover {
   background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
-.ai-history-action.is-danger:hover {
-  color: var(--danger);
-}
-
-.ai-history-empty {
-  margin: 0;
-  padding: 24px 8px;
-  text-align: center;
+.ai-drawer-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px 0 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--muted);
 }
 
+.ai-drawer-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  /* 16 px: sem zoom automático do iOS ao focar. */
+  font-size: 16px;
+  outline: none;
+}
+
+.ai-drawer-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.ai-drawer-nav,
+.ai-drawer-section ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-drawer-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.ai-drawer-section {
+  display: grid;
+  gap: 4px;
+}
+
+.ai-drawer-label {
+  margin: 0;
+  padding: 0 12px 2px;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ai-drawer-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ai-drawer-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-drawer-row:hover,
+.ai-drawer-row.is-on {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.ai-drawer-row.is-nav {
+  font-weight: 600;
+}
+
+.ai-drawer-row.is-danger {
+  color: var(--danger);
+}
+
+.ai-drawer-row-icon {
+  flex: 0 0 auto;
+  opacity: 0.85;
+}
+
+.ai-drawer-row-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ai-drawer-row-label.is-wrap {
+  display: grid;
+  gap: 2px;
+  white-space: normal;
+}
+
+.ai-drawer-ref {
+  font-weight: 600;
+}
+
+.ai-drawer-snippet,
+.ai-drawer-hint {
+  color: var(--muted);
+}
+
+.ai-drawer-hint {
+  font-size: 0.8rem;
+}
+
+.ai-drawer-count {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.ai-drawer-icon-btn.is-more {
+  color: var(--muted);
+}
+
+.ai-drawer-menu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 4px;
+  z-index: 5;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.ai-drawer-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-drawer-menu-item:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.ai-drawer-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.ai-drawer-row:focus-visible,
+.ai-drawer-icon-btn:focus-visible,
+.ai-drawer-menu-item:focus-visible,
+.ai-drawer-new:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ai-drawer-empty,
+.ai-drawer-note {
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ai-drawer-empty {
+  padding: 16px 12px;
+}
+
+.ai-drawer-note {
+  font-size: 0.78rem;
+}
+
 /* Interruptor visual (o estado acessível vai no aria-label da linha). */
-.ai-history-switch {
+.ai-drawer-switch {
   position: relative;
   flex: 0 0 auto;
   width: 40px;
@@ -15089,7 +15170,7 @@ html[data-reader-fullscreen="true"]
   transition: background 160ms ease;
 }
 
-.ai-history-switch::after {
+.ai-drawer-switch::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -15101,17 +15182,48 @@ html[data-reader-fullscreen="true"]
   transition: transform 160ms ease;
 }
 
-.ai-history-switch.is-on {
+.ai-drawer-switch.is-on {
   background: var(--accent);
 }
 
-.ai-history-switch.is-on::after {
+.ai-drawer-switch.is-on::after {
   transform: translateX(16px);
 }
 
+/* Botão flutuante (pill claro), acima do menu da app. */
+.ai-drawer-new {
+  position: sticky;
+  bottom: 4px;
+  align-self: flex-end;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-top: auto;
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease;
+}
+
+.ai-drawer-new:active {
+  transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ai-history-switch,
-  .ai-history-switch::after {
+  .ai-drawer-switch,
+  .ai-drawer-switch::after,
+  .ai-drawer-new {
     transition: none;
   }
 }

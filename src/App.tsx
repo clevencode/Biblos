@@ -697,6 +697,7 @@ function BiblosConsumerApp() {
                       <AiHistoryPanel
                         active={aiOpen}
                         onOpenConversation={openAiConversation}
+                        onNewConversation={() => selectTab("bible")}
                       />
                     </Suspense>
                   </div>
