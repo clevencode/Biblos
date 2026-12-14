@@ -19,10 +19,8 @@ import type { StudyErrorCode, VerseStudyAnswer } from "../domain/types";
 import {
   addMessage,
   applySummary,
-  currentNode,
   recount,
-  startNode,
-  type NodeReason,
+  splitTopic,
   type NoContexto,
 } from "../domain/contextNodes";
 
@@ -204,8 +202,6 @@ export function getConversation(id: string): StudyConversation | null {
 export function recordExchange(
   meta: ConversationMeta,
   exchange: StudyExchangeRecord,
-  /** Trecho ancorado (chat): outro trecho → nó limpo (`addMessage`). */
-  anchor?: string | null,
 ): void {
   const store = readStore();
   const prev = store[meta.id];
@@ -214,7 +210,7 @@ export function recordExchange(
   const placed = addMessage(
     { exchanges: prev?.exchanges ?? [], nodes: prev?.nodes },
     exchange,
-    anchor !== undefined ? { anchor } : {},
+    isPassageConversation(meta) ? { referencia: meta.reference } : {},
   ).estudo;
   const kept = recount({
     exchanges: placed.exchanges.slice(-MAX_EXCHANGES),
@@ -233,31 +229,16 @@ export function recordExchange(
 }
 
 /**
- * Nó limpo (« Nouveau thème », âncora fechada ou outro trecho bíblico): as
- * mensagens seguintes já não levam o contexto das anteriores. Sem conversa
- * ou com o nó atual ainda vazio e igual: nada.
+ * A IA marcou a troca `key` como assunto novo (`[[sujet: …]]`): ela abre um
+ * nó limpo — as perguntas seguintes já não levam o assunto anterior.
  */
-export function startTopic(
-  id: string,
-  motivo: Exclude<NodeReason, "inicio" | "limite">,
-  referencia?: string,
-): void {
+export function applyTopicShift(id: string, key: string, titulo: string): void {
   const store = readStore();
   const conversation = store[id];
   if (!conversation) return;
-  const node = currentNode(conversation);
-  if (
-    node.contador_mensagens === 0 &&
-    node.motivo === motivo &&
-    node.referencia_biblica === referencia
-  ) {
-    return;
-  }
-  const next = startNode(conversation, {
-    motivo,
-    ...(referencia ? { referencia } : {}),
-  });
-  store[id] = { ...conversation, updatedAt: Date.now(), nodes: next.nodes };
+  const next = splitTopic(conversation, key, titulo);
+  if (next === conversation) return;
+  store[id] = { ...conversation, exchanges: next.exchanges, nodes: next.nodes };
   writeStore(store);
 }
 

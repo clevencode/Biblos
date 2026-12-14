@@ -334,6 +334,10 @@ check(
   check("marcas: nunca aparecem no texto", normalizeAnswerText(raw) === "Lisez Jean 3.16.");
   check("marcas: aberta a meio do streaming fica escondida", stripMemoryTags("Amen.\n[[mémoire: Lit le so") === "Amen.\n" && stripMemoryTags("Amen. [") === "Amen. ");
   check("marcas: incompleta não é gravada", readMemoryTags("[[mémoire: Lit le so").remember.length === 0);
+  const { readTopicTag } = await import("../src/features/ai-study/domain/memoryTags");
+  const topicRaw = "Dalila était une femme de la vallée de Soreq (Juges 16.4).\n[[sujet: Dalila et Samson]]";
+  check("assunto novo: [[sujet]] lido e nunca mostrado", readTopicTag(topicRaw) === "Dalila et Samson" && !stripMemoryTags(topicRaw).includes("[[") && readMemoryTags(topicRaw).remember.length === 0);
+  check("assunto novo: sem marca → null; aberta no streaming escondida", readTopicTag("Texte") === null && stripMemoryTags("Texte\n[[sujet: Dal") === "Texte\n");
 
   const memory = await import("../src/features/ai-study/data/aiMemory");
   memory.clearAiMemory();
@@ -550,7 +554,7 @@ check(
 /* ——— Nós de contexto (Session Chunking): 10 mensagens por nó ——— */
 {
   const nodes = await import("../src/features/ai-study/domain/contextNodes");
-  const { NODE_MAX_MESSAGES, addMessage, applySummary, contextWindow, currentNode, nodeBreaks, nodesOf } = nodes;
+  const { NODE_MAX_MESSAGES, addMessage, applySummary, contextWindow, currentNode, nodeBreaks, nodesOf, splitTopic } = nodes;
   type Msg = { key: string; node?: string; question: string; answer?: { text: string }; at: number };
   let estudo: { exchanges: Msg[]; nodes?: import("../src/features/ai-study/domain/contextNodes").NoContexto[] } = { exchanges: [] };
   const msg = (i: number): Msg => ({ key: `k${i}`, question: `Q${i}`, answer: { text: `R${i}` }, at: 1000 + i });
@@ -583,14 +587,24 @@ check(
   const withGrok = applySummary(estudo, firstId, "Jean 3.16 : l'amour de Dieu\nLigne 2\nLigne 3\nLigne 4");
   check("resumo do Grok substitui o local (≤ 3 linhas)", nodesOf(withGrok)[1]!.resumo_anterior === "Jean 3.16 : l'amour de Dieu\nLigne 2\nLigne 3");
 
-  /* Âncora: outro trecho bíblico → nó limpo; fechar (null) → tema. */
-  let anchored: typeof estudo = { exchanges: [] };
-  anchored = addMessage(anchored, msg(1), { anchor: "Jean 3" }).estudo;
-  anchored = addMessage(anchored, msg(2), { anchor: "Jean 3" }).estudo;
-  const moved = addMessage(anchored, msg(3), { anchor: "Romains 8.28" });
-  check("outro trecho → nó « ancora » limpo", moved.created && moved.node.motivo === "ancora" && moved.node.referencia_biblica === "Romains 8.28" && contextWindow(moved.estudo, "k3").turns.length === 0);
-  const closed = addMessage(moved.estudo, msg(4), { anchor: null });
-  check("cartão fechado → nó « tema » sem referência", closed.created && closed.node.motivo === "tema" && !closed.node.referencia_biblica);
+  /* Carga conceitual gerida pela IA: [[sujet: …]] → a troca abre um nó limpo. */
+  let talk: typeof estudo = { exchanges: [] };
+  talk = addMessage(talk, msg(1)).estudo;
+  talk = addMessage(talk, msg(2)).estudo;
+  talk = addMessage(talk, msg(3)).estudo;
+  const shifted = splitTopic(talk, "k3", "  Dalila et   Samson ");
+  check(
+    "assunto novo marcado pela IA → a troca abre nó « tema » com o título",
+    nodesOf(shifted).length === 2 && currentNode(shifted).motivo === "tema" &&
+      currentNode(shifted).titulo === "Dalila et Samson" && currentNode(shifted).contador_mensagens === 1 &&
+      !currentNode(shifted).resumo_anterior && nodeBreaks(shifted)[0]!.beforeIndex === 2,
+  );
+  const following = addMessage(shifted, msg(4)).estudo;
+  check("pergunta seguinte: janela só com o assunto novo", JSON.stringify(contextWindow(following, "k4").turns.map((t) => t.question)) === JSON.stringify(["Q3"]));
+  check("marca no início de um nó (contexto já limpo) → nada muda", splitTopic(addMessage({ exchanges: [] }, msg(1)).estudo, "k1", "X").nodes?.length === 1);
+  check("marca numa troca que já não é a última → nada muda", splitTopic(talk, "k2", "X") === talk);
+  const study = addMessage({ exchanges: [] }, msg(1), { referencia: "Jean 3.16" }).estudo;
+  check("aba Étude: o nó guarda a passagem (referencia_biblica)", currentNode(study).referencia_biblica === "Jean 3.16");
 
   /* Conversa antiga (sem nós): nó implícito, nada se perde. */
   const legacy = { exchanges: Array.from({ length: 12 }, (_, i) => ({ question: `Q${i}`, answer: { text: "R" }, at: i })) };

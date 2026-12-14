@@ -8,6 +8,7 @@ import {
   LIMITS,
   StudyInputError,
   CHAT_SYSTEM_PROMPT,
+  TOPIC_RULES,
   buildChatMessages,
   buildSummaryMessages,
   createRateLimiter,
@@ -121,9 +122,11 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   assert.doesNotMatch(prompt, /JSON/);
   assert.match(messages[1].content, /\(Segond 21\)/);
   assert.match(messages[1].content, /Jean 3\.16/);
-  assert.deepEqual(messages.slice(2).map((m) => m.role), ["user", "assistant", "user"]);
+  /* Com histórico: a regra de assunto novo (sistema) vem antes das trocas. */
+  assert.equal(messages[2].content, TOPIC_RULES);
+  assert.deepEqual(messages.slice(3).map((m) => m.role), ["user", "assistant", "user"]);
   /* Histórico em texto simples (como o modelo responde agora). */
-  assert.equal(messages[3].content, "Jésus.");
+  assert.equal(messages[4].content, "Jésus.");
   assert.equal(messages.at(-1).content, "Et pour moi aujourd'hui ?");
 });
 
@@ -298,9 +301,21 @@ check("nó de contexto: resumo do nó anterior entra como dado, antes das trocas
   const messages = buildChatMessages(input);
   const at = messages.findIndex((m) => /Résumé de la conversation précédente/.test(m.content));
   assert.ok(at > 0 && messages[at].role === "system");
-  assert.equal(messages[at + 1].content, "Q");
+  assert.equal(messages[at + 1].content, TOPIC_RULES);
+  assert.equal(messages[at + 2].content, "Q");
   assert.equal(messages.at(-1).content, "Et ensuite ?");
   assert.equal("summary" in parseStudyInput({ question: "q" }), false);
+});
+
+check("assunto novo: regra [[sujet: …]] só com histórico ou resumo", () => {
+  const has = (messages) => messages.some((m) => m.content === TOPIC_RULES);
+  assert.equal(has(buildChatMessages({ question: "q" })), false);
+  assert.equal(has(buildChatMessages({ question: "q", history: [{ question: "a", answer: "b" }] })), true);
+  assert.equal(has(buildChatMessages({ question: "q", summary: "s" })), true);
+  assert.match(TOPIC_RULES, /\[\[sujet: /);
+  /* Antes das trocas: as mensagens user/assistant continuam alternadas. */
+  const messages = buildChatMessages({ question: "q", history: [{ question: "a", answer: "b" }] });
+  assert.deepEqual(messages.slice(-3).map((m) => m.role), ["user", "assistant", "user"]);
 });
 
 check("resumo: só trocas (≤ 10) + resumo anterior; vazio → 400", () => {

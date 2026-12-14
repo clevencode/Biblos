@@ -8,9 +8,10 @@
  * - "limite": o nó atual chegou às 10 mensagens → resumo (≤ 3 linhas, pedido
  *   em 2.º plano ao Grok; enquanto não chega, um resumo local) passa a ser o
  *   contexto inicial do nó seguinte;
- * - "tema": « Nouveau thème » ou âncora fechada → nó limpo (sem resumo);
- * - "ancora": outro trecho bíblico selecionado no leitor → nó limpo, ligado
- *   à nova referência.
+ * - "tema": a própria IA marcou a pergunta como um assunto novo, sem ligação
+ *   ao histórico (`[[sujet: …]]` no fim da resposta) → essa troca abre um nó
+ *   limpo (sem resumo), com o título curto que a IA deu (carga conceitual
+ *   gerida pela IA, sem controlo manual).
  *
  * Módulo puro (sem armazenamento): o store aplica estas funções ao gravar.
  */
@@ -20,7 +21,7 @@ export const NODE_MAX_MESSAGES = 10;
 /** Teto do resumo guardado/enviado (≈ 3 linhas). */
 export const SUMMARY_MAX_CHARS = 420;
 
-export type NodeReason = "inicio" | "limite" | "tema" | "ancora";
+export type NodeReason = "inicio" | "limite" | "tema";
 
 /** Nó de contexto. */
 export type NoContexto = {
@@ -29,8 +30,10 @@ export type NoContexto = {
   resumo_anterior?: string;
   /** Mensagens (pares) já neste nó. */
   contador_mensagens: number;
-  /** Trecho bíblico a que o nó está ancorado (« Jean 3.16 »). */
+  /** Passagem do estudo (conversas da aba « Étude »: « Jean 3.16 »). */
   referencia_biblica?: string;
+  /** Assunto novo detetado pela IA (« tema »): título curto do divisor. */
+  titulo?: string;
   motivo: NodeReason;
   criado_em: number;
 };
@@ -147,7 +150,12 @@ export function newNodeId(now = Date.now()): string {
  */
 export function startNode<M extends Mensagem>(
   estudo: Estudo<M>,
-  init: { motivo: NodeReason; resumo?: string; referencia?: string },
+  init: {
+    motivo: NodeReason;
+    resumo?: string;
+    referencia?: string;
+    titulo?: string;
+  },
   now = Date.now(),
   id = newNodeId(now),
 ): Estudo<M> {
@@ -160,6 +168,7 @@ export function startNode<M extends Mensagem>(
     criado_em: now,
     ...(init.resumo ? { resumo_anterior: cleanSummary(init.resumo) } : {}),
     ...(init.referencia ? { referencia_biblica: init.referencia } : {}),
+    ...(init.titulo ? { titulo: init.titulo } : {}),
   };
   if (nodes[nodes.length - 1]!.contador_mensagens === 0) nodes[nodes.length - 1] = node;
   else nodes.push(node);
@@ -176,38 +185,21 @@ export function addMessage<M extends Mensagem>(
   options: {
     summary?: string;
     now?: number;
-    /**
-     * Trecho bíblico ancorado no momento da pergunta (null: sem âncora;
-     * ausente: não se aplica, p. ex. aba « Étude »). Diferente do do nó
-     * atual com mensagens → nó limpo « ancora »; nó vazio → só o marca.
-     */
-    anchor?: string | null;
+    /** Passagem do estudo (aba « Étude »): marca o nó que ainda não a tem. */
+    referencia?: string;
   } = {},
 ): { estudo: Estudo<M>; node: NoContexto; created: boolean } {
   let next = recount(estudo);
   let created = false;
-  const { anchor } = options;
-  if (anchor !== undefined) {
-    const node = currentNode(next);
-    if ((node.referencia_biblica ?? null) !== anchor) {
-      if (node.contador_mensagens > 0) {
-        next = startNode(
-          next,
-          anchor ? { motivo: "ancora", referencia: anchor } : { motivo: "tema" },
-          options.now ?? message.at,
-        );
-        created = true;
-      } else {
-        next = {
-          ...next,
-          nodes: nodesOf(next).map((n) => {
-            if (n.id !== node.id) return n;
-            const { referencia_biblica: _drop, ...rest } = n;
-            return anchor ? { ...rest, referencia_biblica: anchor } : rest;
-          }),
-        };
-      }
-    }
+  const { referencia } = options;
+  if (referencia && !currentNode(next).referencia_biblica) {
+    const id = currentNode(next).id;
+    next = {
+      ...next,
+      nodes: nodesOf(next).map((n) =>
+        n.id === id ? { ...n, referencia_biblica: referencia } : n,
+      ),
+    };
   }
   const full = currentNode(next);
   if (full.contador_mensagens >= NODE_MAX_MESSAGES) {
@@ -265,6 +257,43 @@ export function nodeReadyToSummarize(estudo: Estudo): boolean {
 /** Pares do nó atual para o pedido de resumo. */
 export function summaryTurns(estudo: Estudo) {
   return answered(nodeMessages(estudo, currentNode(estudo).id));
+}
+
+/** Teto do título de assunto dado pela IA (divisor discreto). */
+export const TOPIC_TITLE_MAX = 60;
+
+/**
+ * A IA marcou a troca `key` como assunto novo: ela passa a abrir um nó limpo
+ * (« tema », sem resumo) — as perguntas seguintes já não levam o assunto
+ * anterior. Só se for a última troca do nó atual e não a única (no início
+ * de um nó, o contexto já está limpo).
+ */
+export function splitTopic<M extends Mensagem>(
+  estudo: Estudo<M>,
+  key: string,
+  titulo: string,
+  now = Date.now(),
+): Estudo<M> {
+  const counted = recount(estudo);
+  const node = currentNode(counted);
+  const messages = nodeMessages(counted, node.id);
+  if (messages.length < 2 || messages[messages.length - 1]!.key !== key) {
+    return estudo;
+  }
+  const title = titulo.replace(/\s+/g, " ").trim().slice(0, TOPIC_TITLE_MAX);
+  const id = newNodeId(now);
+  const topic: NoContexto = {
+    id,
+    contador_mensagens: 1,
+    motivo: "tema",
+    criado_em: now,
+    ...(node.referencia_biblica ? { referencia_biblica: node.referencia_biblica } : {}),
+    ...(title ? { titulo: title } : {}),
+  };
+  return recount({
+    exchanges: counted.exchanges.map((m) => (m.key === key ? { ...m, node: id } : m)),
+    nodes: [...nodesOf(counted), topic],
+  });
 }
 
 /**

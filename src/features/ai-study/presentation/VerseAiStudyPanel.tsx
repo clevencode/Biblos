@@ -32,7 +32,7 @@ import {
 } from "../data/conversationStore";
 import { cancelEdit, startEdit, stopGeneration } from "../data/studyGeneration";
 import { runStudyExchange } from "./studyExchange";
-import { contextFor, summarizeFullNode, useNodeDividers } from "./contextFlow";
+import { afterAnswer, contextFor, useNodeDividers } from "./contextFlow";
 import { revealLatest } from "./revealLatest";
 import {
   StudyThread,
@@ -225,7 +225,7 @@ export function VerseAiStudyPanel({
       (options) => service.ask(request, question, window, options),
       (patch) => settleExchange(scope, id, patch),
       { record: key ? { conversationId: scope, key } : undefined, keep, question },
-    ).then(() => summarizeFullNode(scope, service));
+    ).then((answer) => afterAnswer(scope, key, answer, service));
   }
 
   /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina

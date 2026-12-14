@@ -4,9 +4,11 @@
  * `[[oublier: m…]]` (esquecer uma nota pelo id). As marcas nunca aparecem no
  * ecrã — nem a meio do streaming (marca ainda aberta) — e são aplicadas no
  * fim da resposta pelo serviço (só com a personalização ligada).
+ * Mesma família: `[[sujet: título curto]]` — a IA detetou que a pergunta
+ * abre um assunto sem ligação ao histórico (nó de contexto novo).
  */
 
-const TAG_RE = /\[\[\s*(m[ée]moire|oublier)\s*:\s*([\s\S]*?)\]\]/giu;
+const TAG_RE = /\[\[\s*(m[ée]moire|oublier|sujet)\s*:\s*([\s\S]*?)\]\]/giu;
 /** Marca aberta no fim do texto parcial (ou um « [ » que pode abrir uma). */
 const OPEN_TAIL_RE = /\[\[[^\]]*\]?$|\[$/u;
 
@@ -26,12 +28,23 @@ export function readMemoryTags(raw: string): MemoryTags {
   const forget: string[] = [];
   for (const match of raw.matchAll(TAG_RE)) {
     const value = (match[2] ?? "").replace(/\s+/g, " ").trim();
-    if (!value) continue;
-    if (match[1]!.toLowerCase() === "oublier") {
+    const kind = match[1]!.toLowerCase();
+    if (!value || kind === "sujet") continue;
+    if (kind === "oublier") {
       forget.push(...value.split(/[\s,;]+/).filter(Boolean));
     } else {
       remember.push(value.slice(0, MEMORY_NOTE_MAX));
     }
   }
   return { remember, forget };
+}
+
+/** Assunto novo marcado pela IA (`[[sujet: …]]`): o título, ou null. */
+export function readTopicTag(raw: string): string | null {
+  for (const match of raw.matchAll(TAG_RE)) {
+    if (match[1]!.toLowerCase() !== "sujet") continue;
+    const title = (match[2] ?? "").replace(/\s+/g, " ").trim();
+    if (title) return title;
+  }
+  return null;
 }

@@ -21,6 +21,8 @@ export type VerseStudyAnswer = {
   refs: StudyRef[];
   /** Parada pelo leitor (« parar »): texto parcial, guardado como está. */
   stopped?: boolean;
+  /** A IA marcou a pergunta como assunto novo (`[[sujet: …]]`): título. */
+  topic?: string;
 };
 
 /**
