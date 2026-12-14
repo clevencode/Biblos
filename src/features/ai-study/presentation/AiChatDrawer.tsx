@@ -1,9 +1,9 @@
 /**
  * Gaveta lateral do ecrã de conversa IA (aberta pelo ícone de menu), no padrão
- * das apps de chat móveis: título + pesquisa no topo, navegação em lista
+ * das apps de chat móveis: título no topo, navegação em lista
  * (Conversations / Archivées), recentes numa linha com menu « ⋯ » (arquivar,
- * apagar), personalização e nota de privacidade no fim e botão flutuante « Nouvelle
- * conversation ». Tudo local ao aparelho (conversationStore). Abrir uma
+ * apagar), personalização e nota de privacidade no fim e botão flutuante circular
+ * « + » (nova conversa). Tudo local ao aparelho (conversationStore). Abrir uma
  * conversa mostra-a no ecrã de conversa.
  */
 import {
@@ -23,7 +23,6 @@ import {
   listConversations,
   readAiPersonalization,
   recencyGroup,
-  searchConversations,
   setAiPersonalization,
   setConversationArchived,
   subscribeConversations,
@@ -81,10 +80,7 @@ export function AiChatDrawer({
   const { t } = useUiLocale();
   const { list, personalize } = useSyncExternalStore(subscribe, readSnapshot);
   const [view, setView] = useState<View>("active");
-  const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   /* Toque fora fecha o menu « ⋯ » (como os outros menus flutuantes). */
@@ -95,14 +91,8 @@ export function AiChatDrawer({
   useEffect(() => {
     if (open) return;
     setView("active");
-    setQuery("");
-    setSearchOpen(false);
     setMenuFor(null);
   }, [open]);
-
-  useEffect(() => {
-    if (searchOpen) searchRef.current?.focus({ preventScroll: true });
-  }, [searchOpen]);
 
   const counts = useMemo(
     () => ({
@@ -113,21 +103,13 @@ export function AiChatDrawer({
   );
 
   const groups = useMemo(() => {
-    const visible = searchConversations(
-      list.filter((c) => c.archived === (view === "archived")),
-      query,
-    );
+    const visible = list.filter((c) => c.archived === (view === "archived"));
     const now = Date.now();
     return GROUP_ORDER.map((group) => ({
       group,
       items: visible.filter((c) => recencyGroup(c.updatedAt, now) === group),
     })).filter((entry) => entry.items.length);
-  }, [list, view, query]);
-
-  function closeSearch() {
-    setSearchOpen(false);
-    setQuery("");
-  }
+  }, [list, view]);
 
   function remove(conversation: StudyConversation) {
     setMenuFor(null);
@@ -146,12 +128,8 @@ export function AiChatDrawer({
     setConversationArchived(conversation.id, !conversation.archived);
   }
 
-  const total = counts.active + counts.archived;
-  const emptyKey: UiCopyKey = query.trim()
-    ? "aiHistory.noResults"
-    : view === "archived"
-      ? "aiHistory.emptyArchived"
-      : "aiHistory.empty";
+  const emptyKey: UiCopyKey =
+    view === "archived" ? "aiHistory.emptyArchived" : "aiHistory.empty";
 
   const navItems: readonly { id: View; icon: string; label: UiCopyKey }[] = [
     { id: "active", icon: "chat", label: "aiHistory.tab.active" },
@@ -159,179 +137,142 @@ export function AiChatDrawer({
   ];
 
   return (
-    <div className="ai-drawer">
-      <header className="ai-drawer-head">
-        {searchOpen ? (
-          <label className="ai-drawer-search">
-            <YvIcon name="search" opsz={20} />
-            <span className="sr-only">{t("aiHistory.search")}</span>
-            <input
-              ref={searchRef}
-              type="search"
-              value={query}
-              placeholder={t("aiHistory.search")}
-              enterKeyHint="search"
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape") return;
-                event.stopPropagation();
-                closeSearch();
-              }}
-            />
-            <button
-              type="button"
-              className="ai-drawer-icon-btn"
-              aria-label={t("aiHistory.searchClose")}
-              onClick={closeSearch}
-            >
-              <YvIcon name="close" opsz={20} />
-            </button>
-          </label>
-        ) : (
-          <>
-            <h1 className="ai-drawer-title">{t("aiHistory.title")}</h1>
-            {total ? (
+    <div className="ai-drawer-wrap">
+      <div className="ai-drawer">
+        <header className="ai-drawer-head">
+          <h1 className="ai-drawer-title">{t("aiHistory.title")}</h1>
+        </header>
+
+        <nav className="ai-drawer-nav" aria-label={t("aiHistory.title")}>
+          {navItems.map((item) => {
+            const selected = view === item.id;
+            return (
               <button
+                key={item.id}
                 type="button"
-                className="ai-drawer-icon-btn"
-                aria-label={t("aiHistory.search")}
-                title={t("aiHistory.search")}
-                onClick={() => setSearchOpen(true)}
+                className={`ai-drawer-row is-nav${selected ? " is-on" : ""}`}
+                aria-pressed={selected}
+                onClick={() => setView(item.id)}
               >
-                <YvIcon name="search" />
+                <YvIcon
+                  name={item.icon}
+                  opsz={20}
+                  className="ai-drawer-row-icon"
+                />
+                <span className="ai-drawer-row-label">{t(item.label)}</span>
+                {counts[item.id] ? (
+                  <span className="ai-drawer-count">{counts[item.id]}</span>
+                ) : null}
               </button>
-            ) : null}
-          </>
-        )}
-      </header>
+            );
+          })}
+        </nav>
 
-      <nav className="ai-drawer-nav" aria-label={t("aiHistory.title")}>
-        {navItems.map((item) => {
-          const selected = view === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`ai-drawer-row is-nav${selected ? " is-on" : ""}`}
-              aria-pressed={selected}
-              onClick={() => setView(item.id)}
-            >
-              <YvIcon
-                name={item.icon}
-                opsz={20}
-                className="ai-drawer-row-icon"
-              />
-              <span className="ai-drawer-row-label">{t(item.label)}</span>
-              {counts[item.id] ? (
-                <span className="ai-drawer-count">{counts[item.id]}</span>
-              ) : null}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="ai-drawer-list" aria-live="polite">
-        {groups.length ? (
-          groups.map(({ group, items }) => (
-            <section key={group} className="ai-drawer-section">
-              <h2 className="ai-drawer-label">{t(GROUP_COPY[group])}</h2>
-              <ul>
-                {items.map((conversation) => {
-                  /* Passagem: título é a referência, a pergunta vem a seguir;
+        <div className="ai-drawer-list" aria-live="polite">
+          {groups.length ? (
+            groups.map(({ group, items }) => (
+              <section key={group} className="ai-drawer-section">
+                <h2 className="ai-drawer-label">{t(GROUP_COPY[group])}</h2>
+                <ul>
+                  {items.map((conversation) => {
+                    /* Passagem: título é a referência, a pergunta vem a seguir;
                      conversa geral: o título já é a pergunta. */
-                  const passage = isPassageConversation(conversation);
-                  const last = passage
-                    ? conversation.exchanges[conversation.exchanges.length - 1]
-                    : undefined;
-                  const menuOpen = menuFor === conversation.id;
-                  const current = conversation.id === activeId;
-                  return (
-                    <li key={conversation.id} className="ai-drawer-item">
-                      <button
-                        type="button"
-                        className={`ai-drawer-row${current ? " is-on" : ""}`}
-                        aria-current={current ? "page" : undefined}
-                        onClick={() => onOpenConversation(conversation)}
-                      >
-                        <YvIcon
-                          name={passage ? "menu_book" : "chat"}
-                          opsz={20}
-                          className="ai-drawer-row-icon"
-                        />
-                        <span className="ai-drawer-row-label">
-                          <span
-                            className={passage ? "ai-drawer-ref" : undefined}
-                          >
-                            {conversation.reference}
-                          </span>
-                          {last ? (
-                            <span className="ai-drawer-snippet">
-                              {" "}
-                              · {last.question}
-                            </span>
-                          ) : null}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="ai-drawer-icon-btn is-more"
-                        aria-label={t("aiHistory.more", {
-                          ref: conversation.reference,
-                        })}
-                        aria-haspopup="menu"
-                        aria-expanded={menuOpen}
-                        onClick={() =>
-                          setMenuFor(menuOpen ? null : conversation.id)
-                        }
-                      >
-                        <YvIcon name="more_horiz" opsz={20} />
-                      </button>
-                      {menuOpen ? (
-                        <div
-                          ref={menuRef}
-                          className="ai-drawer-menu"
-                          role="menu"
+                    const passage = isPassageConversation(conversation);
+                    const last = passage
+                      ? conversation.exchanges[
+                          conversation.exchanges.length - 1
+                        ]
+                      : undefined;
+                    const menuOpen = menuFor === conversation.id;
+                    const current = conversation.id === activeId;
+                    return (
+                      <li key={conversation.id} className="ai-drawer-item">
+                        <button
+                          type="button"
+                          className={`ai-drawer-row${current ? " is-on" : ""}`}
+                          aria-current={current ? "page" : undefined}
+                          onClick={() => onOpenConversation(conversation)}
                         >
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="ai-drawer-menu-item"
-                            onClick={() => toggleArchived(conversation)}
+                          <YvIcon
+                            name={passage ? "menu_book" : "chat"}
+                            opsz={20}
+                            className="ai-drawer-row-icon"
+                          />
+                          <span className="ai-drawer-row-label">
+                            <span
+                              className={passage ? "ai-drawer-ref" : undefined}
+                            >
+                              {conversation.reference}
+                            </span>
+                            {last ? (
+                              <span className="ai-drawer-snippet">
+                                {" "}
+                                · {last.question}
+                              </span>
+                            ) : null}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="ai-drawer-icon-btn is-more"
+                          aria-label={t("aiHistory.more", {
+                            ref: conversation.reference,
+                          })}
+                          aria-haspopup="menu"
+                          aria-expanded={menuOpen}
+                          onClick={() =>
+                            setMenuFor(menuOpen ? null : conversation.id)
+                          }
+                        >
+                          <YvIcon name="more_horiz" opsz={20} />
+                        </button>
+                        {menuOpen ? (
+                          <div
+                            ref={menuRef}
+                            className="ai-drawer-menu"
+                            role="menu"
                           >
-                            <YvIcon
-                              name={
-                                conversation.archived ? "unarchive" : "archive"
-                              }
-                              opsz={20}
-                            />
-                            {t(
-                              conversation.archived
-                                ? "aiHistory.unarchive"
-                                : "aiHistory.archive",
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="ai-drawer-menu-item is-danger"
-                            onClick={() => remove(conversation)}
-                          >
-                            <YvIcon name="delete" opsz={20} />
-                            {t("aiHistory.delete")}
-                          </button>
-                        </div>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))
-        ) : (
-          <p className="ai-drawer-empty">{t(emptyKey)}</p>
-        )}
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="ai-drawer-menu-item"
+                              onClick={() => toggleArchived(conversation)}
+                            >
+                              <YvIcon
+                                name={
+                                  conversation.archived
+                                    ? "unarchive"
+                                    : "archive"
+                                }
+                                opsz={20}
+                              />
+                              {t(
+                                conversation.archived
+                                  ? "aiHistory.unarchive"
+                                  : "aiHistory.archive",
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="ai-drawer-menu-item is-danger"
+                              onClick={() => remove(conversation)}
+                            >
+                              <YvIcon name="delete" opsz={20} />
+                              {t("aiHistory.delete")}
+                            </button>
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))
+          ) : (
+            <p className="ai-drawer-empty">{t(emptyKey)}</p>
+          )}
 
-        {searchOpen ? null : (
           <section className="ai-drawer-section">
             <h2 className="ai-drawer-label">{t("aiHistory.data")}</h2>
             <ul>
@@ -364,16 +305,19 @@ export function AiChatDrawer({
             </ul>
             <p className="ai-drawer-note">{t("aiHistory.privacy")}</p>
           </section>
-        )}
+        </div>
       </div>
+
+      {/* Fora do contentor com fading: o botão fica sempre nítido. */}
 
       <button
         type="button"
         className="ai-drawer-new"
+        aria-label={t("aiHistory.new")}
+        title={t("aiHistory.new")}
         onClick={onNewConversation}
       >
-        <YvIcon name="add" opsz={20} />
-        {t("aiHistory.new")}
+        <YvIcon name="add" />
       </button>
     </div>
   );

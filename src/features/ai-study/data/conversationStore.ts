@@ -2,7 +2,7 @@
  * 📁 src/features/ai-study/data/conversationStore.ts  (cliente)
  *
  * Histórico das conversas com a IA — controlo de dados do leitor (secção IA):
- * listar, pesquisar, arquivar, apagar. Dois tipos: conversa de passagem (aba
+ * listar, arquivar, apagar. Dois tipos: conversa de passagem (aba
  * « Étude »; `id` = livro.capítulo.versículos, o `scope` do painel) e conversa
  * geral sobre a Bíblia (secção IA; `id` = `chat-…`, sem passagem).
  * Fica SÓ neste aparelho (localStorage); nada disto é sincronizado.
@@ -175,32 +175,7 @@ export function subscribeConversations(onChange: () => void): () => void {
   };
 }
 
-/* ——— Pesquisa e agrupamento (puros, testáveis) ——— */
-
-function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
-}
-
-/** Procura no título, nas perguntas e nas respostas (sem acentos/maiúsculas). */
-export function searchConversations(
-  list: readonly StudyConversation[],
-  query: string,
-): StudyConversation[] {
-  const terms = fold(query).split(/\s+/).filter(Boolean);
-  if (!terms.length) return [...list];
-  return list.filter((conversation) => {
-    const haystack = fold(
-      [
-        conversation.reference,
-        ...conversation.exchanges.flatMap((e) => [e.question, e.answer.text]),
-      ].join(" "),
-    );
-    return terms.every((term) => haystack.includes(term));
-  });
-}
+/* ——— Agrupamento por data (puro, testável) ——— */
 
 export type RecencyGroup = "today" | "week" | "month" | "older";
 

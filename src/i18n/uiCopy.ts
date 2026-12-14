@@ -20,8 +20,6 @@ export type UiCopyKey =
   | "aiHistory.title"
   | "aiHistory.new"
   | "aiHistory.more"
-  | "aiHistory.searchClose"
-  | "aiHistory.search"
   | "aiHistory.tab.active"
   | "aiHistory.tab.archived"
   | "aiHistory.group.today"
@@ -34,7 +32,6 @@ export type UiCopyKey =
   | "aiHistory.deleteConfirm"
   | "aiHistory.empty"
   | "aiHistory.emptyArchived"
-  | "aiHistory.noResults"
   | "aiHistory.data"
   | "aiHistory.personalize"
   | "aiHistory.personalizeHint"
@@ -445,8 +442,6 @@ const FR: Dict = {
   "aiHistory.title": "Biblos IA",
   "aiHistory.new": "Nouvelle conversation",
   "aiHistory.more": "Options pour {ref}",
-  "aiHistory.searchClose": "Fermer la recherche",
-  "aiHistory.search": "Rechercher dans les conversations",
   "aiHistory.tab.active": "Conversations",
   "aiHistory.tab.archived": "Archivées",
   "aiHistory.group.today": "Aujourd’hui",
@@ -459,7 +454,6 @@ const FR: Dict = {
   "aiHistory.deleteConfirm": "Supprimer la conversation « {ref} » ? Cette action est définitive.",
   "aiHistory.empty": "Aucune conversation pour l’instant.",
   "aiHistory.emptyArchived": "Aucune conversation archivée.",
-  "aiHistory.noResults": "Aucun résultat.",
   "aiHistory.data": "Données",
   "aiHistory.personalize": "Personnaliser avec mon activité",
   "aiHistory.personalizeHint": "Lectures, surlignages, notes et plans aident l’IA à adapter ses réponses.",
@@ -902,8 +896,6 @@ const HT: Dict = {
   "aiHistory.title": "Biblos IA",
   "aiHistory.new": "Nouvo konvèsasyon",
   "aiHistory.more": "Opsyon pou {ref}",
-  "aiHistory.searchClose": "Fèmen rechèch la",
-  "aiHistory.search": "Chèche nan konvèsasyon yo",
   "aiHistory.tab.active": "Konvèsasyon",
   "aiHistory.tab.archived": "Achive",
   "aiHistory.group.today": "Jodi a",
@@ -916,7 +908,6 @@ const HT: Dict = {
   "aiHistory.deleteConfirm": "Efase konvèsasyon « {ref} » ? Ou p ap ka anile sa.",
   "aiHistory.empty": "Poko gen konvèsasyon.",
   "aiHistory.emptyArchived": "Pa gen konvèsasyon achive.",
-  "aiHistory.noResults": "Pa gen rezilta.",
   "aiHistory.data": "Done",
   "aiHistory.personalize": "Pèsonalize ak aktivite mwen",
   "aiHistory.personalizeHint": "Lekti, souliyaj, nòt ak plan ede IA a adapte repons li yo.",

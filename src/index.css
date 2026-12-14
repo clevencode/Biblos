@@ -14924,6 +14924,13 @@ html[data-reader-fullscreen="true"]
 /* Coluna de leitura confortável em ecrãs largos (tablet / desktop). */
 .ai-chat {
   --ai-chat-max: 760px;
+  --ai-fade-mask: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 16px,
+    #000 calc(100% - 28px),
+    transparent 100%
+  );
   /* Bolhas e chips: tom neutro que se vê nos dois temas. */
   --ai-chat-bubble: color-mix(in srgb, var(--text) 8%, transparent);
 }
@@ -14969,10 +14976,11 @@ html[data-reader-fullscreen="true"]
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  padding: 8px 2px 20px;
-  /* O texto desvanece por baixo da barra de mensagem em vez de cortar seco. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  padding: 16px 2px 28px;
+  /* Fading suave: o texto desvanece sob a barra de topo e sob a barra de
+     mensagem / menu da app, em vez de cortar seco. */
+  -webkit-mask-image: var(--ai-fade-mask);
+  mask-image: var(--ai-fade-mask);
 }
 
 .ai-chat .ai-study-thread {
@@ -15178,8 +15186,35 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   }
 }
 
-/* Conteúdo da gaveta: contentor de scroll. */
+/* Gaveta: lista com scroll + botão « + » por cima, no canto. */
+.ai-drawer-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Conteúdo da gaveta: contentor de scroll, com fading suave no topo e em
+   baixo (junto ao botão « + » e ao menu da app). */
 .ai-drawer {
+  /* A última linha pode subir acima do botão « + ». */
+  padding-bottom: 72px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 36px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 36px),
+    transparent 100%
+  );
   position: relative;
   flex: 1 1 auto;
   display: flex;
@@ -15225,34 +15260,6 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 .ai-drawer-icon-btn:hover {
   background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-.ai-drawer-search {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 4px 0 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--muted);
-}
-
-.ai-drawer-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  /* 16 px: sem zoom automático do iOS ao focar. */
-  font-size: 16px;
-  outline: none;
-}
-
-.ai-drawer-search input::-webkit-search-cancel-button {
-  display: none;
 }
 
 /* Todas as grelhas da gaveta numa coluna `minmax(0, 1fr)`: sem isto a
@@ -15508,21 +15515,19 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   transform: translateX(18px);
 }
 
-/* Botão flutuante (pill claro), acima do menu da app. */
+/* Botão flutuante circular « + » (nova conversa), acima do menu da app. */
 .ai-drawer-new {
-  position: sticky;
+  position: absolute;
+  right: 4px;
   bottom: 4px;
-  align-self: flex-end;
   z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-  margin-top: auto;
-  min-height: 48px;
-  padding: 0 20px 0 16px;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--text);
   color: var(--bg);
   font: inherit;

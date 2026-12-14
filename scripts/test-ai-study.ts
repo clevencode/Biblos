@@ -100,8 +100,6 @@ check(
   check("arquivar", store.getConversation("GEN.30.4")?.archived === true);
   store.recordExchange(meta("GEN.30.4", "Genèse 30.4"), { question: "Encore", answer, at: 4000 });
   check("perguntar de novo desarquiva", store.getConversation("GEN.30.4")?.archived === false);
-  check("pesquisa sem acentos nas perguntas/respostas", store.searchConversations(store.listConversations(), "lea bilha").map((c) => c.id).join() === "GEN.30.4");
-  check("pesquisa vazia devolve tudo", store.searchConversations(store.listConversations(), "  ").length === 2);
   store.deleteConversation("JHN.3.16");
   check("apagar uma conversa", store.getConversation("JHN.3.16") === null && store.listConversations().length === 1);
   for (let i = 0; i < store.MAX_EXCHANGES + 5; i += 1) {
