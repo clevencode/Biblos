@@ -14884,22 +14884,53 @@ html[data-reader-fullscreen="true"]
  * Folga inferior = barra do navbar (o hub « Verset » pinta por cima).
  */
 .ai-study {
+  /* Altura da barra de pergunta acoplada (52px) + respiro. */
+  --ai-study-bar-space: 72px;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  scroll-padding-bottom: calc(
+    var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px) + var(--ai-study-bar-space)
+  );
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding: 16px var(--bible-chrome-inset-x, 14px)
-    calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px) + 16px);
+    calc(
+      var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px) +
+        var(--ai-study-bar-space) + 16px
+    );
   box-sizing: border-box;
   font-family: var(--font-ui);
   color: var(--yv-text, var(--text));
   line-height: 1.5;
 }
 
-.ai-study.is-loading {
+/* Carregamento / erro do estudo: abaixo da conversa, sem saltos. */
+.ai-study-status {
+  margin-top: 22px;
+}
+
+/* Conversa: pergunta do utilizador destacada, resposta por baixo. */
+.ai-study-thread {
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
   display: grid;
-  place-items: center;
+  gap: 18px;
+}
+
+.ai-study-exchange {
+  display: grid;
+  gap: 8px;
+}
+
+.ai-study-question {
+  justify-self: start;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--yv-chrome-surface, var(--surface));
+  font-weight: 600;
 }
 
 .ai-study-kicker {
@@ -15014,9 +15045,6 @@ html[data-reader-fullscreen="true"]
   outline-offset: 2px;
 }
 
-.ai-study-ask {
-  margin-top: 26px;
-}
 
 /* Barra de pergunta: pill (999) com campo e envio circular à direita. */
 .ai-study-ask-bar {
@@ -15030,13 +15058,31 @@ html[data-reader-fullscreen="true"]
   box-sizing: border-box;
 }
 
-/* Flutuante sobre o navbar quando há versículo selecionado (aba Verset). */
+/*
+ * Mesma posição nos dois estados (UX contínua): flutuante sobre o navbar
+ * (aba Verset, versículo selecionado) e acoplada na aba « Étude » (sticky).
+ */
+.ai-study-ask-bar.is-docked {
+  position: sticky;
+  bottom: calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px) + 10px);
+  z-index: 1;
+  margin-top: 26px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+}
+
+/* Teclado aberto: o navbar sai, a barra encosta ao fundo. */
+html[data-keyboard="open"] .ai-study-ask-bar.is-floating,
+html[data-keyboard="open"] .ai-study-ask-bar.is-docked {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+}
+
 .ai-study-ask-bar.is-floating {
   position: absolute;
   left: var(--bible-chrome-inset-x, 14px);
   right: var(--bible-chrome-inset-x, 14px);
   bottom: calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px) + 10px);
-  z-index: 6;
+  /* Mesma camada do hub « Verset »: acima da folha do versículo (top sheet). */
+  z-index: calc(var(--bible-z-top-sheet, 70) + 12);
   font-family: var(--font-ui);
   color: var(--yv-text, var(--text));
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);

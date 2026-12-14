@@ -4390,6 +4390,7 @@ export function BibleReaderView({
             >
               {verseActionsTab === "study" && selectedVerses.length ? (
                 <VerseAiStudyPanel
+                  key={`${bookId}.${chapterId}.${selectedVerses.join(",")}`}
                   bookId={bookId}
                   chapterId={chapterId}
                   verses={selectedVerses}
@@ -5446,6 +5447,7 @@ export function BibleReaderView({
       </div>
       {showCreateCard &&
       !colorEditorOpen &&
+      !verseHubOpen &&
       verseActionsTab === "verse" &&
       selectedVerses.length ? (
         /* Versículo selecionado: pergunta à IA → aba « Étude » (estudo a fundo). */
