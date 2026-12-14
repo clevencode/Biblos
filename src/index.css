@@ -1099,6 +1099,55 @@ html[data-theme] .mode-tabs {
 }
 
 /*
+ * Fading suave do texto junto às barras (como no ecrã IA): faixa em
+ * gradiente da cor da barra até transparente, por cima da barra inferior e
+ * por baixo da topbar. Só visual — os toques atravessam para o versículo.
+ */
+.app.is-bible-mode .bible-reader--yv {
+  --bible-bar-fade-h: 28px;
+}
+
+.app.is-bible-mode .bible-reader--yv::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  height: var(--bible-bar-fade-h);
+  background: linear-gradient(
+    to top,
+    var(--bible-nav-surface, var(--yv-bg)),
+    transparent
+  );
+  pointer-events: none;
+  transition: opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
+}
+
+.bible-reader--yv .bible-yv-top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--bible-bar-fade-h, 28px);
+  background: linear-gradient(
+    to bottom,
+    var(--bible-nav-surface, var(--yv-bg)),
+    transparent
+  );
+  pointer-events: none;
+  transition: opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
+}
+
+/* Folhas por baixo da topbar (menu, pesquisa, painel) ou modal: sem faixa. */
+.bible-reader--yv.is-top-sheet-open .bible-yv-top::after,
+.bible-yv-top.is-top-sheet-open::after,
+.bible-reader--yv.is-overlay-active .bible-yv-top::after {
+  opacity: 0;
+}
+
+/*
  * Leitura de plano: progresso do plano inteiro (dias lidos / total) como
  * filete no bordo SUPERIOR da barra inferior — trilho subtil + enchimento.
  */
@@ -1128,7 +1177,9 @@ html[data-theme] .mode-tabs {
 .app.is-bible-mode .bible-reader--yv.is-overlay-active .bible-plan-progress,
 html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv .bible-plan-progress,
 .app.is-bible-mode .bible-reader--yv.is-overlay-active::after,
-html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::after {
+html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::after,
+.app.is-bible-mode .bible-reader--yv.is-overlay-active::before,
+html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::before {
   opacity: 0;
   pointer-events: none;
 }
