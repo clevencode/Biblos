@@ -17,6 +17,7 @@
  */
 import type { StudyErrorCode, VerseStudyAnswer } from "../domain/types";
 import { isStudyIntent, type StudyIntent } from "../domain/studyIntent";
+import { clearLiveLocal, deviceId, liveOf, subscribeLive } from "./liveGenerations";
 import {
   addMessage,
   applySummary,
@@ -27,17 +28,16 @@ import {
 
 const STORAGE_KEY = "biblos-ai-conversations-v1";
 const PERSONALIZE_KEY = "biblos-ai-personalize-v1";
-/** Id deste aparelho (só local, nunca sincronizado): quem está a gerar. */
-const DEVICE_KEY = "biblos-ai-device-v1";
 /** Tetos: o histórico não cresce sem limite no localStorage. */
 export const MAX_CONVERSATIONS = 100;
 export const MAX_EXCHANGES = 40;
 /** Chaves de trocas retiradas guardadas (a fusão não as ressuscita). */
 export const MAX_DROPPED = 80;
 /**
- * Pedido em curso noutro aparelho: sinal de vida (`beat`) a cada
- * HEARTBEAT_MS; sem sinal durante REMOTE_STALE_MS, deixa de estar « em
- * curso » (a app fechou lá) e passa a « interrompue » com « Réessayer ».
+ * Pedido em curso noutro aparelho: sinal de vida no canal ao vivo
+ * (`liveGenerations`, a cada HEARTBEAT_MS no máximo); sem sinal durante
+ * REMOTE_STALE_MS, deixa de estar « em curso » (a app fechou lá) e passa a
+ * « interrompue » com « Réessayer ».
  */
 export const HEARTBEAT_MS = 5_000;
 export const REMOTE_STALE_MS = 45_000;
@@ -79,45 +79,27 @@ export type StudyExchangeRecord = {
   rev?: number;
   /** « pending »: aparelho que está a gerar (`deviceId`). */
   by?: string;
-  /** « pending »: último sinal de vida da geração (ms). */
-  beat?: number;
 };
 
-/** Sem localStorage (modo privado): um id por arranque. */
-let fallbackDevice: string | null = null;
-
-const makeDeviceId = () =>
-  `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-
-/** Id estável deste aparelho (localStorage, nunca sincronizado). */
-export function deviceId(): string {
-  try {
-    let id = localStorage.getItem(DEVICE_KEY);
-    if (!id) {
-      id = makeDeviceId();
-      localStorage.setItem(DEVICE_KEY, id);
-    }
-    return id;
-  } catch {
-    fallbackDevice ??= makeDeviceId();
-    return fallbackDevice;
-  }
-}
-
 /**
- * Troca « pending » a gerar noutro aparelho e ainda viva (sinal recente).
- * Neste aparelho, « pending » sem geração viva = a app fechou a meio.
+ * Troca « pending » a gerar noutro aparelho e ainda viva: sinal recente no
+ * canal ao vivo (sem ele — ainda não chegou ou sem rede lá —, conta o
+ * momento do pedido). Neste aparelho, « pending » sem geração viva = a app
+ * fechou a meio.
  */
 export function isRemotePending(
   record: StudyExchangeRecord,
   now = Date.now(),
 ): boolean {
-  return (
-    record.status === "pending" &&
-    typeof record.by === "string" &&
-    record.by !== deviceId() &&
-    now - (record.beat ?? record.at) < REMOTE_STALE_MS
-  );
+  if (record.status !== "pending" || typeof record.by !== "string") return false;
+  if (record.by === deviceId()) return false;
+  return now - remoteBeat(record) < REMOTE_STALE_MS;
+}
+
+/** Último sinal de vida conhecido de um pedido de outro aparelho. */
+function remoteBeat(record: StudyExchangeRecord): number {
+  const live = record.by ? liveOf(record.by, record.key) : undefined;
+  return Math.max(record.at, live?.beat ?? 0);
 }
 
 /** Id de uma troca nova (único neste aparelho). */
@@ -260,6 +242,12 @@ function writeStore(store: Store) {
 
 let staleTimer: ReturnType<typeof setTimeout> | null = null;
 
+/* Progresso de outro aparelho (texto, sinal de vida): o ecrã acompanha. */
+subscribeLive(() => {
+  listeners.forEach((fn) => fn());
+  watchRemotePending();
+});
+
 /**
  * Pedido em curso noutro aparelho deixa de dar sinal: avisa os ouvintes no
  * momento em que passa a « interrompue » (o ecrã não fica preso em « en
@@ -273,7 +261,7 @@ function watchRemotePending(now = Date.now()) {
   for (const conversation of Object.values(readStore())) {
     for (const record of conversation.exchanges) {
       if (isRemotePending(record, now))
-        next = Math.min(next, (record.beat ?? record.at) + REMOTE_STALE_MS);
+        next = Math.min(next, remoteBeat(record) + REMOTE_STALE_MS);
     }
   }
   if (next === Infinity) return;
@@ -308,9 +296,7 @@ export function recordExchange(
   exchange = {
     ...exchange,
     rev: exchange.at,
-    ...(exchange.status === "pending"
-      ? { by: deviceId(), beat: exchange.at }
-      : {}),
+    ...(exchange.status === "pending" ? { by: deviceId() } : {}),
   };
   /* No nó atual; nó cheio (10) → abre o seguinte com o resumo (local até
      chegar o do Grok — `applyNodeSummary`). */
@@ -391,10 +377,7 @@ export function updateExchange(
   if (patch.answer) next.answer = patch.answer;
   if (patch.status) next.status = patch.status;
   /* Em curso: este aparelho gera (os outros mostram « en cours »). */
-  if (patch.status === "pending") {
-    next.by = deviceId();
-    next.beat = now;
-  }
+  if (patch.status === "pending") next.by = deviceId();
   if (patch.status === "error" && patch.code) next.code = patch.code;
   if (patch.status === "error" && patch.retryAt) next.retryAt = patch.retryAt;
   const exchanges = [...conversation.exchanges];
@@ -402,35 +385,6 @@ export function updateExchange(
   store[id] = { ...conversation, updatedAt: now, exchanges };
   writeStore(store);
   return true;
-}
-
-/**
- * Sinal de vida da geração deste aparelho (a cada HEARTBEAT_MS): os outros
- * aparelhos veem-na « en cours » com o texto já escrito (`partial`, marcado
- * `stopped` — se a app fechar, fica como resposta interrompida). Troca que
- * já não está em curso aqui: nada.
- */
-export function heartbeatExchange(
-  id: string,
-  key: string,
-  partial?: VerseStudyAnswer,
-): void {
-  const store = readStore();
-  const conversation = store[id];
-  const index = conversation?.exchanges.findIndex((e) => e.key === key) ?? -1;
-  if (!conversation || index < 0) return;
-  const prev = conversation.exchanges[index]!;
-  if (prev.status !== "pending" || prev.by !== deviceId()) return;
-  const now = Date.now();
-  const exchanges = [...conversation.exchanges];
-  exchanges[index] = {
-    ...prev,
-    rev: Math.max(now, (prev.rev ?? prev.at) + 1),
-    beat: now,
-    ...(partial?.text ? { answer: { ...partial, stopped: true } } : {}),
-  };
-  store[id] = { ...conversation, exchanges };
-  writeStore(store);
 }
 
 /** Retira a troca `key` (perguntar outra vez); sem trocas, sai a conversa. */
@@ -513,6 +467,7 @@ export function replaceConversationStore(
 
 /** Logout / apagar dados: limpa o histórico deste aparelho. */
 export function clearConversationStore(): void {
+  clearLiveLocal();
   writeStore({});
 }
 

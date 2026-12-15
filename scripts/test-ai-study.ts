@@ -1038,13 +1038,14 @@ check(
   const { combineConversations } = await import("../src/features/ai-study/data/conversationMerge");
   const { hashValue, mergeEntries } = await import("../src/features/user-sync/data/syncEntries");
   const { exchangesFromRecords } = await import("../src/features/ai-study/presentation/StudyThread");
-  const me = store.deviceId();
-  check("id do aparelho estável", me === store.deviceId() && me.startsWith("d"));
+  const live = await import("../src/features/ai-study/data/liveGenerations");
+  const me = live.deviceId();
+  check("id do aparelho estável", me === live.deviceId() && me.startsWith("d"));
   const base = { id: "chat-m", versionId: "s21", reference: "M", createdAt: 1, archived: false };
   const ans = (text: string) => ({ text, refs: [] });
   const A = { ...base, updatedAt: 50, exchanges: [
     { key: "k1", question: "q1", answer: ans("r1"), at: 10, rev: 10 },
-    { key: "kA", question: "qA", status: "pending" as const, by: "dA", beat: 30, at: 30, rev: 30 },
+    { key: "kA", question: "qA", status: "pending" as const, by: "dA", at: 30, rev: 30 },
   ] };
   const B = { ...base, updatedAt: 60, archived: true, dropped: ["k9"], exchanges: [
     { key: "k1", question: "q1", answer: ans("r1 v2"), at: 10, rev: 40 },
@@ -1076,28 +1077,45 @@ check(
   const m3 = mergeEntries(local, lm, remote, rm);
   check("sem combine: última alteração ganha (stores comuns sem mudança)", (m3.entries.c as typeof A) === A && m3.remoteBehind);
 
-  /* Estado na UI. */
+  /* Estado na UI: progresso de outro aparelho vem do canal ao vivo. */
   const now = Date.now();
-  const other = { key: "o1", question: "q", status: "pending" as const, by: "outro", beat: now, at: now - 1000, answer: { ...ans("Début"), stopped: true } };
-  const [live] = exchangesFromRecords([other]);
-  check("noutro aparelho: « remote » com o texto já escrito (não « interrompue »)", live!.status === "remote" && live!.answer?.text === "Début" && !live!.answer?.stopped);
-  const [stale] = exchangesFromRecords([{ ...other, beat: now - store.REMOTE_STALE_MS - 1 }]);
-  check("sem sinal de vida: volta a interrompida com o texto", stale!.status === "done" && stale!.answer?.stopped === true);
-  const [mine] = exchangesFromRecords([{ ...other, by: me, answer: undefined }]);
+  const other = { key: "o1", question: "q", status: "pending" as const, by: "outro", at: now - 1000 };
+  const [noLive] = exchangesFromRecords([other]);
+  check("noutro aparelho, pedido recente sem canal ainda: « remote » sem texto", noLive!.status === "remote" && !noLive!.answer);
+  live.applyRemoteLive({ devices: { outro: { beat: now, items: { o1: { conversationId: "c", key: "o1", beat: now, text: "Début" } } } } });
+  const [withLive] = exchangesFromRecords([other]);
+  check("noutro aparelho: « remote » com o texto do canal ao vivo (não « interrompue »)", withLive!.status === "remote" && withLive!.answer?.text === "Début" && !withLive!.answer?.stopped);
+  const old = { ...other, at: now - store.REMOTE_STALE_MS - 5000 };
+  check("sinal recente no canal mantém « remote » num pedido antigo", exchangesFromRecords([old])[0]!.status === "remote");
+  live.applyRemoteLive({ devices: { outro: { beat: now - store.REMOTE_STALE_MS - 1, items: { o1: { conversationId: "c", key: "o1", beat: now - store.REMOTE_STALE_MS - 1, text: "Début" } } } } });
+  const [stale] = exchangesFromRecords([old]);
+  check("sem sinal de vida: interrompida com o texto que chegou", stale!.status === "done" && stale!.answer?.text === "Début" && stale!.answer?.stopped === true);
+  live.applyRemoteLive({ devices: { [me]: { beat: now, items: { o1: { conversationId: "c", key: "o1", beat: now, text: "x" } } } } });
+  check("a própria entrada do documento ao vivo é ignorada", live.liveOf(me, "o1") === undefined);
+  live.applyRemoteLive(undefined);
+  const [mine] = exchangesFromRecords([{ ...other, by: me }]);
   check("« pending » deste aparelho sem geração viva: interrompida", mine!.status === "stopped");
 
-  /* Sinal de vida da geração deste aparelho. */
+  /* Canal ao vivo deste aparelho: o histórico (grande) não é reescrito. */
+  const sent: { device: string; items: Record<string, { text?: string; end?: true }> }[] = [];
+  live.setLivePublisher((device, entry) => sent.push({ device, items: entry.items }));
   const conv = { id: "chat-hb", versionId: "s21", reference: "hb" };
   store.recordExchange(conv, { key: "h1", question: "q", status: "pending", at: now - 5000 });
   const rec = store.getConversation("chat-hb")!.exchanges[0]!;
-  check("pedido gravado com o aparelho e o sinal de vida", rec.by === me && rec.beat === now - 5000 && rec.rev === now - 5000);
-  store.heartbeatExchange("chat-hb", "h1", ans("Texte partiel"));
-  const beat = store.getConversation("chat-hb")!.exchanges[0]!;
-  check("sinal de vida: beat novo + parcial marcada interrompida", (beat.beat ?? 0) >= now && beat.answer?.text === "Texte partiel" && beat.answer.stopped === true && beat.status === "pending");
+  check("pedido gravado com o aparelho que gera", rec.by === me && rec.rev === now - 5000 && !("beat" in rec));
+  const before = JSON.stringify(store.getConversation("chat-hb"));
+  live.publishLive({ conversationId: "chat-hb", key: "h1", text: "Texte partiel" });
+  check("sinal de vida vai para o canal ao vivo, não para o histórico", JSON.stringify(store.getConversation("chat-hb")) === before && sent.at(-1)?.items.h1?.text === "Texte partiel" && sent.at(-1)?.device === me);
+  const [crashed] = exchangesFromRecords(store.getConversation("chat-hb")!.exchanges);
+  check("app fechada a meio: a última parcial local volta como interrompida", crashed!.status === "done" && crashed!.answer?.text === "Texte partiel" && crashed!.answer?.stopped === true);
+  live.publishLive({ conversationId: "chat-hb", key: "h1", text: "x".repeat(live.LIVE_TEXT_MAX + 50) });
+  check("parcial enviada com teto", (sent.at(-1)?.items.h1?.text?.length ?? 0) === live.LIVE_TEXT_MAX);
+  live.endLive("h1");
+  check("fim: marcado « end » (o outro aparelho guarda o texto até chegar o histórico)", sent.at(-1)?.items.h1?.end === true && live.ownPartial("h1") === undefined);
+  live.setLivePublisher(null);
   store.updateExchange("chat-hb", "h1", { answer: ans("Fini") });
-  store.heartbeatExchange("chat-hb", "h1", ans("tardif"));
   const fin = store.getConversation("chat-hb")!.exchanges[0]!;
-  check("acabada: sem by/beat e o sinal tardio não a reabre", fin.answer?.text === "Fini" && !fin.status && !fin.by && !fin.beat);
+  check("acabada: sem « by »", fin.answer?.text === "Fini" && !fin.status && !fin.by);
   store.removeExchange("chat-hb", "h1");
   store.recordExchange(conv, { key: "h2", question: "q2", answer: ans("a"), at: now });
   store.recordExchange(conv, { key: "h3", question: "q3", answer: ans("b"), at: now + 1 });

@@ -41,6 +41,11 @@ import {
 } from "./syncEntries";
 import { clearAllStoreMeta, readStoreMeta, writeStoreMeta } from "./syncMeta";
 import {
+  applyRemoteLive,
+  setLivePublisher,
+} from "../../ai-study/data/liveGenerations";
+import { userAiLiveDoc } from "./userDataPaths";
+import {
   SYNCED_STORES,
   syncedStoreById,
   type SyncedStore,
@@ -443,6 +448,27 @@ export async function startUserDataSync(uid: string): Promise<void> {
     localUnsubs.push(store.subscribe(() => onLocalChange(store)));
   }
 
+  /* Canal ao vivo da IA: documento pequeno à parte; cada aparelho
+     reescreve só a sua entrada (mergeFields), sem passar pela fusão. */
+  const liveDoc = pathDoc(db, userAiLiveDoc(uid));
+  unsubs.push(
+    onSnapshot(
+      liveDoc,
+      (snap) => applyRemoteLive(snap.data() as Record<string, unknown> | undefined),
+      (err) => console.warn("[user-sync] aiLive", err),
+    ),
+  );
+  setLivePublisher((device, entry) => {
+    void firestoreSdk()
+      .setDoc(
+        liveDoc,
+        { devices: { [device]: cleanValue(entry) } },
+        { mergeFields: [`devices.${device}`] },
+      )
+      .catch(() => undefined);
+  });
+  unsubs.push(() => setLivePublisher(null));
+
   unsubs.push(onSnapshotsInSync(db, settleSyncStatus));
 
   if (typeof window !== "undefined") {
@@ -480,8 +506,8 @@ export async function deleteUserCloudData(uid: string): Promise<void> {
   if (!db) return;
   const { deleteDoc } = firestoreSdk();
   await Promise.all(
-    SYNCED_STORES.map((store) =>
-      deleteDoc(pathDoc(db, store.docPath(uid))).catch(() => undefined),
+    [...SYNCED_STORES.map((store) => store.docPath(uid)), userAiLiveDoc(uid)].map(
+      (path) => deleteDoc(pathDoc(db, path)).catch(() => undefined),
     ),
   );
 }

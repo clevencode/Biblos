@@ -27,6 +27,14 @@ export function userAiConversationsDoc(uid: string) {
   return `users/${uid}/aiConversations/state`;
 }
 
+/**
+ * Respostas da IA a gerar agora (sinal de vida + texto parcial, uma entrada
+ * por aparelho). Efémero e pequeno: nunca entra no histórico.
+ */
+export function userAiLiveDoc(uid: string) {
+  return `users/${uid}/aiLive/state`;
+}
+
 /** Memória dos hábitos de leitura: um resumo por dia (sem textos bíblicos). */
 export function userReadingHabitsDoc(uid: string) {
   return `users/${uid}/readingHabits/state`;

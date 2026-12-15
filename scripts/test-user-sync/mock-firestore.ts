@@ -16,9 +16,27 @@ function deepMerge(a: any, b: any): any {
 }
 export const doc = (_db: unknown, ...parts: string[]) => parts.join('/');
 export async function getDoc(path: string) { return snap(path); }
-export function setDoc(path: string, data: Data, opts?: { merge?: boolean }) {
-  writes.push(path.split('/')[2]!);
-  const apply = () => { remote.set(path, opts?.merge ? deepMerge(remote.get(path) ?? {}, data) : structuredClone(data)); emit(path); };
+export const writeBytes: Record<string, number> = {};
+/** mergeFields: substitui só esses caminhos (a.b), o resto do documento fica. */
+function setFields(base: Data, data: Data, fields: string[]): Data {
+  const out = structuredClone(base);
+  for (const field of fields) {
+    const parts = field.split('.');
+    let src: any = data; let dst: any = out;
+    for (const p of parts.slice(0, -1)) { src = src?.[p]; dst[p] = dst[p] && typeof dst[p] === 'object' ? dst[p] : {}; dst = dst[p]; }
+    dst[parts.at(-1)!] = structuredClone(src?.[parts.at(-1)!]);
+  }
+  return out;
+}
+export function setDoc(path: string, data: Data, opts?: { merge?: boolean; mergeFields?: string[] }) {
+  const store = path.split('/')[2]!;
+  writes.push(store);
+  writeBytes[store] = (writeBytes[store] ?? 0) + JSON.stringify(data).length;
+  const apply = () => {
+    const prev = remote.get(path) ?? {};
+    remote.set(path, opts?.mergeFields ? setFields(prev, data, opts.mergeFields) : opts?.merge ? deepMerge(prev, data) : structuredClone(data));
+    emit(path);
+  };
   return new Promise<void>((res) => { const go = () => { apply(); res(); }; if (online) queueMicrotask(go); else pendingWrites.push(go); });
 }
 export async function deleteDoc(path: string) { remote.delete(path); emit(path); }

@@ -25,6 +25,8 @@ import {
   removeExchange,
   updateExchange,
 } from "../../src/features/ai-study/data/conversationStore";
+import { endLive, liveOf, publishLive, deviceId } from "../../src/features/ai-study/data/liveGenerations";
+import { exchangesFromRecords } from "../../src/features/ai-study/presentation/StudyThread";
 import { readReadingHabits } from "../../src/readingHabits";
 import {
   createFlashcard,
@@ -317,6 +319,34 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   await useDevice("B");
   const done = getConversation("chat-y")?.exchanges.find((e) => e.key === "xA");
   check("15h a resposta acabada em A chega a B (sem « en cours »)", done?.answer?.text === "Un compagnon de Paul." && !done.status && !done.by);
+  stopUserDataSync();
+
+  /* ===== 16. progresso ao vivo: documento pequeno, histórico intacto ===== */
+  await useDevice("A");
+  const devA = deviceId();
+  recordExchange(conv, { key: "xL", question: "Et Luc ?", status: "pending", at: Date.now() });
+  await wait(1400);
+  const convWrites = fs.writes.filter((w) => w === "aiConversations").length;
+  for (let i = 1; i <= 6; i++) publishLive({ conversationId: "chat-y", key: "xL", text: "Luc est médecin".repeat(i) });
+  await wait(1400);
+  check("16a sinais de vida não reescrevem o histórico", fs.writes.filter((w) => w === "aiConversations").length === convWrites);
+  const liveBytes = fs.writeBytes.aiLive ?? 0;
+  const historyBytes = JSON.stringify(doc("aiConversations")).length;
+  /* Antes, cada sinal reenviava o histórico inteiro (aqui pequeno; real: até ~750 KB). */
+  check("16b cada sinal de vida custa menos que um envio do histórico", liveBytes > 0 && liveBytes / 6 < historyBytes, `sinal: ~${Math.round(liveBytes / 6)} B · histórico: ${historyBytes} B`);
+  await useDevice("B");
+  check("16c B recebe o texto pelo canal ao vivo", liveOf(devA, "xL")?.text === "Luc est médecin".repeat(6));
+  const [, , , liveItem] = exchangesFromRecords(getConversation("chat-y")!.exchanges);
+  check("16d em B: « remote » com o texto de A", liveItem?.status === "remote" && liveItem.answer?.text === "Luc est médecin".repeat(6), liveItem?.status);
+  await useDevice("A");
+  endLive("xL");
+  updateExchange("chat-y", "xL", { answer: { text: "Luc, le médecin.", refs: [] } });
+  await wait(1400);
+  await useDevice("B");
+  const [, , , doneItem] = exchangesFromRecords(getConversation("chat-y")!.exchanges);
+  check("16e fim: resposta completa em B", doneItem?.status === "done" && doneItem.answer?.text === "Luc, le médecin.");
+  const liveDevices = (fs.remote.get(`users/${UID}/aiLive/state`) as any)?.devices ?? {};
+  check("16f cada aparelho só reescreve a sua entrada", Object.keys(liveDevices).length === 1 && devA in liveDevices);
   stopUserDataSync();
 
   console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

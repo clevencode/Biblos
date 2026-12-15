@@ -24,10 +24,12 @@
  * ao já escrito na MESMA troca — no streaming, no fim, ao parar e se falhar
  * (falha sem texto novo → fica a resposta como estava, com o erro).
  *
- * Entre aparelhos: enquanto gera, a troca gravada recebe um sinal de vida a
- * cada HEARTBEAT_MS com o texto já escrito (no máximo a cada BEAT_IDLE_MS
- * sem texto novo) — os outros aparelhos mostram « en cours sur un autre
- * appareil » com esse texto, em vez de « interrompue ».
+ * Entre aparelhos: enquanto gera, o canal ao vivo (documento pequeno, à
+ * parte do histórico) recebe o texto já escrito a cada HEARTBEAT_MS, só se
+ * mudou; sem texto novo, só um sinal de vida a cada BEAT_IDLE_MS; com
+ * « Économie de données », nunca o texto. Os outros aparelhos mostram
+ * « en cours sur un autre appareil » com esse texto. O histórico (grande)
+ * só é escrito no pedido e no fim.
  */
 import {
   StudyServiceError,
@@ -45,11 +47,8 @@ import {
   restoreDraft,
   streamBatcher,
 } from "../data/studyGeneration";
-import {
-  HEARTBEAT_MS,
-  heartbeatExchange,
-  updateExchange,
-} from "../data/conversationStore";
+import { HEARTBEAT_MS, updateExchange } from "../data/conversationStore";
+import { endLive, publishLive, saveDataOn } from "../data/liveGenerations";
 import type { Exchange } from "./StudyThread";
 
 /** Troca gravada no histórico: conversa + chave. */
@@ -173,24 +172,25 @@ export async function runStudyExchange(
     return keep?.text ? { ...keep, stopped: true } : undefined;
   };
 
-  /* Sinal de vida para os outros aparelhos (só trocas gravadas). */
+  /* Canal ao vivo para os outros aparelhos (só trocas gravadas). */
   let beatText = continueFrom?.text ?? keep?.text ?? "";
-  let beatAt = Date.now();
-  const beatTimer = record
-    ? setInterval(() => {
-        const now = Date.now();
-        const text = raw ? normalizeAnswerText(shown(raw)) : "";
-        const changed = Boolean(text) && text !== beatText;
-        if (!changed && now - beatAt < BEAT_IDLE_MS) return;
-        beatText = text || beatText;
-        beatAt = now;
-        heartbeatExchange(
-          record.conversationId,
-          record.key,
-          changed ? answerFromText(text, true) : undefined,
-        );
-      }, HEARTBEAT_MS)
-    : undefined;
+  let beatAt = 0;
+  const beat = () => {
+    if (!record) return;
+    const now = Date.now();
+    const text = raw && !saveDataOn() ? normalizeAnswerText(shown(raw)) : "";
+    const changed = Boolean(text) && text !== beatText;
+    if (!changed && now - beatAt < BEAT_IDLE_MS) return;
+    if (changed) beatText = text;
+    beatAt = now;
+    publishLive({
+      conversationId: record.conversationId,
+      key: record.key,
+      ...(beatText && !saveDataOn() ? { text: beatText } : {}),
+    });
+  };
+  beat();
+  const beatTimer = record ? setInterval(beat, HEARTBEAT_MS) : undefined;
 
   /** Pausa visível (sem aviso de demora durante a espera). */
   const pause = async (wait: Exchange["wait"], until: Promise<void>) => {
@@ -284,6 +284,7 @@ export async function runStudyExchange(
   } finally {
     clearTimeout(slowTimer);
     clearInterval(beatTimer);
+    if (record) endLive(record.key);
     endGeneration(scope, signal);
   }
 }

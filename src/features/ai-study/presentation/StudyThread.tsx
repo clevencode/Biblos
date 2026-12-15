@@ -42,10 +42,11 @@ import {
   isRemotePending,
   type StudyExchangeRecord,
 } from "../data/conversationStore";
+import { deviceId, liveOf, ownPartial } from "../data/liveGenerations";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
-import { scriptureQuote, sectionHeading } from "../domain/answerText";
+import { answerFromText, scriptureQuote, sectionHeading } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
 
 /**
@@ -119,15 +120,23 @@ function exchangeFromRecord(
     };
   /* A gerar noutro aparelho (sinal de vida recente): « en cours », sem
      « Réessayer » — a resposta chega pela sync. */
+  /* Texto já escrito: o do canal ao vivo (outro aparelho) ou a última
+     parcial deste aparelho (app fechada a meio). */
+  const liveText =
+    (record.by && record.by !== deviceId()
+      ? liveOf(record.by, record.key)?.text
+      : ownPartial(record.key)) ?? undefined;
   if (isRemotePending(record)) {
+    const text = liveText ?? record.answer?.text;
     return {
       ...base,
       status: "remote",
-      ...(record.answer?.text
-        ? { answer: { ...record.answer, stopped: undefined } }
-        : {}),
+      ...(text ? { answer: answerFromText(text, false) } : {}),
     };
   }
+  /* « pending » sem geração viva com texto já escrito: interrompida. */
+  if (record.status === "pending" && liveText && liveText.length > (record.answer?.text.length ?? 0))
+    return { ...base, status: "done", answer: answerFromText(liveText, true) };
   /* Com texto: completa, ou parcial (parada / nova tentativa por acabar). */
   if (record.answer) return { ...base, status: "done", answer: record.answer };
   /* « pending » guardado e sem geração viva: a app fechou ou o pedido
