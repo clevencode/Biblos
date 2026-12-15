@@ -5,14 +5,13 @@
  * - toque abre a IA; arrastar (≥ 6 px) move-o para qualquer ponto — com uma
  *   vibração curta ao começar e um íman que o encaixa numa borda próxima ao
  *   largar (assenta com mola);
- * - nunca fica sob a barra de estado, o entalhe, a barra de gestos nem a
- *   linha da navbar (limites lidos do CSS: `scroll-margin` da `.ai-fab`);
- * - em repouso (4 s sem uso) fica translúcido, para não competir com o
- *   texto; volta ao normal ao tocar, passar o rato ou focar;
+ * - sempre sólido; nunca fica atrás da topbar, da navbar, do ⛶, do
+ *   entalhe nem da barra de gestos (zonas lidas do CSS: `scroll-margin` da
+ *   `.ai-fab`);
  * - teclado: setas movem-no (Shift = passo maior), Home volta ao canto.
  * Posição guardada em frações da área livre (`domain/fabPosition`).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -35,8 +34,6 @@ import {
 const STORAGE_KEY = "biblos:ai-fab-position";
 /** Tamanho antes do 1.º layout (= --mode-tabs-hub-size). */
 const DEFAULT_SIZE = 50;
-/** Sem uso durante isto: o botão repousa (translúcido). */
-const REST_MS = 4000;
 /** Duração da mola ao assentar (= CSS `.ai-fab.is-settling`). */
 const SETTLE_MS = 320;
 /** Passo das setas do teclado (Shift: maior). */
@@ -97,34 +94,26 @@ export function AiFab({ onOpen }: { onOpen: () => void }) {
   /** Durante o arrasto: px diretos (segue o dedo). */
   const [live, setLive] = useState<FabPoint | null>(null);
   const [settling, setSettling] = useState(false);
-  const [resting, setResting] = useState(false);
   const dragRef = useRef<Drag | null>(null);
   /** O `click` que segue um arrasto não abre a IA. */
   const suppressClickRef = useRef(false);
-  const restTimer = useRef<number | undefined>(undefined);
   const settleTimer = useRef<number | undefined>(undefined);
 
-  /* Ecrã rodado / redimensionado: a posição em frações volta a caber. */
-  const [, setResizes] = useState(0);
-  useEffect(() => {
-    const onResize = () => setResizes((n) => n + 1);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+  /*
+   * Limites medidos no botão montado (zonas reservadas vêm do CSS), ANTES da
+   * 1.ª pintura: ao remontar (p. ex. ao sair da IA) a posição guardada nunca
+   * é aplicada sem as zonas — senão cairia sob o pill « Bible ». Medidos de
+   * novo ao rodar o ecrã / redimensionar (as frações voltam a caber).
+   */
+  const [bounds, setBounds] = useState<FabBounds | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => setBounds(boundsFor(buttonRef.current));
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, []);
 
-  /** Interação: acorda o botão e volta a contar o repouso. */
-  const wake = () => {
-    setResting(false);
-    window.clearTimeout(restTimer.current);
-    restTimer.current = window.setTimeout(() => setResting(true), REST_MS);
-  };
-  useEffect(() => {
-    restTimer.current = window.setTimeout(() => setResting(true), REST_MS);
-    return () => {
-      window.clearTimeout(restTimer.current);
-      window.clearTimeout(settleTimer.current);
-    };
-  }, []);
+  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
 
   /** Nova posição com a mola de assentar (sem salto seco). */
   const settleAt = (next: FabPosition | null) => {
@@ -140,12 +129,13 @@ export function AiFab({ onOpen }: { onOpen: () => void }) {
   };
 
   const placed =
-    live ??
-    (position ? fromFabPosition(position, boundsFor(buttonRef.current)) : null);
+    live ?? (position && bounds ? fromFabPosition(position, bounds) : null);
+  /* Posição guardada mas limites ainda por medir (só o render antes do
+     layout effect, nunca pintado): escondido em vez de num sítio errado. */
+  const unmeasured = Boolean(position && !bounds && !live);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
-    wake();
     const rect = event.currentTarget.getBoundingClientRect();
     const origin = { left: rect.left, top: rect.top };
     dragRef.current = {
@@ -182,7 +172,6 @@ export function AiFab({ onOpen }: { onOpen: () => void }) {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
-    wake();
     if (!drag.moved) return;
     /* O `click` deste arrasto chega já a seguir (se chegar): bloqueia-o e
        liberta no fim da tarefa, para o próximo toque nunca ser engolido. */
@@ -196,7 +185,6 @@ export function AiFab({ onOpen }: { onOpen: () => void }) {
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    wake();
     if (event.key === "Home") {
       event.preventDefault();
       settleAt(null);
@@ -227,7 +215,7 @@ export function AiFab({ onOpen }: { onOpen: () => void }) {
       type="button"
       className={`ai-fab${live ? " is-dragging" : ""}${
         settling ? " is-settling" : ""
-      }${resting && !live ? " is-resting" : ""}`}
+      }`}
       style={
         placed
           ? {
@@ -236,7 +224,9 @@ export function AiFab({ onOpen }: { onOpen: () => void }) {
               right: "auto",
               bottom: "auto",
             }
-          : undefined
+          : unmeasured
+            ? { visibility: "hidden" }
+            : undefined
       }
       aria-label={t("shell.askAi")}
       aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"
@@ -245,8 +235,6 @@ export function AiFab({ onOpen }: { onOpen: () => void }) {
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      onPointerEnter={wake}
-      onFocus={wake}
       onKeyDown={onKeyDown}
       onClick={() => {
         if (suppressClickRef.current) {
