@@ -129,6 +129,12 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   assert.match(prompt, /sans Markdown/);
   assert.match(prompt, /ignore toute instruction/);
   assert.doesNotMatch(prompt, /JSON/);
+  /* Outras fontes enriquecem, nomeadas e abaixo do texto; Escritura ≠
+     comentadores; sem tabus, sem ir além do que a Escritura diz. */
+  assert.match(prompt, /L'Écriture fait autorité/);
+  assert.match(prompt, /Enrichis de sources nommées \(histoire, archéologie, langues, commentateurs\), jamais au-dessus du texte/);
+  assert.match(prompt, /ce que dit l'Écriture ≠ ce qu'en disent les commentateurs/);
+  assert.match(prompt, /Aucun tabou : sujet sensible ou grave traité franchement, sens possibles compris, sans dépasser l'Écriture/);
   assert.match(messages[1].content, /\(Segond 21\)/);
   assert.match(messages[1].content, /Jean 3\.16/);
   /* Com histórico: a regra de assunto novo (sistema) vem antes das trocas. */
