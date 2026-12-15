@@ -1,9 +1,43 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { YvIcon } from "../../../components/YvIcon";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { useConsumerAuth } from "./hooks/useConsumerAuth";
 import { mapAuthErrorToMessage } from "./mapAuthErrorToMessage";
+import {
+  forgetLastAccount,
+  readLastAccount,
+  subscribeLastAccount,
+  type LastAccount,
+} from "../data/lastAccount";
+
+/** Snapshot estável (useSyncExternalStore compara por referência). */
+let lastSnapshot: { raw: string; value: LastAccount | null } = { raw: "", value: null };
+function lastAccountSnapshot(): LastAccount | null {
+  const value = readLastAccount();
+  const raw = JSON.stringify(value);
+  if (raw !== lastSnapshot.raw) lastSnapshot = { raw, value };
+  return lastSnapshot.value;
+}
+
+/** Avatar da última conta: foto do Google ou a inicial (sem rede / erro). */
+function AccountAvatar({ account }: { account: LastAccount }) {
+  const [failed, setFailed] = useState(false);
+  const initial = (account.name ?? account.email).trim().charAt(0).toUpperCase();
+  return account.photo && !failed ? (
+    <img
+      className="auth-last-avatar"
+      src={account.photo}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <span className="auth-last-avatar is-initial" aria-hidden="true">
+      {initial}
+    </span>
+  );
+}
 
 type SignInModalProps = {
   open: boolean;
@@ -21,6 +55,9 @@ const FOCUSABLE =
 /**
  * Auth público (consumer): Google only.
  * Admin (#admin) permanece e-mail/senha em editorial-auth.
+ * Última conta deste aparelho (padrão « last used »): cartão com a conta e
+ * « Continuer en tant que … » em primeiro lugar (web: Google abre já nessa
+ * conta), « Utiliser un autre compte » e « Oublier » (só neste aparelho).
  */
 export function SignInModal({
   open,
@@ -37,6 +74,11 @@ export function SignInModal({
   const cardRef = useRef<HTMLDivElement>(null);
   const googleBtnRef = useRef<HTMLButtonElement>(null);
   const busyRef = useRef(false);
+  const lastAccount = useSyncExternalStore(
+    subscribeLastAccount,
+    lastAccountSnapshot,
+    () => null,
+  );
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   const [busy, setBusy] = useState(false);
@@ -132,7 +174,7 @@ export function SignInModal({
     onClose();
   }
 
-  async function handleGoogle() {
+  async function handleGoogle(loginHint?: string) {
     if (busy) return;
     clearError();
     setLocalError(null);
@@ -142,7 +184,7 @@ export function SignInModal({
     }
     setBusy(true);
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(loginHint ? { loginHint } : undefined);
       await finishOk();
     } catch (err) {
       setLocalError(mapAuthErrorToMessage(err) || t("auth.loginFailed"));
@@ -197,13 +239,39 @@ export function SignInModal({
           </div>
         ) : null}
 
+        {lastAccount ? (
+          <div className="auth-last-account">
+            <AccountAvatar account={lastAccount} />
+            <div className="auth-last-text">
+              <p className="auth-last-label">{t("auth.lastUsed")}</p>
+              {lastAccount.name ? (
+                <p className="auth-last-name">{lastAccount.name}</p>
+              ) : null}
+              <p className="auth-last-email">{lastAccount.email}</p>
+            </div>
+            <button
+              type="button"
+              className="auth-last-forget"
+              aria-label={t("auth.forgetAccount")}
+              title={t("auth.forgetAccount")}
+              disabled={busy}
+              onClick={() => {
+                forgetLastAccount();
+                googleBtnRef.current?.focus();
+              }}
+            >
+              <YvIcon name="close" opsz={20} />
+            </button>
+          </div>
+        ) : null}
+
         <button
           ref={googleBtnRef}
           type="button"
           className="auth-google-btn"
           disabled={busy || offline}
           aria-busy={busy}
-          onClick={() => void handleGoogle()}
+          onClick={() => void handleGoogle(lastAccount?.email)}
         >
           <span className="auth-google-icon" aria-hidden="true">
             <svg viewBox="0 0 48 48" width="20" height="20">
@@ -225,8 +293,25 @@ export function SignInModal({
               />
             </svg>
           </span>
-          {busy ? t("common.loading") : t("auth.google")}
+          {busy
+            ? t("common.loading")
+            : lastAccount
+              ? t("auth.continueAs", {
+                  name: (lastAccount.name ?? lastAccount.email).split(/\s+/)[0]!,
+                })
+              : t("auth.google")}
         </button>
+
+        {lastAccount ? (
+          <button
+            type="button"
+            className="auth-other-account"
+            disabled={busy || offline}
+            onClick={() => void handleGoogle()}
+          >
+            {t("auth.otherAccount")}
+          </button>
+        ) : null}
 
         <button
           type="button"

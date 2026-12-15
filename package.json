@@ -35,6 +35,7 @@
     "test:study-nav": "tsx scripts/test-study-nav.ts",
     "test:bible-overlay": "tsx scripts/test-bible-overlay-controller.ts",
     "test:verse-colors-theme": "tsx scripts/test-verse-colors-theme.ts",
+    "test:last-account": "tsx scripts/test-last-account.ts",
     "test:regression": "node scripts/test-regression.mjs",
     "test:changed": "node scripts/test-regression.mjs --changed",
     "test:mark-skip": "tsx scripts/test-mark-skip.ts",

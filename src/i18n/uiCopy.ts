@@ -180,6 +180,10 @@ export type UiCopyKey =
   | "auth.leadUpgrade"
   | "auth.leadSoftGate"
   | "auth.google"
+  | "auth.lastUsed"
+  | "auth.continueAs"
+  | "auth.otherAccount"
+  | "auth.forgetAccount"
   | "auth.or"
   | "auth.email"
   | "auth.password"
@@ -708,6 +712,10 @@ const FR: Dict = {
   "auth.leadSoftGate":
     "En mode invité, tu peux marquer jusqu’à 10 versets sur cet appareil. Connecte Google pour continuer et retrouver tes surlignages partout.",
   "auth.google": "Continuer avec Google",
+  "auth.lastUsed": "Dernière connexion",
+  "auth.continueAs": "Continuer en tant que {name}",
+  "auth.otherAccount": "Utiliser un autre compte",
+  "auth.forgetAccount": "Oublier ce compte sur cet appareil",
   "auth.or": "ou",
   "auth.email": "E-mail",
   "auth.password": "Mot de passe",
@@ -1260,6 +1268,10 @@ const HT: Dict = {
   "auth.leadSoftGate":
     "An mòd envite, ou ka make jiska 10 vèsè sou aparèy sa a. Konekte Google pou kontinye epi jwenn souliyman ou yo tout kote.",
   "auth.google": "Kontinye ak Google",
+  "auth.lastUsed": "Dènye koneksyon",
+  "auth.continueAs": "Kontinye kòm {name}",
+  "auth.otherAccount": "Sèvi ak yon lòt kont",
+  "auth.forgetAccount": "Bliye kont sa a sou aparèy sa a",
   "auth.or": "oswa",
   "auth.email": "Imèl",
   "auth.password": "Modpas",

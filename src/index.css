@@ -4427,6 +4427,101 @@ html[data-theme="dark"] .profile-download-btn {
   flex: none;
 }
 
+/* Última conta deste aparelho (« Continuer en tant que … »). */
+.auth-last-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  text-align: start;
+  min-width: 0;
+}
+
+.auth-last-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.auth-last-avatar.is-initial {
+  display: inline-grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.auth-last-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-last-text p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-last-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.auth-last-name {
+  font-weight: 600;
+}
+
+.auth-last-text p.auth-last-email {
+  font-size: 0.86rem;
+  color: var(--muted);
+  /* Email inteiro (é por ele que o leitor reconhece a conta). */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.auth-last-forget {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.auth-last-forget:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.auth-other-account {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.auth-other-account:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .profile-onboarding-cancel {
   min-height: 44px;
   border: 0;

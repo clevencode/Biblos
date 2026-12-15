@@ -55,6 +55,7 @@ const STEPS = [
   { name: "ai-study", run: "test:ai-study", entry: "scripts/test-ai-study.ts" },
   { name: "flashcards", run: "test:flashcards", entry: "scripts/test-flashcards.ts" },
   { name: "bible-study-api", run: "test:bible-study-api", entry: "scripts/test-bible-study-api.mjs" },
+  { name: "last-account", run: "test:last-account", entry: "scripts/test-last-account.ts" },
 ];
 
 const TSC = { name: "tipos (tsc)", command: "npx tsc -p tsconfig.json --noEmit" };

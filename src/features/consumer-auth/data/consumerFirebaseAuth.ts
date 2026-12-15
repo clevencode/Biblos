@@ -214,8 +214,13 @@ async function googleCredentialNative(): Promise<AuthCredential> {
  * Upgrade ou login Google.
  * Preferência: link se anónimo; fallback sign-in se credential já existe.
  * Retorna `{ linked, user }` e pode lançar com `.credential` para merge.
+ * `loginHint` (última conta neste aparelho): no web o Google abre já nessa
+ * conta (`login_hint`, sem escolher); sem ele, mostra a escolha de conta.
+ * No Android, o seletor do sistema (Credential Manager) escolhe sempre.
  */
-export async function upgradeOrSignInWithGoogle(): Promise<{
+export async function upgradeOrSignInWithGoogle(
+  options: { loginHint?: string } = {},
+): Promise<{
   user: ConsumerAuthUser;
   linked: boolean;
 }> {
@@ -245,7 +250,11 @@ export async function upgradeOrSignInWithGoogle(): Promise<{
   }
 
   const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
+  provider.setCustomParameters(
+    options.loginHint
+      ? { login_hint: options.loginHint }
+      : { prompt: "select_account" },
+  );
 
   if (current?.isAnonymous) {
     try {

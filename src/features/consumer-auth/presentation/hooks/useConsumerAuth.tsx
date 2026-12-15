@@ -33,6 +33,7 @@ import {
   startUserDataSync,
   stopUserDataSync,
 } from "../../../user-sync";
+import { forgetLastAccount, rememberAccount } from "../../data/lastAccount";
 import { mapAuthErrorToMessage } from "../mapAuthErrorToMessage";
 import { afterBootContent } from "../../../../boot/hideSplash";
 
@@ -66,7 +67,8 @@ type ConsumerAuthContextValue = {
   error: string | null;
   isAuthenticated: boolean;
   isAnonymous: boolean;
-  signInWithGoogle: () => Promise<void>;
+  /** `loginHint`: última conta deste aparelho (web: abre já nessa conta). */
+  signInWithGoogle: (options?: { loginHint?: string }) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (email: string, password: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -128,6 +130,7 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
     let syncUid: string | null = null;
 
     function applyUser(next: ConsumerAuthUser) {
+      rememberAccount(next);
       const before = loadOrCreateProfile();
       migrateActivityUserIds(before, next.uid);
       const p = applyFirebaseAuthUser(next);
@@ -207,6 +210,7 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
          * última alteração ganha) — nada é apagado.
          */
         const result = await action();
+        rememberAccount(result.user);
         const before = loadOrCreateProfile();
         migrateActivityUserIds(before, result.user.uid);
         setUser(result.user);
@@ -221,9 +225,12 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const signInWithGoogle = useCallback(async () => {
-    await runUpgrade(() => upgradeOrSignInWithGoogle());
-  }, [runUpgrade]);
+  const signInWithGoogle = useCallback(
+    async (options?: { loginHint?: string }) => {
+      await runUpgrade(() => upgradeOrSignInWithGoogle(options));
+    },
+    [runUpgrade],
+  );
 
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
@@ -293,6 +300,8 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
       console.warn("[auth] deleteUser", err);
     }
     clearPersonalLocalData();
+    /* Conta apagada: o login já não a oferece. */
+    forgetLastAccount();
     setUser(null);
     const local = clearFirebaseFromProfile();
     setProfile(local);
