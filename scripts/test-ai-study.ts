@@ -373,6 +373,14 @@ check(
   check("notas: a IA pode esquecer pelo id", memory.listMemoryNotes().length === 1);
   memory.deleteMemoryNote(memory.listMemoryNotes()[0]!.id);
   check("notas: o leitor apaga", memory.listMemoryNotes().length === 0);
+  memory.applyMemoryTags({ remember: ["Lit le soir avant de dormir."], forget: [] }, Date.UTC(2026, 11, 3));
+  const firstId = memory.listMemoryNotes()[0]!.id;
+  memory.applyMemoryTags({ remember: ["Lit chaque soir avant de dormir, 2 chapitres."], forget: [] }, Date.UTC(2026, 11, 4));
+  const merged = memory.listMemoryNotes();
+  check("notas: quase igual (reformulada) atualiza a existente, sem duplicar", merged.length === 1 && merged[0]!.id === firstId && merged[0]!.text.includes("2 chapitres"));
+  memory.applyMemoryTags({ remember: ["Étudie Romains avec son groupe le mardi."], forget: [] }, Date.UTC(2026, 11, 5));
+  check("notas: facto diferente continua à parte", memory.listMemoryNotes().length === 2);
+  memory.clearAiMemory();
   memory.replaceAiMemory({ "m1x": { id: "m1x", text: "ok", at: "2026-12-01T00:00:00Z" }, bad: { id: "bad", text: "x", at: "" } });
   check("notas: sync ignora entradas inválidas", memory.listMemoryNotes().map((n) => n.id).join() === "m1x");
   memory.clearAiMemory();

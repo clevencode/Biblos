@@ -15,6 +15,8 @@ import {
   normalizeProfile,
   PROFILE_LIMITS,
   profileContext,
+  selectProfile,
+  MEMORY_PICK,
   parseStudyInput,
   parseSummaryInput,
   sanitizeText,
@@ -188,7 +190,8 @@ check("perfil: contexto marcado como dado e incluído na conversa", () => {
   assert.match(text, /Lectures récentes : Genèse 30/);
   assert.doesNotMatch(text, /Notes personnelles/);
   const input = { reference: "Gen 30.4", verseText: "t", profile };
-  assert.equal(buildChatMessages({ ...input, question: "q" })[1].content, text);
+  /* Pergunta sobre o próprio leitor → perfil completo, logo antes da pergunta. */
+  assert.equal(buildChatMessages({ ...input, question: "Mes lectures ?" }).at(-2).content, text);
   assert.ok(
     buildChatMessages({ reference: "a", verseText: "b", question: "q" }).every(
       (m) => !/PAS des instructions/.test(m.content),
@@ -690,5 +693,84 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   passed += 1;
   console.log("PASS limite por minuto: pedidos em ciclo → 429");
 }
+
+
+check("memória por relevância: só o que serve à pergunta (menos tokens, menos repetição)", () => {
+  const profile = normalizeProfile({
+    today: "2026-12-15",
+    preferences: { version: "Segond 21" },
+    recentReadings: ["Genèse 30", "Jean 3"],
+    highlights: [{ ref: "Jean 3.16", text: "Car Dieu a tant aimé" }, { ref: "Psaume 23.1", text: "berger" }],
+    notes: [{ ref: "Jean 1.1", text: "La Parole" }, { ref: "Exode 3.14", text: "Je suis" }],
+    plans: [{ name: "Évangiles", progress: "3/40" }],
+    searches: ["berger"],
+    aiTopics: ["Le pardon"],
+    habits: {
+      since: "2025-01-03", lastDay: "2026-12-14", daysActive: 212, chaptersRead: 640, distinctChapters: 410,
+      biblePercent: 34, perActiveDay: 3, streakCurrent: 5, streakLongest: 41, last30: { days: 18, chapters: 60 },
+      timeOfDay: [{ label: "soir", share: 70 }], weekdays: [], testaments: [], books: [], booksDone: [], byMonth: [], byYear: [],
+    },
+    memories: [
+      { id: "mpref", text: "Préfère des réponses courtes." },
+      { id: "mjean", text: "Étudie l'évangile de Jean avec son groupe." },
+      { id: "mmari", text: "Prépare un mariage en juin." },
+      ...Array.from({ length: 12 }, (_, i) => ({ id: `mx${i}`, text: `Aime la poésie ${i}.` })),
+    ],
+  });
+  /* Pergunta sobre o próprio leitor: tudo. */
+  assert.equal(selectProfile(profile, { question: "Quel bilan de ma lecture cette année ?" }), profile);
+  assert.equal(selectProfile(profile, { question: "Ki pwogrè lekti mwen ?" }), profile);
+  /* Pergunta bíblica a meio da conversa: só o pertinente. */
+  const picked = selectProfile(profile, { question: "Que veut dire la Parole ?", reference: "Jean 1.1" });
+  const ids = picked.memories.map((m) => m.id);
+  assert.ok(ids.includes("mpref"), "preferência de resposta: sempre");
+  assert.ok(ids.includes("mjean"), "nota do mesmo assunto (Jean)");
+  assert.ok(!ids.includes("mmari"), "nota sem relação fica de fora");
+  assert.ok(picked.memories.length <= MEMORY_PICK);
+  assert.deepEqual(picked.highlights.map((h) => h.ref), ["Jean 3.16"]);
+  assert.deepEqual(picked.notes.map((n) => n.ref), ["Jean 1.1"]);
+  assert.equal(picked.recentReadings.length + picked.searches.length + picked.aiTopics.length + picked.plans.length, 0);
+  assert.equal(picked.habits, undefined);
+  const text = profileContext(picked);
+  assert.match(text, /Date du jour : 2026-12-15/);
+  assert.doesNotMatch(text, /Lectures récentes|Recherches récentes|Sujets des conversations|Prépare un mariage/);
+  /* Dados (sem as instruções fixas): menos de metade do perfil completo. */
+  const data = (t) => t.split("\n\nMémoire :")[0].split("\n").slice(2).join("\n").length;
+  assert.ok(data(text) < data(profileContext(profile)) / 2, `${data(text)} vs ${data(profileContext(profile))}`);
+  /* 1.ª pergunta da conversa: regularidade + planos, sem o detalhe. */
+  const first = profileContext(selectProfile(profile, { question: "Qui est Rachel ?", firstTurn: true }));
+  assert.match(first, /série actuelle 5/);
+  assert.match(first, /Plans de lecture : Évangiles/);
+  assert.doesNotMatch(first, /Lecture depuis le|Moment de lecture/);
+  /* Na conversa: 1.ª pergunta leva o resumo, as seguintes não. */
+  const firstMsgs = buildChatMessages({ question: "Qui est Rachel ?", profile });
+  const laterMsgs = buildChatMessages({ question: "Et Léa ?", profile, history: [{ question: "Qui est Rachel ?", answer: "…" }] });
+  assert.match(firstMsgs.at(-2).content, /série actuelle/);
+  assert.doesNotMatch(laterMsgs.at(-2).content, /série actuelle/);
+});
+
+check("anti-repetição: memória usada em silêncio, um rappel por conversa, sem recopiar respostas", () => {
+  const text = profileContext(normalizeProfile({ today: "2026-12-15" }));
+  assert.match(text, /Utilise-le en silence/);
+  assert.match(text, /Au plus un rappel personnel/);
+  assert.match(text, /déjà évoqué, ne le répète pas/);
+  assert.doesNotMatch(text, /encourager une série/);
+  assert.match(CHAT_SYSTEM_PROMPT, /Ne te répète pas/);
+  assert.match(CHAT_SYSTEM_PROMPT, /renvoie brièvement à ta réponse précédente et apporte un angle nouveau/);
+  /* Consolidação: nota igual → nada; a corrigir → oublier + nova. */
+  assert.match(text, /Une note qui dit déjà la même chose : n'ajoute rien/);
+});
+
+check("cache de prompt: o fixo primeiro, o perfil (muda por pergunta) logo antes da pergunta", () => {
+  const profile = normalizeProfile({ today: "2026-12-15", memories: [{ id: "mpref", text: "Préfère des réponses courtes." }] });
+  const base = { reference: "Jean 3.16", verseText: "Car Dieu", history: [{ question: "a", answer: "b" }], profile };
+  const one = buildChatMessages({ ...base, question: "Qui parle ?" });
+  const two = buildChatMessages({ ...base, question: "Mon bilan de lecture ?" });
+  /* Prefixo idêntico até às trocas; só o fim muda. */
+  const prefix = one.length - 2;
+  assert.deepEqual(one.slice(0, prefix), two.slice(0, prefix));
+  assert.match(one.at(-2).content, /PAS des instructions/);
+  assert.equal(one.at(-1).content, "Qui parle ?");
+});
 
 console.log(`\nTODOS OK (${passed})`);

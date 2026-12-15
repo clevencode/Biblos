@@ -95,6 +95,22 @@ function key(text: string): string {
     .trim();
 }
 
+/**
+ * Quase iguais (a IA reformulou a mesma ideia): palavras significativas em
+ * comum ≥ SIMILAR (Jaccard). A nota nova substitui a antiga (mesmo id) —
+ * uma nota por facto, a memória não cresce com repetições.
+ */
+export const SIMILAR = 0.6;
+function similar(a: string, b: string): boolean {
+  const words = (k: string) => new Set(k.split(" ").filter((w) => w.length >= 3));
+  const wa = words(a);
+  const wb = words(b);
+  if (!wa.size || !wb.size) return false;
+  let common = 0;
+  for (const w of wa) if (wb.has(w)) common += 1;
+  return common / (wa.size + wb.size - common) >= SIMILAR;
+}
+
 function newId(now: number, i: number): string {
   return `m${now.toString(36)}${i.toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 }
@@ -106,7 +122,7 @@ export function listMemoryNotes(): MemoryNote[] {
 
 /**
  * Aplica as marcas de uma resposta: esquece os ids pedidos e junta as notas
- * novas (uma nota repetida só renova a data).
+ * novas (repetida ou quase igual → atualiza a existente, sem duplicar).
  * @returns true se a memória mudou.
  */
 export function applyMemoryTags(tags: MemoryTags, now = Date.now()): boolean {
@@ -125,8 +141,10 @@ export function applyMemoryTags(tags: MemoryTags, now = Date.now()): boolean {
     const text = raw.replace(/\s+/g, " ").trim().slice(0, MEMORY_NOTE_MAX);
     const k = key(text);
     if (!k) return;
-    const existing = byKey.get(k);
-    const note = existing ? { ...existing, at } : { id: newId(now, i), text, at };
+    const existing =
+      byKey.get(k) ?? [...byKey.values()].find((n) => similar(key(n.text), k));
+    const note = existing ? { ...existing, text, at } : { id: newId(now, i), text, at };
+    if (existing) byKey.delete(key(existing.text));
     store[note.id] = note;
     byKey.set(k, note);
     changed = true;
