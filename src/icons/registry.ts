@@ -51,6 +51,7 @@ import {
   Square,
   Layers,
   Bulb,
+  Sparkle,
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
@@ -63,6 +64,7 @@ import {
   Square as SquareFill,
   Layers as LayersFill,
   Play as PlayFill,
+  Sparkle as SparkleFill,
 } from "@coolicons/react/fill/round";
 
 /** Nomes estáveis usados no app (legado Material ligature → coolicons). */
@@ -117,7 +119,8 @@ export type BiblosIconName =
   | "more_horiz"
   | "add"
   | "cards"
-  | "hint";
+  | "hint"
+  | "sparkle";
 
 type IconEntry = {
   line: IconComponent;
@@ -178,6 +181,8 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   add: { line: Plus },
   cards: { line: Layers, fill: LayersFill },
   hint: { line: Bulb },
+  /** IA (botão flutuante do ecrã Bíblia). */
+  sparkle: { line: Sparkle, fill: SparkleFill },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

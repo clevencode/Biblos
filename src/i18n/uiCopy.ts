@@ -96,6 +96,8 @@ export type UiCopyKey =
   | "aiHistory.memory.clear"
   | "aiHistory.memory.clearConfirm"
   | "shell.fullscreen"
+  | "shell.askAi"
+  | "shell.askAiDrag"
   | "shell.exitFullscreen"
   | "pull.idle"
   | "pull.release"
@@ -601,6 +603,8 @@ const FR: Dict = {
   "aiHistory.memory.clearConfirm": "Effacer la mémoire de l’IA (habitudes de lecture et souvenirs) sur tous vos appareils ? Vos lectures, notes et conversations restent.",
   "aiHistory.privacy": "L’historique est enregistré sur cet appareil et synchronisé avec votre compte Biblos. Vos questions, et le résumé de votre activité si la personnalisation est activée, sont envoyés à l’IA (xAI) uniquement pour obtenir une réponse.",
   "shell.fullscreen": "Plein écran",
+  "shell.askAi": "Demander à l’IA",
+  "shell.askAiDrag": "Demander à l’IA · glisser (ou flèches) pour déplacer",
   "shell.exitFullscreen": "Quitter le plein écran",
   "pull.idle": "Tirer pour relancer",
   "pull.release": "Relâcher pour relancer",
@@ -1138,6 +1142,8 @@ const HT: Dict = {
   "aiHistory.memory.clearConfirm": "Efase memwa IA a (abitid lekti ak souvni) sou tout aparèy ou yo ? Lekti, nòt ak konvèsasyon ou yo rete.",
   "aiHistory.privacy": "Istorik la anrejistre sou aparèy sa a epi li senkronize ak kont Biblos ou. Kesyon ou yo, ak rezime aktivite ou si pèsonalizasyon an aktive, ale bay IA a (xAI) sèlman pou jwenn yon repons.",
   "shell.fullscreen": "Plen ekran",
+  "shell.askAi": "Mande IA a",
+  "shell.askAiDrag": "Mande IA a · rale l (oswa flèch yo) pou deplase l",
   "shell.exitFullscreen": "Sòti nan plen ekran",
   "pull.idle": "Rale pou relanse",
   "pull.release": "Lage pou relanse",

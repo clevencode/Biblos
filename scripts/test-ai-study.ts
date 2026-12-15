@@ -766,5 +766,43 @@ check(
   g.window = savedWin;
 }
 
+/* ——— Botão flutuante ✦: toque vs. arrasto, limites, íman, posição guardada ——— */
+{
+  const fab = await import("../src/features/ai-study/domain/fabPosition");
+  const b = fab.fabBounds({ width: 400, height: 800 }, 50);
+  check("✦: tremer < 6 px é toque; 6 px já é arrasto", !fab.isDrag(3, 4) && fab.isDrag(6, 0) && fab.isDrag(-4, -5));
+  const out = fab.clampFab({ left: -100, top: 5000 }, b);
+  const inside = fab.clampFab({ left: 120, top: 300 }, b);
+  check(
+    "✦: arrastado para fora fica inteiro no ecrã (margem 8 px); dentro não mexe",
+    out.left === 8 && out.top === 800 - 50 - 8 && inside.left === 120 && inside.top === 300,
+  );
+  const safe = fab.fabBounds({ width: 400, height: 800 }, 50, { top: 40, right: 0, bottom: 98, left: 0 });
+  check(
+    "✦: nunca sob a barra de estado nem a linha da navbar (áreas reservadas)",
+    safe.minTop === 48 && safe.maxTop === 800 - 50 - 8 - 98,
+  );
+  const near = fab.snapFab({ left: 30, top: 300 }, b);
+  const far = fab.snapFab({ left: 150, top: 300 }, b);
+  const corner = fab.snapFab({ left: 330, top: 20 }, b);
+  check(
+    "✦: íman — largado perto de uma borda encaixa nela; longe fica onde foi largado",
+    near.left === 8 && near.top === 300 && far.left === 150 && corner.left === b.maxLeft && corner.top === 8,
+  );
+  const pos = fab.toFabPosition({ left: b.maxLeft, top: 8 }, b);
+  const rotated = fab.fromFabPosition(pos, fab.fabBounds({ width: 800, height: 400 }, 50));
+  check(
+    "✦: canto superior direito guardado continua no canto depois de rodar o ecrã",
+    pos.fx === 1 && pos.fy === 0 && rotated.left === 800 - 50 - 8 && rotated.top === 8,
+  );
+  check(
+    "✦: posição guardada inválida → canto por omissão; fora de 0–1 é limitada",
+    fab.parseFabPosition(null) === null &&
+      fab.parseFabPosition({ fx: "1", fy: 0 }) === null &&
+      fab.parseFabPosition({ fx: Number.NaN, fy: 0 }) === null &&
+      JSON.stringify(fab.parseFabPosition({ fx: 2, fy: -1 })) === JSON.stringify({ fx: 1, fy: 0 }),
+  );
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

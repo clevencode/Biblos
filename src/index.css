@@ -19919,6 +19919,128 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
   bottom: calc(var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px));
 }
 
+/* IA (✦, « Sparkle button »): botão flutuante arrastável em todas as secções
+ * (AiFab). Posição por omissão: canto inferior direito, acima da linha da
+ * navbar e do ⛶ da Bíblia; arrastado, o componente fixa left/top. Mesma
+ * superfície e pressão dos botões redondos da navbar; abaixo da navbar e dos
+ * painéis (o menu aberto passa por cima). */
+.ai-fab {
+  position: fixed;
+  right: max(var(--bible-chrome-inset-x, 14px), env(safe-area-inset-right, 0px));
+  bottom: calc(
+    var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px) +
+      2 * (var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px))
+  );
+  z-index: calc(var(--bible-z-popover, 40) - 1);
+  width: var(--mode-tabs-hub-size, 50px);
+  height: var(--mode-tabs-hub-size, 50px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--mode-tabs-hub-bg);
+  color: var(--mode-tabs-hub-fg);
+  font-size: 1.3rem;
+  cursor: pointer;
+  /* Flutua sobre texto de qualquer secção: sombra curta separa-o do fundo. */
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 4px 12px rgb(0 0 0 / 0.16);
+  /* Limites do arrasto (lidos pelo AiFab): áreas seguras e, em baixo, a
+     linha da navbar — o botão nunca fica sob ela, o entalhe ou a barra de
+     gestos. */
+  scroll-margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    calc(
+      env(safe-area-inset-bottom, 0px) + var(--mode-tabs-float-gap, 14px) +
+        var(--mode-tabs-hub-size, 50px)
+    )
+    env(safe-area-inset-left, 0px);
+  /* Arrastar move o botão, não a página. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: ai-fab-in 320ms var(--ui-ease-spring) both;
+  transition:
+    background var(--ui-color-ms) ease,
+    box-shadow var(--ui-color-ms) ease,
+    opacity 400ms ease,
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+}
+
+/* Repouso (4 s sem uso, padrão AssistiveTouch): translúcido para não
+   competir com a leitura; acorda ao passar o rato, focar ou tocar. */
+.ai-fab.is-resting:not(:hover):not(:focus-visible) {
+  opacity: 0.55;
+}
+
+/* Largado (íman / setas): assenta no lugar com mola, sem salto seco. */
+.ai-fab.is-settling {
+  transition:
+    left 320ms var(--ui-ease-spring),
+    top 320ms var(--ui-ease-spring),
+    background var(--ui-color-ms) ease,
+    box-shadow var(--ui-color-ms) ease,
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+}
+
+.ai-fab:hover {
+  background: var(--mode-tabs-hub-hover);
+}
+
+.ai-fab:active {
+  scale: var(--ui-press-scale);
+  background: var(--mode-tabs-hub-press);
+  transition:
+    background var(--ui-press-ms) ease-out,
+    scale var(--ui-press-ms) var(--ui-ease-out);
+}
+
+/* A arrastar: levanta (sombra maior), segue o dedo sem atraso e passa por
+   cima de tudo (navbar incluída) até ser largado. */
+.ai-fab.is-dragging {
+  z-index: calc(var(--bible-z-top-sheet, 70) + 20);
+  cursor: grabbing;
+  scale: 1.08;
+  box-shadow:
+    0 4px 8px rgb(0 0 0 / 0.18),
+    0 14px 32px rgb(0 0 0 / 0.28);
+  transition:
+    box-shadow var(--ui-color-ms) ease,
+    scale var(--ui-press-ms) var(--ui-ease-out);
+}
+
+.ai-fab:focus-visible {
+  outline: 2px solid var(--mode-tabs-hub-bg);
+  outline-offset: 3px;
+}
+
+/* Leitura imersiva (tela cheia) e teclado aberto: o botão não tapa nada. */
+html[data-reader-fullscreen="true"] .ai-fab,
+html[data-keyboard="open"] .ai-fab {
+  display: none;
+}
+
+/* Entrada: aparece a crescer. */
+@keyframes ai-fab-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fab,
+  .ai-fab.is-settling {
+    animation: none;
+    transition: opacity 400ms ease;
+  }
+}
+
 /* Pill « Chapitre suivant » (fim do capítulo em tela cheia): na mesma linha
  * do botão de tela cheia — sobe o mesmo que ele (linha da navbar + gap). */
 .app.is-bible-mode .bible-chapter-end-next-wrap {
