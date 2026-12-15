@@ -34,6 +34,7 @@ import {
   stopUserDataSync,
 } from "../../../user-sync";
 import { forgetLastAccount, rememberAccount } from "../../data/lastAccount";
+import { markAutoPromptShown, resetAutoPrompt } from "../../data/signInPrompt";
 import { mapAuthErrorToMessage } from "../mapAuthErrorToMessage";
 import { afterBootContent } from "../../../../boot/hideSplash";
 
@@ -211,6 +212,8 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
          */
         const result = await action();
         rememberAccount(result.user);
+        /* Entrou numa conta: o login automático recomeça do zero. */
+        if (!result.user.isAnonymous) resetAutoPrompt();
         const before = loadOrCreateProfile();
         migrateActivityUserIds(before, result.user.uid);
         setUser(result.user);
@@ -262,6 +265,8 @@ export function ConsumerAuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     setError(null);
+    /* Saiu de propósito: o login não reaparece sozinho nesta abertura. */
+    markAutoPromptShown();
     /* Envia o que ainda não chegou ao Firestore antes de limpar o aparelho. */
     await flushUserDataBeforeSignOut();
     stopUserDataSync();

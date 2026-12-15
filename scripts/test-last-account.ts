@@ -40,5 +40,33 @@ check("registo inválido é ignorado", last.readLastAccount() === null);
 memory.set(KEY, "{oops");
 check("JSON corrompido é ignorado", last.readLastAccount() === null);
 
+/* ——— Modal de login automático (sem conta) ——— */
+const prompt = await import("../src/features/consumer-auth/data/signInPrompt");
+const DAY = 24 * 60 * 60 * 1000;
+const T0 = Date.UTC(2026, 11, 15, 9);
+const base = { configured: true, status: "anonymous" as const, online: true, busy: false, now: T0 };
+check("sem conta, com rede: aparece sozinho", prompt.shouldAutoPromptSignIn(base));
+check("convidado offline (sem Firebase a responder): aparece quando há rede", prompt.shouldAutoPromptSignIn({ ...base, status: "offline_guest" }));
+check("com conta: nunca", !prompt.shouldAutoPromptSignIn({ ...base, status: "authenticated" }));
+check("a arrancar: ainda não", !prompt.shouldAutoPromptSignIn({ ...base, status: "initializing" }));
+check("sem rede: não", !prompt.shouldAutoPromptSignIn({ ...base, online: false }));
+check("outro ecrã aberto: não interrompe", !prompt.shouldAutoPromptSignIn({ ...base, busy: true }));
+check("sem Firebase configurado: não", !prompt.shouldAutoPromptSignIn({ ...base, configured: false }));
+prompt.markAutoPromptShown();
+check("uma vez por abertura da app", !prompt.shouldAutoPromptSignIn(base));
+prompt.resetLaunchForTests();
+prompt.recordAutoPromptDismissed(T0);
+check("« Plus tard »: não volta antes de 1 dia", !prompt.shouldAutoPromptSignIn({ ...base, now: T0 + DAY - 1 }));
+check("« Plus tard »: volta depois de 1 dia", prompt.shouldAutoPromptSignIn({ ...base, now: T0 + DAY }));
+prompt.recordAutoPromptDismissed(T0 + DAY);
+check("2.º « Plus tard »: espera 3 dias", !prompt.shouldAutoPromptSignIn({ ...base, now: T0 + 4 * DAY - 1 }) && prompt.shouldAutoPromptSignIn({ ...base, now: T0 + 4 * DAY }));
+prompt.recordAutoPromptDismissed(T0 + 4 * DAY);
+prompt.recordAutoPromptDismissed(T0 + 11 * DAY);
+check("3.º e seguintes: 7 dias", !prompt.shouldAutoPromptSignIn({ ...base, now: T0 + 18 * DAY - 1 }) && prompt.shouldAutoPromptSignIn({ ...base, now: T0 + 18 * DAY }));
+prompt.resetAutoPrompt();
+check("entrar numa conta repõe (volta a aparecer já)", prompt.shouldAutoPromptSignIn({ ...base, now: T0 + 12 * DAY }));
+memory.set(STORAGE_PREF_KEYS.signInPrompt, "{oops");
+check("estado corrompido: comporta-se como novo", prompt.nextAutoPromptAt() === 0);
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

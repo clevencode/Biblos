@@ -37,6 +37,13 @@ import {
   SignInModal,
   useConsumerAuth,
 } from "./features/consumer-auth";
+import {
+  AUTO_PROMPT_DELAY_MS,
+  markAutoPromptShown,
+  recordAutoPromptDismissed,
+  shouldAutoPromptSignIn,
+} from "./features/consumer-auth/data/signInPrompt";
+import { afterBootContent } from "./boot/hideSplash";
 import { useUiLocale } from "./i18n/UiLocaleContext";
 import { useNarrow } from "./layout";
 import { BIBLE_COMPACT_TOOLS_MENU } from "./bible/bibleChromeLayout";
@@ -150,7 +157,7 @@ function BiblosConsumerApp() {
   const narrow = useNarrow();
   const { t } = useUiLocale();
   const { markShellReady, markContentReady } = useAppReadiness();
-  const { profile, refreshProfile, isAuthenticated, session, user } =
+  const { profile, refreshProfile, isAuthenticated, session, user, configured } =
     useConsumerAuth();
   const showAdminNav = isAuthenticated && isClevencodeAdminEmail(user?.email);
   const pwaInstall = usePwaInstall({ allowApkDownload: showAdminNav });
@@ -199,10 +206,44 @@ function BiblosConsumerApp() {
   const shareBooted = useRef(false);
   const pendingPlanShareId = useRef<string | null>(null);
   const welcomeShownRef = useRef(false);
+  /** Modal aberto sozinho (sem conta): fechar sem entrar conta como « Plus tard ». */
+  const autoSignInRef = useRef(false);
+  const signedInRef = useRef(false);
 
   /** Soft gate: após cota, guest precisa de conta — nunca durante boot auth. */
   const authReady = session.status !== "initializing";
   const requireAccountToMark = authReady && !isAuthenticated && markQuotaHit;
+
+  /* Sem conta → modal de login sozinho (padrão One Tap): depois da leitura
+     aparecer, uma vez por abertura, só com rede e sem nada por cima;
+     « Plus tard » adia-o (data/signInPrompt). */
+  const promptBusyRef = useRef(false);
+  promptBusyRef.current = overlayOpen || signInOpen || showWelcomeOnboarding;
+  useEffect(() => {
+    if (!authReady) return;
+    const input = () => ({
+      configured,
+      status: session.status,
+      online: typeof navigator === "undefined" || navigator.onLine,
+      busy: promptBusyRef.current,
+    });
+    if (!shouldAutoPromptSignIn(input())) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    afterBootContent(() => {
+      timer = window.setTimeout(() => {
+        if (cancelled || !shouldAutoPromptSignIn(input())) return;
+        markAutoPromptShown();
+        autoSignInRef.current = true;
+        setSignInVariant("upgrade");
+        setSignInOpen(true);
+      }, AUTO_PROMPT_DELAY_MS);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [authReady, configured, session.status]);
 
   const bibleMode = tab === "bible";
   const bibleCompactTools = BIBLE_COMPACT_TOOLS_MENU && narrow && bibleMode;
@@ -516,6 +557,9 @@ function BiblosConsumerApp() {
 
   function handleSignInClose() {
     setSignInOpen(false);
+    if (autoSignInRef.current && !signedInRef.current) recordAutoPromptDismissed();
+    autoSignInRef.current = false;
+    signedInRef.current = false;
     // « Plus tard » après cote : ne pas appliquer la marque
     if (!isAuthenticated) {
       pendingMarkRef.current = null;
@@ -523,6 +567,7 @@ function BiblosConsumerApp() {
   }
 
   function handleSignedIn() {
+    signedInRef.current = true;
     const pendingMark = pendingMarkRef.current;
     pendingMarkRef.current = null;
     if (pendingMark) {

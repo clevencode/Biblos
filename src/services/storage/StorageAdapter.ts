@@ -187,6 +187,7 @@ export const STORAGE_PREF_KEYS = {
   flashcards: "biblos-flashcards-v1",
   readingPlansCatalog: "biblos-reading-plans-catalog-v1",
   lastAccount: "biblos.auth.lastAccount.v1",
+  signInPrompt: "biblos.auth.signInPrompt.v1",
 } as const;
 
 export const STORAGE_PREF_KEY_LIST = Object.values(STORAGE_PREF_KEYS);
