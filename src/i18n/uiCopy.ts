@@ -437,6 +437,11 @@ export type UiCopyKey =
   | "study.ai.partial"
   | "aiChat.outline"
   | "aiChat.jumpLatest"
+  | "aiChat.askAbout"
+  | "aiChat.askAboutPrompt"
+  | "aiChat.askAboutDefault"
+  | "aiChat.askAboutPlaceholder"
+  | "aiChat.quoteRemove"
   | "aiChat.nodeRenewed"
   | "aiChat.newTopic"
   | "study.ai.copy"
@@ -973,6 +978,11 @@ const FR: Dict = {
   "study.ai.partial": "Réponse incomplète. {reason}",
   "aiChat.outline": "Sommaire",
   "aiChat.jumpLatest": "Nouvelle réponse",
+  "aiChat.askAbout": "Demander à propos",
+  "aiChat.askAboutPrompt": "À propos de « {quote} » : {question}",
+  "aiChat.askAboutDefault": "explique-moi ce passage.",
+  "aiChat.askAboutPlaceholder": "Votre question sur cet extrait…",
+  "aiChat.quoteRemove": "Retirer l’extrait",
   "aiChat.nodeRenewed": "Contexte renouvelé",
   "aiChat.newTopic": "Nouveau thème",
   "study.ai.copy": "Copier",
@@ -1510,6 +1520,11 @@ const HT: Dict = {
   "study.ai.partial": "Repons lan pa fini. {reason}",
   "aiChat.outline": "Somè",
   "aiChat.jumpLatest": "Nouvo repons",
+  "aiChat.askAbout": "Mande sou sa",
+  "aiChat.askAboutPrompt": "Sou « {quote} » : {question}",
+  "aiChat.askAboutDefault": "esplike m pasaj sa a.",
+  "aiChat.askAboutPlaceholder": "Kesyon ou sou ekstrè sa a…",
+  "aiChat.quoteRemove": "Retire ekstrè a",
   "aiChat.nodeRenewed": "Kontèks renouvle",
   "aiChat.newTopic": "Nouvo tèm",
   "study.ai.copy": "Kopye",

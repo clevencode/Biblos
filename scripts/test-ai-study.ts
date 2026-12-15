@@ -596,6 +596,41 @@ check(
       fs.sectionIndexAt([0, 2900], { ...box, scrollTop: 2400 }) === 1 &&
       fs.sectionIndexAt([], box) === -1,
   );
+
+  /* « Demander à propos »: seleção → citação na barra → pedido. */
+  const sa = await import("../src/features/ai-study/domain/selectionAsk");
+  check(
+    "seleção: espaços e quebras colapsados; 1 letra não conta",
+    sa.normalizeSelection("  la  sainteté\n de ") === "la sainteté de" && sa.normalizeSelection(" a ") === null,
+  );
+  const long = "mot ".repeat(120).trim();
+  const clipped = sa.clipQuote(long);
+  check(
+    "seleção: citação longa cortada numa palavra, com « … »",
+    clipped.length <= sa.QUOTE_MAX_CHARS && clipped.endsWith("…") && !clipped.includes("mo…"),
+  );
+  const tpl = "À propos de « {quote} » : {question}";
+  const asked = sa.composeAskAbout("la sainteté de", "c'est quoi ?", tpl, "explique-moi ce passage.");
+  const blank = sa.composeAskAbout("la sainteté de", "  ", tpl, "explique-moi ce passage.");
+  const huge = sa.composeAskAbout(long, "q".repeat(sa.QUOTED_QUESTION_MAX), tpl, "x");
+  check(
+    "seleção: pedido com citação; sem pergunta → pedido por omissão; nunca passa o limite",
+    asked === "À propos de « la sainteté de » : c'est quoi ?" &&
+      blank.endsWith(": explique-moi ce passage.") &&
+      huge.length <= sa.MAX_QUESTION_CHARS,
+  );
+  const area = { left: 0, top: 60, right: 400, bottom: 700 };
+  const size = { width: 160, height: 40 };
+  const under = sa.placeAskButton({ left: 100, top: 300, right: 300, bottom: 320 }, area, size, 52);
+  const nearEnd = sa.placeAskButton({ left: 100, top: 640, right: 300, bottom: 680 }, area, size, 52);
+  const right = sa.placeAskButton({ left: 330, top: 300, right: 395, bottom: 320 }, area, size, 52);
+  check(
+    "seleção: botão por baixo e centrado; sem espaço, por cima; nunca na faixa do fast scroller",
+    under!.below && under!.top === 330 && under!.left === 120 &&
+      !nearEnd!.below && nearEnd!.top === 640 - 10 - 40 &&
+      right!.left + size.width <= 400 - 52 &&
+      sa.placeAskButton({ left: 0, top: 800, right: 10, bottom: 820 }, area, size, 52) === null,
+  );
   store.deleteConversation("chat-net");
 }
 

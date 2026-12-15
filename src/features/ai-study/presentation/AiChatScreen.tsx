@@ -29,6 +29,8 @@ import { revealLatest } from "./revealLatest";
 import { useStickToBottom } from "./useStickToBottom";
 import { ConversationNav, useActiveExchange } from "./ConversationNav";
 import { FastScroller } from "./FastScroller";
+import { SelectionAsk } from "./SelectionAsk";
+import { composeAskAbout } from "../domain/selectionAsk";
 import type { VerseStudyAnswer, VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import {
@@ -318,6 +320,9 @@ export function AiChatScreen({
   const activeExchange = useActiveExchange(bodyRef, outline, anchors);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [scrubberShown, setScrubberShown] = useState(false);
+  /* « Demander à propos »: texto selecionado → citação na barra. */
+  const [selecting, setSelecting] = useState(false);
+  const [quote, setQuote] = useState<string | null>(null);
 
   /* Auto-scroll inteligente: segue a resposta só com o leitor na base. */
   const last = state.thread[state.thread.length - 1];
@@ -329,6 +334,7 @@ export function AiChatScreen({
   const resetStick = stick.reset;
   useEffect(() => {
     resetStick();
+    setQuote(null); /* a citação é da conversa anterior */
   }, [state.meta?.id, resetStick]);
 
   const meta = state.meta;
@@ -420,7 +426,7 @@ export function AiChatScreen({
           scroller={bodyRef}
           entries={outline}
           anchors={anchors}
-          enabled={active && !drawerOpen && !outlineOpen}
+          enabled={active && !drawerOpen && !outlineOpen && !selecting}
           onOpenOutline={() => setOutlineOpen(true)}
           onShownChange={setScrubberShown}
         />
@@ -432,7 +438,17 @@ export function AiChatScreen({
           visible={active && !drawerOpen}
           open={outlineOpen}
           onOpenChange={setOutlineOpen}
-          yielding={scrubberShown}
+          yielding={scrubberShown || selecting}
+        />
+        {/* Texto selecionado: « Demander à propos » por baixo da seleção. */}
+        <SelectionAsk
+          scroller={bodyRef}
+          enabled={active && !drawerOpen && !outlineOpen}
+          onActiveChange={setSelecting}
+          onAsk={(text) => {
+            if (generation.edit && scope) cancelEdit(scope);
+            setQuote(text);
+          }}
         />
         {/* « ↓ Nouvelle réponse »: o leitor subiu enquanto a resposta chega. */}
         <div className="ai-chat-jump-wrap">
@@ -451,9 +467,21 @@ export function AiChatScreen({
           className="ai-chat-composer"
           placeholder={t("aiChat.placeholder")}
           /* Versão do leitor: perfil de leitura das conversas novas. */
-          onSubmit={(question, editOf) =>
-            askChat(question, readBibleTextVersionPref(), service, editOf)
-          }
+          onSubmit={(question, editOf) => {
+            const asked =
+              quote && editOf == null
+                ? composeAskAbout(
+                    quote,
+                    question,
+                    t("aiChat.askAboutPrompt"),
+                    t("aiChat.askAboutDefault"),
+                  )
+                : question;
+            setQuote(null);
+            askChat(asked, readBibleTextVersionPref(), service, editOf);
+          }}
+          quote={quote}
+          onClearQuote={() => setQuote(null)}
           busy={generation.generating}
           onStop={() => {
             if (scope) stopGeneration(scope);
