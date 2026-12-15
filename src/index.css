@@ -16158,6 +16158,30 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   background: color-mix(in srgb, var(--yv-text, var(--text)) 13%, transparent);
 }
 
+/*
+ * « Continuer » (resposta cortada): ação principal — preenchida, ao lado
+ * da nota « Réponse interrompue » / « Réponse longue, coupée ici. ».
+ */
+.ai-study-retry.is-continue {
+  background: var(--yv-text, var(--text));
+  color: var(--yv-bg, var(--bg));
+  font-family: var(--font-ui);
+}
+
+.ai-study-retry.is-continue:hover {
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 85%, transparent);
+}
+
+.ai-study-cut {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.ai-study-cut .ai-study-muted {
+  margin: 0;
+}
+
 .ai-study-retry:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

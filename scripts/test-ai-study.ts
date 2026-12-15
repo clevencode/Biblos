@@ -954,5 +954,82 @@ check(
   );
 }
 
+/* ——— « Continuer » uma resposta cortada ——— */
+{
+  const { canContinue, joinContinuation } = await import("../src/features/ai-study/domain/studyIntent");
+  const text = { text: "Début" };
+  check(
+    "Continuer: longa (cortada no limite), parada a meio ou falha a meio",
+    canContinue({ status: "done", answer: { ...text, truncated: true } }) &&
+      canContinue({ status: "done", answer: { ...text, stopped: true } }) &&
+      canContinue({ status: "error", code: "network", answer: text }),
+  );
+  check(
+    "Continuer escondido: resposta completa, sem texto, a gerar, sem acesso",
+    !canContinue({ status: "done", answer: text }) &&
+      !canContinue({ status: "error", code: "network" }) &&
+      !canContinue({ status: "stopped" }) &&
+      !canContinue({ status: "streaming", answer: { ...text, truncated: true } }) &&
+      !canContinue({ status: "error", code: "forbidden", answer: text }) &&
+      !canContinue(undefined),
+  );
+  check(
+    "junção: a frase segue na mesma linha; bloco novo num parágrafo novo",
+    joinContinuation("Dieu a tant aimé", "le monde.") === "Dieu a tant aimé le monde." &&
+      joinContinuation("Fin.", "## Suite\n\nTexte") === "Fin.\n\n## Suite\n\nTexte" &&
+      joinContinuation("Liste :", "• un") === "Liste :\n\n• un" &&
+      joinContinuation("A", "\n\nB") === "A\n\nB" &&
+      joinContinuation("A ", "") === "A",
+  );
+
+  const { readStudyStream } = await import("../src/features/ai-study/domain/studyStream");
+  const cut = await readStudyStream(new Response('{"type":"delta","text":"Long"}\n{"type":"done","finish":"length"}\n'));
+  check("limite de tamanho: o servidor diz « length »", cut.done && cut.finish === "length");
+
+  const { runStudyExchange, setRetryTimeScale } = await import("../src/features/ai-study/presentation/studyExchange");
+  const before = { text: "Dieu a tant aimé", refs: [], truncated: true };
+  const seen: string[] = [];
+  const ok = await runStudyExchange(
+    "cont-1",
+    async ({ onText }) => {
+      onText?.("le monde (Jean 3.16).");
+      await new Promise((r) => setTimeout(r, 80));
+      return { text: "le monde (Jean 3.16).", refs: [], suggestions: ["Et après ?"], topic: "Autre" };
+    },
+    (p) => p.answer && seen.push(`${p.status}:${p.answer.text}`),
+    { continueFrom: before },
+  );
+  check(
+    "continuação junta-se à mesma resposta (streaming e fim), sem novo assunto",
+    seen.some((x) => x.startsWith("streaming:Dieu a tant aimé le monde")) &&
+      ok?.text === "Dieu a tant aimé le monde (Jean 3.16)." &&
+      !ok.truncated && !ok.topic && ok.suggestions?.[0] === "Et après ?" &&
+      ok.refs.some((r) => r.usfm === "JHN.3.16"),
+  );
+  const again = await runStudyExchange(
+    "cont-2",
+    async () => ({ text: "encore", refs: [], truncated: true }),
+    () => {},
+    { continueFrom: before },
+  );
+  check("continuação também longa: continua a oferecer « Continuer »", again?.truncated === true);
+  setRetryTimeScale(0);
+  let last: { status?: string; text?: string } = {};
+  await runStudyExchange(
+    "cont-3",
+    async () => {
+      throw new (await import("../src/features/ai-study/domain/types")).StudyServiceError("invalid");
+    },
+    (p) => (last = { status: p.status ?? last.status, text: p.answer?.text ?? last.text }),
+    { continueFrom: before },
+  );
+  setRetryTimeScale(1);
+  check("continuação falha sem texto novo: a resposta fica como estava + erro", last.status === "error" && last.text === "Dieu a tant aimé");
+
+  const { mockVerseStudyService } = await import("../src/features/ai-study/data/mockVerseStudyService");
+  const demo = await mockVerseStudyService.chat({ versionId: "s21" }, "q", { turns: [] }, { intent: "continue" });
+  check("demo: « Continuer » devolve uma suite", demo.text.includes("suite de la réponse"));
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

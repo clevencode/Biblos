@@ -19,6 +19,8 @@ export const LIMITS = Object.freeze({
   historyAnswerMax: 800,
   /* Chip « Paraphraser »: a análise anterior (última troca) segue inteira. */
   analysisMax: 4000,
+  /* « Continuer » : o fim da resposta cortada (a parte que a IA continua). */
+  continueMax: 6000,
   /* Resumo do nó anterior (≤ 3 linhas; cliente: SUMMARY_MAX_CHARS). */
   summaryMax: 420,
   /* Pedido de resumo: as trocas de um nó completo. */
@@ -305,15 +307,19 @@ export function sanitizeText(value) {
 
 /**
  * Trocas anteriores (perguntas + respostas), cortadas e com teto.
- * `lastAnswerMax`: teto próprio da última resposta (análise da paráfrase).
+ * `lastAnswerMax`: teto próprio da última resposta (análise da paráfrase);
+ * `tail`: dessa resposta fica o FIM (resposta cortada a continuar).
  */
-function parseHistory(raw, max, lastAnswerMax = LIMITS.historyAnswerMax) {
+function parseHistory(raw, max, lastAnswerMax = LIMITS.historyAnswerMax, tail = false) {
   const turns = (Array.isArray(raw) ? raw : [])
     .filter((turn) => turn && typeof turn.question === "string" && typeof turn.answer === "string")
-    .map((turn) => ({
-      question: sanitizeText(turn.question).slice(0, LIMITS.questionMax),
-      answer: sanitizeText(turn.answer).slice(0, lastAnswerMax),
-    }))
+    .map((turn) => {
+      const answer = sanitizeText(turn.answer);
+      return {
+        question: sanitizeText(turn.question).slice(0, LIMITS.questionMax),
+        answer: tail ? answer.slice(-lastAnswerMax) : answer.slice(0, lastAnswerMax),
+      };
+    })
     .filter((turn) => turn.question && turn.answer)
     .slice(-max);
   return turns.map((turn, index) =>
@@ -328,7 +334,13 @@ function parseHistory(raw, max, lastAnswerMax = LIMITS.historyAnswerMax) {
  * prompt vem dos modelos abaixo (fixos, com a passagem validada) — o texto do
  * cliente nunca vira instrução.
  */
-export const STUDY_INTENTS = Object.freeze(["explain", "paraphrase", "explain_paraphrase"]);
+export const STUDY_INTENTS = Object.freeze(["explain", "paraphrase", "explain_paraphrase", "continue"]);
+
+/**
+ * « Continuer » : a última troca do histórico é a resposta cortada (tamanho,
+ * paragem, rede); a IA continua-a — o cliente junta o texto à mesma troca.
+ */
+export const CONTINUE_PROMPT = `Ta réponse précédente a été coupée avant la fin. Continue-la exactement là où elle s'arrête, même au milieu d'une phrase : ne répète rien, ne résume pas, pas d'introduction ni de transition, aucune marque [[sujet: …]]. Garde la même langue, le même ton et la même mise en forme. Si elle était en fait complète, écris seulement la ligne des suites.`;
 
 /** Idioma da resposta guiada (o da app: fr ou ht). */
 const LANGUAGE_NAMES = Object.freeze({ fr: "français", ht: "créole haïtien" });
@@ -344,6 +356,7 @@ const PARAPHRASE_STEP = (language) => `Termine par une paraphrase fidèle du ver
  * @param {{ intent: string, reference: string, verseText?: string, lang?: string }} input
  */
 export function intentPrompt({ intent, reference, verseText, lang }) {
+  if (intent === "continue") return CONTINUE_PROMPT;
   const language = LANGUAGE_NAMES[lang] ?? LANGUAGE_NAMES.fr;
   if (intent === "paraphrase") {
     return `En te basant sur l'explication que tu viens de donner de ${reference}, écris une paraphrase fidèle du verset.
@@ -368,6 +381,11 @@ Réponds en ${language}.`;
 function parseIntent(raw, { reference, verseText, history }) {
   if (raw === undefined || raw === null || raw === "") return null;
   if (!STUDY_INTENTS.includes(raw)) throw new StudyInputError("Type de demande inconnu.");
+  /* Continuar vale em qualquer conversa (Étude ou IA), com a resposta cortada. */
+  if (raw === "continue") {
+    if (!history.length) throw new StudyInputError("Aucune réponse à continuer.");
+    return raw;
+  }
   const intent = raw === "paraphrase" && !history.length ? "explain_paraphrase" : raw;
   if (!reference || (intent !== "paraphrase" && !verseText)) {
     throw new StudyInputError("Sélectionnez un verset pour cette demande.");
@@ -460,7 +478,12 @@ export function parseStudyInput(body) {
   const history = parseHistory(
     body.history,
     LIMITS.historyTurns,
-    body.intent === "paraphrase" ? LIMITS.analysisMax : LIMITS.historyAnswerMax,
+    body.intent === "paraphrase"
+      ? LIMITS.analysisMax
+      : body.intent === "continue"
+        ? LIMITS.continueMax
+        : LIMITS.historyAnswerMax,
+    body.intent === "continue",
   );
   const summary = parseSummary(body.summary);
   const intent = parseIntent(body.intent, { reference: ref, verseText: text, history });

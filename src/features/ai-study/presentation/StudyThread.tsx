@@ -32,7 +32,11 @@ import type {
   StudyTurn,
   VerseStudyAnswer,
 } from "../domain/types";
-import { isStudyIntent, type StudyIntent } from "../domain/studyIntent";
+import {
+  canContinue,
+  isStudyIntent,
+  type StudyIntent,
+} from "../domain/studyIntent";
 import { cleanSuggestions } from "../domain/memoryTags";
 import type { StudyExchangeRecord } from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
@@ -69,6 +73,8 @@ export type Exchange = {
   retryAt?: number;
   /** Pedido guiado (chips): « Réessayer » repete-o igual. */
   intent?: StudyIntent;
+  /** « Continuer » em curso: o texto já escrito fica e a suite junta-se. */
+  continuing?: boolean;
 };
 
 /** Mensagem por tipo de falha (FR/HT). */
@@ -252,6 +258,11 @@ type Props = {
   onRetry: (exchange: Exchange) => void;
   /** « Modifier » na pergunta: leva-a para a barra, para reenviar. */
   onEdit: (exchange: Exchange) => void;
+  /**
+   * « Continuer » na última resposta cortada (longa, parada ou falha a
+   * meio): a suite junta-se à mesma resposta.
+   */
+  onContinue?: (exchange: Exchange) => void;
   /** Prefixo dos ids das âncoras das perguntas (sumário / barra lateral). */
   anchors?: string;
   /** Versão bíblica da conversa (pré-visualização e rodapé da resposta). */
@@ -285,7 +296,8 @@ function FollowUps({
   leadChip?: FollowUpChip | null;
 }) {
   const { t } = useUiLocale();
-  const complete = last?.status === "done" && last.answer && !last.answer.stopped;
+  const complete =
+    last?.status === "done" && last.answer && !last.answer.stopped && !last.answer.truncated;
   if (!complete) return null;
   /* Já parafraseado (ou com a fixa): a sugestão de parafrasear sai. */
   const paraphrased =
@@ -421,11 +433,23 @@ function QuestionPill({
 
 const ExchangeItem = memo(
   forwardRef<HTMLLIElement, ItemProps>(function ExchangeItem(
-    { item, latest, anchors, versionId, onOpenRef, onRetry, onEdit },
+    { item, latest, anchors, versionId, onOpenRef, onRetry, onEdit, onContinue },
     ref,
   ) {
     const { t } = useUiLocale();
     const answer = item.answer;
+    /* Só na última troca: continuar uma antiga baralharia a conversa. */
+    const continueButton =
+      latest && onContinue && canContinue(item) ? (
+        <button
+          type="button"
+          className="ai-study-retry is-continue"
+          onClick={() => onContinue(item)}
+        >
+          <YvIcon name="play_arrow" opsz={20} />
+          {t("study.ai.continue")}
+        </button>
+      ) : null;
     const streaming = item.status === "streaming";
 
     /* Texto com as referências citadas clicáveis (→ Bíblia, direto). */
@@ -480,7 +504,7 @@ const ExchangeItem = memo(
             })}
             {item.status === "pending" ? (
               <p className="ai-study-muted ai-study-status" role="status">
-                {t("study.ai.retrying")}
+                {t(item.continuing ? "study.ai.continuing" : "study.ai.retrying")}
               </p>
             ) : streaming && item.slow ? (
               <p className="ai-study-muted ai-study-status" role="status">
@@ -503,9 +527,18 @@ const ExchangeItem = memo(
                     {t("study.ai.retry")}
                   </button>
                 )}
+                {continueButton}
               </div>
             ) : answer.stopped ? (
-              <p className="ai-study-muted ai-study-stopped">{t("study.ai.stopped")}</p>
+              <div className="ai-study-cut">
+                <p className="ai-study-muted ai-study-stopped">{t("study.ai.stopped")}</p>
+                {continueButton}
+              </div>
+            ) : item.status === "done" && answer.truncated ? (
+              <div className="ai-study-cut">
+                <p className="ai-study-muted ai-study-stopped">{t("study.ai.truncated")}</p>
+                {continueButton}
+              </div>
             ) : null}
             {item.status === "done" && answer.refs.length ? (
               <ul className="ai-study-refs">
@@ -576,6 +609,7 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
       trailingDivider,
       onSuggest,
       leadChip,
+      onContinue,
     },
     lastRef,
   ) {
@@ -609,6 +643,7 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
                 onOpenRef={openRef}
                 onRetry={onRetry}
                 onEdit={onEdit}
+                onContinue={onContinue}
               />
             </Fragment>
           );

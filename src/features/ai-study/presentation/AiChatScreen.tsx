@@ -43,12 +43,19 @@ import {
   removeExchange,
   subscribeConversations,
   truncateConversation,
+  updateExchange,
   type ConversationMeta,
   type StudyConversation,
 } from "../data/conversationStore";
 import { StudyAskBar } from "./StudyAskBar";
 import { runStudyExchange } from "./studyExchange";
-import { afterAnswer, contextFor, useNodeDividers } from "./contextFlow";
+import {
+  afterAnswer,
+  contextFor,
+  continueWindow,
+  storedExchangeRef,
+  useNodeDividers,
+} from "./contextFlow";
 import {
   cancelEdit,
   startEdit,
@@ -227,6 +234,41 @@ function retryChat(failed: Exchange, service: VerseStudyService) {
   );
 }
 
+/**
+ * « Continuer » a última resposta cortada: a suite junta-se à MESMA troca
+ * (sem pergunta nova), com a conversa como contexto.
+ */
+function continueChat(item: Exchange, service: VerseStudyService) {
+  const meta = chat.meta;
+  const from = item.answer;
+  if (!meta || !from?.text) return;
+  const window = continueWindow(meta.id, item, chat.thread);
+  const record = storedExchangeRef(meta.id, item.key);
+  settle(meta.id, item.id, {
+    status: "pending",
+    continuing: true,
+    code: undefined,
+    retryAt: undefined,
+    wait: undefined,
+  });
+  if (record) updateExchange(meta.id, record.key, { status: "pending", answer: from });
+  void runStudyExchange(
+    meta.id,
+    (options) =>
+      service.chat(
+        {
+          ...(isPassageConversation(meta) ? { reference: meta.reference } : {}),
+          versionId: meta.versionId,
+        },
+        item.question,
+        window,
+        { ...options, intent: "continue" },
+      ),
+    (patch) => settle(meta.id, item.id, patch),
+    { record, continueFrom: from },
+  ).then((answer) => afterAnswer(meta.id, record?.key, answer, service));
+}
+
 type PassageConversation = Pick<
   StudyConversation,
   "bookId" | "chapterId" | "verses" | "versionId"
@@ -403,6 +445,7 @@ export function AiChatScreen({
                 dividers={nodes.dividers}
                 trailingDivider={nodes.trailingDivider}
                 onRetry={(failed) => retryChat(failed, service)}
+                onContinue={(item) => continueChat(item, service)}
                 /* Pill sugerida pela IA no fim da resposta → pergunta nova. */
                 onSuggest={(question) =>
                   askChat(question, readBibleTextVersionPref(), service)

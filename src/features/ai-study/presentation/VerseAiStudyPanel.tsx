@@ -28,11 +28,18 @@ import {
   removeExchange,
   subscribeConversations,
   truncateConversation,
+  updateExchange,
   type ConversationMeta,
 } from "../data/conversationStore";
 import { cancelEdit, startEdit, stopGeneration } from "../data/studyGeneration";
 import { runStudyExchange } from "./studyExchange";
-import { afterAnswer, contextFor, useNodeDividers } from "./contextFlow";
+import {
+  afterAnswer,
+  contextFor,
+  continueWindow,
+  storedExchangeRef,
+  useNodeDividers,
+} from "./contextFlow";
 import { revealLatest } from "./revealLatest";
 import {
   StudyThread,
@@ -193,6 +200,33 @@ export function VerseAiStudyPanel({
     truncateConversation(scope, keepRecords);
   }
 
+  /**
+   * « Continuer »: a suite junta-se à MESMA troca (sem pergunta nova); no
+   * histórico fica « em curso » com o texto já escrito até acabar.
+   */
+  function continueAnswer(item: Exchange) {
+    const from = item.answer;
+    if (!from?.text) return;
+    const current = readSession(scope)?.thread ?? thread;
+    const window = continueWindow(scope, item, current);
+    const record = storedExchangeRef(scope, item.key);
+    settleExchange(scope, item.id, {
+      status: "pending",
+      continuing: true,
+      code: undefined,
+      retryAt: undefined,
+      wait: undefined,
+    });
+    if (record) updateExchange(scope, record.key, { status: "pending", answer: from });
+    void runStudyExchange(
+      scope,
+      (options) =>
+        service.ask(request, item.question, window, { ...options, intent: "continue" }),
+      (patch) => settleExchange(scope, item.id, patch),
+      { record, continueFrom: from },
+    ).then((answer) => afterAnswer(scope, record?.key, answer, service));
+  }
+
   /** Rótulo da pergunta guiada no fio (o prompt completo é do servidor). */
   function intentQuestion(intent: StudyIntent): string {
     const ref = studyReferenceLabel(request);
@@ -336,6 +370,7 @@ export function VerseAiStudyPanel({
               : null
           }
           onSuggest={(question) => ask(question)}
+          onContinue={continueAnswer}
         />
       ) : (
         <p className="ai-study-muted">{t("study.ai.empty")}</p>

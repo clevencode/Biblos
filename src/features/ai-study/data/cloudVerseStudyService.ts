@@ -31,7 +31,7 @@ import { buildReaderProfile } from "./readerProfile";
 import { readAiPersonalization } from "./conversationStore";
 import { answerFromText } from "../domain/answerText";
 import { readStudyStream } from "../domain/studyStream";
-import type { StudyIntent } from "../domain/studyIntent";
+import type { StudyRequestIntent } from "../domain/studyIntent";
 import { readUiLocaleFromPrefs } from "../../../i18n/uiLocale";
 import { NODE_MAX_MESSAGES, SUMMARY_MAX_CHARS, cleanSummary } from "../domain/contextNodes";
 
@@ -71,6 +71,8 @@ const HISTORY_TURNS = NODE_MAX_MESSAGES - 1;
 const HISTORY_ANSWER_MAX = 800;
 /** Paráfrase: a análise que a precede segue inteira (espelha LIMITS.analysisMax). */
 const ANALYSIS_MAX = 4000;
+/** « Continuer » : o fim da resposta cortada (espelha LIMITS.continueMax). */
+const CONTINUE_MAX = 6000;
 
 /** Passagem enviado com a pergunta (nada na conversa geral). */
 type StudyPassage = {
@@ -79,17 +81,22 @@ type StudyPassage = {
   versionId: string;
 };
 
-function turnsBody(turns: readonly StudyTurn[], intent?: StudyIntent) {
+function turnsBody(turns: readonly StudyTurn[], intent?: StudyRequestIntent) {
   const kept = turns.slice(-HISTORY_TURNS);
-  return kept.map((turn, index) => ({
-    question: turn.question.slice(0, QUESTION_MAX),
-    answer: turn.answer.slice(
-      0,
-      intent === "paraphrase" && index === kept.length - 1
-        ? ANALYSIS_MAX
-        : HISTORY_ANSWER_MAX,
-    ),
-  }));
+  return kept.map((turn, index) => {
+    const last = index === kept.length - 1;
+    return {
+      question: turn.question.slice(0, QUESTION_MAX),
+      /* Continuar: vai o FIM da resposta cortada (onde a IA retoma). */
+      answer:
+        last && intent === "continue"
+          ? turn.answer.slice(-CONTINUE_MAX)
+          : turn.answer.slice(
+              0,
+              last && intent === "paraphrase" ? ANALYSIS_MAX : HISTORY_ANSWER_MAX,
+            ),
+    };
+  });
 }
 
 /**
@@ -100,7 +107,7 @@ function turnsBody(turns: readonly StudyTurn[], intent?: StudyIntent) {
 function conversationBody(
   question: string,
   window: StudyContextWindow,
-  intent?: StudyIntent,
+  intent?: StudyRequestIntent,
 ) {
   return {
     question: question.trim().slice(0, QUESTION_MAX),
@@ -200,7 +207,7 @@ async function postStudy(
 
     if (!response.ok) throw await errorFromResponse(response);
 
-    let result: { raw: string; done: boolean };
+    let result: Awaited<ReturnType<typeof readStudyStream>>;
     try {
       result = await readStudyStream(response, onText, () => {
         touch();
@@ -209,10 +216,12 @@ async function postStudy(
     } catch (error) {
       return fail(error);
     }
-    const { raw, done } = result;
+    const { raw, done, finish } = result;
 
     const answer = answerFromText(raw, !done);
     if (!answer.text) throw new StudyServiceError("failed");
+    /* Limite de tamanho atingido: a resposta não acabou → « Continuer ». */
+    if (done && finish === "length") answer.truncated = true;
     /* Carga conceitual gerida pela IA: assunto novo → nó de contexto limpo. */
     const topic = done ? readTopicTag(raw) : null;
     if (topic) answer.topic = topic;

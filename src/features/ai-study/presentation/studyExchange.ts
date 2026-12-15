@@ -19,6 +19,10 @@
  * Sem texto novo durante SLOW_MS: `slow` (« Cela prend plus de temps… »).
  * Com `record`, a troca (já gravada no pedido como « pending ») é completada
  * no histórico com o mesmo resultado. Devolve a resposta (ou null).
+ *
+ * « Continuer » (`continueFrom` = resposta cortada): o texto novo junta-se
+ * ao já escrito na MESMA troca — no streaming, no fim, ao parar e se falhar
+ * (falha sem texto novo → fica a resposta como estava, com o erro).
  */
 import {
   StudyServiceError,
@@ -29,6 +33,7 @@ import {
 } from "../domain/types";
 import { answerFromText, normalizeAnswerText } from "../domain/answerText";
 import { isOffline, retryDelay, waitForOnline } from "../domain/retryPolicy";
+import { joinContinuation } from "../domain/studyIntent";
 import {
   beginGeneration,
   endGeneration,
@@ -52,7 +57,25 @@ type RunOptions = {
   keep?: VerseStudyAnswer;
   /** Pergunta: se o pedido falhar, volta ao campo da barra. */
   question?: string;
+  /** Resposta cortada a continuar: o texto novo junta-se a ela. */
+  continueFrom?: VerseStudyAnswer;
 };
+
+/** Continuação concluída → resposta única (citações de todo o texto). */
+function continuedAnswer(
+  before: VerseStudyAnswer,
+  after: VerseStudyAnswer,
+): VerseStudyAnswer {
+  const joined = answerFromText(
+    joinContinuation(before.text, after.text),
+    Boolean(after.stopped),
+  );
+  return {
+    ...joined,
+    ...(after.suggestions?.length ? { suggestions: after.suggestions } : {}),
+    ...(after.truncated ? { truncated: true } : {}),
+  };
+}
 
 /** Escala das esperas entre tentativas (1 na app; testes encurtam-na). */
 let retryTimeScale = 1;
@@ -79,8 +102,13 @@ export async function runStudyExchange(
   scope: string,
   call: (options: StudyStreamOptions) => Promise<VerseStudyAnswer>,
   update: (patch: Partial<Exchange>) => void,
-  { record, keep, question }: RunOptions = {},
+  { record, keep, question, continueFrom }: RunOptions = {},
 ): Promise<VerseStudyAnswer | null> {
+  /** Texto a mostrar: o já escrito (se continuar) + o que chega. */
+  const shown = (text: string) =>
+    continueFrom ? joinContinuation(continueFrom.text, text) : text;
+  /* Continuar: o texto já escrito fica até chegar o novo. */
+  if (continueFrom) keep = continueFrom;
   /* Ecrã primeiro, histórico a seguir (já coincide com o ecrã). */
   const persist = (patch: Parameters<typeof updateExchange>[2]) => {
     if (record) updateExchange(record.conversationId, record.key, patch);
@@ -100,7 +128,7 @@ export async function runStudyExchange(
     update({
       status: "streaming",
       slow: false,
-      answer: { text: normalizeAnswerText(text), refs: [] },
+      answer: { text: normalizeAnswerText(shown(text)), refs: [] },
     }),
   );
   const options: StudyStreamOptions = {
@@ -124,7 +152,13 @@ export async function runStudyExchange(
   /** Texto que fica no ecrã quando a geração acaba sem resposta completa. */
   const partial = (): VerseStudyAnswer | undefined => {
     const fromRaw = answerFromText(raw, true);
-    if (fromRaw.text) return fromRaw;
+    if (fromRaw.text) {
+      return continueFrom
+        ? answerFromText(joinContinuation(continueFrom.text, fromRaw.text), true)
+        : fromRaw;
+    }
+    /* Continuação sem texto novo: a resposta fica como estava. */
+    if (continueFrom) return continueFrom;
     return keep?.text ? { ...keep, stopped: true } : undefined;
   };
 
@@ -171,7 +205,9 @@ export async function runStudyExchange(
       }
     }
     frame.cancel();
-    update({ status: "done", slow: false, answer });
+    /* Continuação: nunca abre um assunto novo (o nó é o da pergunta). */
+    if (continueFrom) answer = continuedAnswer(continueFrom, answer);
+    update({ status: "done", slow: false, continuing: false, answer });
     persist({ answer });
     return answer;
   } catch (error) {
@@ -179,7 +215,7 @@ export async function runStudyExchange(
     const kept = partial();
     if (signal.aborted) {
       if (kept) {
-        update({ status: "done", slow: false, answer: kept });
+        update({ status: "done", slow: false, continuing: false, answer: kept });
         persist({ answer: kept });
         return kept;
       }
@@ -202,6 +238,7 @@ export async function runStudyExchange(
       status: "error",
       code,
       slow: false,
+      continuing: false,
       wait: undefined,
       answer: kept,
       ...(retryAt ? { retryAt } : {}),

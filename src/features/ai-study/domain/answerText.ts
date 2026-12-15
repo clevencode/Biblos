@@ -11,8 +11,8 @@ import { citationRefs } from "./citations";
 import { stripMemoryTags } from "./memoryTags";
 import type { VerseStudyAnswer } from "./types";
 
-/** Teto da resposta guardada (estudo longo cabe com folga). */
-export const ANSWER_TEXT_MAX = 9000;
+/** Teto da resposta guardada (estudo longo + continuações cabem com folga). */
+export const ANSWER_TEXT_MAX = 20000;
 /** Chips de referência por resposta. */
 const REF_CHIPS_MAX = 5;
 

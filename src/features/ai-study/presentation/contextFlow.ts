@@ -49,6 +49,37 @@ export function contextFor(
 }
 
 /**
+ * « Continuer » a troca `item` (a última, com resposta cortada): a janela
+ * das trocas anteriores + a própria troca, com o texto já escrito como
+ * última resposta (o servidor continua-a a partir do fim).
+ */
+export function continueWindow(
+  conversationId: string,
+  item: Exchange,
+  thread: readonly Exchange[],
+): StudyContextWindow {
+  const base = contextFor(
+    conversationId,
+    item.key,
+    thread.filter((other) => other.id !== item.id),
+  );
+  const cut = { question: item.question, answer: item.answer?.text ?? "" };
+  /* Trocas antigas sem chave entram na janela: sem repetir a cortada. */
+  const turns = base.turns.filter(
+    (turn) => turn.question !== cut.question || turn.answer !== cut.answer,
+  );
+  return { ...base, turns: [...turns, cut] };
+}
+
+/** Troca gravada no histórico (as antigas sem chave não se atualizam). */
+export function storedExchangeRef(conversationId: string, key: string | undefined) {
+  const stored = key ? getConversation(conversationId) : null;
+  return key && stored?.exchanges.some((exchange) => exchange.key === key)
+    ? { conversationId, key }
+    : undefined;
+}
+
+/**
  * Fim de uma resposta gravada: a IA gere a carga conceitual sozinha — assunto
  * novo (`answer.topic`) abre um nó limpo; nó cheio pede o resumo.
  */

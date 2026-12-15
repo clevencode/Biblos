@@ -1,4 +1,4 @@
-import type { StudyIntent } from "./studyIntent";
+import type { StudyIntent, StudyRequestIntent } from "./studyIntent";
 
 /**
  * Conversa com a IA sobre a seleção — contrato da UI. O serviço mock
@@ -27,6 +27,8 @@ export type VerseStudyAnswer = {
   topic?: string;
   /** Perguntas de seguimento sugeridas pela IA (`[[suites: …]]`): pills. */
   suggestions?: string[];
+  /** Cortada no limite de tamanho (« Continuer » gera a suite). */
+  truncated?: boolean;
 };
 
 /**
@@ -37,7 +39,7 @@ export type StudyStreamOptions = {
   signal?: AbortSignal;
   onText?: (text: string) => void;
   /** Pedido guiado (chips): o servidor monta o prompt a partir do modelo. */
-  intent?: StudyIntent;
+  intent?: StudyRequestIntent;
   /** O servidor deu sinal de vida (texto ou « ping » enquanto raciocina). */
   onActivity?: () => void;
 };

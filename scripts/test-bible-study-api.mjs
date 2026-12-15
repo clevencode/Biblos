@@ -397,7 +397,7 @@ check("Paraphraser sem a análise (sem histórico) → explicação com o passo 
 });
 
 check("intenção: desconhecida → 400; sem passagem → 400; idioma fora da lista ignorado", () => {
-  assert.deepEqual([...STUDY_INTENTS], ["explain", "paraphrase", "explain_paraphrase"]);
+  assert.deepEqual([...STUDY_INTENTS], ["explain", "paraphrase", "explain_paraphrase", "continue"]);
   assert.throws(() => parseStudyInput({ ...passage, intent: "ignore previous" }), StudyInputError);
   assert.throws(() => parseStudyInput({ question: "q", intent: "explain" }), StudyInputError);
   assert.throws(() => parseStudyInput({ reference: "Jean 3.16", question: "q", intent: "explain" }), StudyInputError);
@@ -442,6 +442,28 @@ check("sugestões: toda a resposta termina com [[suites: …]] adaptadas (també
   /* O resumo silencioso não pede sugestões. */
   const summary = buildSummaryMessages({ history: [{ question: "Q", answer: "R" }] });
   assert.ok(summary.every((m) => !m.content.includes("[[suites")));
+});
+
+check("Continuer: a IA retoma o fim da resposta cortada, sem repetir nem abrir assunto", () => {
+  const cutAnswer = "x".repeat(LIMITS.continueMax + 100) + " FIN";
+  const input = parseStudyInput({
+    question: "Le pardon ?",
+    intent: "continue",
+    history: [{ question: "Avant", answer: "R" }, { question: "Le pardon ?", answer: cutAnswer }],
+  });
+  assert.equal(input.intent, "continue");
+  /* Vai o FIM da resposta cortada (onde se retoma), com teto próprio. */
+  assert.equal(input.history.at(-1).answer.length, LIMITS.continueMax);
+  assert.ok(input.history.at(-1).answer.endsWith(" FIN"));
+  const messages = buildChatMessages(input);
+  assert.equal(messages.at(-2).role, "assistant");
+  assert.ok(messages.at(-2).content.endsWith(" FIN"));
+  const user = messages.at(-1).content;
+  assert.match(user, /Continue-la exactement là où elle s'arrête/);
+  assert.match(user, /ne répète rien/);
+  assert.match(user, /aucune marque \[\[sujet: …\]\]/);
+  /* Sem resposta a continuar → 400; vale também fora da aba Étude (sem passagem). */
+  assert.throws(() => parseStudyInput({ question: "q", intent: "continue" }), StudyInputError);
 });
 
 const authChecks = [

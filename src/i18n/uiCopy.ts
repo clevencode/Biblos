@@ -432,6 +432,9 @@ export type UiCopyKey =
   | "study.ai.chip.paraphrase"
   | "study.ai.chip.paraphraseQuestion"
   | "study.ai.followUps"
+  | "study.ai.continue"
+  | "study.ai.continuing"
+  | "study.ai.truncated"
   | "study.ai.stop"
   | "study.ai.stopped"
   | "study.ai.retrying"
@@ -978,6 +981,9 @@ const FR: Dict = {
   "study.ai.chip.paraphrase": "Paraphraser",
   "study.ai.chip.paraphraseQuestion": "Paraphraser {ref}",
   "study.ai.followUps": "Suggestions",
+  "study.ai.continue": "Continuer",
+  "study.ai.continuing": "Suite de la réponse…",
+  "study.ai.truncated": "Réponse longue, coupée ici.",
   "study.ai.stop": "Arrêter la réponse",
   "study.ai.stopped": "Réponse interrompue.",
   "study.ai.retrying": "Nouvelle tentative…",
@@ -1525,6 +1531,9 @@ const HT: Dict = {
   "study.ai.chip.paraphrase": "Parafraze",
   "study.ai.chip.paraphraseQuestion": "Parafraze {ref}",
   "study.ai.followUps": "Sijesyon",
+  "study.ai.continue": "Kontinye",
+  "study.ai.continuing": "Rès repons lan ap vini…",
+  "study.ai.truncated": "Repons lan long, li koupe la a.",
   "study.ai.stop": "Kanpe repons lan",
   "study.ai.stopped": "Repons lan kanpe.",
   "study.ai.retrying": "N ap eseye ankò…",

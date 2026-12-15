@@ -10,7 +10,7 @@ import { StudyServiceError } from "./types";
 type StreamEvent =
   | { type: "ping" }
   | { type: "delta"; text: string }
-  | { type: "done" }
+  | { type: "done"; finish?: string | null }
   | { type: "error"; error?: string };
 
 function parseEvent(line: string): StreamEvent | null {
@@ -27,16 +27,18 @@ function parseEvent(line: string): StreamEvent | null {
  * @param onText texto acumulado (bruto) a cada pedaço
  * @param onBytes chamado a cada pedaço recebido — texto ou « ping » (timeout
  *   de inatividade e aviso de demora)
- * @returns texto completo e se o servidor terminou com « done » (sem ele, a
- *   resposta foi cortada: o chamador marca-a como interrompida)
+ * @returns texto completo, se o servidor terminou com « done » (sem ele, a
+ *   resposta foi cortada: o chamador marca-a como interrompida) e o motivo
+ *   do fim (`length` = limite de tamanho → « Continuer »)
  */
 export async function readStudyStream(
   response: Response,
   onText?: (text: string) => void,
   onBytes?: () => void,
-): Promise<{ raw: string; done: boolean }> {
+): Promise<{ raw: string; done: boolean; finish?: string }> {
   let raw = "";
   let done = false;
+  let finish: string | undefined;
   const handle = (line: string) => {
     const event = parseEvent(line);
     if (!event) return;
@@ -45,6 +47,7 @@ export async function readStudyStream(
       onText?.(raw);
     } else if (event.type === "done") {
       done = true;
+      if (typeof event.finish === "string") finish = event.finish;
     } else if (event.type === "error") {
       throw new StudyServiceError("failed", event.error);
     }
@@ -53,7 +56,7 @@ export async function readStudyStream(
   const reader = response.body?.getReader();
   if (!reader) {
     (await response.text()).split("\n").forEach(handle);
-    return { raw, done };
+    return { raw, done, ...(finish ? { finish } : {}) };
   }
   const decoder = new TextDecoder();
   let buffer = "";
@@ -67,5 +70,5 @@ export async function readStudyStream(
     lines.forEach(handle);
   }
   handle(buffer + decoder.decode());
-  return { raw, done };
+  return { raw, done, ...(finish ? { finish } : {}) };
 }

@@ -117,6 +117,13 @@ export function mockStudyAnswer(
 /** Sugestões de demonstração (no real, a IA adapta-as à resposta). */
 const MOCK_SUGGESTIONS = ["Que veut dire ce mot ?", "Un passage lié ?", "Étude approfondie"];
 
+/** « Continuer » (demonstração): a suite que se junta à resposta cortada. */
+const MOCK_CONTINUATION: VerseStudyAnswer = {
+  text: "… et la suite de la réponse s’affichera ici, à la place exacte de la coupure. (Démonstration.)",
+  refs: [],
+  suggestions: MOCK_SUGGESTIONS,
+};
+
 /** Chips (demonstração): o formato da resposta guiada, sem conteúdo real. */
 export function mockIntentAnswer(
   request: VerseStudyRequest,
@@ -148,13 +155,19 @@ import { localSummary } from "../domain/contextNodes";
 export const mockVerseStudyService: VerseStudyService = {
   demo: true,
   async ask(request, question, _context, options) {
-    const answer = options?.intent
-      ? mockIntentAnswer(request, options.intent)
-      : mockStudyAnswer(request, question);
+    const intent = options?.intent;
+    const answer =
+      intent === "continue"
+        ? MOCK_CONTINUATION
+        : intent
+          ? mockIntentAnswer(request, intent)
+          : mockStudyAnswer(request, question);
     return streamMock(answer, options);
   },
   async chat(_context, question, _window, options) {
-    return streamMock(mockChatAnswer(question), options);
+    const answer =
+      options?.intent === "continue" ? MOCK_CONTINUATION : mockChatAnswer(question);
+    return streamMock(answer, options);
   },
   /* Demonstração: resumo local (as perguntas do nó). */
   async summarize(turns) {

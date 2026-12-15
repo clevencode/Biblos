@@ -55,3 +55,38 @@ export function paraphraseIntent(
     ? "paraphrase"
     : "explain_paraphrase";
 }
+
+/** Pedido ao servidor: as intenções dos chips + « continuar » uma resposta. */
+export type StudyRequestIntent = StudyIntent | "continue";
+
+/** Troca vista pelo botão « Continuer ». */
+type ContinueExchange = {
+  status: string;
+  code?: string;
+  answer?: { text: string; stopped?: boolean; truncated?: boolean };
+};
+
+/**
+ * « Continuer » (só na última troca, com texto já escrito): resposta cortada
+ * por ser longa, parada pelo leitor a meio, ou interrompida por uma falha
+ * (rede, servidor) — nunca sem acesso.
+ */
+export function canContinue(item: ContinueExchange | undefined): boolean {
+  if (!item?.answer?.text) return false;
+  if (item.status === "done") return Boolean(item.answer.truncated || item.answer.stopped);
+  return item.status === "error" && item.code !== "forbidden";
+}
+
+/**
+ * Texto já escrito + continuação: a mesma frase segue na mesma linha; um
+ * bloco novo (intertítulo, lista, citação) começa noutro parágrafo.
+ */
+export function joinContinuation(before: string, after: string): string {
+  const head = before.replace(/\s+$/u, "");
+  const tail = after.replace(/^[ \t]+/u, "");
+  if (!head) return tail;
+  if (!tail) return head;
+  if (/^\n/u.test(tail)) return head + tail;
+  if (/^(#{1,6}\s|[•>*-]\s)/u.test(tail)) return `${head}\n\n${tail}`;
+  return `${head} ${tail}`;
+}
