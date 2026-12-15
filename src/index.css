@@ -19925,15 +19925,24 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
  * superfície e pressão dos botões redondos da navbar; abaixo da navbar e dos
  * painéis (o menu aberto passa por cima). */
 .ai-fab {
+  /* Tokens próprios: o botão vive fora da navbar (.mode-tabs), por isso não
+     herda os dela — mesmos valores: superfície dos botões redondos
+     (--surface + --text, em ambos os temas), 50px, folga de 22px. */
+  --ai-fab-size: 50px;
+  --ai-fab-float-gap: 22px;
+  --ai-fab-bg: var(--surface);
+  --ai-fab-fg: var(--text);
+  --ai-fab-hover: color-mix(in srgb, var(--ai-fab-bg) 88%, var(--ai-fab-fg) 12%);
+  --ai-fab-press: color-mix(in srgb, var(--ai-fab-fg) 14%, var(--ai-fab-bg));
   position: fixed;
   right: max(var(--bible-chrome-inset-x, 14px), env(safe-area-inset-right, 0px));
   bottom: calc(
-    var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px) +
-      2 * (var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px))
+    var(--ai-fab-float-gap) + env(safe-area-inset-bottom, 0px) +
+      2 * (var(--ai-fab-size) + var(--bible-bottom-gap, 14px))
   );
   z-index: calc(var(--bible-z-popover, 40) - 1);
-  width: var(--mode-tabs-hub-size, 50px);
-  height: var(--mode-tabs-hub-size, 50px);
+  width: var(--ai-fab-size);
+  height: var(--ai-fab-size);
   margin: 0;
   padding: 0;
   border: 0;
@@ -19942,8 +19951,8 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
   place-items: center;
   appearance: none;
   -webkit-appearance: none;
-  background: var(--mode-tabs-hub-bg);
-  color: var(--mode-tabs-hub-fg);
+  background: var(--ai-fab-bg);
+  color: var(--ai-fab-fg);
   font-size: 1.3rem;
   cursor: pointer;
   /* Flutua sobre texto de qualquer secção: sombra curta separa-o do fundo. */
@@ -19955,8 +19964,8 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
      gestos. */
   scroll-margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     calc(
-      env(safe-area-inset-bottom, 0px) + var(--mode-tabs-float-gap, 14px) +
-        var(--mode-tabs-hub-size, 50px)
+      env(safe-area-inset-bottom, 0px) + var(--ai-fab-float-gap) +
+        var(--ai-fab-size)
     )
     env(safe-area-inset-left, 0px);
   /* Arrastar move o botão, não a página. */
@@ -19989,12 +19998,12 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
 }
 
 .ai-fab:hover {
-  background: var(--mode-tabs-hub-hover);
+  background: var(--ai-fab-hover);
 }
 
 .ai-fab:active {
   scale: var(--ui-press-scale);
-  background: var(--mode-tabs-hub-press);
+  background: var(--ai-fab-press);
   transition:
     background var(--ui-press-ms) ease-out,
     scale var(--ui-press-ms) var(--ui-ease-out);
@@ -20015,7 +20024,7 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
 }
 
 .ai-fab:focus-visible {
-  outline: 2px solid var(--mode-tabs-hub-bg);
+  outline: 2px solid var(--ai-fab-fg);
   outline-offset: 3px;
 }
 
