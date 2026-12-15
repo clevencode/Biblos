@@ -17,6 +17,8 @@ export const LIMITS = Object.freeze({
   /* Janela deslizante do nó de contexto (cliente: NODE_MAX_MESSAGES - 1). */
   historyTurns: 9,
   historyAnswerMax: 800,
+  /* Chip « Paraphraser »: a análise anterior (última troca) segue inteira. */
+  analysisMax: 4000,
   /* Resumo do nó anterior (≤ 3 linhas; cliente: SUMMARY_MAX_CHARS). */
   summaryMax: 420,
   /* Pedido de resumo: as trocas de um nó completo. */
@@ -301,16 +303,83 @@ export function sanitizeText(value) {
     .trim();
 }
 
-/** Trocas anteriores (perguntas + respostas), cortadas e com teto. */
-function parseHistory(raw, max) {
-  return (Array.isArray(raw) ? raw : [])
+/**
+ * Trocas anteriores (perguntas + respostas), cortadas e com teto.
+ * `lastAnswerMax`: teto próprio da última resposta (análise da paráfrase).
+ */
+function parseHistory(raw, max, lastAnswerMax = LIMITS.historyAnswerMax) {
+  const turns = (Array.isArray(raw) ? raw : [])
     .filter((turn) => turn && typeof turn.question === "string" && typeof turn.answer === "string")
     .map((turn) => ({
       question: sanitizeText(turn.question).slice(0, LIMITS.questionMax),
-      answer: sanitizeText(turn.answer).slice(0, LIMITS.historyAnswerMax),
+      answer: sanitizeText(turn.answer).slice(0, lastAnswerMax),
     }))
     .filter((turn) => turn.question && turn.answer)
     .slice(-max);
+  return turns.map((turn, index) =>
+    index === turns.length - 1
+      ? turn
+      : { ...turn, answer: turn.answer.slice(0, LIMITS.historyAnswerMax) },
+  );
+}
+
+/**
+ * Pedidos guiados (chips da aba Étude): o cliente envia só a intenção; o
+ * prompt vem dos modelos abaixo (fixos, com a passagem validada) — o texto do
+ * cliente nunca vira instrução.
+ */
+export const STUDY_INTENTS = Object.freeze(["explain", "paraphrase", "explain_paraphrase"]);
+
+/** Idioma da resposta guiada (o da app: fr ou ht). */
+const LANGUAGE_NAMES = Object.freeze({ fr: "français", ht: "créole haïtien" });
+
+const EXPLAIN_STEPS = `1. Donne le texte original (hébreu, araméen ou grec) avec sa translittération.
+2. Analyse les mots-clés : racine, sens littéral et nuances qui se perdent dans la traduction.
+3. Explique le sens du verset dans le contexte du chapitre et du livre.
+4. Apporte le contexte historique et culturel quand il aide à comprendre le texte.`;
+
+const EXPLAIN_RULES = `Règles : sois fidèle au texte original. Quand un mot a plus d'un sens possible, montre les options. Distingue clairement ce que dit le texte de ce qui relève de l'interprétation.`;
+
+/** Passo 5 (« Paraphraser » sem a análise no contexto): explicação + paráfrase. */
+const PARAPHRASE_STEP = (language) => `5. Termine par une paraphrase fidèle du verset : réécris-le en ${language} clair et naturel, en préservant le sens des mots originaux analysés ; juste en dessous, explique en 2 ou 3 lignes les choix de la paraphrase (pourquoi tel mot pour traduire tel terme). La paraphrase doit éclairer le texte, non l'étendre : n'ajoute ni idées, ni doctrines, ni applications que le texte original ne soutient pas.`;
+
+/**
+ * Prompt da pergunta guiada (`intent`), montado com a passagem já validada.
+ * @param {{ intent: string, reference: string, verseText?: string, lang?: string }} input
+ */
+export function intentPrompt({ intent, reference, verseText, lang }) {
+  const language = LANGUAGE_NAMES[lang] ?? LANGUAGE_NAMES.fr;
+  if (intent === "paraphrase") {
+    return `En te basant sur l'analyse du texte original que tu viens de faire de ${reference}, écris une paraphrase fidèle du verset.
+
+1. Réécris le verset en ${language} clair et naturel, en préservant le sens des mots originaux analysés.
+2. Juste en dessous, explique en 2 ou 3 lignes les choix de la paraphrase (pourquoi tu as utilisé tel mot pour traduire tel terme).
+
+Règles : ne répète pas l'explication précédente. N'ajoute ni idées, ni doctrines, ni applications que le texte original ne soutient pas. La paraphrase doit éclairer le texte, non l'étendre.`;
+  }
+  const steps =
+    intent === "explain_paraphrase" ? `${EXPLAIN_STEPS}\n${PARAPHRASE_STEP(language)}` : EXPLAIN_STEPS;
+  return `Verset sélectionné : ${reference} — « ${verseText} »
+
+Explique ce verset à partir de la langue originale :
+
+${steps}
+
+${EXPLAIN_RULES} Réponds en ${language}.`;
+}
+
+/**
+ * Intenção validada: desconhecida → erro; paráfrase sem a análise no
+ * histórico → explicação com o passo da paráfrase. Exige a passagem.
+ */
+function parseIntent(raw, { reference, verseText, history }) {
+  if (raw === undefined || raw === null || raw === "") return null;
+  if (!STUDY_INTENTS.includes(raw)) throw new StudyInputError("Type de demande inconnu.");
+  const intent = raw === "paraphrase" && !history.length ? "explain_paraphrase" : raw;
+  if (!reference || (intent !== "paraphrase" && !verseText)) {
+    throw new StudyInputError("Sélectionnez un verset pour cette demande.");
+  }
+  return intent;
 }
 
 /** Resumo do nó anterior: texto curto (as quebras de linha ficam). */
@@ -395,9 +464,22 @@ export function parseStudyInput(body) {
   if (question.length > LIMITS.questionMax) {
     throw new StudyInputError(`Question trop longue (maximum ${LIMITS.questionMax} caractères).`);
   }
-  const history = parseHistory(body.history, LIMITS.historyTurns);
+  const history = parseHistory(
+    body.history,
+    LIMITS.historyTurns,
+    body.intent === "paraphrase" ? LIMITS.analysisMax : LIMITS.historyAnswerMax,
+  );
   const summary = parseSummary(body.summary);
-  return { ...input, question, history, ...(summary ? { summary } : {}) };
+  const intent = parseIntent(body.intent, { reference: ref, verseText: text, history });
+  const lang = intent && Object.hasOwn(LANGUAGE_NAMES, body.lang) ? body.lang : "";
+  return {
+    ...input,
+    question,
+    history,
+    ...(summary ? { summary } : {}),
+    ...(intent ? { intent } : {}),
+    ...(lang ? { lang } : {}),
+  };
 }
 
 /**
@@ -464,6 +546,8 @@ export function buildChatMessages({
   history = [],
   summary,
   profile,
+  intent,
+  lang,
 }) {
   const reader = profileContext(profile);
   const passage = passageContext(reference, verseText, version);
@@ -481,7 +565,11 @@ export function buildChatMessages({
     messages.push({ role: "user", content: turn.question });
     messages.push({ role: "assistant", content: turn.answer });
   }
-  messages.push({ role: "user", content: question });
+  /* Pedido guiado: o modelo fixo substitui o rótulo mostrado no fio. */
+  messages.push({
+    role: "user",
+    content: intent ? intentPrompt({ intent, reference, verseText, lang }) : question,
+  });
   return messages;
 }
 

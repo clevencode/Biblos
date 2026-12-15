@@ -29,8 +29,10 @@ import { bibleVersionTitle } from "../../../bible/bibleVersions";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import type {
   StudyErrorCode,
+  StudyTurn,
   VerseStudyAnswer,
 } from "../domain/types";
+import { isStudyIntent, type StudyIntent } from "../domain/studyIntent";
 import type { StudyExchangeRecord } from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
@@ -65,6 +67,8 @@ export type Exchange = {
   wait?: { reason: "offline" } | { reason: "retry"; until: number };
   /** Erro com `Retry-After` do servidor: a partir de quando tentar (ms). */
   retryAt?: number;
+  /** Pedido guiado (chips): « Réessayer » repete-o igual. */
+  intent?: StudyIntent;
 };
 
 /** Mensagem por tipo de falha (FR/HT). */
@@ -88,7 +92,12 @@ function exchangeFromRecord(
   index: number,
   id: number,
 ): Exchange {
-  const base = { id, key: recordKey(record, index), question: record.question };
+  const base = {
+    id,
+    key: recordKey(record, index),
+    question: record.question,
+    ...(isStudyIntent(record.intent) ? { intent: record.intent } : {}),
+  };
   if (record.status === "error")
     return {
       ...base,
@@ -142,10 +151,16 @@ export function mergeWithLive(
 }
 
 /** Contexto enviado à IA: trocas já respondidas, por ordem. */
-export function answeredTurns(thread: readonly Exchange[]) {
+export function answeredTurns(thread: readonly Exchange[]): StudyTurn[] {
   return thread.flatMap((item) =>
     item.status === "done" && item.answer
-      ? [{ question: item.question, answer: item.answer.text }]
+      ? [
+          {
+            question: item.question,
+            answer: item.answer.text,
+            ...(item.intent ? { intent: item.intent } : {}),
+          },
+        ]
       : [],
   );
 }

@@ -10,6 +10,7 @@ import type {
   VerseStudyRequest,
   VerseStudyService,
 } from "../domain/types";
+import type { StudyIntent } from "../domain/studyIntent";
 
 const CANON_BY_ID = new Map(CANON_BOOKS.map((book) => [book.id, book]));
 
@@ -104,6 +105,28 @@ export function mockStudyAnswer(
   };
 }
 
+/** Chips (demonstração): o formato da resposta guiada, sem conteúdo real. */
+export function mockIntentAnswer(
+  request: VerseStudyRequest,
+  intent: StudyIntent,
+): VerseStudyAnswer {
+  const reference = studyReferenceLabel(request);
+  const explain = [
+    `📜 Texte original\n\nLe texte de ${reference} dans sa langue d’origine, avec la translittération, s’affichera ici.`,
+    "🔍 Mots-clés\n\n• Racine, sens littéral et nuances perdues à la traduction.",
+    "📖 Contexte\n\n• Le sens du verset dans le chapitre et le livre, puis le contexte historique et culturel.",
+  ];
+  const paraphrase = [
+    "✍️ Paraphrase\n\nLa paraphrase fidèle du verset s’affichera ici, suivie de 2 ou 3 lignes sur les choix de traduction.",
+  ];
+  const parts =
+    intent === "explain" ? explain : intent === "paraphrase" ? paraphrase : [...explain, ...paraphrase];
+  return {
+    text: [...parts, "(Réponse de démonstration — l’IA n’est pas encore connectée.)"].join("\n\n"),
+    refs: [],
+  };
+}
+
 /** Conversa geral (secção IA): resposta genérica ancorada num versículo. */
 export function mockChatAnswer(question: string): VerseStudyAnswer {
   return {
@@ -117,7 +140,10 @@ import { localSummary } from "../domain/contextNodes";
 export const mockVerseStudyService: VerseStudyService = {
   demo: true,
   async ask(request, question, _context, options) {
-    return streamMock(mockStudyAnswer(request, question), options);
+    const answer = options?.intent
+      ? mockIntentAnswer(request, options.intent)
+      : mockStudyAnswer(request, question);
+    return streamMock(answer, options);
   },
   async chat(_context, question, _window, options) {
     return streamMock(mockChatAnswer(question), options);

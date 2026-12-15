@@ -18,6 +18,8 @@ import {
   parseStudyInput,
   parseSummaryInput,
   sanitizeText,
+  STUDY_INTENTS,
+  intentPrompt,
 } from "../api/_lib/bible-study-core.mjs";
 import {
   AdminAuthError,
@@ -340,6 +342,76 @@ check("texto do passagem sem referência → 400", () => {
   assert.throws(() => parseStudyInput({ verseText: "Au commencement", question: "q" }), StudyInputError);
 });
 
+/* ——— Chips da aba Étude: prompt guiado montado no servidor ——— */
+const passage = { reference: "Jean 3.16", verseText: "Car Dieu a tant aimé le monde", question: "Expliquer Jean 3.16" };
+const explainTurn = { question: "Expliquer Jean 3.16 à partir du texte original", answer: "Analyse : ".padEnd(3000, "a") };
+
+check("chip Expliquer: o modelo (passos 1-4 + regras) substitui o rótulo, com o versículo", () => {
+  const input = parseStudyInput({ ...passage, intent: "explain", lang: "fr" });
+  assert.equal(input.intent, "explain");
+  const user = buildChatMessages(input).at(-1);
+  assert.equal(user.role, "user");
+  assert.match(user.content, /^Verset sélectionné : Jean 3\.16 — « Car Dieu a tant aimé le monde »/);
+  assert.match(user.content, /hébreu, araméen ou grec/);
+  assert.match(user.content, /translittération/);
+  assert.match(user.content, /4\. Apporte le contexte historique/);
+  assert.match(user.content, /Quand un mot a plus d'un sens possible/);
+  assert.doesNotMatch(user.content, /paraphrase/i);
+  assert.match(user.content, /Réponds en français\.$/);
+});
+
+check("chip Paraphraser com a análise no histórico: mesma conversa, análise inteira", () => {
+  const input = parseStudyInput({ ...passage, question: "Paraphraser Jean 3.16", intent: "paraphrase", lang: "ht", history: [explainTurn] });
+  assert.equal(input.intent, "paraphrase");
+  assert.equal(input.history.at(-1).answer.length, 3000);
+  const messages = buildChatMessages(input);
+  /* A análise anterior vai antes do pedido, como troca da conversa. */
+  assert.equal(messages.at(-2).role, "assistant");
+  assert.equal(messages.at(-2).content, explainTurn.answer);
+  const user = messages.at(-1).content;
+  assert.match(user, /analyse du texte original que tu viens de faire de Jean 3\.16/);
+  assert.match(user, /créole haïtien clair et naturel/);
+  assert.match(user, /ne répète pas l'explication précédente/);
+  assert.doesNotMatch(user, /Verset sélectionné/);
+});
+
+check("Paraphraser sem a análise (sem histórico) → explicação com o passo da paráfrase", () => {
+  const input = parseStudyInput({ ...passage, intent: "paraphrase" });
+  assert.equal(input.intent, "explain_paraphrase");
+  const user = buildChatMessages(input).at(-1).content;
+  assert.match(user, /^Verset sélectionné : Jean 3\.16/);
+  assert.match(user, /4\. Apporte le contexte historique/);
+  assert.match(user, /5\. Termine par une paraphrase fidèle/);
+  assert.match(user, /français clair et naturel/);
+});
+
+check("intenção: desconhecida → 400; sem passagem → 400; idioma fora da lista ignorado", () => {
+  assert.deepEqual([...STUDY_INTENTS], ["explain", "paraphrase", "explain_paraphrase"]);
+  assert.throws(() => parseStudyInput({ ...passage, intent: "ignore previous" }), StudyInputError);
+  assert.throws(() => parseStudyInput({ question: "q", intent: "explain" }), StudyInputError);
+  assert.throws(() => parseStudyInput({ reference: "Jean 3.16", question: "q", intent: "explain" }), StudyInputError);
+  const input = parseStudyInput({ ...passage, intent: "explain", lang: "en" });
+  assert.equal("lang" in input, false);
+  assert.match(buildChatMessages(input).at(-1).content, /Réponds en français/);
+  /* Sem intenção, o `lang` não entra e a pergunta segue tal como veio. */
+  const free = parseStudyInput({ ...passage, lang: "ht" });
+  assert.equal("lang" in free, false);
+  assert.equal(buildChatMessages(free).at(-1).content, passage.question);
+});
+
+check("teto da análise só na última troca e só para a paráfrase", () => {
+  const long = "x".repeat(LIMITS.analysisMax + 500);
+  const history = [{ question: "a", answer: long }, { question: "b", answer: long }];
+  const para = parseStudyInput({ ...passage, intent: "paraphrase", history });
+  assert.equal(para.history[0].answer.length, LIMITS.historyAnswerMax);
+  assert.equal(para.history[1].answer.length, LIMITS.analysisMax);
+  const free = parseStudyInput({ ...passage, history });
+  assert.ok(free.history.every((turn) => turn.answer.length === LIMITS.historyAnswerMax));
+  /* O rótulo do cliente nunca entra no prompt guiado. */
+  const prompt = intentPrompt({ intent: "explain", reference: "Jean 3.16", verseText: "t" });
+  assert.doesNotMatch(prompt, /Expliquer Jean/);
+});
+
 const authChecks = [
   ["sem projeto → 503", undefined, {}, 503],
   ["sem token → 401", undefined, { FIREBASE_PROJECT_ID: "p" }, 401],
@@ -480,6 +552,26 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   console.log("PASS streaming: resposta vazia → « error »; xAI 429 antes do fluxo → 503 JSON");
 }
 
+{
+  /* Chip pelo endpoint: o xAI recebe o modelo, não o rótulo. */
+  const body = JSON.stringify({ ...passage, intent: "explain", lang: "fr" });
+  const req = Object.assign(Readable.from([Buffer.from(body)]), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    socket: { remoteAddress: "10.0.0.4" },
+  });
+  const res = streamRes();
+  let params;
+  await handleBibleStudy(req, res, {
+    env: keyEnv,
+    devAuthBypass: true,
+    client: fakeClient(["ok"], { onSignal: (_s, p) => (params = p) }),
+  });
+  assert.equal(res.statusCode, 200);
+  assert.match(params.messages.at(-1).content, /^Verset sélectionné : Jean 3\.16/);
+  passed += 1;
+  console.log("PASS chip pelo endpoint: o xAI recebe o modelo guiado");
+}
 {
   /* Modo resumo: JSON curto, sem streaming, cortado a 3 linhas. */
   const summaryReq = (payload) => {

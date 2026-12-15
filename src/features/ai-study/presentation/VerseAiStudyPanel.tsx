@@ -46,6 +46,12 @@ import {
   studySelectionScope,
   type StudyAskRequest,
 } from "../domain/studyScope";
+import {
+  offersParaphrase,
+  paraphraseIntent,
+  type StudyIntent,
+} from "../domain/studyIntent";
+import { YvIcon } from "../../../components/YvIcon";
 
 type StudySession = {
   thread: Exchange[];
@@ -169,7 +175,7 @@ export function VerseAiStudyPanel({
     writeSession(scope, { thread: rest });
     setThread(rest);
     if (failed.key) removeExchange(scope, failed.key);
-    ask(failed.question, undefined, failed.answer);
+    ask(failed.question, undefined, failed.answer, failed.intent);
   }
 
   /**
@@ -188,8 +194,25 @@ export function VerseAiStudyPanel({
     truncateConversation(scope, keepRecords);
   }
 
-  /** `keep`: parcial de uma tentativa anterior (fica até chegar texto novo). */
-  function ask(question: string, editOf?: number, keep?: VerseStudyAnswer) {
+  /** Rótulo da pergunta guiada no fio (o prompt completo é do servidor). */
+  function intentQuestion(intent: StudyIntent): string {
+    const ref = studyReferenceLabel(request);
+    return intent === "explain"
+      ? t("study.ai.chip.explainQuestion", { ref })
+      : t("study.ai.chip.paraphraseQuestion", { ref });
+  }
+
+  /**
+   * `keep`: parcial de uma tentativa anterior (fica até chegar texto novo).
+   * `intent`: chip — « paraphrase » resolve-se com a janela (sem a análise
+   * nela → explicação com o passo da paráfrase).
+   */
+  function ask(
+    question: string,
+    editOf?: number,
+    keep?: VerseStudyAnswer,
+    intent?: StudyIntent,
+  ) {
     if (editOf != null) dropFrom(editOf);
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
@@ -198,7 +221,14 @@ export function VerseAiStudyPanel({
     const key = service.demo ? undefined : newExchangeKey();
     const next: Exchange[] = [
       ...previous,
-      { id, key, question, status: "pending", ...(keep ? { answer: keep } : {}) },
+      {
+        id,
+        key,
+        question,
+        status: "pending",
+        ...(keep ? { answer: keep } : {}),
+        ...(intent ? { intent } : {}),
+      },
     ];
     writeSession(scope, { thread: next });
     setThread(next);
@@ -216,15 +246,28 @@ export function VerseAiStudyPanel({
         question,
         status: "pending",
         ...(keep ? { answer: keep } : {}),
+        ...(intent ? { intent } : {}),
         at: Date.now(),
       });
     }
     const window = contextFor(scope, key, previous);
+    const sent =
+      intent === "paraphrase" ? paraphraseIntent(window.turns) : intent;
     void runStudyExchange(
       scope,
-      (options) => service.ask(request, question, window, options),
+      (options) =>
+        service.ask(request, question, window, {
+          ...options,
+          ...(sent ? { intent: sent } : {}),
+        }),
       (patch) => settleExchange(scope, id, patch),
-      { record: key ? { conversationId: scope, key } : undefined, keep, question },
+      {
+        record: key ? { conversationId: scope, key } : undefined,
+        keep,
+        /* Chip falhado: não volta ao campo como texto livre (perderia o
+           prompt guiado) — « Réessayer » repete-o. */
+        ...(intent ? {} : { question }),
+      },
     ).then((answer) => afterAnswer(scope, key, answer, service));
   }
 
@@ -236,7 +279,13 @@ export function VerseAiStudyPanel({
     if (askedIdRef.current === askRequest.id) return;
     askedIdRef.current = askRequest.id;
     writeSession(scope, { askedId: askRequest.id });
-    ask(askRequest.question, askRequest.editOf);
+    const { intent } = askRequest;
+    ask(
+      intent ? intentQuestion(intent) : askRequest.question,
+      askRequest.editOf,
+      undefined,
+      intent,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askRequest, scope]);
 
@@ -279,6 +328,21 @@ export function VerseAiStudyPanel({
       ) : (
         <p className="ai-study-muted">{t("study.ai.empty")}</p>
       )}
+      {/* Chip 2: sugestão depois da explicação, na mesma conversa. */}
+      {offersParaphrase(thread[thread.length - 1]) ? (
+        <div className="ai-study-followups" role="group" aria-label={t("study.ai.followUps")}>
+          <button
+            type="button"
+            className="ai-study-chip"
+            onClick={() =>
+              ask(intentQuestion("paraphrase"), undefined, undefined, "paraphrase")
+            }
+          >
+            <YvIcon name="edit" opsz={20} />
+            {t("study.ai.chip.paraphrase")}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

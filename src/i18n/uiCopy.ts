@@ -423,6 +423,11 @@ export type UiCopyKey =
   | "study.ai.askPlaceholder"
   | "study.ai.ask"
   | "study.ai.retry"
+  | "study.ai.chip.explain"
+  | "study.ai.chip.explainQuestion"
+  | "study.ai.chip.paraphrase"
+  | "study.ai.chip.paraphraseQuestion"
+  | "study.ai.followUps"
   | "study.ai.stop"
   | "study.ai.stopped"
   | "study.ai.retrying"
@@ -957,6 +962,11 @@ const FR: Dict = {
   "study.ai.askPlaceholder": "Ex. : pourquoi ce mot plutôt qu’un autre ?",
   "study.ai.ask": "Demander",
   "study.ai.retry": "Réessayer",
+  "study.ai.chip.explain": "Expliquer",
+  "study.ai.chip.explainQuestion": "Expliquer {ref} à partir du texte original",
+  "study.ai.chip.paraphrase": "Paraphraser",
+  "study.ai.chip.paraphraseQuestion": "Paraphraser {ref}",
+  "study.ai.followUps": "Suggestions",
   "study.ai.stop": "Arrêter la réponse",
   "study.ai.stopped": "Réponse interrompue.",
   "study.ai.retrying": "Nouvelle tentative…",
@@ -1492,6 +1502,11 @@ const HT: Dict = {
   "study.ai.askPlaceholder": "Egz. : poukisa mo sa a olye yon lòt ?",
   "study.ai.ask": "Mande",
   "study.ai.retry": "Eseye ankò",
+  "study.ai.chip.explain": "Esplike",
+  "study.ai.chip.explainQuestion": "Esplike {ref} apati tèks orijinal la",
+  "study.ai.chip.paraphrase": "Parafraze",
+  "study.ai.chip.paraphraseQuestion": "Parafraze {ref}",
+  "study.ai.followUps": "Sijesyon",
   "study.ai.stop": "Kanpe repons lan",
   "study.ai.stopped": "Repons lan kanpe.",
   "study.ai.retrying": "N ap eseye ankò…",

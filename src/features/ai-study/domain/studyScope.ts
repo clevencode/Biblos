@@ -1,3 +1,5 @@
+import type { StudyIntent } from "./studyIntent";
+
 /**
  * Identidade da seleção estudada — módulo leve partilhado pelo leitor e pelo
  * painel (o painel é carregado à parte, só para quem tem acesso à IA).
@@ -14,11 +16,13 @@ export function studySelectionScope(
 
 /**
  * Pergunta da barra do leitor; `scope` = seleção a que se destina;
- * `editOf` = troca substituída (pergunta modificada).
+ * `editOf` = troca substituída (pergunta modificada); `intent` = chip
+ * (« Expliquer »): o painel põe o rótulo e o servidor o prompt.
  */
 export type StudyAskRequest = {
   id: number;
   scope: string;
   question: string;
   editOf?: number;
+  intent?: StudyIntent;
 };

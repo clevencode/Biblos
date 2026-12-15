@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from "react";
 import { HeaderTriggerButton } from "./HeaderTriggerButton";
@@ -52,6 +53,10 @@ import {
   useStudyScope,
 } from "../features/ai-study/data/studyGeneration";
 import { useAiStudyAccess } from "../features/ai-study/data/aiStudyAccess";
+import {
+  getConversation,
+  subscribeConversations,
+} from "../features/ai-study/data/conversationStore";
 import { afterBootContent } from "../boot/hideSplash";
 import { versionForMarkedBook } from "../bible/markVersion";
 
@@ -3121,6 +3126,10 @@ export function BibleReaderView({
     ? studySelectionScope(bookId, chapterId, selectedVerses)
     : null;
   const studyGeneration = useStudyScope(studyScopeKey);
+  /* Chip « Expliquer » inicia a conversa: some quando ela já começou. */
+  const studyStarted = useSyncExternalStore(subscribeConversations, () =>
+    Boolean(studyScopeKey && getConversation(studyScopeKey)?.exchanges.length),
+  );
   const selectedVerseSet = useMemo(
     () => new Set(selectedVerses),
     [selectedVerses],
@@ -5558,6 +5567,26 @@ export function BibleReaderView({
           onCancelEdit={() => {
             if (studyScopeKey) cancelStudyEdit(studyScopeKey);
           }}
+          /* Chip 1 « Expliquer »: análise do original (prompt no servidor). */
+          starter={
+            studyStarted
+              ? undefined
+              : {
+                  label: t("study.ai.chip.explain"),
+                  icon: "menu_book",
+                  onSelect: () => {
+                    studyAskIdRef.current += 1;
+                    setStudyAsk({
+                      id: studyAskIdRef.current,
+                      scope: studySelectionScope(bookId, chapterId, selectedVerses),
+                      question: "",
+                      intent: "explain",
+                    });
+                    setVerseHubOpen(false);
+                    setVerseActionsTab("study");
+                  },
+                }
+          }
         />
       ) : null}
       {showCreateCard && !colorEditorOpen ? (

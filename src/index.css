@@ -20704,6 +20704,69 @@ button.ai-study-question:focus-visible {
   outline: none;
 }
 
+/*
+ * Chips de prompt guiado (sugestões): pill com ícone — « Expliquer » por
+ * cima da barra da IA (inicia a conversa), « Paraphraser » depois da
+ * explicação (continua-a). Alvo de toque ≥ 40px.
+ */
+.ai-study-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yv-chrome-surface, var(--surface));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent),
+    0 6px 18px rgb(0 0 0 / 0.18);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--yv-text, var(--text));
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.ai-study-chip:hover {
+  background: color-mix(in srgb, var(--yv-chrome-surface, var(--surface)) 88%, var(--text));
+}
+
+.ai-study-chip:active {
+  transform: scale(0.96);
+}
+
+.ai-study-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-study-ask-starter {
+  position: absolute;
+  left: 10px;
+  bottom: calc(100% + 8px);
+}
+
+/* Sugestões depois da resposta: no fluxo da conversa, sem sombra forte. */
+.ai-study-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.ai-study-followups .ai-study-chip {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-study-chip {
+    transition: none;
+  }
+}
+
 /* ——— Cartões de memorização ———————————————————————————————————————————
    Pill do painel do versículo com 3 segmentos [Marquer | Carte | Partager]:
    o do meio fica entre as duas metades (sem cantos), a metade esquerda recua

@@ -1,3 +1,5 @@
+import type { StudyIntent } from "./studyIntent";
+
 /**
  * Conversa com a IA sobre a seleção — contrato da UI. O serviço mock
  * (demonstração) e a IA na cloud devolvem a MESMA forma.
@@ -32,10 +34,17 @@ export type VerseStudyAnswer = {
 export type StudyStreamOptions = {
   signal?: AbortSignal;
   onText?: (text: string) => void;
+  /** Pedido guiado (chips): o servidor monta o prompt a partir do modelo. */
+  intent?: StudyIntent;
 };
 
 /** Troca já respondida, enviada como contexto da conversa. */
-export type StudyTurn = { question: string; answer: string };
+export type StudyTurn = {
+  question: string;
+  answer: string;
+  /** Troca nascida de um chip (a paráfrase apoia-se na explicação). */
+  intent?: StudyIntent;
+};
 
 /**
  * Contexto enviado com a pergunta (`domain/contextNodes`): resumo do nó

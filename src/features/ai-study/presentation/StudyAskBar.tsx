@@ -9,7 +9,9 @@
  * - durante a resposta, o envio vira « parar » (■) — padrão das apps de chat;
  * - « Modifier » numa pergunta traz o texto para aqui (faixa « Modifier la
  *   question ✕ »); reenviar substitui essa troca e as seguintes;
- * - pedido falhado: a pergunta volta ao campo (corrigir ou reenviar).
+ * - pedido falhado: a pergunta volta ao campo (corrigir ou reenviar);
+ * - `starter`: chip por cima da barra que inicia a conversa (« Expliquer »),
+ *   escondido enquanto se escreve, se edita ou a resposta está a ser escrita.
  */
 import {
   useEffect,
@@ -41,6 +43,8 @@ type Props = {
   onCancelEdit?: () => void;
   /** Pergunta de um pedido que falhou: volta ao campo (se estiver vazio). */
   draft?: StudyDraft | null;
+  /** Chip que inicia a conversa (prompt guiado). */
+  starter?: { label: string; icon: string; onSelect: () => void };
 };
 
 export function StudyAskBar({
@@ -52,6 +56,7 @@ export function StudyAskBar({
   edit = null,
   onCancelEdit,
   draft = null,
+  starter,
 }: Props) {
   const { t } = useUiLocale();
   const inputId = useId();
@@ -132,6 +137,18 @@ export function StudyAskBar({
       /* Focar não mexe no layout à volta (keyboardInsets). */
       data-keyboard-inplace=""
     >
+      {starter && !edit && !busy && !question ? (
+        <button
+          type="button"
+          className="ai-study-chip ai-study-ask-starter"
+          /* Não abre o teclado: o pedido vai direto. */
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={starter.onSelect}
+        >
+          <YvIcon name={starter.icon} opsz={20} />
+          {starter.label}
+        </button>
+      ) : null}
       {edit ? (
         <div className="ai-study-ask-edit">
           <YvIcon name="edit" opsz={20} />

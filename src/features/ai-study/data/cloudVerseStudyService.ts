@@ -31,6 +31,8 @@ import { buildReaderProfile } from "./readerProfile";
 import { readAiPersonalization } from "./conversationStore";
 import { answerFromText } from "../domain/answerText";
 import { readStudyStream } from "../domain/studyStream";
+import type { StudyIntent } from "../domain/studyIntent";
+import { readUiLocaleFromPrefs } from "../../../i18n/uiLocale";
 import { NODE_MAX_MESSAGES, SUMMARY_MAX_CHARS, cleanSummary } from "../domain/contextNodes";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
@@ -67,6 +69,8 @@ const QUESTION_MAX = 500;
 /** Trocas por pedido: as do nó atual (≤ NODE_MAX_MESSAGES − 1). */
 const HISTORY_TURNS = NODE_MAX_MESSAGES - 1;
 const HISTORY_ANSWER_MAX = 800;
+/** Paráfrase: a análise que a precede segue inteira (espelha LIMITS.analysisMax). */
+const ANALYSIS_MAX = 4000;
 
 /** Passagem enviado com a pergunta (nada na conversa geral). */
 type StudyPassage = {
@@ -75,19 +79,34 @@ type StudyPassage = {
   versionId: string;
 };
 
-function turnsBody(turns: readonly StudyTurn[]) {
-  return turns.slice(-HISTORY_TURNS).map((turn) => ({
+function turnsBody(turns: readonly StudyTurn[], intent?: StudyIntent) {
+  const kept = turns.slice(-HISTORY_TURNS);
+  return kept.map((turn, index) => ({
     question: turn.question.slice(0, QUESTION_MAX),
-    answer: turn.answer.slice(0, HISTORY_ANSWER_MAX),
+    answer: turn.answer.slice(
+      0,
+      intent === "paraphrase" && index === kept.length - 1
+        ? ANALYSIS_MAX
+        : HISTORY_ANSWER_MAX,
+    ),
   }));
 }
 
-/** Pergunta + janela do nó (resumo do anterior + trocas deste), aos limites do servidor. */
-function conversationBody(question: string, window: StudyContextWindow) {
+/**
+ * Pergunta + janela do nó (resumo do anterior + trocas deste), aos limites do
+ * servidor. Pedido guiado (chips): a intenção e o idioma do leitor — o
+ * servidor monta o prompt a partir do modelo; `question` é só o rótulo.
+ */
+function conversationBody(
+  question: string,
+  window: StudyContextWindow,
+  intent?: StudyIntent,
+) {
   return {
     question: question.trim().slice(0, QUESTION_MAX),
     ...(window.summary ? { summary: window.summary.slice(0, SUMMARY_MAX_CHARS) } : {}),
-    history: turnsBody(window.turns),
+    history: turnsBody(window.turns, intent),
+    ...(intent ? { intent, lang: readUiLocaleFromPrefs() } : {}),
   };
 }
 
@@ -118,7 +137,7 @@ async function postStudy(
   passage: StudyPassage,
   question: string,
   window: StudyContextWindow,
-  { signal, onText }: StudyStreamOptions = {},
+  { signal, onText, intent }: StudyStreamOptions = {},
 ): Promise<VerseStudyAnswer> {
   /* Só admin: o servidor verifica este ID token (claim `admin`); em dev local
      o middleware dispensa-o, por isso seguir sem token. */
@@ -171,7 +190,7 @@ async function postStudy(
           ...(readAiPersonalization()
             ? { profile: buildReaderProfile(passage.versionId) }
             : {}),
-          ...conversationBody(question, window),
+          ...conversationBody(question, window, intent),
         }),
         signal: controller.signal,
       });

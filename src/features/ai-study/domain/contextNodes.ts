@@ -16,6 +16,9 @@
  * Módulo puro (sem armazenamento): o store aplica estas funções ao gravar.
  */
 
+import type { StudyTurn } from "./types";
+import { isStudyIntent, type StudyIntent } from "./studyIntent";
+
 /** Mensagens (pares pergunta/resposta) por nó. */
 export const NODE_MAX_MESSAGES = 10;
 /** Teto do resumo guardado/enviado (≈ 3 linhas). */
@@ -46,6 +49,8 @@ export type Mensagem = {
   question: string;
   answer?: { text: string };
   status?: string;
+  /** Pedido guiado (chips) — segue na janela de contexto. */
+  intent?: StudyIntent;
   at: number;
 };
 
@@ -223,9 +228,17 @@ export function addMessage<M extends Mensagem>(
 }
 
 /** Pares já respondidos de um conjunto de mensagens (contexto para a IA). */
-function answered(messages: readonly Mensagem[]) {
+function answered(messages: readonly Mensagem[]): StudyTurn[] {
   return messages.flatMap((m) =>
-    m.answer?.text ? [{ question: m.question, answer: m.answer.text }] : [],
+    m.answer?.text
+      ? [
+          {
+            question: m.question,
+            answer: m.answer.text,
+            ...(isStudyIntent(m.intent) ? { intent: m.intent } : {}),
+          },
+        ]
+      : [],
   );
 }
 

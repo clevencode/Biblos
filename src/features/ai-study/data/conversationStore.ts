@@ -16,6 +16,7 @@
  * Os nós viajam com a conversa na sincronização.
  */
 import type { StudyErrorCode, VerseStudyAnswer } from "../domain/types";
+import { isStudyIntent, type StudyIntent } from "../domain/studyIntent";
 import {
   addMessage,
   applySummary,
@@ -58,6 +59,8 @@ export type StudyExchangeRecord = {
   code?: StudyErrorCode;
   /** Erro com `Retry-After`: a partir de quando se pode voltar a tentar (ms). */
   retryAt?: number;
+  /** Pedido guiado (chips « Expliquer » / « Paraphraser »). */
+  intent?: StudyIntent;
   at: number;
   /** Nó de contexto a que pertence (ausente nas antigas: nó implícito). */
   node?: string;
@@ -278,6 +281,7 @@ export function updateExchange(
     question: prev.question,
     at: prev.at,
     ...(prev.node ? { node: prev.node } : {}),
+    ...(isStudyIntent(prev.intent) ? { intent: prev.intent } : {}),
   };
   if (patch.answer) next.answer = patch.answer;
   if (patch.status) next.status = patch.status;

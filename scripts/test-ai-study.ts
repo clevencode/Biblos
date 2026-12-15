@@ -740,5 +740,66 @@ check(
   g.window = savedWin;
 }
 
+/* ——— Chips « Expliquer » / « Paraphraser » ——— */
+{
+  const { offersParaphrase, paraphraseIntent, isStudyIntent } = await import(
+    "../src/features/ai-study/domain/studyIntent"
+  );
+  const done = { status: "done", answer: { text: "Analyse" } };
+  check("chip 2 só depois de uma explicação respondida", offersParaphrase({ ...done, intent: "explain" }));
+  check(
+    "chip 2 escondido: sem chip 1, a gerar, parada a meio, já com paráfrase, conversa vazia",
+    !offersParaphrase(done) &&
+      !offersParaphrase({ status: "streaming", intent: "explain", answer: { text: "a" } }) &&
+      !offersParaphrase({ status: "done", intent: "explain", answer: { stopped: true } }) &&
+      !offersParaphrase({ ...done, intent: "paraphrase" }) &&
+      !offersParaphrase({ ...done, intent: "explain_paraphrase" }) &&
+      !offersParaphrase(undefined),
+  );
+  check(
+    "paráfrase com a análise como última troca da janela; sem ela → explicação + paráfrase",
+    paraphraseIntent([{}, { intent: "explain" }]) === "paraphrase" &&
+      paraphraseIntent([{ intent: "explain" }, {}]) === "explain_paraphrase" &&
+      paraphraseIntent([]) === "explain_paraphrase",
+  );
+  check("intenção validada (dados sincronizados)", isStudyIntent("explain") && !isStudyIntent("x") && !isStudyIntent(undefined));
+
+  const { contextWindow } = await import("../src/features/ai-study/domain/contextNodes");
+  const win = contextWindow({
+    exchanges: [
+      { key: "a", question: "Expliquer", answer: { text: "Analyse" }, intent: "explain", at: 1 },
+      { key: "b", question: "Paraphraser", status: "pending", intent: "paraphrase", at: 2 },
+    ],
+  }, "b");
+  check("janela leva a intenção da troca (a paráfrase reconhece a análise)", win.turns.length === 1 && win.turns[0]!.intent === "explain");
+  const junk = contextWindow({ exchanges: [{ key: "a", question: "Q", answer: { text: "R" }, intent: "hack" as never, at: 1 }] });
+  check("intenção inválida no histórico é ignorada", !("intent" in junk.turns[0]!));
+
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  store.clearConversationStore();
+  const meta = { id: "JHN.3.16", bookId: "JHN", chapterId: "3", verses: [16], versionId: "s21", reference: "Jean 3.16" };
+  store.recordExchange(meta, { key: "x1", question: "Expliquer Jean 3.16", status: "pending", intent: "explain", at: 1 });
+  store.updateExchange("JHN.3.16", "x1", { answer: { text: "Analyse", refs: [] } });
+  const saved = store.getConversation("JHN.3.16")?.exchanges[0];
+  check("intenção gravada no pedido sobrevive à resposta", saved?.intent === "explain" && saved?.answer?.text === "Analyse");
+  const { exchangesFromRecords, answeredTurns } = await import("../src/features/ai-study/presentation/StudyThread");
+  const restored = exchangesFromRecords(store.getConversation("JHN.3.16")!.exchanges);
+  check(
+    "reabrir a conversa: o chip 2 volta (intenção no fio)",
+    offersParaphrase(restored.at(-1)) && answeredTurns(restored)[0]!.intent === "explain",
+  );
+  store.clearConversationStore();
+
+  const { mockVerseStudyService } = await import("../src/features/ai-study/data/mockVerseStudyService");
+  const request = { bookId: "JHN", chapterId: "3", verses: [16], versionId: "s21", verseText: "Car Dieu" };
+  const explain = await mockVerseStudyService.ask(request, "Expliquer", { turns: [] }, { intent: "explain" });
+  const para = await mockVerseStudyService.ask(request, "Paraphraser", { turns: [] }, { intent: "paraphrase" });
+  check(
+    "demo: formato de cada chip",
+    explain.text.includes("Texte original") && !explain.text.includes("Paraphrase") &&
+      para.text.includes("Paraphrase") && !para.text.includes("Texte original"),
+  );
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);
