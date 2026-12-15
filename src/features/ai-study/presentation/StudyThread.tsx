@@ -33,6 +33,7 @@ import type {
   VerseStudyAnswer,
 } from "../domain/types";
 import { isStudyIntent, type StudyIntent } from "../domain/studyIntent";
+import { cleanSuggestions } from "../domain/memoryTags";
 import type { StudyExchangeRecord } from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
@@ -259,7 +260,63 @@ type Props = {
   dividers?: ReadonlyMap<string, string>;
   /** Nó novo ainda vazio: divisor no fim do fio. */
   trailingDivider?: string;
+  /** Pill de sugestão tocada (fim da última resposta) → pergunta nova. */
+  onSuggest?: (question: string) => void;
+  /** Sugestão fixa à frente das da IA (ex. « Paraphraser » após o chip 1). */
+  leadChip?: FollowUpChip | null;
 };
+
+export type FollowUpChip = { label: string; icon: string; onSelect: () => void };
+
+/** Paráfrase já coberta (fixa ou feita): a sugestão equivalente da IA sai. */
+const PARAPHRASE_LIKE = /paraphras|parafraz/i;
+
+/**
+ * Pills no fim da conversa: só depois da última resposta completa — a fixa
+ * (se houver) e as perguntas sugeridas pela IA para essa resposta.
+ */
+function FollowUps({
+  last,
+  onSuggest,
+  leadChip,
+}: {
+  last: Exchange | undefined;
+  onSuggest?: (question: string) => void;
+  leadChip?: FollowUpChip | null;
+}) {
+  const { t } = useUiLocale();
+  const complete = last?.status === "done" && last.answer && !last.answer.stopped;
+  if (!complete) return null;
+  /* Já parafraseado (ou com a fixa): a sugestão de parafrasear sai. */
+  const paraphrased =
+    last.intent === "paraphrase" || last.intent === "explain_paraphrase";
+  const suggestions = onSuggest
+    ? cleanSuggestions(last.answer?.suggestions).filter(
+        (text) => !(leadChip || paraphrased) || !PARAPHRASE_LIKE.test(text),
+      )
+    : [];
+  if (!leadChip && !suggestions.length) return null;
+  return (
+    <div className="ai-study-followups" role="group" aria-label={t("study.ai.followUps")}>
+      {leadChip ? (
+        <button type="button" className="ai-study-chip" onClick={leadChip.onSelect}>
+          <YvIcon name={leadChip.icon} opsz={20} />
+          {leadChip.label}
+        </button>
+      ) : null}
+      {suggestions.map((text) => (
+        <button
+          key={text}
+          type="button"
+          className="ai-study-chip is-suggestion"
+          onClick={() => onSuggest?.(text)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Divisor discreto entre nós de contexto (o histórico fica visível). */
 function NodeDividerItem({ label }: { label: string }) {
@@ -517,6 +574,8 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
       onEdit,
       dividers,
       trailingDivider,
+      onSuggest,
+      leadChip,
     },
     lastRef,
   ) {
@@ -556,6 +615,11 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
         })}
         {trailingDivider ? <NodeDividerItem label={trailingDivider} /> : null}
       </ol>
+      <FollowUps
+        last={thread[thread.length - 1]}
+        onSuggest={onSuggest}
+        leadChip={leadChip}
+      />
       </>
     );
   },

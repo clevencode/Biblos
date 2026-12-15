@@ -25,6 +25,8 @@ export type VerseStudyAnswer = {
   stopped?: boolean;
   /** A IA marcou a pergunta como assunto novo (`[[sujet: …]]`): título. */
   topic?: string;
+  /** Perguntas de seguimento sugeridas pela IA (`[[suites: …]]`): pills. */
+  suggestions?: string[];
 };
 
 /**

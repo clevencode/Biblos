@@ -887,9 +887,10 @@ check(
   const explain = await mockVerseStudyService.ask(request, "Expliquer", { turns: [] }, { intent: "explain" });
   const para = await mockVerseStudyService.ask(request, "Paraphraser", { turns: [] }, { intent: "paraphrase" });
   check(
-    "demo: formato de cada chip",
-    explain.text.includes("Texte original") && !explain.text.includes("Paraphrase") &&
-      para.text.includes("Paraphrase") && !para.text.includes("Texte original"),
+    "demo: explicação simples (formato normal) e paráfrase; ambas com sugestões",
+    explain.text.includes("expliqué simplement") && !explain.text.includes("Paraphrase") &&
+      para.text.includes("Paraphrase") && !para.text.includes("expliqué simplement") &&
+      Boolean(explain.suggestions?.length) && Boolean(para.suggestions?.length),
   );
 }
 
@@ -928,6 +929,28 @@ check(
       fab.parseFabPosition({ fx: "1", fy: 0 }) === null &&
       fab.parseFabPosition({ fx: Number.NaN, fy: 0 }) === null &&
       JSON.stringify(fab.parseFabPosition({ fx: 2, fy: -1 })) === JSON.stringify({ fx: 1, fy: 0 }),
+  );
+}
+
+/* ——— Pills de sugestão adaptadas à resposta ([[suites: …]]) ——— */
+{
+  const tags = await import("../src/features/ai-study/domain/memoryTags");
+  const { answerFromText } = await import("../src/features/ai-study/domain/answerText");
+  const raw = "Réponse.\n[[suites: Que veut dire « agapè » ? | Un passage lié ? | Étude approfondie | Encore une ]]";
+  check(
+    "sugestões lidas da marca (máx. 3, sem aspas) e a marca nunca aparece",
+    JSON.stringify(tags.readSuggestionTag(raw)) === JSON.stringify(["Que veut dire « agapè » ?", "Un passage lié ?", "Étude approfondie"]) &&
+      answerFromText(raw).text === "Réponse.",
+  );
+  check("marca de sugestões aberta no streaming fica escondida", answerFromText("Texte [[suites: Que veut", true).text === "Texte");
+  check(
+    "sugestões não entram na memória nem no assunto",
+    tags.readMemoryTags(raw).remember.length === 0 && tags.readTopicTag(raw) === null,
+  );
+  check(
+    "dados da sync: lixo, repetidos e textos longos saem",
+    JSON.stringify(tags.cleanSuggestions(["a b", 3, "A B", "x".repeat(81), " Ok "])) === JSON.stringify(["a b", "Ok"]) &&
+      tags.cleanSuggestions("x").length === 0,
   );
 }
 

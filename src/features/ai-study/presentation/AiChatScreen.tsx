@@ -403,6 +403,10 @@ export function AiChatScreen({
                 dividers={nodes.dividers}
                 trailingDivider={nodes.trailingDivider}
                 onRetry={(failed) => retryChat(failed, service)}
+                /* Pill sugerida pela IA no fim da resposta → pergunta nova. */
+                onSuggest={(question) =>
+                  askChat(question, readBibleTextVersionPref(), service)
+                }
                 onEdit={(exchange) => {
                   if (chat.meta)
                     startEdit(chat.meta.id, exchange.id, exchange.question);

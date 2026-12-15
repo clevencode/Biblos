@@ -110,8 +110,12 @@ export function mockStudyAnswer(
   return {
     text: `Bonne piste. Pour « ${question.trim()} », relisez ${reference} dans son contexte : que se passe-t-il juste avant et juste après ? Qu’est-ce qui se répète ou surprend ? (Réponse de démonstration — l’IA n’est pas encore connectée.)`,
     refs: [],
+    suggestions: MOCK_SUGGESTIONS,
   };
 }
+
+/** Sugestões de demonstração (no real, a IA adapta-as à resposta). */
+const MOCK_SUGGESTIONS = ["Que veut dire ce mot ?", "Un passage lié ?", "Étude approfondie"];
 
 /** Chips (demonstração): o formato da resposta guiada, sem conteúdo real. */
 export function mockIntentAnswer(
@@ -119,19 +123,15 @@ export function mockIntentAnswer(
   intent: StudyIntent,
 ): VerseStudyAnswer {
   const reference = studyReferenceLabel(request);
-  const explain = [
-    `## Texte original\n\nLe texte de ${reference} dans sa langue d’origine, avec la translittération, s’affichera ici.`,
-    "## Mots-clés\n\n• Racine, sens littéral et nuances perdues à la traduction.",
-    "## Contexte\n\n• Le sens du verset dans le chapitre et le livre, puis le contexte historique et culturel.",
-  ];
-  const paraphrase = [
-    "## Paraphrase\n\nLa paraphrase fidèle du verset s’affichera ici, suivie de 2 ou 3 lignes sur les choix de traduction.",
-  ];
+  const explain = `${reference} expliqué simplement : ce que dit le verset et ce qu’il signifie dans son contexte s’affichera ici.`;
+  const paraphrase =
+    "## Paraphrase\n\nLa paraphrase fidèle du verset s’affichera ici, suivie de 2 ou 3 lignes sur les choix de traduction.";
   const parts =
-    intent === "explain" ? explain : intent === "paraphrase" ? paraphrase : [...explain, ...paraphrase];
+    intent === "explain" ? [explain] : intent === "paraphrase" ? [paraphrase] : [explain, paraphrase];
   return {
     text: [...parts, "(Réponse de démonstration — l’IA n’est pas encore connectée.)"].join("\n\n"),
     refs: [],
+    suggestions: MOCK_SUGGESTIONS,
   };
 }
 

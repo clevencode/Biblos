@@ -24,7 +24,7 @@ import {
 } from "../domain/types";
 import { studyReferenceLabel } from "./mockVerseStudyService";
 import { AI_STUDY_DEV_OPEN, aiStudyIdToken } from "./aiStudyAccess";
-import { readMemoryTags, readTopicTag } from "../domain/memoryTags";
+import { readMemoryTags, readSuggestionTag, readTopicTag } from "../domain/memoryTags";
 import { parseRetryAfter } from "../domain/retryPolicy";
 import { applyMemoryTags } from "./aiMemory";
 import { buildReaderProfile } from "./readerProfile";
@@ -216,6 +216,9 @@ async function postStudy(
     /* Carga conceitual gerida pela IA: assunto novo → nó de contexto limpo. */
     const topic = done ? readTopicTag(raw) : null;
     if (topic) answer.topic = topic;
+    /* Sugestões adaptadas à resposta (pills no fim). */
+    const suggestions = done ? readSuggestionTag(raw) : [];
+    if (suggestions.length) answer.suggestions = suggestions;
     /* Memória: o que a IA decidiu reter/esquecer (só com a personalização —
        sem ela, o pedido nem leva as regras da memória). */
     if (readAiPersonalization()) {

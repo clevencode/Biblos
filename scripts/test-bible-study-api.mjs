@@ -348,16 +348,17 @@ check("texto do passagem sem referência → 400", () => {
 const passage = { reference: "Jean 3.16", verseText: "Car Dieu a tant aimé le monde", question: "Expliquer Jean 3.16" };
 const explainTurn = { question: "Expliquer Jean 3.16 à partir du texte original", answer: "Analyse : ".padEnd(3000, "a") };
 
-check("chip Expliquer: o modelo (passos 1-4 + regras) substitui o rótulo, com o versículo", () => {
+check("chip Expliquer: explicação simples (formato normal), sem estudo do original, com o versículo", () => {
   const input = parseStudyInput({ ...passage, intent: "explain", lang: "fr" });
   assert.equal(input.intent, "explain");
   const user = buildChatMessages(input).at(-1);
   assert.equal(user.role, "user");
   assert.match(user.content, /^Verset sélectionné : Jean 3\.16 — « Car Dieu a tant aimé le monde »/);
-  assert.match(user.content, /hébreu, araméen ou grec/);
-  assert.match(user.content, /translittération/);
-  assert.match(user.content, /4\. Apporte le contexte historique/);
-  assert.match(user.content, /Quand un mot a plus d'un sens possible/);
+  assert.match(user.content, /Explique ce verset simplement/);
+  assert.match(user.content, /Pas d'étude approfondie/);
+  /* Sem passos numerados nem análise exaustiva: o formato é o das respostas. */
+  assert.doesNotMatch(user.content, /^\d\./m);
+  assert.doesNotMatch(user.content, /translittération/);
   assert.doesNotMatch(user.content, /paraphrase/i);
   assert.match(user.content, /Réponds en français\.$/);
 });
@@ -371,7 +372,7 @@ check("chip Paraphraser com a análise no histórico: mesma conversa, análise i
   assert.equal(messages.at(-2).role, "assistant");
   assert.equal(messages.at(-2).content, explainTurn.answer);
   const user = messages.at(-1).content;
-  assert.match(user, /analyse du texte original que tu viens de faire de Jean 3\.16/);
+  assert.match(user, /l'explication que tu viens de donner de Jean 3\.16/);
   assert.match(user, /créole haïtien clair et naturel/);
   assert.match(user, /ne répète pas l'explication précédente/);
   assert.doesNotMatch(user, /Verset sélectionné/);
@@ -382,8 +383,8 @@ check("Paraphraser sem a análise (sem histórico) → explicação com o passo 
   assert.equal(input.intent, "explain_paraphrase");
   const user = buildChatMessages(input).at(-1).content;
   assert.match(user, /^Verset sélectionné : Jean 3\.16/);
-  assert.match(user, /4\. Apporte le contexte historique/);
-  assert.match(user, /5\. Termine par une paraphrase fidèle/);
+  assert.match(user, /Explique ce verset simplement/);
+  assert.match(user, /Termine par une paraphrase fidèle/);
   assert.match(user, /français clair et naturel/);
 });
 
@@ -412,6 +413,28 @@ check("teto da análise só na última troca e só para a paráfrase", () => {
   /* O rótulo do cliente nunca entra no prompt guiado. */
   const prompt = intentPrompt({ intent: "explain", reference: "Jean 3.16", verseText: "t" });
   assert.doesNotMatch(prompt, /Expliquer Jean/);
+});
+
+check("profundidade: simples por defeito; estudo aprofundado só a pedido, método OIA com a língua original", () => {
+  const prompt = buildChatMessages({ question: "q" })[0].content;
+  assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
+  assert.ok(CHAT_SYSTEM_PROMPT.split(/\s+/).length <= 150);
+  assert.match(prompt, /par défaut, explique simplement/);
+  assert.match(prompt, /Seulement si le lecteur demande une étude approfondie : méthode OIA appuyée sur la langue originale/);
+  assert.match(prompt, /## Observation : le texte original avec translittération/);
+  assert.match(prompt, /## Interprétation/);
+  assert.match(prompt, /## Application/);
+});
+
+check("sugestões: toda a resposta termina com [[suites: …]] adaptadas (também na Étude e com chip)", () => {
+  for (const input of [{ question: "q" }, { ...passage }, parseStudyInput({ ...passage, intent: "explain" })]) {
+    const prompt = buildChatMessages(input)[0].content;
+    assert.match(prompt, /\[\[suites: question \| question \| question\]\]/);
+    assert.match(prompt, /adaptées à ce que tu viens de répondre/);
+  }
+  /* O resumo silencioso não pede sugestões. */
+  const summary = buildSummaryMessages({ history: [{ question: "Q", answer: "R" }] });
+  assert.ok(summary.every((m) => !m.content.includes("[[suites")));
 });
 
 const authChecks = [

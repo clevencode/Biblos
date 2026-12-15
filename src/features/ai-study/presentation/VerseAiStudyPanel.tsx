@@ -51,7 +51,6 @@ import {
   paraphraseIntent,
   type StudyIntent,
 } from "../domain/studyIntent";
-import { YvIcon } from "../../../components/YvIcon";
 
 type StudySession = {
   thread: Exchange[];
@@ -324,25 +323,23 @@ export function VerseAiStudyPanel({
           trailingDivider={nodes.trailingDivider}
           onRetry={retry}
           onEdit={(exchange) => startEdit(scope, exchange.id, exchange.question)}
+          /* Pills no fim: « Paraphraser » depois do chip 1 (mesma conversa)
+             + as perguntas que a IA sugere para a resposta. */
+          leadChip={
+            offersParaphrase(thread[thread.length - 1])
+              ? {
+                  label: t("study.ai.chip.paraphrase"),
+                  icon: "edit",
+                  onSelect: () =>
+                    ask(intentQuestion("paraphrase"), undefined, undefined, "paraphrase"),
+                }
+              : null
+          }
+          onSuggest={(question) => ask(question)}
         />
       ) : (
         <p className="ai-study-muted">{t("study.ai.empty")}</p>
       )}
-      {/* Chip 2: sugestão depois da explicação, na mesma conversa. */}
-      {offersParaphrase(thread[thread.length - 1]) ? (
-        <div className="ai-study-followups" role="group" aria-label={t("study.ai.followUps")}>
-          <button
-            type="button"
-            className="ai-study-chip"
-            onClick={() =>
-              ask(intentQuestion("paraphrase"), undefined, undefined, "paraphrase")
-            }
-          >
-            <YvIcon name="edit" opsz={20} />
-            {t("study.ai.chip.paraphrase")}
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
