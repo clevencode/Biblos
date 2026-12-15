@@ -565,6 +565,37 @@ check(
   check("sumário: só as perguntas (sem os títulos internos das respostas)", outline.length === 2 && outline.every((e) => !("headings" in e)) && outline[0]!.size > 0 && outline[1]!.size === 0);
   const { barWidth } = await import("../src/features/ai-study/presentation/ConversationNav");
   check("barra lateral: traço maior para resposta maior (10–22 px)", barWidth(0) === 10 && barWidth(9000) <= 22 && barWidth(2000) > barWidth(100));
+
+  /* Fast scroller: alça ↔ scroll proporcionais; secção à vista no balão. */
+  const fs = await import("../src/features/ai-study/domain/fastScroll");
+  const box = { scrollTop: 0, scrollHeight: 3000, clientHeight: 600 };
+  const track = 600;
+  check(
+    "fast scroller: alça no topo / meio / fundo da pista conforme o scroll",
+    fs.thumbOffset(box, track) === 0 &&
+      fs.thumbOffset({ ...box, scrollTop: 1200 }, track) === (track - fs.THUMB_PX) / 2 &&
+      fs.thumbOffset({ ...box, scrollTop: 2400 }, track) === track - fs.THUMB_PX,
+  );
+  check(
+    "fast scroller: arrastar a alça leva o scroll em proporção (limitado às pontas)",
+    fs.scrollForThumb((track - fs.THUMB_PX) / 2, box, track) === 1200 &&
+      fs.scrollForThumb(-50, box, track) === 0 &&
+      fs.scrollForThumb(9999, box, track) === 2400,
+  );
+  check(
+    "fast scroller: só em conversas longas (2+ ecrãs)",
+    fs.isLongScroll(box) && !fs.isLongScroll({ ...box, scrollHeight: 900 }),
+  );
+  const offsets = [0, 700, 1500];
+  check(
+    "fast scroller: balão mostra a pergunta à vista; no fim, a última",
+    fs.sectionIndexAt(offsets, box) === 0 &&
+      fs.sectionIndexAt(offsets, { ...box, scrollTop: 600 }) === 1 &&
+      fs.sectionIndexAt(offsets, { ...box, scrollTop: 1000 }) === 1 &&
+      fs.sectionIndexAt(offsets, { ...box, scrollTop: 1300 }) === 2 &&
+      fs.sectionIndexAt([0, 2900], { ...box, scrollTop: 2400 }) === 1 &&
+      fs.sectionIndexAt([], box) === -1,
+  );
   store.deleteConversation("chat-net");
 }
 

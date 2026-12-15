@@ -14955,7 +14955,16 @@ html[data-reader-fullscreen="true"]
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: box-shadow 160ms ease, background-color 160ms ease;
+  transition:
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    opacity 150ms ease;
+}
+
+/* A alça do fast scroller está à vista: a barra cede-lhe a margem. */
+.ai-conv-nav.is-yielding .ai-conv-rail {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .ai-conv-rail:hover,
@@ -14982,6 +14991,141 @@ html[data-reader-fullscreen="true"]
 .ai-conv-bar.is-active {
   background: var(--text);
   transform: scaleX(1.25);
+}
+
+/*
+ * Fast scroller (padrão Google Docs mobile): pista = área de scroll da
+ * conversa (top/height do JS), na borda direita. Escondida por omissão;
+ * aparece em ~150 ms ao rolar e some 1,5 s depois (JS).
+ */
+.ai-fast-scroll {
+  position: absolute;
+  right: 0;
+  z-index: 4;
+  width: 40px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.ai-fast-scroll.is-shown {
+  opacity: 1;
+}
+
+/* Alça: área de toque generosa (40×48), traço visível estreito. */
+.ai-fast-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 40px;
+  height: 48px;
+  padding-right: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+  will-change: transform;
+}
+
+.ai-fast-scroll.is-shown .ai-fast-thumb,
+.ai-fast-scroll.is-shown .ai-fast-bubble {
+  pointer-events: auto;
+}
+
+.ai-fast-grip {
+  display: block;
+  width: 6px;
+  height: 40px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 42%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 60%, transparent);
+  transition:
+    width 120ms ease,
+    background-color 120ms ease;
+}
+
+.ai-fast-scroll.is-dragging .ai-fast-thumb {
+  cursor: grabbing;
+}
+
+.ai-fast-scroll.is-dragging .ai-fast-grip {
+  width: 8px;
+  background: var(--text);
+}
+
+/* Balão da secção: à esquerda da alça, centrado na altura dela. */
+.ai-fast-bubble {
+  position: absolute;
+  right: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(280px, calc(100vw - 96px));
+  margin-top: 24px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface, var(--bg));
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  transform: translateY(-50%);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: ai-conv-in 120ms ease-out;
+}
+
+button.ai-fast-bubble {
+  cursor: pointer;
+}
+
+.ai-fast-bubble-index {
+  flex: 0 0 auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  font-size: 0.74rem;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-fast-bubble-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A arrastar: o conteúdo segue o dedo sem suavização nem seleção. */
+.ai-chat-body.is-scrubbing {
+  scroll-behavior: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fast-scroll,
+  .ai-fast-grip {
+    transition: none;
+  }
+
+  .ai-fast-bubble {
+    animation: none;
+  }
 }
 
 .ai-conv-panel {

@@ -28,6 +28,7 @@ import { useBackLayer } from "../../../hooks/useBackLayer";
 import { revealLatest } from "./revealLatest";
 import { useStickToBottom } from "./useStickToBottom";
 import { ConversationNav, useActiveExchange } from "./ConversationNav";
+import { FastScroller } from "./FastScroller";
 import type { VerseStudyAnswer, VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import {
@@ -315,6 +316,8 @@ export function AiChatScreen({
   const anchors = `ai-chat${useId().replace(/:/g, "")}`;
   const outline = useMemo(() => threadOutline(state.thread), [state.thread]);
   const activeExchange = useActiveExchange(bodyRef, outline, anchors);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [scrubberShown, setScrubberShown] = useState(false);
 
   /* Auto-scroll inteligente: segue a resposta só com o leitor na base. */
   const last = state.thread[state.thread.length - 1];
@@ -412,12 +415,24 @@ export function AiChatScreen({
           )}
         </div>
 
+        {/* Fast scroller: alça na borda direita + balão da pergunta. */}
+        <FastScroller
+          scroller={bodyRef}
+          entries={outline}
+          anchors={anchors}
+          enabled={active && !drawerOpen && !outlineOpen}
+          onOpenOutline={() => setOutlineOpen(true)}
+          onShownChange={setScrubberShown}
+        />
         {/* Sumário: traços na margem direita → painel com as perguntas. */}
         <ConversationNav
           entries={outline}
           active={activeExchange}
           onJump={jumpTo}
           visible={active && !drawerOpen}
+          open={outlineOpen}
+          onOpenChange={setOutlineOpen}
+          yielding={scrubberShown}
         />
         {/* « ↓ Nouvelle réponse »: o leitor subiu enquanto a resposta chega. */}
         <div className="ai-chat-jump-wrap">
