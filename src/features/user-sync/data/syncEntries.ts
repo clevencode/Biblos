@@ -104,12 +104,24 @@ function sameState(a: EntryMeta, b: EntryMeta): boolean {
   return a.h === b.h && Boolean(a.d) === Boolean(b.d);
 }
 
-/** Funde remoto no local, chave a chave (última alteração ganha). */
+/**
+ * Fusão de um valor alterado nos dois lados (vencedor, vencido) — opcional,
+ * por store (p. ex. conversas: troca a troca). Deve ser determinística e
+ * idempotente, para os aparelhos convergirem no mesmo valor.
+ */
+export type CombineEntry = (winner: unknown, loser: unknown) => unknown;
+
+/**
+ * Funde remoto no local, chave a chave (última alteração ganha). Com
+ * `combine`, um valor presente e diferente nos dois lados é fundido em vez
+ * de substituído.
+ */
 export function mergeEntries(
   local: Entries,
   localMeta: MetaMap,
   remote: Entries,
   remoteMeta: MetaMap,
+  combine?: CombineEntry,
 ): MergeResult {
   const entries: Entries = { ...local };
   const meta: MetaMap = { ...localMeta };
@@ -128,6 +140,28 @@ export function mergeEntries(
       /* Mesmo conteúdo: alinha só a data, sem tocar no store. */
       if (r.at > l.at) meta[key] = r;
       else if (l.at > r.at) remoteBehind = true;
+      continue;
+    }
+    if (combine && l && !l.d && !r.d && key in entries && key in remote) {
+      const remoteWins = wins(r, l);
+      const value = cleanValue(
+        remoteWins
+          ? combine(remote[key], entries[key])
+          : combine(entries[key], remote[key]),
+      );
+      const h = hashValue(value);
+      if (h === r.h) {
+        entries[key] = remote[key];
+        meta[key] = { at: r.at, h: r.h };
+        localChanged = true;
+      } else if (h === l.h) {
+        remoteBehind = true;
+      } else {
+        entries[key] = value;
+        meta[key] = { at: l.at > r.at ? l.at : r.at, h };
+        localChanged = true;
+        remoteBehind = true;
+      }
       continue;
     }
     if (l && !wins(r, l)) {

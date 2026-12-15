@@ -21,6 +21,9 @@ import {
   recordExchange,
   deleteConversation,
   getConversation,
+  isRemotePending,
+  removeExchange,
+  updateExchange,
 } from "../../src/features/ai-study/data/conversationStore";
 import { readReadingHabits } from "../../src/readingHabits";
 import {
@@ -267,6 +270,53 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   await wait(1400);
   await useDevice("B");
   check("14d cartão retirado em A some em B", getFlashcard(fc!.id) === null);
+  stopUserDataSync();
+
+  /* ===== 15. a mesma conversa IA em dois aparelhos ao mesmo tempo ===== */
+  storage.clear();
+  devices.clear();
+  current = "A";
+  await startUserDataSync(UID);
+  await wait(30);
+  const conv = { id: "chat-y", versionId: "s21", reference: "Paul" };
+  const t0 = Date.now();
+  recordExchange(conv, { key: "x1", question: "Qui est Paul ?", answer: { text: "Un apôtre.", refs: [] }, at: t0 });
+  recordExchange(conv, { key: "x2", question: "Et Barnabé ?", answer: { text: "Son compagnon.", refs: [] }, at: t0 + 1 });
+  await wait(1400);
+  await useDevice("B");
+  check("15a B recebe a conversa", getConversation("chat-y")?.exchanges.length === 2);
+  await useDevice("A");
+  /* A pergunta (em curso) e fecha sem enviar; B, sem o saber, pergunta e retira x2. */
+  recordExchange(conv, { key: "xA", question: "Et Silas ?", status: "pending", at: t0 + 10 });
+  killBrowser();
+  devices.set("A", new Map(storage));
+  storage.clear();
+  for (const [k, v] of devices.get("B")!) storage.set(k, v);
+  current = "B";
+  await startUserDataSync(UID);
+  await wait(30);
+  removeExchange("chat-y", "x2");
+  recordExchange(conv, { key: "xB", question: "Et Timothée ?", answer: { text: "Un disciple.", refs: [] }, at: t0 + 20 });
+  await wait(1400);
+  await useDevice("A");
+  const merged = getConversation("chat-y")?.exchanges.map((e) => e.key).join(",");
+  check("15b alterações simultâneas: as duas perguntas ficam (troca a troca)", merged === "x1,xA,xB", merged);
+  check("15c troca retirada em B não ressuscita", !merged?.includes("x2"));
+  await wait(1400);
+  await useDevice("B");
+  const seen = getConversation("chat-y")?.exchanges.map((e) => e.key).join(",");
+  check("15d os dois aparelhos convergem", seen === "x1,xA,xB", seen);
+  const pendingA = getConversation("chat-y")?.exchanges.find((e) => e.key === "xA");
+  check("15e em B, o pedido de A está « en cours sur un autre appareil »", Boolean(pendingA && isRemotePending(pendingA)));
+  check("15f em curso noutro aparelho deixa de o ser sem sinal de vida", Boolean(pendingA && !isRemotePending(pendingA, Date.now() + 60_000)));
+  await useDevice("A");
+  const own = getConversation("chat-y")?.exchanges.find((e) => e.key === "xA");
+  check("15g no próprio aparelho não é « autre appareil »", Boolean(own && !isRemotePending(own)));
+  updateExchange("chat-y", "xA", { answer: { text: "Un compagnon de Paul.", refs: [] } });
+  await wait(1400);
+  await useDevice("B");
+  const done = getConversation("chat-y")?.exchanges.find((e) => e.key === "xA");
+  check("15h a resposta acabada em A chega a B (sem « en cours »)", done?.answer?.text === "Un compagnon de Paul." && !done.status && !done.by);
   stopUserDataSync();
 
   console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

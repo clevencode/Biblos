@@ -73,7 +73,13 @@ import {
   replaceFlashcards,
   subscribeFlashcards,
 } from "../../flashcards/data/flashcardStore";
-import { metaFromTimes, type Entries, type MetaMap } from "./syncEntries";
+import { combineConversations } from "../../ai-study/data/conversationMerge";
+import {
+  metaFromTimes,
+  type CombineEntry,
+  type Entries,
+  type MetaMap,
+} from "./syncEntries";
 import {
   userActivityDoc,
   userAiConversationsDoc,
@@ -121,7 +127,17 @@ export type SyncedStore = {
     entries: Entries;
     meta: MetaMap;
   };
+  /** Valor alterado nos dois aparelhos: fusão em vez de substituição. */
+  combine?: CombineEntry;
 };
+
+/** Conversa bem formada (a fusão só toca nestas). */
+function isConversationValue(value: unknown): value is StudyConversation {
+  const v = value as Partial<StudyConversation> | null;
+  return Boolean(
+    v && typeof v.id === "string" && Array.isArray(v.exchanges) && typeof v.updatedAt === "number",
+  );
+}
 
 function str(value: unknown): string | undefined {
   return typeof value === "string" && value ? value : undefined;
@@ -328,6 +344,11 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
     },
     /* Store novo: não há documentos do formato antigo. */
     legacyRemote: () => ({ entries: {}, meta: {} }),
+    /* Pergunta num aparelho enquanto o outro responde: as duas trocas ficam. */
+    combine: (winner, loser) =>
+      isConversationValue(winner) && isConversationValue(loser)
+        ? combineConversations(winner, loser)
+        : winner,
   },
   {
     /* Um registo por dia; a data do registo decide a fusão. */

@@ -23,6 +23,11 @@
  * « Continuer » (`continueFrom` = resposta cortada): o texto novo junta-se
  * ao já escrito na MESMA troca — no streaming, no fim, ao parar e se falhar
  * (falha sem texto novo → fica a resposta como estava, com o erro).
+ *
+ * Entre aparelhos: enquanto gera, a troca gravada recebe um sinal de vida a
+ * cada HEARTBEAT_MS com o texto já escrito (no máximo a cada BEAT_IDLE_MS
+ * sem texto novo) — os outros aparelhos mostram « en cours sur un autre
+ * appareil » com esse texto, em vez de « interrompue ».
  */
 import {
   StudyServiceError,
@@ -40,7 +45,11 @@ import {
   restoreDraft,
   streamBatcher,
 } from "../data/studyGeneration";
-import { updateExchange } from "../data/conversationStore";
+import {
+  HEARTBEAT_MS,
+  heartbeatExchange,
+  updateExchange,
+} from "../data/conversationStore";
 import type { Exchange } from "./StudyThread";
 
 /** Troca gravada no histórico: conversa + chave. */
@@ -48,6 +57,8 @@ export type ExchangeRecordRef = { conversationId: string; key: string };
 
 /** Sem texto novo durante este tempo: aviso de demora (rede ou modelo: o cliente não distingue). */
 export const SLOW_MS = 8_000;
+/** Sem texto novo: sinal de vida no histórico só a cada isto (menos envios). */
+const BEAT_IDLE_MS = 15_000;
 /** Esperas seguidas pela rede numa só pergunta (rede que vai e vem). */
 const MAX_OFFLINE_WAITS = 5;
 
@@ -162,6 +173,25 @@ export async function runStudyExchange(
     return keep?.text ? { ...keep, stopped: true } : undefined;
   };
 
+  /* Sinal de vida para os outros aparelhos (só trocas gravadas). */
+  let beatText = continueFrom?.text ?? keep?.text ?? "";
+  let beatAt = Date.now();
+  const beatTimer = record
+    ? setInterval(() => {
+        const now = Date.now();
+        const text = raw ? normalizeAnswerText(shown(raw)) : "";
+        const changed = Boolean(text) && text !== beatText;
+        if (!changed && now - beatAt < BEAT_IDLE_MS) return;
+        beatText = text || beatText;
+        beatAt = now;
+        heartbeatExchange(
+          record.conversationId,
+          record.key,
+          changed ? answerFromText(text, true) : undefined,
+        );
+      }, HEARTBEAT_MS)
+    : undefined;
+
   /** Pausa visível (sem aviso de demora durante a espera). */
   const pause = async (wait: Exchange["wait"], until: Promise<void>) => {
     clearTimeout(slowTimer);
@@ -253,6 +283,7 @@ export async function runStudyExchange(
     return null;
   } finally {
     clearTimeout(slowTimer);
+    clearInterval(beatTimer);
     endGeneration(scope, signal);
   }
 }

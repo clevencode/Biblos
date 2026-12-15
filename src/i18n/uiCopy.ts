@@ -434,6 +434,7 @@ export type UiCopyKey =
   | "study.ai.followUps"
   | "study.ai.continue"
   | "study.ai.continuing"
+  | "study.ai.remote"
   | "study.ai.truncated"
   | "study.ai.stop"
   | "study.ai.stopped"
@@ -983,6 +984,7 @@ const FR: Dict = {
   "study.ai.followUps": "Suggestions",
   "study.ai.continue": "Continuer",
   "study.ai.continuing": "Suite de la réponse…",
+  "study.ai.remote": "Réponse en cours sur un autre appareil…",
   "study.ai.truncated": "Réponse longue, coupée ici.",
   "study.ai.stop": "Arrêter la réponse",
   "study.ai.stopped": "Réponse interrompue.",
@@ -1533,6 +1535,7 @@ const HT: Dict = {
   "study.ai.followUps": "Sijesyon",
   "study.ai.continue": "Kontinye",
   "study.ai.continuing": "Rès repons lan ap vini…",
+  "study.ai.remote": "Repons lan ap vini sou yon lòt aparèy…",
   "study.ai.truncated": "Repons lan long, li koupe la a.",
   "study.ai.stop": "Kanpe repons lan",
   "study.ai.stopped": "Repons lan kanpe.",

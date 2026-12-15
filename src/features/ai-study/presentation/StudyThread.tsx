@@ -38,7 +38,10 @@ import {
   type StudyIntent,
 } from "../domain/studyIntent";
 import { cleanSuggestions } from "../domain/memoryTags";
-import type { StudyExchangeRecord } from "../data/conversationStore";
+import {
+  isRemotePending,
+  type StudyExchangeRecord,
+} from "../data/conversationStore";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
@@ -49,13 +52,15 @@ import { ScriptureQuote } from "./ScriptureQuote";
  * Uma troca da conversa: `pending` (à espera do 1.º texto) → `streaming`
  * (texto parcial em `answer`) → `done` (também parada com texto:
  * `answer.stopped`). `stopped` = parada antes de qualquer texto.
+ * `remote` = a gerar noutro aparelho (com o texto que já chegou de lá);
+ * deixa de o ser quando a geração lá acaba ou deixa de dar sinal.
  */
 export type Exchange = {
   id: number;
   /** Troca gravada no histórico (desde o pedido); sem `key`: não gravada (demo). */
   key?: string;
   question: string;
-  status: "pending" | "streaming" | "error" | "stopped" | "done";
+  status: "pending" | "streaming" | "remote" | "error" | "stopped" | "done";
   /**
    * Texto já escrito. Em `error` = resposta incompleta (fica, com o erro);
    * em `pending` = parcial da tentativa anterior (fica até chegar texto novo).
@@ -112,6 +117,17 @@ function exchangeFromRecord(
       ...(record.retryAt ? { retryAt: record.retryAt } : {}),
       ...(record.answer ? { answer: record.answer } : {}),
     };
+  /* A gerar noutro aparelho (sinal de vida recente): « en cours », sem
+     « Réessayer » — a resposta chega pela sync. */
+  if (isRemotePending(record)) {
+    return {
+      ...base,
+      status: "remote",
+      ...(record.answer?.text
+        ? { answer: { ...record.answer, stopped: undefined } }
+        : {}),
+    };
+  }
   /* Com texto: completa, ou parcial (parada / nova tentativa por acabar). */
   if (record.answer) return { ...base, status: "done", answer: record.answer };
   /* « pending » guardado e sem geração viva: a app fechou ou o pedido
@@ -413,18 +429,21 @@ function QuestionPill({
             <YvIcon name={copied ? "check" : "content_copy"} opsz={20} />
             {copied ? t("study.ai.copied") : t("study.ai.copy")}
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="ai-study-question-action"
-            onClick={() => {
-              setOpen(false);
-              onEdit(item);
-            }}
-          >
-            <YvIcon name="edit" opsz={20} />
-            {t("study.ai.edit")}
-          </button>
+          {/* A gerar noutro aparelho: editar aqui cortaria essa resposta. */}
+          {item.status === "remote" ? null : (
+            <button
+              type="button"
+              role="menuitem"
+              className="ai-study-question-action"
+              onClick={() => {
+                setOpen(false);
+                onEdit(item);
+              }}
+            >
+              <YvIcon name="edit" opsz={20} />
+              {t("study.ai.edit")}
+            </button>
+          )}
         </div>
       ) : null}
     </div>
@@ -451,6 +470,13 @@ const ExchangeItem = memo(
         </button>
       ) : null;
     const streaming = item.status === "streaming";
+    const remote = item.status === "remote";
+    const remoteNote = (
+      <p className="ai-study-muted ai-study-remote" role="status">
+        <span className="ai-study-remote-dot" aria-hidden="true" />
+        {t("study.ai.remote")}
+      </p>
+    );
 
     /* Texto com as referências citadas clicáveis (→ Bíblia, direto). */
     const withCitations = (text: string): ReactNode[] =>
@@ -479,6 +505,8 @@ const ExchangeItem = memo(
         {answer ? (
           <div
             className={`ai-study-answer${streaming ? " is-streaming" : ""}${
+              remote ? " is-remote" : ""
+            }${
               item.status === "pending" ? " is-retrying" : ""
             }`}
           >
@@ -502,7 +530,9 @@ const ExchangeItem = memo(
               }
               return <p key={i}>{withCitations(paragraph)}</p>;
             })}
-            {item.status === "pending" ? (
+            {remote ? (
+              remoteNote
+            ) : item.status === "pending" ? (
               <p className="ai-study-muted ai-study-status" role="status">
                 {t(item.continuing ? "study.ai.continuing" : "study.ai.retrying")}
               </p>
@@ -563,6 +593,8 @@ const ExchangeItem = memo(
               </p>
             ) : null}
           </div>
+        ) : remote ? (
+          remoteNote
         ) : item.status === "pending" ? (
           /* Depois de uma espera (rede, nova tentativa) as etapas recomeçam. */
           <StudyLoading

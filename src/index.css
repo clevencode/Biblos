@@ -20810,6 +20810,31 @@ button.ai-study-question:focus-visible {
   font-family: var(--font-ui);
 }
 
+/* A gerar noutro aparelho: o texto que já chegou + ponto a pulsar. */
+.ai-study-remote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+}
+
+.ai-study-remote-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ai-caret 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-study-remote-dot {
+    animation: none;
+  }
+}
+
 /* Estado (« Réponse interrompue »): metadado na fonte da interface. */
 .ai-study-answer .ai-study-stopped {
   font-family: var(--font-ui);

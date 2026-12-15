@@ -208,7 +208,13 @@ function applyRemote(
 ): void {
   const local = readLocalState(store);
   const remote = readRemoteState(store, data);
-  const merged = mergeEntries(local.entries, local.meta, remote.entries, remote.meta);
+  const merged = mergeEntries(
+    local.entries,
+    local.meta,
+    remote.entries,
+    remote.meta,
+    store.combine,
+  );
   let behind = merged.remoteBehind || remote.outdated || local.changed;
 
   if (merged.localChanged) {

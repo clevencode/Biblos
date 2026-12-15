@@ -1031,5 +1031,79 @@ check(
   check("demo: « Continuer » devolve uma suite", demo.text.includes("suite de la réponse"));
 }
 
+
+/* ——— Entre aparelhos: fusão troca a troca, « en cours sur un autre appareil » ——— */
+{
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  const { combineConversations } = await import("../src/features/ai-study/data/conversationMerge");
+  const { hashValue, mergeEntries } = await import("../src/features/user-sync/data/syncEntries");
+  const { exchangesFromRecords } = await import("../src/features/ai-study/presentation/StudyThread");
+  const me = store.deviceId();
+  check("id do aparelho estável", me === store.deviceId() && me.startsWith("d"));
+  const base = { id: "chat-m", versionId: "s21", reference: "M", createdAt: 1, archived: false };
+  const ans = (text: string) => ({ text, refs: [] });
+  const A = { ...base, updatedAt: 50, exchanges: [
+    { key: "k1", question: "q1", answer: ans("r1"), at: 10, rev: 10 },
+    { key: "kA", question: "qA", status: "pending" as const, by: "dA", beat: 30, at: 30, rev: 30 },
+  ] };
+  const B = { ...base, updatedAt: 60, archived: true, dropped: ["k9"], exchanges: [
+    { key: "k1", question: "q1", answer: ans("r1 v2"), at: 10, rev: 40 },
+    { key: "kB", question: "qB", answer: ans("rB"), at: 20, rev: 20 },
+    { key: "k9", question: "q9", answer: ans("r9"), at: 25, rev: 25 },
+  ] };
+  const ab = combineConversations(B, A);
+  check("fusão: união das trocas por ordem do pedido", ab.exchanges.map((e) => e.key).join() === "k1,kB,kA");
+  check("fusão: a mesma troca → a alteração mais recente (rev)", ab.exchanges[0]!.answer?.text === "r1 v2");
+  check("fusão: campos da conversa do vencedor", ab.archived === true && ab.updatedAt === 60);
+  check("fusão: retirada (dropped) não volta", !ab.exchanges.some((e) => e.key === "k9") && ab.dropped?.includes("k9") === true);
+  const ba = combineConversations(A, B);
+  check("fusão comutativa nas trocas (os aparelhos convergem)", hashValue(ab.exchanges) === hashValue(ba.exchanges));
+  check("fusão idempotente", hashValue(combineConversations(ab, B)) === hashValue(ab) && hashValue(combineConversations(ab, A)) === hashValue(ab));
+  const done = { ...A, exchanges: [A.exchanges[0]!, { key: "kA", question: "qA", answer: ans("fim"), at: 30, rev: 90 }] };
+  check("fusão: resposta acabada ganha ao sinal de vida antigo", combineConversations(A, done).exchanges[1]!.answer?.text === "fim");
+
+  /* mergeEntries com `combine`: os dois lados mudaram → fundidos, não substituídos. */
+  const local = { c: A };
+  const remote = { c: B };
+  const lm = { c: { at: "2026-01-01T00:00:02.000Z", h: hashValue(A) } };
+  const rm = { c: { at: "2026-01-01T00:00:01.000Z", h: hashValue(B) } };
+  const combine = (w: unknown, l: unknown) => combineConversations(w as typeof A, l as typeof A);
+  const m1 = mergeEntries(local, lm, remote, rm, combine);
+  const keys1 = (m1.entries.c as typeof A).exchanges.map((e) => e.key).join();
+  check("mergeEntries+combine: local fundido e reenvio pedido", keys1 === "k1,kB,kA" && m1.localChanged && m1.remoteBehind);
+  const m2 = mergeEntries(remote, rm, m1.entries, m1.meta, combine);
+  check("mergeEntries+combine: o outro aparelho adota o mesmo valor", m2.meta.c!.h === m1.meta.c!.h && !m2.remoteBehind);
+  const m3 = mergeEntries(local, lm, remote, rm);
+  check("sem combine: última alteração ganha (stores comuns sem mudança)", (m3.entries.c as typeof A) === A && m3.remoteBehind);
+
+  /* Estado na UI. */
+  const now = Date.now();
+  const other = { key: "o1", question: "q", status: "pending" as const, by: "outro", beat: now, at: now - 1000, answer: { ...ans("Début"), stopped: true } };
+  const [live] = exchangesFromRecords([other]);
+  check("noutro aparelho: « remote » com o texto já escrito (não « interrompue »)", live!.status === "remote" && live!.answer?.text === "Début" && !live!.answer?.stopped);
+  const [stale] = exchangesFromRecords([{ ...other, beat: now - store.REMOTE_STALE_MS - 1 }]);
+  check("sem sinal de vida: volta a interrompida com o texto", stale!.status === "done" && stale!.answer?.stopped === true);
+  const [mine] = exchangesFromRecords([{ ...other, by: me, answer: undefined }]);
+  check("« pending » deste aparelho sem geração viva: interrompida", mine!.status === "stopped");
+
+  /* Sinal de vida da geração deste aparelho. */
+  const conv = { id: "chat-hb", versionId: "s21", reference: "hb" };
+  store.recordExchange(conv, { key: "h1", question: "q", status: "pending", at: now - 5000 });
+  const rec = store.getConversation("chat-hb")!.exchanges[0]!;
+  check("pedido gravado com o aparelho e o sinal de vida", rec.by === me && rec.beat === now - 5000 && rec.rev === now - 5000);
+  store.heartbeatExchange("chat-hb", "h1", ans("Texte partiel"));
+  const beat = store.getConversation("chat-hb")!.exchanges[0]!;
+  check("sinal de vida: beat novo + parcial marcada interrompida", (beat.beat ?? 0) >= now && beat.answer?.text === "Texte partiel" && beat.answer.stopped === true && beat.status === "pending");
+  store.updateExchange("chat-hb", "h1", { answer: ans("Fini") });
+  store.heartbeatExchange("chat-hb", "h1", ans("tardif"));
+  const fin = store.getConversation("chat-hb")!.exchanges[0]!;
+  check("acabada: sem by/beat e o sinal tardio não a reabre", fin.answer?.text === "Fini" && !fin.status && !fin.by && !fin.beat);
+  store.removeExchange("chat-hb", "h1");
+  store.recordExchange(conv, { key: "h2", question: "q2", answer: ans("a"), at: now });
+  store.recordExchange(conv, { key: "h3", question: "q3", answer: ans("b"), at: now + 1 });
+  store.truncateConversation("chat-hb", 1);
+  check("retirar / editar regista as chaves retiradas", store.getConversation("chat-hb")?.dropped?.join() === "h3");
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);
