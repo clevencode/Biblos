@@ -16194,10 +16194,10 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 /* Resposta: texto de leitura em Fraunces (serifa para ler, a pergunta e a
    interface ficam na sans), igual na aba « Étude » e no ecrã IA.
-   - 17px no telemóvel, 18px em ecrãs largos (corpo ≥ 16px);
+   - 19px no telemóvel (= texto do leitor bíblico), 20px em ecrãs largos;
    - entrelinha 1.6 e parágrafos separados por ~¾ de linha;
    - margens e largura da coluna iguais às do leitor bíblico (.ai-chat);
-   - tamanho óptico automático: a 17px a Fraunces usa o desenho de texto
+   - tamanho óptico automático: a 19px a Fraunces usa o desenho de texto
      (x-height maior, espaçamento aberto, menos contraste, sem « wonk »);
    - sem margens do browser (somadas ao gap davam ~40px entre parágrafos). */
 .ai-study-answer {
@@ -16206,7 +16206,7 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   min-width: 0;
   font-family: var(--font-ai);
   font-optical-sizing: auto;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   font-weight: 400;
   line-height: 1.6;
   letter-spacing: 0;
@@ -16217,7 +16217,7 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 @media (min-width: 768px) {
   .ai-study-answer {
-    font-size: 1.125rem;
+    font-size: 1.25rem;
   }
 }
 
@@ -20645,6 +20645,8 @@ button.ai-study-question {
   border: 0;
   color: inherit;
   font: inherit;
+  /* Pergunta a 17px: acompanha a resposta (19px) sem competir com ela. */
+  font-size: 1.0625rem;
   font-weight: 500;
   text-align: start;
   cursor: pointer;
