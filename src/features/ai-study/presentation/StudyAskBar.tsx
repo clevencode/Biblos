@@ -11,7 +11,9 @@
  *   question ✕ »); reenviar substitui essa troca e as seguintes;
  * - pedido falhado: a pergunta volta ao campo (corrigir ou reenviar);
  * - `starter`: chip por cima da barra que inicia a conversa (« Expliquer »),
- *   escondido enquanto se escreve, se edita ou a resposta está a ser escrita.
+ *   escondido enquanto se escreve, se edita, se cita ou a resposta está a ser escrita;
+ * - « Demander à propos » (texto selecionado na conversa): o excerto fica
+ *   numa faixa « citação ✕ » por cima; pode-se enviar sem escrever nada.
  */
 import {
   useEffect,
@@ -25,9 +27,10 @@ import {
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
 import type { StudyDraft, StudyEditDraft } from "../data/studyGeneration";
-
-/** Limite da pergunta (contrato com o serviço; evita colagens enormes). */
-const MAX_QUESTION_CHARS = 500;
+import {
+  MAX_QUESTION_CHARS,
+  QUOTED_QUESTION_MAX,
+} from "../domain/selectionAsk";
 
 type Props = {
   /** `editOf` = troca a substituir (pergunta modificada). */
@@ -45,6 +48,9 @@ type Props = {
   draft?: StudyDraft | null;
   /** Chip que inicia a conversa (prompt guiado). */
   starter?: { label: string; icon: string; onSelect: () => void };
+  /** Excerto citado (« Demander à propos »): o pai compõe o pedido. */
+  quote?: string | null;
+  onClearQuote?: () => void;
 };
 
 export function StudyAskBar({
@@ -57,6 +63,8 @@ export function StudyAskBar({
   onCancelEdit,
   draft = null,
   starter,
+  quote = null,
+  onClearQuote,
 }: Props) {
   const { t } = useUiLocale();
   const inputId = useId();
@@ -65,7 +73,9 @@ export function StudyAskBar({
   const q = question.trim();
   /* A editar pode-se reenviar mesmo com uma resposta a ser escrita (pára-a). */
   const showStop = busy && !edit;
-  const canSend = Boolean(q) && !showStop;
+  /* A editar, a citação não conta (a faixa « Modifier » tem prioridade). */
+  const quoted = edit ? null : quote;
+  const canSend = (Boolean(q) || Boolean(quoted)) && !showStop;
 
   /* « Modifier »: o texto da pergunta entra no campo, com o cursor no fim. */
   useEffect(() => {
@@ -79,6 +89,11 @@ export function StudyAskBar({
       input.setSelectionRange(end, end);
     });
   }, [edit]);
+
+  /* Citação nova: o campo recebe o foco para a pergunta. */
+  useEffect(() => {
+    if (quote) inputRef.current?.focus({ preventScroll: true });
+  }, [quote]);
 
   /* Pedido falhou: o texto volta ao campo, sem abrir o teclado (o que o
      leitor estiver a escrever não é substituído). */
@@ -118,6 +133,7 @@ export function StudyAskBar({
     event.stopPropagation();
     if (edit) cancelEdit();
     else if (question) setQuestion("");
+    else if (quoted) onClearQuote?.();
     else event.currentTarget.blur();
   }
 
@@ -137,7 +153,7 @@ export function StudyAskBar({
       /* Focar não mexe no layout à volta (keyboardInsets). */
       data-keyboard-inplace=""
     >
-      {starter && !edit && !busy && !question ? (
+      {starter && !edit && !quoted && !busy && !question ? (
         <button
           type="button"
           className="ai-study-chip ai-study-ask-starter"
@@ -165,6 +181,22 @@ export function StudyAskBar({
           </button>
         </div>
       ) : null}
+      {quoted ? (
+        <div className="ai-study-ask-edit ai-study-ask-quote">
+          <YvIcon name="sparkle" filled opsz={20} />
+          <span className="ai-study-ask-quote-text">« {quoted} »</span>
+          <button
+            type="button"
+            className="ai-study-ask-edit-cancel"
+            aria-label={t("aiChat.quoteRemove")}
+            title={t("aiChat.quoteRemove")}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => onClearQuote?.()}
+          >
+            <YvIcon name="close" opsz={20} />
+          </button>
+        </div>
+      ) : null}
       <label htmlFor={inputId} className="sr-only">
         {t("study.ai.askLabel")}
       </label>
@@ -178,11 +210,15 @@ export function StudyAskBar({
         autoCapitalize="sentences"
         autoCorrect="on"
         spellCheck
-        maxLength={MAX_QUESTION_CHARS}
+        maxLength={quoted ? QUOTED_QUESTION_MAX : MAX_QUESTION_CHARS}
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={onKeyDown}
-        placeholder={placeholder ?? t("study.ai.askPlaceholder")}
+        placeholder={
+          quoted
+            ? t("aiChat.askAboutPlaceholder")
+            : (placeholder ?? t("study.ai.askPlaceholder"))
+        }
       />
       {showStop ? (
         <button

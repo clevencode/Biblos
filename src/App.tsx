@@ -11,6 +11,7 @@ import {
 } from "react";
 import { BibleReaderView } from "./components/BibleReaderView";
 import { AppShellNav } from "./components/AppShellNav";
+import { AiFab } from "./features/ai-study/presentation/AiFab";
 import { ProfileSettingsPanel } from "./components/profile/ProfileSettingsPanel";
 import {
   PlanDiscoverPanel,
@@ -346,15 +347,15 @@ function BiblosConsumerApp() {
     setOverlay((current) => (current === next ? null : next));
   }, []);
 
-  /** Menu: overlays disponíveis (IA e admin só com acesso). */
+  /** Menu: overlays disponíveis (admin só com acesso). A IA abre pelo botão
+   *  flutuante ✦ (AiFab), não pelo menu. */
   const availableOverlays = useMemo<ShellOverlay[]>(
     () => [
-      ...(aiStudyAllowed ? (["ai"] as const) : []),
       "cards",
       "account",
       ...(showAdminNav ? (["admin"] as const) : []),
     ],
-    [aiStudyAllowed, showAdminNav],
+    [showAdminNav],
   );
 
   /** Conversa de passagem (secção IA) → passagem no leitor, aba « Étude ». */
@@ -423,6 +424,13 @@ function BiblosConsumerApp() {
       cancelled = true;
     };
   }, [openPlanWorkspace]);
+
+  /** Botão ✦: abre a IA (a última conversa). */
+  const openAi = useCallback(() => {
+    setAiReturn(false);
+    bumpShellEnter();
+    setOverlay("ai");
+  }, [bumpShellEnter]);
 
   /** Volta à conversa IA (a conversa e o scroll ficam como estavam). */
   const returnToAi = useCallback(() => {
@@ -841,6 +849,14 @@ function BiblosConsumerApp() {
             onToggleOverlay={toggleOverlay}
             onOpenScreen={bumpShellEnter}
           />
+          {/* IA: botão flutuante arrastável em todas as secções (o menu já não
+              tem « IA »). Sai na própria IA e, na Bíblia, com um painel do
+              leitor aberto (a navbar também sai). */}
+          {aiStudyAllowed &&
+          overlay !== "ai" &&
+          !(bibleMode && !overlayOpen && navHidden) ? (
+            <AiFab onOpen={openAi} />
+          ) : null}
         </div>
       </main>
     </div>

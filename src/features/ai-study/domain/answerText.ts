@@ -1,7 +1,7 @@
 /**
  * Texto da resposta da IA (texto simples, chega em streaming) → formato da
  * UI: parágrafos separados por linha vazia, cada item « • » na sua linha,
- * intertítulos com emoji (« 📖 Texte ») como parágrafo próprio, citações das
+ * intertítulos « ## Texte » (sem emoji) como parágrafo próprio, citações das
  * Escrituras « > » (uma por parágrafo, as linhas seguidas juntas). Funciona com
  * texto parcial (cada frame do streaming) e com o final. As referências
  * citadas no texto viram os chips da resposta. As marcas de memória
@@ -27,6 +27,21 @@ function cleanLine(value: string): string {
 
 /** Prefixo de uma citação das Escrituras no texto normalizado. */
 const SCRIPTURE_PREFIX = "> ";
+/** Prefixo de um intertítulo no texto normalizado. */
+const HEADING_PREFIX = "## ";
+/** Intertítulo das respostas antigas: emoji + texto curto (« 📖 Texte »). */
+const LEGACY_EMOJI_HEADING = /^\p{Extended_Pictographic}\uFE0F?\s*(\S[^\n]{0,46})$/u;
+
+/**
+ * Parágrafo que é um intertítulo: « ## Texte », ou (respostas antigas) com
+ * emoji à frente. Devolve o título sem marca nem emoji, ou null.
+ */
+export function sectionHeading(paragraph: string): string | null {
+  if (paragraph.startsWith(HEADING_PREFIX)) {
+    return paragraph.slice(HEADING_PREFIX.length).trim() || null;
+  }
+  return LEGACY_EMOJI_HEADING.exec(paragraph)?.[1]?.trim() ?? null;
+}
 
 /** Linhas « > » seguidas (citação em várias linhas) → uma só linha. */
 function joinQuoteLines(text: string): string {
@@ -56,11 +71,21 @@ export function scriptureQuote(paragraph: string): string | null {
 export function normalizeAnswerText(raw: string): string {
   return (
     joinQuoteLines(stripMemoryTags(raw).replace(/\r\n?/g, "\n"))
-      /* Markdown que escape ao pedido: negrito/itálico e # de títulos. */
+      /* Negrito/itálico Markdown que escape ao pedido. */
       .replace(/\*\*([^*\n]+)\*\*/g, "$1")
-      .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
-      /* Intertítulo (« 📖 Texte ») sozinho na linha → parágrafo próprio. */
-      .replace(/^[ \t]*(\p{Extended_Pictographic}️?[^\n]{1,48}?)[ \t]*$/gmu, "\n\n$1\n\n")
+      /* Linhas « # » longas não são intertítulos: ficam texto. */
+      .replace(/^[ \t]*#{1,6}[ \t]+(?=[^\n]{61,}$)/gm, "")
+      /* Intertítulo « ## Texte » (curto, sozinho na linha) → parágrafo
+         próprio; emoji à frente (pedido antigo) sai. */
+      .replace(
+        /^[ \t]*#{1,6}[ \t]+(?:\p{Extended_Pictographic}\uFE0F?\s*)?([^\n]{1,60}?)[ \t]*$/gmu,
+        `\n\n${HEADING_PREFIX}$1\n\n`,
+      )
+      /* Intertítulo com emoji (respostas no formato antigo) → sem emoji. */
+      .replace(
+        /^[ \t]*\p{Extended_Pictographic}\uFE0F?[ \t]*([^\n]{1,48}?)[ \t]*$/gmu,
+        `\n\n${HEADING_PREFIX}$1\n\n`,
+      )
       /* Parágrafos; cada item « • » / « - » / « * » e cada citação « > »
          fica na sua linha. */
       .split(/\n{2,}|\n(?=\s*[•*-]\s)|\n(?=\s*>)|(?<=^\s*>[^\n]*)\n/m)

@@ -96,6 +96,8 @@ export type UiCopyKey =
   | "aiHistory.memory.clear"
   | "aiHistory.memory.clearConfirm"
   | "shell.fullscreen"
+  | "shell.askAi"
+  | "shell.askAiDrag"
   | "shell.exitFullscreen"
   | "pull.idle"
   | "pull.release"
@@ -409,6 +411,8 @@ export type UiCopyKey =
   | "study.ai.stage.reading"
   | "study.ai.stage.scripture"
   | "study.ai.stage.writing"
+  | "study.ai.stage.deep"
+  | "study.ai.elapsed"
   | "study.ai.error"
   | "study.ai.err.unavailable"
   | "study.ai.err.busy"
@@ -434,12 +438,15 @@ export type UiCopyKey =
   | "study.ai.meta"
   | "study.ai.quoteMore"
   | "study.ai.quoteLess"
-  | "study.ai.peekOpen"
-  | "study.ai.peekEmpty"
   | "study.ai.slow"
   | "study.ai.partial"
   | "aiChat.outline"
   | "aiChat.jumpLatest"
+  | "aiChat.askAbout"
+  | "aiChat.askAboutPrompt"
+  | "aiChat.askAboutDefault"
+  | "aiChat.askAboutPlaceholder"
+  | "aiChat.quoteRemove"
   | "aiChat.nodeRenewed"
   | "aiChat.newTopic"
   | "study.ai.copy"
@@ -606,6 +613,8 @@ const FR: Dict = {
   "aiHistory.memory.clearConfirm": "Effacer la mémoire de l’IA (habitudes de lecture et souvenirs) sur tous vos appareils ? Vos lectures, notes et conversations restent.",
   "aiHistory.privacy": "L’historique est enregistré sur cet appareil et synchronisé avec votre compte Biblos. Vos questions, et le résumé de votre activité si la personnalisation est activée, sont envoyés à l’IA (xAI) uniquement pour obtenir une réponse.",
   "shell.fullscreen": "Plein écran",
+  "shell.askAi": "Demander à l’IA",
+  "shell.askAiDrag": "Demander à l’IA · glisser (ou flèches) pour déplacer",
   "shell.exitFullscreen": "Quitter le plein écran",
   "pull.idle": "Tirer pour relancer",
   "pull.release": "Relâcher pour relancer",
@@ -948,6 +957,8 @@ const FR: Dict = {
   "study.ai.stage.reading": "Lecture de votre question…",
   "study.ai.stage.scripture": "Recherche des références bibliques…",
   "study.ai.stage.writing": "Rédaction de la réponse…",
+  "study.ai.stage.deep": "Réflexion approfondie — une question riche demande un peu plus de temps…",
+  "study.ai.elapsed": "{seconds} s",
   "study.ai.error": "La réponse n’a pas pu être obtenue. Reposez la question.",
   "study.ai.err.unavailable": "L’étude par IA n’est pas encore disponible.",
   "study.ai.err.busy": "Le service est très sollicité : réessayez dans un instant.",
@@ -973,12 +984,15 @@ const FR: Dict = {
   "study.ai.meta": "{version} · Réponse générée par IA, à vérifier dans la Bible",
   "study.ai.quoteMore": "Voir le passage complet",
   "study.ai.quoteLess": "Réduire",
-  "study.ai.peekOpen": "Ouvrir dans la Bible",
-  "study.ai.peekEmpty": "Texte indisponible pour cette référence.",
   "study.ai.slow": "Cela prend plus de temps que d’habitude… la réponse continue.",
   "study.ai.partial": "Réponse incomplète. {reason}",
   "aiChat.outline": "Sommaire",
   "aiChat.jumpLatest": "Nouvelle réponse",
+  "aiChat.askAbout": "Demander à propos",
+  "aiChat.askAboutPrompt": "À propos de « {quote} » : {question}",
+  "aiChat.askAboutDefault": "explique-moi ce passage.",
+  "aiChat.askAboutPlaceholder": "Votre question sur cet extrait…",
+  "aiChat.quoteRemove": "Retirer l’extrait",
   "aiChat.nodeRenewed": "Contexte renouvelé",
   "aiChat.newTopic": "Nouveau thème",
   "study.ai.copy": "Copier",
@@ -1148,6 +1162,8 @@ const HT: Dict = {
   "aiHistory.memory.clearConfirm": "Efase memwa IA a (abitid lekti ak souvni) sou tout aparèy ou yo ? Lekti, nòt ak konvèsasyon ou yo rete.",
   "aiHistory.privacy": "Istorik la anrejistre sou aparèy sa a epi li senkronize ak kont Biblos ou. Kesyon ou yo, ak rezime aktivite ou si pèsonalizasyon an aktive, ale bay IA a (xAI) sèlman pou jwenn yon repons.",
   "shell.fullscreen": "Plen ekran",
+  "shell.askAi": "Mande IA a",
+  "shell.askAiDrag": "Mande IA a · rale l (oswa flèch yo) pou deplase l",
   "shell.exitFullscreen": "Sòti nan plen ekran",
   "pull.idle": "Rale pou relanse",
   "pull.release": "Lage pou relanse",
@@ -1488,6 +1504,8 @@ const HT: Dict = {
   "study.ai.stage.reading": "Lekti kesyon ou a…",
   "study.ai.stage.scripture": "N ap chèche referans biblik yo…",
   "study.ai.stage.writing": "Redaksyon repons lan…",
+  "study.ai.stage.deep": "Refleksyon apwofondi — yon kesyon ki rich bezwen yon ti tan anplis…",
+  "study.ai.elapsed": "{seconds} s",
   "study.ai.error": "Nou pa t ka jwenn repons lan. Poze kesyon an ankò.",
   "study.ai.err.unavailable": "Etid ak IA a poko disponib.",
   "study.ai.err.busy": "Sèvis la chaje anpil : eseye ankò nan yon ti moman.",
@@ -1513,12 +1531,15 @@ const HT: Dict = {
   "study.ai.meta": "{version} · Repons IA fè, tcheke l nan Bib la",
   "study.ai.quoteMore": "Wè tout pasaj la",
   "study.ai.quoteLess": "Redui",
-  "study.ai.peekOpen": "Louvri nan Bib la",
-  "study.ai.peekEmpty": "Tèks la pa disponib pou referans sa a.",
   "study.ai.slow": "Sa pran plis tan pase dabitid… repons lan ap kontinye.",
   "study.ai.partial": "Repons lan pa fini. {reason}",
   "aiChat.outline": "Somè",
   "aiChat.jumpLatest": "Nouvo repons",
+  "aiChat.askAbout": "Mande sou sa",
+  "aiChat.askAboutPrompt": "Sou « {quote} » : {question}",
+  "aiChat.askAboutDefault": "esplike m pasaj sa a.",
+  "aiChat.askAboutPlaceholder": "Kesyon ou sou ekstrè sa a…",
+  "aiChat.quoteRemove": "Retire ekstrè a",
   "aiChat.nodeRenewed": "Kontèks renouvle",
   "aiChat.newTopic": "Nouvo tèm",
   "study.ai.copy": "Kopye",

@@ -118,9 +118,11 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
     history: [{ question: "Qui parle ?", answer: "Jésus." }],
   });
   const prompt = messages[0].content;
-  /* Flexível (adapta-se à pergunta), fiel (nada inventado, texto ≠ leitura),
+  /* Resposta direta primeiro (o útil chega logo no streaming) e flexível
+     (desenvolve só se preciso), fiel (nada inventado, texto ≠ leitura),
      formato que a UI mostra, dados ≠ instruções. */
-  assert.match(prompt, /Adapte la longueur à la question/);
+  assert.match(prompt, /Commence par la réponse directe/);
+  assert.match(prompt, /développe au besoin/);
   assert.match(prompt, /fidèle aux Écritures/);
   assert.match(prompt, /N'invente jamais un verset/);
   assert.match(prompt, /Distingue le texte de son interprétation/);
@@ -516,10 +518,14 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   assert.match(res.headers["content-type"], /ndjson/);
   assert.deepEqual(ev.filter((e) => e.type === "delta").map((e) => e.text), ["Le pardon ", "selon Matthieu 6.14."]);
   assert.deepEqual(ev.at(-1), { type: "done", finish: "stop" });
+  /* Sinal de vida antes do texto (a IA raciocina); nenhum depois do 1.º texto. */
+  assert.deepEqual(ev[0], { type: "ping" });
+  const firstDelta = ev.findIndex((e) => e.type === "delta");
+  assert.ok(ev.slice(firstDelta).every((e) => e.type !== "ping"));
   assert.equal(params.stream, true);
   assert.equal("response_format" in params, false);
   passed += 1;
-  console.log("PASS streaming: deltas por ordem e « done » no fim, sem formato JSON forçado");
+  console.log("PASS streaming: « ping » antes do texto, deltas por ordem e « done » no fim, sem formato JSON forçado");
 }
 {
   const res = streamRes();
@@ -533,7 +539,7 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   res.emit("close"); /* cliente carregou em « parar » */
   await run;
   assert.equal(signal.aborted, true);
-  assert.ok(events(res).every((e) => e.type === "delta"));
+  assert.ok(events(res).every((e) => e.type === "delta" || e.type === "ping"));
   passed += 1;
   console.log("PASS streaming: cliente fecha → pedido ao xAI cancelado, sem linha de erro");
 }

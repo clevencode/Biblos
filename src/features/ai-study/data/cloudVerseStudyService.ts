@@ -137,7 +137,7 @@ async function postStudy(
   passage: StudyPassage,
   question: string,
   window: StudyContextWindow,
-  { signal, onText, intent }: StudyStreamOptions = {},
+  { signal, onText, onActivity, intent }: StudyStreamOptions = {},
 ): Promise<VerseStudyAnswer> {
   /* Só admin: o servidor verifica este ID token (claim `admin`); em dev local
      o middleware dispensa-o, por isso seguir sem token. */
@@ -202,7 +202,10 @@ async function postStudy(
 
     let result: { raw: string; done: boolean };
     try {
-      result = await readStudyStream(response, onText, touch);
+      result = await readStudyStream(response, onText, () => {
+        touch();
+        onActivity?.();
+      });
     } catch (error) {
       return fail(error);
     }

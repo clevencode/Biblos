@@ -36,6 +36,8 @@ export type StudyStreamOptions = {
   onText?: (text: string) => void;
   /** Pedido guiado (chips): o servidor monta o prompt a partir do modelo. */
   intent?: StudyIntent;
+  /** O servidor deu sinal de vida (texto ou « ping » enquanto raciocina). */
+  onActivity?: () => void;
 };
 
 /** Troca já respondida, enviada como contexto da conversa. */

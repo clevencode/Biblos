@@ -3,7 +3,13 @@ import {
   mockStudyAnswer,
   mockVerseStudyService,
   studyReferenceLabel,
+  setMockPacing,
 } from "../src/features/ai-study/data/mockVerseStudyService";
+
+/* Ritmo rápido: o mesmo streaming e as mesmas novas tentativas, sem segundos
+   reais de espera. */
+setMockPacing({ latencyMs: 30, wordMs: 3 });
+(await import("../src/features/ai-study/presentation/studyExchange")).setRetryTimeScale(0.01);
 
 let fails = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -161,13 +167,19 @@ check(
 
 /* ——— Resposta em texto simples: formato da UI e chips pelas citações ——— */
 {
-  const { normalizeAnswerText, answerFromText } = await import("../src/features/ai-study/domain/answerText");
+  const { normalizeAnswerText, answerFromText, sectionHeading } = await import("../src/features/ai-study/domain/answerText");
   check(
-    "parágrafos, listas « • » e intertítulos com emoji",
-    normalizeAnswerText("Intro\nqui continue.\n📖 Texte\n- un point\n* autre\n\n**Gras** fin").split("\n\n").join("|") ===
-      "Intro qui continue.|📖 Texte|• un point|• autre|Gras fin",
+    "intertítulo: « ## » e emoji antigo mostram só o texto",
+    sectionHeading("## Grammaire et structure") === "Grammaire et structure" &&
+      sectionHeading("🧩 Grammaire et structure") === "Grammaire et structure" &&
+      sectionHeading("Un paragraphe normal.") === null,
   );
-  check("# de Markdown removido", normalizeAnswerText("## Titre\nTexte") === "Titre Texte");
+  check(
+    "parágrafos, listas « • » e intertítulos « ## » (emoji antigo sai)",
+    normalizeAnswerText("Intro\nqui continue.\n## Texte\n- un point\n* autre\n📖 Synthèse\n\n**Gras** fin").split("\n\n").join("|") ===
+      "Intro qui continue.|## Texte|• un point|• autre|## Synthèse|Gras fin",
+  );
+  check("# curto vira intertítulo, # longo fica texto", normalizeAnswerText("## Titre\nTexte") === "## Titre\n\nTexte" && normalizeAnswerText(`# ${"mot ".repeat(20).trim()}`) === "mot ".repeat(20).trim());
   check("texto parcial (streaming) também formata", normalizeAnswerText("Début du para") === "Début du para");
   const answer = answerFromText("Voir Jean 3.16 et Romains 8.28, puis Jean 3.16 encore.");
   check("chips = citações sem repetidos", answer.refs.map((r) => r.usfm).join() === "JHN.3.16,ROM.8.28" && !answer.stopped);
@@ -204,6 +216,18 @@ check(
   check("streaming: evento « error » → falha", threwFailed);
   const r3 = await readStudyStream(new Response('{"type":"delta","text":"Tout"}\n{"type":"done"}'), undefined);
   check("sem streaming (corpo inteiro): mesmas linhas", r3.raw === "Tout" && r3.done);
+  /* A IA a raciocinar: « ping » é sinal de vida, nunca texto. */
+  const pingText: string[] = [];
+  let activity = 0;
+  const r4 = await readStudyStream(
+    body(['{"type":"ping"}\n', '{"type":"ping"}\n', '{"type":"delta","text":"Oui"}\n{"type":"done"}\n']),
+    (t) => pingText.push(t),
+    () => (activity += 1),
+  );
+  check(
+    "« ping » enquanto a IA raciocina: conta como atividade, não entra no texto",
+    r4.raw === "Oui" && r4.done && pingText.join("|") === "Oui" && activity === 3,
+  );
 }
 
 /* ——— Gerar, parar e editar (estado partilhado + troca) ——— */
@@ -508,7 +532,10 @@ check(
       errorText({ code: "rate_limited", retryAt }, tx as never, retryAt + 1) === "study.ai.err.rateLimited|",
   );
 
-  /* Ocupado (503 + Retry-After curto): espera o indicado e repete, visível. */
+  /* Ocupado (503 + Retry-After curto): espera o indicado e repete, visível.
+     Aqui mede-se o tempo real de espera: escala normal só neste bloco. */
+  const exchangeTiming = await import("../src/features/ai-study/presentation/studyExchange");
+  exchangeTiming.setRetryTimeScale(1);
   let calls4 = 0;
   const waits: unknown[] = [];
   const t4 = Date.now();
@@ -522,6 +549,7 @@ check(
     (patch) => { if ("wait" in patch) waits.push(patch.wait); },
   );
   const waited = Date.now() - t4;
+  exchangeTiming.setRetryTimeScale(0.01);
   check(
     "ocupado com Retry-After curto: espera o indicado, mostra a espera e repete",
     busyAnswer?.text === "Enfin" && calls4 === 2 && waited >= 280 &&
@@ -537,6 +565,72 @@ check(
   check("sumário: só as perguntas (sem os títulos internos das respostas)", outline.length === 2 && outline.every((e) => !("headings" in e)) && outline[0]!.size > 0 && outline[1]!.size === 0);
   const { barWidth } = await import("../src/features/ai-study/presentation/ConversationNav");
   check("barra lateral: traço maior para resposta maior (10–22 px)", barWidth(0) === 10 && barWidth(9000) <= 22 && barWidth(2000) > barWidth(100));
+
+  /* Fast scroller: alça ↔ scroll proporcionais; secção à vista no balão. */
+  const fs = await import("../src/features/ai-study/domain/fastScroll");
+  const box = { scrollTop: 0, scrollHeight: 3000, clientHeight: 600 };
+  const track = 600;
+  check(
+    "fast scroller: alça no topo / meio / fundo da pista conforme o scroll",
+    fs.thumbOffset(box, track) === 0 &&
+      fs.thumbOffset({ ...box, scrollTop: 1200 }, track) === (track - fs.THUMB_PX) / 2 &&
+      fs.thumbOffset({ ...box, scrollTop: 2400 }, track) === track - fs.THUMB_PX,
+  );
+  check(
+    "fast scroller: arrastar a alça leva o scroll em proporção (limitado às pontas)",
+    fs.scrollForThumb((track - fs.THUMB_PX) / 2, box, track) === 1200 &&
+      fs.scrollForThumb(-50, box, track) === 0 &&
+      fs.scrollForThumb(9999, box, track) === 2400,
+  );
+  check(
+    "fast scroller: só em conversas longas (2+ ecrãs)",
+    fs.isLongScroll(box) && !fs.isLongScroll({ ...box, scrollHeight: 900 }),
+  );
+  const offsets = [0, 700, 1500];
+  check(
+    "fast scroller: balão mostra a pergunta à vista; no fim, a última",
+    fs.sectionIndexAt(offsets, box) === 0 &&
+      fs.sectionIndexAt(offsets, { ...box, scrollTop: 600 }) === 1 &&
+      fs.sectionIndexAt(offsets, { ...box, scrollTop: 1000 }) === 1 &&
+      fs.sectionIndexAt(offsets, { ...box, scrollTop: 1300 }) === 2 &&
+      fs.sectionIndexAt([0, 2900], { ...box, scrollTop: 2400 }) === 1 &&
+      fs.sectionIndexAt([], box) === -1,
+  );
+
+  /* « Demander à propos »: seleção → citação na barra → pedido. */
+  const sa = await import("../src/features/ai-study/domain/selectionAsk");
+  check(
+    "seleção: espaços e quebras colapsados; 1 letra não conta",
+    sa.normalizeSelection("  la  sainteté\n de ") === "la sainteté de" && sa.normalizeSelection(" a ") === null,
+  );
+  const long = "mot ".repeat(120).trim();
+  const clipped = sa.clipQuote(long);
+  check(
+    "seleção: citação longa cortada numa palavra, com « … »",
+    clipped.length <= sa.QUOTE_MAX_CHARS && clipped.endsWith("…") && !clipped.includes("mo…"),
+  );
+  const tpl = "À propos de « {quote} » : {question}";
+  const asked = sa.composeAskAbout("la sainteté de", "c'est quoi ?", tpl, "explique-moi ce passage.");
+  const blank = sa.composeAskAbout("la sainteté de", "  ", tpl, "explique-moi ce passage.");
+  const huge = sa.composeAskAbout(long, "q".repeat(sa.QUOTED_QUESTION_MAX), tpl, "x");
+  check(
+    "seleção: pedido com citação; sem pergunta → pedido por omissão; nunca passa o limite",
+    asked === "À propos de « la sainteté de » : c'est quoi ?" &&
+      blank.endsWith(": explique-moi ce passage.") &&
+      huge.length <= sa.MAX_QUESTION_CHARS,
+  );
+  const area = { left: 0, top: 60, right: 400, bottom: 700 };
+  const size = { width: 160, height: 40 };
+  const under = sa.placeAskButton({ left: 100, top: 300, right: 300, bottom: 320 }, area, size, 52);
+  const nearEnd = sa.placeAskButton({ left: 100, top: 640, right: 300, bottom: 680 }, area, size, 52);
+  const right = sa.placeAskButton({ left: 330, top: 300, right: 395, bottom: 320 }, area, size, 52);
+  check(
+    "seleção: botão por baixo e centrado; sem espaço, por cima; nunca na faixa do fast scroller",
+    under!.below && under!.top === 330 && under!.left === 120 &&
+      !nearEnd!.below && nearEnd!.top === 640 - 10 - 40 &&
+      right!.left + size.width <= 400 - 52 &&
+      sa.placeAskButton({ left: 0, top: 800, right: 10, bottom: 820 }, area, size, 52) === null,
+  );
   store.deleteConversation("chat-net");
 }
 
@@ -547,7 +641,6 @@ check(
   const { StudyServiceError } = await import("../src/features/ai-study/domain/types");
   const { normalizeAnswerText, scriptureQuote } = await import("../src/features/ai-study/domain/answerText");
   const { splitCitations } = await import("../src/features/ai-study/domain/citations");
-  const { parseUsfm } = await import("../src/bible/verseText");
 
   /* Agrupamento do streaming: muitos pedaços → poucos renders, o último ganha. */
   const applied: string[] = [];
@@ -588,7 +681,6 @@ check(
   check("abreviaturas: Rm 8:28, 1 Co 13.4-7, Jn 3.16", refs("Rm 8:28 ; 1 Co 13.4-7 ; Jn 3.16") === "ROM.8.28,1CO.13.4-7,JHN.3.16");
   check("abreviatura sem versículo não conta (« Rm 8 », « il est 3 »)", refs("voir Rm 8 car il est 3 heures") === "");
   check("Jean 3:16 com dois pontos", refs("Jean 3:16") === "JHN.3.16");
-  check("USFM → partes", JSON.stringify(parseUsfm("JHN.3.16-18")) === JSON.stringify({ bookId: "JHN", chapter: 3, from: 16, to: 18 }) && parseUsfm("1CO.13")?.from === undefined && parseUsfm("x") === null);
 
 }
 
@@ -798,6 +890,44 @@ check(
     "demo: formato de cada chip",
     explain.text.includes("Texte original") && !explain.text.includes("Paraphrase") &&
       para.text.includes("Paraphrase") && !para.text.includes("Texte original"),
+  );
+}
+
+/* ——— Botão flutuante ✦: toque vs. arrasto, limites, íman, posição guardada ——— */
+{
+  const fab = await import("../src/features/ai-study/domain/fabPosition");
+  const b = fab.fabBounds({ width: 400, height: 800 }, 50);
+  check("✦: tremer < 6 px é toque; 6 px já é arrasto", !fab.isDrag(3, 4) && fab.isDrag(6, 0) && fab.isDrag(-4, -5));
+  const out = fab.clampFab({ left: -100, top: 5000 }, b);
+  const inside = fab.clampFab({ left: 120, top: 300 }, b);
+  check(
+    "✦: arrastado para fora fica inteiro no ecrã (margem 8 px); dentro não mexe",
+    out.left === 8 && out.top === 800 - 50 - 8 && inside.left === 120 && inside.top === 300,
+  );
+  const safe = fab.fabBounds({ width: 400, height: 800 }, 50, { top: 40, right: 0, bottom: 98, left: 0 });
+  check(
+    "✦: nunca sob a barra de estado nem a linha da navbar (áreas reservadas)",
+    safe.minTop === 48 && safe.maxTop === 800 - 50 - 8 - 98,
+  );
+  const near = fab.snapFab({ left: 30, top: 300 }, b);
+  const far = fab.snapFab({ left: 150, top: 300 }, b);
+  const corner = fab.snapFab({ left: 330, top: 20 }, b);
+  check(
+    "✦: íman — largado perto de uma borda encaixa nela; longe fica onde foi largado",
+    near.left === 8 && near.top === 300 && far.left === 150 && corner.left === b.maxLeft && corner.top === 8,
+  );
+  const pos = fab.toFabPosition({ left: b.maxLeft, top: 8 }, b);
+  const rotated = fab.fromFabPosition(pos, fab.fabBounds({ width: 800, height: 400 }, 50));
+  check(
+    "✦: canto superior direito guardado continua no canto depois de rodar o ecrã",
+    pos.fx === 1 && pos.fy === 0 && rotated.left === 800 - 50 - 8 && rotated.top === 8,
+  );
+  check(
+    "✦: posição guardada inválida → canto por omissão; fora de 0–1 é limitada",
+    fab.parseFabPosition(null) === null &&
+      fab.parseFabPosition({ fx: "1", fy: 0 }) === null &&
+      fab.parseFabPosition({ fx: Number.NaN, fy: 0 }) === null &&
+      JSON.stringify(fab.parseFabPosition({ fx: 2, fy: -1 })) === JSON.stringify({ fx: 1, fy: 0 }),
   );
 }
 

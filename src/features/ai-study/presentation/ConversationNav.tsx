@@ -3,9 +3,10 @@
  * apps de chat — ChatGPT, Google AI Studio, Sourcegraph): na margem direita,
  * uma barra com um traço por pergunta (largura ∝ tamanho da resposta); o
  * traço da pergunta à vista fica destacado enquanto se rola (scroll-spy).
- * Tocar na barra abre o painel « Sommaire » com as perguntas (a atual
- * marcada); escolher uma salta para ela. Fecha com toque fora, voltar do
- * Android ou Esc. Só com 2+ perguntas.
+ * Tocar na barra (ou no balão do fast scroller) abre o painel « Sommaire »
+ * com as perguntas (a atual marcada); escolher uma salta para ela. Fecha
+ * com toque fora, voltar do Android ou Esc. Só com 2+ perguntas. Enquanto
+ * a alça do fast scroller está à vista, a barra cede-lhe a margem.
  */
 import {
   useCallback,
@@ -15,13 +16,11 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { SPY_LINE } from "../domain/fastScroll";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { useBackLayer } from "../../../hooks/useBackLayer";
 import { useDismissOnOutsidePress } from "../../../hooks/useDismissOnOutsidePress";
 import { exchangeAnchor, type OutlineEntry } from "./StudyThread";
-
-/** Pergunta « atual » = a última cujo topo passou esta fração da área. */
-const SPY_LINE = 0.35;
 
 /** Largura do traço (px): 10–22, logarítmica no tamanho da resposta. */
 export function barWidth(size: number): number {
@@ -54,8 +53,11 @@ export function useActiveExchange(
       if (atEnd) current = entries[entries.length - 1]!.exchangeId;
       else {
         for (const entry of entries) {
-          const node = document.getElementById(exchangeAnchor(anchors, entry.exchangeId));
-          if (node && node.getBoundingClientRect().top <= line) current = entry.exchangeId;
+          const node = document.getElementById(
+            exchangeAnchor(anchors, entry.exchangeId),
+          );
+          if (node && node.getBoundingClientRect().top <= line)
+            current = entry.exchangeId;
         }
       }
       setActive(current);
@@ -80,23 +82,35 @@ type Props = {
   onJump: (exchangeId: number) => void;
   /** Ecrã visível (fecha o painel ao sair). */
   visible: boolean;
+  /** Painel aberto (controlado: o balão do fast scroller também o abre). */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** A alça do fast scroller está à vista: a barra esconde-se. */
+  yielding: boolean;
 };
 
-export function ConversationNav({ entries, active, onJump, visible }: Props) {
+export function ConversationNav({
+  entries,
+  active,
+  onJump,
+  visible,
+  open,
+  onOpenChange,
+  yielding,
+}: Props) {
   const { t } = useUiLocale();
-  const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   useBackLayer(visible && open, close);
   useDismissOnOutsidePress(open, rootRef, close);
 
   useEffect(() => {
-    if (!visible || entries.length < 2) setOpen(false);
-  }, [visible, entries.length]);
+    if (!visible || entries.length < 2) onOpenChange(false);
+  }, [visible, entries.length, onOpenChange]);
 
   /* Abrir: a pergunta atual fica à vista no painel e recebe o foco. */
   useEffect(() => {
@@ -111,7 +125,10 @@ export function ConversationNav({ entries, active, onJump, visible }: Props) {
   if (entries.length < 2) return null;
 
   return (
-    <div ref={rootRef} className="ai-conv-nav">
+    <div
+      ref={rootRef}
+      className={`ai-conv-nav${yielding && !open ? " is-yielding" : ""}`}
+    >
       <button
         ref={railRef}
         type="button"
@@ -121,7 +138,7 @@ export function ConversationNav({ entries, active, onJump, visible }: Props) {
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => onOpenChange(!open)}
       >
         {entries.map((entry) => (
           <span
@@ -149,7 +166,7 @@ export function ConversationNav({ entries, active, onJump, visible }: Props) {
                     className={`ai-conv-item${current ? " is-active" : ""}`}
                     aria-current={current ? "true" : undefined}
                     onClick={() => {
-                      setOpen(false);
+                      onOpenChange(false);
                       onJump(entry.exchangeId);
                       railRef.current?.focus({ preventScroll: true });
                     }}

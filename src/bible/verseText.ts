@@ -1,8 +1,7 @@
 /**
  * Texto de versículos de uma versão (offline: S21 empacotada, HT98 e
  * Apocryphes locais), um pedido por capítulo, guardado em memória durante a
- * sessão. Partilhado pelos flashcards e pela pré-visualização de referências
- * das respostas da IA.
+ * sessão. Usado pelos flashcards.
  */
 import { BIBLE_TEXT_VERSIONS, type BibleTextVersionId } from "./bibleVersions";
 import { fetchPassageForVersion } from "./passageForVersion";
@@ -41,33 +40,4 @@ export function loadChapterVerses(
     chapters.set(key, pending);
   }
   return pending;
-}
-
-/** Referência USFM (« JHN.3.16-18 », « JHN.3 ») → partes; null se inválida. */
-export function parseUsfm(
-  usfm: string,
-): { bookId: string; chapter: number; from?: number; to?: number } | null {
-  const match = /^([1-4]?[A-Z]{2,3})\.(\d{1,3})(?:\.(\d{1,3})(?:-(\d{1,3}))?)?$/.exec(usfm);
-  if (!match) return null;
-  const [, bookId, chapter, from, to] = match;
-  return {
-    bookId: bookId!,
-    chapter: Number(chapter),
-    ...(from ? { from: Number(from) } : {}),
-    ...(from ? { to: Number(to ?? from) } : {}),
-  };
-}
-
-/** Versículos de uma referência USFM (capítulo inteiro sem versículo). */
-export async function loadUsfmVerses(
-  versionId: string,
-  usfm: string,
-): Promise<VerseLine[]> {
-  const ref = parseUsfm(usfm);
-  if (!ref) return [];
-  const lines = await loadChapterVerses(versionId, ref.bookId, ref.chapter);
-  if (ref.from == null) return lines;
-  return lines.filter(
-    (line) => line.number >= ref.from! && line.number <= (ref.to ?? ref.from!),
-  );
 }

@@ -951,13 +951,8 @@ html[data-theme="dark"] .sw-update-banner-cta {
   --mode-tabs-hub-top: 0px;
   /* Folga do fundo: pill + play mais acima */
   --mode-tabs-float-gap: 22px;
-  /* Hub pill: fade sobe só até ao topo do botão */
   --mode-tabs-caption-slot: 0px;
   --mode-tabs-mat-bg: var(--bible-nav-surface, var(--bg));
-  /* Tapete sólido sob o pill — sem fade/blur alto */
-  --mode-tabs-fade-h: calc(
-    var(--mode-tabs-float-gap, 14px) + env(safe-area-inset-bottom, 0px) + 8px
-  );
   /* Largura partilhada: pill + modal — a mesma do pill do livro na topbar
    * (--bible-top-pill-w), para os dois pills à esquerda terem a mesma largura. */
   --mode-tabs-pill-width: var(--bible-top-pill-w, 11rem);
@@ -1040,7 +1035,6 @@ html[data-theme="dark"] .sw-update-banner-cta {
 /* Profil: reforço — sem barra branca sob o pill */
 .mode-tabs.is-account-open {
   --mode-tabs-mat-bg: transparent;
-  --mode-tabs-fade-h: 0px;
 }
 
 .mode-tabs.is-account-open::before,
@@ -1101,55 +1095,6 @@ html[data-theme] .mode-tabs {
 }
 
 /*
- * Fading suave do texto junto às barras (como no ecrã IA): faixa em
- * gradiente da cor da barra até transparente, por cima da barra inferior e
- * por baixo da topbar. Só visual — os toques atravessam para o versículo.
- */
-.app.is-bible-mode .bible-reader--yv {
-  --bible-bar-fade-h: 28px;
-}
-
-.app.is-bible-mode .bible-reader--yv::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--bible-nav-bar-h, 80px) + env(safe-area-inset-bottom, 0px));
-  z-index: 3;
-  height: var(--bible-bar-fade-h);
-  background: linear-gradient(
-    to top,
-    var(--bible-nav-surface, var(--yv-bg)),
-    transparent
-  );
-  pointer-events: none;
-  transition: opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
-}
-
-.bible-reader--yv .bible-yv-top::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: var(--bible-bar-fade-h, 28px);
-  background: linear-gradient(
-    to bottom,
-    var(--bible-nav-surface, var(--yv-bg)),
-    transparent
-  );
-  pointer-events: none;
-  transition: opacity var(--yv-chrome-ms, 240ms) var(--yv-chrome-ease, ease);
-}
-
-/* Folhas por baixo da topbar (menu, pesquisa, painel) ou modal: sem faixa. */
-.bible-reader--yv.is-top-sheet-open .bible-yv-top::after,
-.bible-yv-top.is-top-sheet-open::after,
-.bible-reader--yv.is-overlay-active .bible-yv-top::after {
-  opacity: 0;
-}
-
-/*
  * Leitura de plano: progresso do plano inteiro (dias lidos / total) como
  * filete no bordo SUPERIOR da barra inferior — trilho subtil + enchimento.
  */
@@ -1179,9 +1124,7 @@ html[data-theme] .mode-tabs {
 .app.is-bible-mode .bible-reader--yv.is-overlay-active .bible-plan-progress,
 html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv .bible-plan-progress,
 .app.is-bible-mode .bible-reader--yv.is-overlay-active::after,
-html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::after,
-.app.is-bible-mode .bible-reader--yv.is-overlay-active::before,
-html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::before {
+html[data-reader-fullscreen="true"] .app.is-bible-mode .bible-reader--yv::after {
   opacity: 0;
   pointer-events: none;
 }
@@ -5242,7 +5185,6 @@ html[data-theme="dark"] .profile-download-btn {
     --mode-tabs-dome-rise: 0px;
     --mode-tabs-caption-slot: 0px;
     --mode-tabs-float-gap: 22px;
-    --mode-tabs-mat-fade: 0px;
     --mode-tabs-inset-x: 12px;
     --mobile-tabbar-h: calc(
       var(--mode-tabs-bar-body, 50px) + var(--mode-tabs-float-gap, 22px)
@@ -9337,27 +9279,6 @@ html[data-theme="dark"] .top-sheet-backdrop {
   scroll-padding-bottom: var(--bible-sheet-scroll-pad-bottom);
 }
 
-/* Menu / pesquisa / histórico / surlignages: sem esbatido em baixo (lista nítida até ao fim). */
-.bible-yv-passage-scroll-panel.is-open::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  height: calc(
-    var(--shell-tab-clearance, var(--mobile-bottom-chrome, 72px)) + 28px
-  );
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--yv-bg, var(--bg)) 0%, transparent) 0%,
-    color-mix(in srgb, var(--yv-bg, var(--bg)) 55%, transparent) 42%,
-    var(--yv-bg, var(--bg)) 78%,
-    var(--yv-bg, var(--bg)) 100%
-  );
-}
-
 /* Menu: margem no fim da lista (em vez do esbatido), acima da área segura. */
 .bible-yv-tools-popover.top-floating-sheet.is-open:not(.is-float-anchor),
 .top-sheet-layer
@@ -10724,21 +10645,6 @@ html[data-passage-bar-panel="test"] .bible-yv-pick-search-trigger.is-bare.is-on 
   color: var(--yv-text, var(--text));
 }
 
-.bible-yv-pick-search-nav::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: calc(-1 * var(--mode-tabs-mat-fade, 32px));
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--bible-nav-surface, var(--bg)) 92%, transparent) 40%,
-    transparent 100%
-  );
-}
-
 .bible-yv-pick-search-nav-pill {
   position: relative;
   z-index: 1;
@@ -11390,7 +11296,6 @@ html[data-passage-bar-panel="test"]
   left: 0;
   width: 100%;
   height: 6px;
-  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.03));
   border-bottom: 2px solid color-mix(in srgb, var(--yv-line) 80%, transparent);
   border-radius: 0 0 4px 4px;
   pointer-events: none;
@@ -14981,13 +14886,6 @@ html[data-reader-fullscreen="true"]
   --ai-chat-max: calc(
     var(--bible-reader-max-w) - 2 * max(var(--mobile-gutter, 12px), 14px)
   );
-  --ai-fade-mask: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 16px,
-    #000 calc(100% - 28px),
-    transparent 100%
-  );
   /* Bolhas e chips: tom neutro que se vê nos dois temas. */
   --ai-chat-bubble: color-mix(in srgb, var(--text) 8%, transparent);
 }
@@ -15057,7 +14955,16 @@ html[data-reader-fullscreen="true"]
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: box-shadow 160ms ease, background-color 160ms ease;
+  transition:
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    opacity 150ms ease;
+}
+
+/* A alça do fast scroller está à vista: a barra cede-lhe a margem. */
+.ai-conv-nav.is-yielding .ai-conv-rail {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .ai-conv-rail:hover,
@@ -15084,6 +14991,141 @@ html[data-reader-fullscreen="true"]
 .ai-conv-bar.is-active {
   background: var(--text);
   transform: scaleX(1.25);
+}
+
+/*
+ * Fast scroller (padrão Google Docs mobile): pista = área de scroll da
+ * conversa (top/height do JS), na borda direita. Escondida por omissão;
+ * aparece em ~150 ms ao rolar e some 1,5 s depois (JS).
+ */
+.ai-fast-scroll {
+  position: absolute;
+  right: 0;
+  z-index: 4;
+  width: 40px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.ai-fast-scroll.is-shown {
+  opacity: 1;
+}
+
+/* Alça: área de toque generosa (40×48), traço visível estreito. */
+.ai-fast-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 40px;
+  height: 48px;
+  padding-right: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+  will-change: transform;
+}
+
+.ai-fast-scroll.is-shown .ai-fast-thumb,
+.ai-fast-scroll.is-shown .ai-fast-bubble {
+  pointer-events: auto;
+}
+
+.ai-fast-grip {
+  display: block;
+  width: 6px;
+  height: 40px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 42%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 60%, transparent);
+  transition:
+    width 120ms ease,
+    background-color 120ms ease;
+}
+
+.ai-fast-scroll.is-dragging .ai-fast-thumb {
+  cursor: grabbing;
+}
+
+.ai-fast-scroll.is-dragging .ai-fast-grip {
+  width: 8px;
+  background: var(--text);
+}
+
+/* Balão da secção: à esquerda da alça, centrado na altura dela. */
+.ai-fast-bubble {
+  position: absolute;
+  right: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(280px, calc(100vw - 96px));
+  margin-top: 24px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface, var(--bg));
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  transform: translateY(-50%);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: ai-conv-in 120ms ease-out;
+}
+
+button.ai-fast-bubble {
+  cursor: pointer;
+}
+
+.ai-fast-bubble-index {
+  flex: 0 0 auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  font-size: 0.74rem;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-fast-bubble-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A arrastar: o conteúdo segue o dedo sem suavização nem seleção. */
+.ai-chat-body.is-scrubbing {
+  scroll-behavior: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fast-scroll,
+  .ai-fast-grip {
+    transition: none;
+  }
+
+  .ai-fast-bubble {
+    animation: none;
+  }
 }
 
 .ai-conv-panel {
@@ -15193,12 +15235,90 @@ html[data-reader-fullscreen="true"]
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  /* Sem barra nativa: na borda direita só a alça do fast scroller (duas
+     alças no mesmo sítio confundem o toque e a vista). */
+  scrollbar-width: none;
   padding: 16px 2px 28px;
-  /* Fading suave: o texto desvanece sob a barra de topo e sob a barra de
-     mensagem / menu da app, em vez de cortar seco. */
-  -webkit-mask-image: var(--ai-fade-mask);
-  mask-image: var(--ai-fade-mask);
+}
+
+.ai-chat-body::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * « Demander à propos » (texto selecionado): pill por baixo da seleção (a
+ * barra nativa Copier / Partager fica por cima), fora da faixa direita do
+ * fast scroller. Posição do JS (left/top na .ai-chat).
+ */
+.ai-select-ask {
+  position: absolute;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: ai-select-ask-in 140ms ease-out;
+}
+
+/* Medido antes de posicionado (ou seleção fora da vista): invisível. */
+.ai-select-ask.is-offscreen {
+  visibility: hidden;
+  left: 0;
+  top: 0;
+}
+
+.ai-select-ask:active {
+  scale: 0.96;
+}
+
+.ai-select-ask:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes ai-select-ask-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+/* Citação na barra: uma linha, cortada com reticências. */
+.ai-study-ask-quote {
+  right: 10px;
+  max-width: calc(100% - 20px);
+}
+
+.ai-study-ask-quote > :not(.ai-study-ask-quote-text) {
+  flex: 0 0 auto;
+}
+
+.ai-study-ask-quote-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-select-ask {
+    animation: none;
+  }
 }
 
 /* Recuo interno do texto = o de um versículo no leitor (.bible-verse 10px
@@ -15363,16 +15483,6 @@ html[data-reader-fullscreen="true"]
   }
 }
 
-/* Conversas longas: trocas antigas fora do ecrã não são pintadas nem
-   dispostas (virtualização nativa do browser, sem biblioteca); `auto`
-   lembra a altura real para o scroll não saltar. A última fica sempre viva.
-   Só a altura é estimada: a largura vem da coluna (um valor único em
-   `contain-intrinsic-size` fixaria também a largura → texto cortado). */
-.ai-study-exchange:not(.is-latest) {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 360px;
-}
-
 /* Teclado aberto (o menu da app esconde-se): a barra fica logo acima dele. */
 html[data-keyboard="open"] #panel-ai.account-shell-panel {
   padding-bottom: calc(var(--keyboard-inset, 0px) + 10px);
@@ -15452,25 +15562,10 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   min-width: 0;
 }
 
-/* Conteúdo da gaveta: contentor de scroll, com fading suave no topo e em
-   baixo (junto ao botão « + » e ao menu da app). */
+/* Conteúdo da gaveta: contentor de scroll (corte nítido, sem esbatido). */
 .ai-drawer {
   /* A última linha pode subir acima do botão « + ». */
   padding-bottom: 72px;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 12px,
-    #000 calc(100% - 36px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 12px,
-    #000 calc(100% - 36px),
-    transparent 100%
-  );
   position: relative;
   flex: 1 1 auto;
   display: flex;
@@ -15926,6 +16021,13 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 
 .ai-study-stage {
   margin: 0;
+}
+
+/* Segundos decorridos: largura fixa dos algarismos (o texto não treme).
+   Fora do aria-live — um leitor de ecrã não ouve a contagem a cada segundo. */
+.ai-study-elapsed {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* À espera da rede / de nova tentativa: ícone + texto, esqueleto parado. */
@@ -19922,6 +20024,143 @@ html[data-reader-fullscreen="true"] .bible-reader--yv .bible-yv-dock.is-play-onl
   bottom: calc(var(--mode-tabs-hub-size, 50px) + var(--bible-bottom-gap, 14px));
 }
 
+/* IA (✦, « Sparkle button »): botão flutuante arrastável em todas as secções
+ * (AiFab). Posição por omissão: canto inferior direito, acima da linha da
+ * navbar e do ⛶ da Bíblia; arrastado, o componente fixa left/top. Mesma
+ * superfície e pressão dos botões redondos da navbar; abaixo da navbar e dos
+ * painéis (o menu aberto passa por cima). */
+.ai-fab {
+  /* Tokens próprios: o botão vive fora da navbar (.mode-tabs), por isso não
+     herda os dela — mesmos valores: superfície dos botões redondos
+     (--surface + --text, em ambos os temas), 50px, folga de 22px. */
+  --ai-fab-size: 50px;
+  --ai-fab-float-gap: 22px;
+  --ai-fab-bg: var(--surface);
+  --ai-fab-fg: var(--text);
+  --ai-fab-hover: color-mix(in srgb, var(--ai-fab-bg) 88%, var(--ai-fab-fg) 12%);
+  --ai-fab-press: color-mix(in srgb, var(--ai-fab-fg) 14%, var(--ai-fab-bg));
+  /* Contorno fino: no tema escuro a sombra não se vê sobre o fundo preto. */
+  --ai-fab-ring: color-mix(in srgb, var(--ai-fab-fg) 14%, transparent);
+  /* Zonas reservadas (camadas acima do botão): em cima a linha da topbar
+     (pill, ▶, ≡); em baixo as duas linhas da navbar (pill/‹ › e ⛶). A
+     posição mais baixa permitida = a posição por omissão. */
+  --ai-fab-reserve-top: calc(6px + var(--ai-fab-size) + 6px);
+  --ai-fab-reserve-bottom: calc(
+    var(--ai-fab-float-gap) + 2 * (var(--ai-fab-size) + var(--bible-bottom-gap, 14px)) - 8px
+  );
+  position: fixed;
+  right: max(var(--bible-chrome-inset-x, 14px), env(safe-area-inset-right, 0px));
+  bottom: calc(
+    var(--ai-fab-float-gap) + env(safe-area-inset-bottom, 0px) +
+      2 * (var(--ai-fab-size) + var(--bible-bottom-gap, 14px))
+  );
+  z-index: calc(var(--bible-z-popover, 40) - 1);
+  width: var(--ai-fab-size);
+  height: var(--ai-fab-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--ai-fab-bg);
+  color: var(--ai-fab-fg);
+  font-size: 1.3rem;
+  cursor: pointer;
+  /* Sempre sólido (sem transparência); flutua sobre texto de qualquer
+     secção: contorno fino + sombra curta separam-no do fundo. */
+  opacity: 1;
+  box-shadow:
+    0 0 0 1px var(--ai-fab-ring),
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 4px 12px rgb(0 0 0 / 0.16);
+  /* Limites do arrasto (lidos pelo AiFab): áreas seguras + zonas reservadas
+     — o botão nunca fica atrás da topbar, da navbar, do ⛶, do entalhe ou da
+     barra de gestos. */
+  /* Laterais: +6px sobre a margem de 8px do arrasto = 14px, a coluna dos
+     botões da topbar e do ⛶ (encaixado na borda, alinha com eles). */
+  scroll-margin: calc(env(safe-area-inset-top, 0px) + var(--ai-fab-reserve-top))
+    calc(env(safe-area-inset-right, 0px) + 6px)
+    calc(env(safe-area-inset-bottom, 0px) + var(--ai-fab-reserve-bottom))
+    calc(env(safe-area-inset-left, 0px) + 6px);
+  /* Arrastar move o botão, não a página. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: ai-fab-in 320ms var(--ui-ease-spring) both;
+  transition:
+    background var(--ui-color-ms) ease,
+    box-shadow var(--ui-color-ms) ease,
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+}
+
+/* Largado (íman / setas): assenta no lugar com mola, sem salto seco. */
+.ai-fab.is-settling {
+  transition:
+    left 320ms var(--ui-ease-spring),
+    top 320ms var(--ui-ease-spring),
+    background var(--ui-color-ms) ease,
+    box-shadow var(--ui-color-ms) ease,
+    scale var(--ui-release-ms) var(--ui-ease-spring);
+}
+
+.ai-fab:hover {
+  background: var(--ai-fab-hover);
+}
+
+.ai-fab:active {
+  scale: var(--ui-press-scale);
+  background: var(--ai-fab-press);
+  transition:
+    background var(--ui-press-ms) ease-out,
+    scale var(--ui-press-ms) var(--ui-ease-out);
+}
+
+/* A arrastar: levanta (sombra maior), segue o dedo sem atraso e passa por
+   cima de tudo (navbar incluída) até ser largado. */
+.ai-fab.is-dragging {
+  z-index: calc(var(--bible-z-top-sheet, 70) + 20);
+  cursor: grabbing;
+  scale: 1.08;
+  box-shadow:
+    0 0 0 1px var(--ai-fab-ring),
+    0 4px 8px rgb(0 0 0 / 0.18),
+    0 14px 32px rgb(0 0 0 / 0.28);
+  transition:
+    box-shadow var(--ui-color-ms) ease,
+    scale var(--ui-press-ms) var(--ui-ease-out);
+}
+
+.ai-fab:focus-visible {
+  outline: 2px solid var(--ai-fab-fg);
+  outline-offset: 3px;
+}
+
+/* Leitura imersiva (tela cheia) e teclado aberto: o botão não tapa nada. */
+html[data-reader-fullscreen="true"] .ai-fab,
+html[data-keyboard="open"] .ai-fab {
+  display: none;
+}
+
+/* Entrada: aparece a crescer. */
+@keyframes ai-fab-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fab,
+  .ai-fab.is-settling {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* Pill « Chapitre suivant » (fim do capítulo em tela cheia): na mesma linha
  * do botão de tela cheia — sobe o mesmo que ele (linha da navbar + gap). */
 .app.is-bible-mode .bible-chapter-end-next-wrap {
@@ -20531,103 +20770,6 @@ button.ai-study-question:focus-visible {
 .ai-study-scripture-more:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-/* Pré-visualização de uma referência: folha inferior por cima de tudo. */
-.ai-peek-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.ai-peek-scrim {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 0.36);
-  animation: ai-peek-fade 160ms ease-out;
-}
-
-.ai-peek {
-  position: relative;
-  display: grid;
-  gap: 12px;
-  width: min(100%, var(--bible-reader-max-w, 40rem));
-  max-height: min(72vh, 560px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-  border-radius: 22px 22px 0 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-ui);
-  box-shadow: 0 -10px 36px rgb(0 0 0 / 0.22);
-  animation: ai-peek-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.ai-peek-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ai-peek-title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-family: var(--font-bible, serif);
-  font-size: 1.2rem;
-  font-weight: 600;
-}
-
-.ai-peek .ai-study-scripture-text {
-  font-size: 1.05rem;
-}
-
-.ai-peek-verse {
-  margin-inline-end: 3px;
-  font-family: var(--font-ui);
-  font-size: 0.68em;
-  font-weight: 600;
-  color: var(--yv-muted, var(--muted));
-}
-
-.ai-peek-loading {
-  padding-block: 4px;
-}
-
-.ai-peek-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.ai-peek-version {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-@keyframes ai-peek-up {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-}
-
-@keyframes ai-peek-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-peek,
-  .ai-peek-scrim {
-    animation: none;
-  }
 }
 
 /* Nova tentativa: o texto anterior fica, esbatido, até chegar o novo. */

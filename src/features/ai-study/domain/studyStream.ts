@@ -1,12 +1,14 @@
 /**
  * Protocolo do streaming de /api/bible-study: NDJSON, uma linha JSON por
- * evento — `{"type":"delta","text"}` (texto novo), depois `{"type":"done"}`
- * ou `{"type":"error","error"}`. Lê em streaming quando o corpo o permite;
+ * evento — `{"type":"ping"}` (a IA está a raciocinar, ainda sem texto),
+ * `{"type":"delta","text"}` (texto novo), depois `{"type":"done"}` ou
+ * `{"type":"error","error"}`. Lê em streaming quando o corpo o permite;
  * senão (corpo entregue de uma vez) lê as mesmas linhas no fim.
  */
 import { StudyServiceError } from "./types";
 
 type StreamEvent =
+  | { type: "ping" }
   | { type: "delta"; text: string }
   | { type: "done" }
   | { type: "error"; error?: string };
@@ -23,7 +25,8 @@ function parseEvent(line: string): StreamEvent | null {
 
 /**
  * @param onText texto acumulado (bruto) a cada pedaço
- * @param onBytes chamado a cada pedaço recebido (timeout de inatividade)
+ * @param onBytes chamado a cada pedaço recebido — texto ou « ping » (timeout
+ *   de inatividade e aviso de demora)
  * @returns texto completo e se o servidor terminou com « done » (sem ele, a
  *   resposta foi cortada: o chamador marca-a como interrompida)
  */

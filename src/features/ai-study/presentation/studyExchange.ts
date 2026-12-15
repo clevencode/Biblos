@@ -54,10 +54,18 @@ type RunOptions = {
   question?: string;
 };
 
+/** Escala das esperas entre tentativas (1 na app; testes encurtam-na). */
+let retryTimeScale = 1;
+
+/** Testes: mesmas tentativas e ordem, sem segundos reais. A app nunca o chama. */
+export function setRetryTimeScale(scale: number): void {
+  retryTimeScale = scale;
+}
+
 /** Espera `ms`, ou acaba logo se `signal` abortar. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const timer = setTimeout(done, ms);
+    const timer = setTimeout(done, ms * retryTimeScale);
     function done() {
       clearTimeout(timer);
       signal.removeEventListener("abort", done);
@@ -102,6 +110,15 @@ export async function runStudyExchange(
       if (slow) slow = false;
       watchSlow();
       frame.push(text);
+    },
+    /* Sinal de vida sem texto (a IA raciocina): não é demora — o aviso
+       « lento » fica só para quando nada chega de todo. */
+    onActivity: () => {
+      if (slow) {
+        slow = false;
+        update({ slow: false });
+      }
+      watchSlow();
     },
   };
   /** Texto que fica no ecrã quando a geração acaba sem resposta completa. */
@@ -166,7 +183,12 @@ export async function runStudyExchange(
         persist({ answer: kept });
         return kept;
       }
-      update({ status: "stopped", slow: false, wait: undefined, answer: undefined });
+      update({
+        status: "stopped",
+        slow: false,
+        wait: undefined,
+        answer: undefined,
+      });
       persist({ status: "stopped" });
       return null;
     }
