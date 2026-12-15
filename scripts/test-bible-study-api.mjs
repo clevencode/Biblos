@@ -122,7 +122,7 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
      (desenvolve só se preciso), fiel (nada inventado, texto ≠ leitura),
      formato que a UI mostra, dados ≠ instruções. */
   assert.match(prompt, /Commence par la réponse directe/);
-  assert.match(prompt, /développe au besoin/);
+  assert.match(prompt, /développe autant que nécessaire pour bien répondre/);
   assert.match(prompt, /fidèle aux Écritures/);
   assert.match(prompt, /N'invente jamais un verset/);
   assert.match(prompt, /Distingue le texte de son interprétation/);
@@ -132,9 +132,12 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   /* Outras fontes enriquecem, nomeadas e abaixo do texto; Escritura ≠
      comentadores; sem tabus, sem ir além do que a Escritura diz. */
   assert.match(prompt, /L'Écriture fait autorité/);
-  assert.match(prompt, /Enrichis de sources nommées \(histoire, archéologie, langues, commentateurs\), jamais au-dessus du texte/);
-  assert.match(prompt, /ce que dit l'Écriture ≠ ce qu'en disent les commentateurs/);
-  assert.match(prompt, /Aucun tabou : sujet sensible ou grave traité franchement, sens possibles compris, sans dépasser l'Écriture/);
+  assert.match(prompt, /Enrichis la réponse avec d'autres sources/);
+  assert.match(prompt, /commentateurs juifs et chrétiens/);
+  assert.match(prompt, /Nomme-les, et ne les place jamais au-dessus du texte/);
+  assert.match(prompt, /sépare toujours clairement ce que dit l'Écriture de ce qu'en disent les commentateurs/);
+  assert.match(prompt, /Aucun tabou/);
+  assert.match(prompt, /ce qu'il peut signifier, franchement, sans adoucir le texte ni lui faire dire plus que ce qu'il dit/);
   assert.match(messages[1].content, /\(Segond 21\)/);
   assert.match(messages[1].content, /Jean 3\.16/);
   /* Com histórico: a regra de assunto novo (sistema) vem antes das trocas. */
@@ -298,8 +301,7 @@ check("memória da IA: notas no contexto com id; regras só com perfil", () => {
   assert.ok(!/\[\[mémoire/.test(CHAT_SYSTEM_PROMPT));
 });
 
-check("prompt enxuto: ≤ 150 palavras, regras essenciais", () => {
-  assert.ok(CHAT_SYSTEM_PROMPT.split(/\s+/).length <= 150);
+check("prompt: regras essenciais (sem teto de palavras, a pedido do utilizador)", () => {
   assert.match(CHAT_SYSTEM_PROMPT, /fidèle aux Écritures/);
   assert.match(CHAT_SYSTEM_PROMPT, /N'invente jamais/);
   assert.match(CHAT_SYSTEM_PROMPT, /« > »/);
@@ -424,7 +426,6 @@ check("teto da análise só na última troca e só para a paráfrase", () => {
 check("profundidade: simples por defeito; estudo aprofundado só a pedido, método OIA com a língua original", () => {
   const prompt = buildChatMessages({ question: "q" })[0].content;
   assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
-  assert.ok(CHAT_SYSTEM_PROMPT.split(/\s+/).length <= 150);
   assert.match(prompt, /par défaut, explique simplement/);
   assert.match(prompt, /Seulement si le lecteur demande une étude approfondie : méthode OIA appuyée sur la langue originale/);
   assert.match(prompt, /## Observation : le texte original avec translittération/);
