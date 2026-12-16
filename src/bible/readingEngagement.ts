@@ -26,6 +26,20 @@ const FULL_SHARE = 0.8;
 /** Passo máximo contado de uma vez (o relógio não salta com o ecrã suspenso). */
 const MAX_STEP_MS = 5_000;
 
+/**
+ * Teto do tempo ativo de UMA visita (padrão KENP: o que conta tem teto por
+ * título): 3× o tempo estimado (o áudio é mais lento que a leitura silenciosa,
+ * e o estudo demora), nunca menos de 10 min. O ecrã esquecido aberto com
+ * toques ocasionais não infla os minutos.
+ */
+export const MIN_VISIT_CAP_MS = 10 * 60_000;
+const VISIT_CAP_FACTOR = 3;
+
+export function visitCapMs(estimatedMs: number): number {
+  const est = Number.isFinite(estimatedMs) && estimatedMs > 0 ? estimatedMs : 0;
+  return Math.max(MIN_VISIT_CAP_MS, est * VISIT_CAP_FACTOR);
+}
+
 /** Tempo ativo mínimo para um capítulo com `estimatedMs` de leitura. */
 export function readThresholdMs(estimatedMs: number): number {
   const est = Number.isFinite(estimatedMs) && estimatedMs > 0 ? estimatedMs : MAX_READ_MS;
@@ -59,13 +73,15 @@ export class EngagementClock {
   reachedEnd = false;
   listenedMs = 0;
   private lastTick: number;
+  private readonly capMs: number;
 
-  constructor(now: number) {
+  constructor(now: number, estimatedMs = 0) {
     this.lastTick = now;
+    this.capMs = visitCapMs(estimatedMs);
   }
 
   tick(now: number, signals: EngagementSignals): void {
-    const step = Math.min(MAX_STEP_MS, Math.max(0, now - this.lastTick));
+    const step = Math.min(MAX_STEP_MS, Math.max(0, now - this.lastTick), Math.max(0, this.capMs - this.activeMs));
     this.lastTick = now;
     if (!signals.visible && !signals.listening) return;
     const idle = now - signals.lastInteractionAt > IDLE_MS;

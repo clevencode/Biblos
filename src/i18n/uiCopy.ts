@@ -82,6 +82,7 @@ export type UiCopyKey =
   | "aiHistory.seen.title"
   | "aiHistory.seen.none"
   | "aiHistory.seen.readings"
+  | "aiHistory.seen.opened"
   | "aiHistory.seen.highlights"
   | "aiHistory.seen.notes"
   | "aiHistory.seen.plans"
@@ -606,6 +607,7 @@ const FR: Dict = {
   "aiHistory.seen.title": "Ce que l’IA voit",
   "aiHistory.seen.none": "Aucune activité pour l’instant : lisez, surlignez ou prenez des notes, l’IA en tiendra compte.",
   "aiHistory.seen.readings": "Chapitres lus",
+  "aiHistory.seen.opened": "Chapitres ouverts (lecture non vérifiée)",
   "aiHistory.seen.highlights": "Versets surlignés",
   "aiHistory.seen.notes": "Notes",
   "aiHistory.seen.plans": "Plans de lecture",
@@ -1163,6 +1165,7 @@ const HT: Dict = {
   "aiHistory.seen.title": "Sa IA a wè",
   "aiHistory.seen.none": "Poko gen aktivite : li, souliye oswa pran nòt, IA a ap konsidere yo.",
   "aiHistory.seen.readings": "Chapit li",
+  "aiHistory.seen.opened": "Chapit louvri (lekti pa verifye)",
   "aiHistory.seen.highlights": "Vèsè souliye",
   "aiHistory.seen.notes": "Nòt",
   "aiHistory.seen.plans": "Plan lekti",
@@ -1170,7 +1173,7 @@ const HT: Dict = {
   "aiHistory.seen.conversations": "Konvèsasyon IA",
   "aiHistory.seen.memories": "Souvni IA a",
   "aiHistory.memory.title": "Memwa IA a",
-  "aiHistory.memory.habits": "Abitid lekti ou — jou lekti : {days} · seri kounye a : {streak} · Bib la li deja : {percent} %",
+  "aiHistory.memory.habits": "Abitid lekti ou — jou lekti : {days} · seri kounye a : {streak} · Bib la ou pakouri : {percent} %",
   "aiHistory.memory.none": "IA a ap kenbe isit la sa li aprann sou ou nan konvèsasyon yo (objektif, fason ou etidye…). Ou ka efase tout.",
   "aiHistory.memory.forget": "Bliye : {text}",
   "aiHistory.memory.forgetShort": "Bliye",

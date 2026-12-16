@@ -54,6 +54,7 @@ import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
 
 const SEEN_COPY: Record<ProfileSummaryItem["key"], UiCopyKey> = {
   readings: "aiHistory.seen.readings",
+  opened: "aiHistory.seen.opened",
   highlights: "aiHistory.seen.highlights",
   notes: "aiHistory.seen.notes",
   plans: "aiHistory.seen.plans",

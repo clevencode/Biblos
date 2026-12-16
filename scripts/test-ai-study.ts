@@ -337,7 +337,7 @@ check(
 
   const info = (id: string) => (id === "JHN" ? { title: "Jean", chapters: 4, testament: "nt" as const } : undefined);
   const sum = summarizeHabits(habits.readReadingHabits(), "2026-12-14", info)!;
-  check("retrato: dias, leituras e média", sum.daysActive === 3 && sum.chaptersRead === 5 && sum.perActiveDay === 1.7);
+  check("retrato: dias, leituras e média", sum.daysActive === 3 && sum.chapters === 5 && sum.perActiveDay === 1.7);
   check("retrato: série atual e mais longa", sum.streakCurrent === 3 && sum.streakLongest === 3);
   check("retrato: capítulos distintos e livro terminado", sum.distinctChapters === 4 && sum.booksDone.join() === "Jean");
   check("retrato: livro com cobertura", sum.books[0]?.book === "Jean" && sum.books[0]?.covered === "4/4");

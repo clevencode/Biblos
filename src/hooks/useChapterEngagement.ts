@@ -36,7 +36,7 @@ export function useChapterEngagement(input: {
   useEffect(() => {
     if (!usfm || typeof window === "undefined") return;
     const est = estimatedMs ?? 0;
-    const clock = new EngagementClock(Date.now());
+    const clock = new EngagementClock(Date.now(), est);
     let lastInteractionAt = Date.now();
     let reported = false;
     let flushedSec = 0;

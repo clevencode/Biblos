@@ -57,6 +57,7 @@ import {
 } from "../../ai-study/data/conversationStore";
 import {
   clearReadingHabitsLocal,
+  combineDayHabits,
   exportReadingHabits,
   replaceReadingHabits,
   subscribeReadingHabits,
@@ -351,7 +352,7 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
         : winner,
   },
   {
-    /* Um registo por dia; a data do registo decide a fusão. */
+    /* Um registo por dia (o dia de leitura vira às 4h). */
     id: "readingHabits",
     docPath: userReadingHabitsDoc,
     readEntries: () => exportReadingHabits(),
@@ -362,6 +363,8 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
       timeOf: (_key, value) => str((value as { at?: unknown } | null)?.at),
     },
     legacyRemote: () => ({ entries: {}, meta: {} }),
+    /* O mesmo dia lido em dois aparelhos: fica o registo maior (nunca diminui). */
+    combine: combineDayHabits,
   },
   {
     /* Uma entrada por nota retida pela IA. */

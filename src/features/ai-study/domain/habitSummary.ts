@@ -14,24 +14,40 @@ export type BookInfo = {
 
 export type Share = { label: string; share: number };
 
+export type VerifiedReading = {
+  /** 1.º dia com leitura medida. */
+  since: string;
+  chapters: number;
+  distinctChapters: number;
+  biblePercent: number;
+  booksDone: string[];
+  /** Minutos de leitura ativa medidos. */
+  minutes: number;
+  last30: { days: number; chapters: number; minutes: number };
+};
+
 export type ReadingHabits = {
   /** Primeiro dia registado e último dia com leitura. */
   since: string;
   lastDay: string;
   daysActive: number;
-  /** Leituras (capítulos lidos de verdade, releituras incluídas; antes de `measuredSince`: abertos). */
-  chaptersRead: number;
-  /** Capítulos diferentes lidos ao todo e % da Bíblia (1189 capítulos). */
+  /**
+   * Atividade total: capítulos lidos (verificados) + aberturas antigas (de
+   * antes da medição, não verificadas). Os verificados estão em `verified`.
+   */
+  chapters: number;
+  /** Capítulos diferentes percorridos e % da Bíblia (1189 capítulos). */
   distinctChapters: number;
   biblePercent: number;
   perActiveDay: number;
+  /** Séries de dias com atividade de leitura (viragem do dia às 4h). */
   streakCurrent: number;
   streakLongest: number;
-  last30: { days: number; chapters: number; minutes: number };
-  /** Minutos de leitura ativa medidos (só dias medidos). */
-  activeMinutes: number;
-  /** 1.º dia com leitura medida (tempo ativo + fim do capítulo); null = nenhum. */
-  measuredSince: string | null;
+  last30: { days: number; chapters: number };
+  /** Aberturas antigas incluídas em `chapters` (lecture non vérifiée). */
+  unverified: number;
+  /** Leitura verificada (tempo ativo + fim do capítulo); null = nada medido. */
+  verified: VerifiedReading | null;
   timeOfDay: Share[];
   weekdays: Share[];
   testaments: Share[];
@@ -80,12 +96,13 @@ export function summarizeHabits(
   if (!days.length) return null;
 
   const todayN = dayNumber(today);
-  let chaptersRead = 0;
+  let chapters = 0;
   let last30Days = 0;
   let last30Chapters = 0;
-  let last30Minutes = 0;
-  let activeMinutes = 0;
-  let measuredSince: string | null = null;
+  let unverified = 0;
+  let verifiedSince: string | null = null;
+  const verified = { chapters: 0, minutes: 0, last30Days: 0, last30Chapters: 0, last30Minutes: 0 };
+  const verifiedCovered = new Map<string, Set<number>>();
   const slots = [0, 0, 0, 0];
   const weekdays = [0, 0, 0, 0, 0, 0, 0];
   const testaments = [0, 0];
@@ -96,14 +113,31 @@ export function summarizeHabits(
 
   for (const day of days) {
     const record = store[day]!;
-    chaptersRead += record.n;
-    const minutes = record.q ? Math.max(0, Number(record.m) || 0) : 0;
-    if (record.q && !measuredSince) measuredSince = day;
-    activeMinutes += minutes;
-    if (todayN - dayNumber(day) < 30) {
+    chapters += record.n;
+    const legacy = record.q ? Math.min(record.n, Math.max(0, Number(record.u) || 0)) : record.n;
+    unverified += legacy;
+    const recent = todayN - dayNumber(day) < 30;
+    if (recent) {
       last30Days += 1;
       last30Chapters += record.n;
-      last30Minutes += minutes;
+    }
+    if (record.q) {
+      verifiedSince ??= day;
+      const reads = record.n - legacy;
+      const minutes = Math.max(0, Number(record.m) || 0);
+      verified.chapters += reads;
+      verified.minutes += minutes;
+      if (recent) {
+        if (reads > 0) verified.last30Days += 1;
+        verified.last30Chapters += reads;
+        verified.last30Minutes += minutes;
+      }
+      for (const [book, chapters] of Object.entries(record.b)) {
+        const opened = new Set(record.o?.[book] ?? []);
+        const set = verifiedCovered.get(book) ?? new Set<number>();
+        chapters.forEach((c) => opened.has(c) || set.add(c));
+        if (set.size) verifiedCovered.set(book, set);
+      }
     }
     record.s.forEach((count, i) => (slots[i]! += count));
     weekdays[new Date(`${day}T12:00:00Z`).getUTCDay()]! += record.n;
@@ -135,15 +169,19 @@ export function summarizeHabits(
   const lastN = dayNumber(days[days.length - 1]!);
   const current = todayN - lastN <= 1 ? run : 0;
 
-  let distinct = 0;
-  const booksDone: string[] = [];
-  for (const [book, set] of covered) {
-    distinct += set.size;
-    const info = bookInfo(book);
-    if (info && info.chapters > 0 && set.size >= info.chapters) {
-      booksDone.push(info.title);
+  const coverage = (sets: Map<string, Set<number>>) => {
+    let distinct = 0;
+    const done: string[] = [];
+    for (const [book, set] of sets) {
+      distinct += set.size;
+      const info = bookInfo(book);
+      if (info && info.chapters > 0 && set.size >= info.chapters) done.push(info.title);
     }
-  }
+    return { distinct, done, percent: Math.min(100, Math.round((distinct / BIBLE_CHAPTERS) * 1000) / 10) };
+  };
+  const all = coverage(covered);
+  const distinct = all.distinct;
+  const booksDone = all.done;
 
   const books = [...reads.entries()]
     .sort((a, b) => b[1] - a[1])
@@ -162,15 +200,32 @@ export function summarizeHabits(
     since: days[0]!,
     lastDay: days[days.length - 1]!,
     daysActive: days.length,
-    chaptersRead,
+    chapters,
     distinctChapters: distinct,
-    biblePercent: Math.min(100, Math.round((distinct / BIBLE_CHAPTERS) * 1000) / 10),
-    perActiveDay: Math.round((chaptersRead / days.length) * 10) / 10,
+    biblePercent: all.percent,
+    perActiveDay: Math.round((chapters / days.length) * 10) / 10,
     streakCurrent: current,
     streakLongest: longest,
-    last30: { days: last30Days, chapters: last30Chapters, minutes: last30Minutes },
-    activeMinutes,
-    measuredSince,
+    last30: { days: last30Days, chapters: last30Chapters },
+    unverified,
+    verified: verifiedSince
+      ? (() => {
+          const v = coverage(verifiedCovered);
+          return {
+            since: verifiedSince,
+            chapters: verified.chapters,
+            distinctChapters: v.distinct,
+            biblePercent: v.percent,
+            booksDone: v.done.slice(0, MAX.done),
+            minutes: verified.minutes,
+            last30: {
+              days: verified.last30Days,
+              chapters: verified.last30Chapters,
+              minutes: verified.last30Minutes,
+            },
+          };
+        })()
+      : null,
     timeOfDay: shares(slots, SLOT_LABELS),
     weekdays: shares(weekdays, WEEKDAY_LABELS).slice(0, 3),
     testaments: shares(testaments, ["Ancien Testament", "Nouveau Testament"]),

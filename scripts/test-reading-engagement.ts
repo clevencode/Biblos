@@ -63,13 +63,19 @@ const { summarizeHabits } = await import("../src/features/ai-study/domain/habitS
   const big = new eng.EngagementClock(t0);
   big.tick(t0 + 3_600_000, { visible: true, lastInteractionAt: t0 + 3_600_000, listening: false });
   check("relógio: um tick atrasado (app suspensa) soma no máx. 5 s", big.activeMs === 5_000);
+  /* Teto por visita (KENP): 3× o estimado, nunca menos de 10 min. */
+  check("teto: capítulo curto → 10 min", eng.visitCapMs(20_000) === 600_000);
+  check("teto: capítulo longo → 3× o estimado", eng.visitCapMs(400_000) === 1_200_000);
+  const capped = new eng.EngagementClock(t0, 20_000);
+  for (let s = 1; s <= 200; s++) capped.tick(t0 + s * 5000, { visible: true, lastInteractionAt: t0 + s * 5000, listening: false });
+  check("teto: ecrã aberto 16 min com toques conta só 10 min", capped.activeMs === 600_000);
 }
 
 /* ——— Journal: aberto nasce não lido; engajamento promove ——— */
 {
   const opened = activity.recordBibleRead({ bookId: "PSA", chapterId: "117", versionId: "s21" });
   check("abertura grava read:false e 0 s ativos", opened?.meta?.read === false && opened?.meta?.activeSec === 0);
-  const today = habits.localDay(new Date());
+  const today = habits.readingDay(new Date());
   check("só aberto: o dia não conta capítulo lido", !habits.readReadingHabits()[today]);
 
   check("engajamento sem qualificar só grava tempo",
@@ -127,14 +133,85 @@ const { summarizeHabits } = await import("../src/features/ai-study/domain/habitS
 
   const info = (id: string) => (id === "JHN" ? { title: "Jean", chapters: 21, testament: "nt" as const } : undefined);
   const sum = summarizeHabits(habits.readReadingHabits(), "2026-12-03", info)!;
-  check("retrato: medição desde o 1.º dia medido", sum.measuredSince === "2026-12-02");
-  check("retrato: minutos ativos (total e 30 dias)", sum.activeMinutes === 12 && sum.last30.minutes === 12);
-  check("retrato: capítulos = legado + lidos", sum.chaptersRead === 4);
+  check("retrato: medição desde o 1.º dia medido", sum.verified?.since === "2026-12-02");
+  check("retrato: minutos ativos (total e 30 dias)", sum.verified?.minutes === 12 && sum.verified?.last30.minutes === 12);
+  check("retrato: atividade = abertos antigos + lidos, separados", sum.chapters === 4 && sum.unverified === 2 && sum.verified?.chapters === 2);
+  check("retrato: cobertura verificada só com lidos", sum.verified?.distinctChapters === 2 && sum.distinctChapters === 4);
 
   habits.clearReadingHabits();
   habits.foldReadingHabits(events.slice(0, 2));
   const legacyOnly = summarizeHabits(habits.readReadingHabits(), "2026-12-03", info)!;
-  check("retrato: só legado → sem data de medição", legacyOnly.measuredSince === null && legacyOnly.activeMinutes === 0);
+  check("retrato: só legado → nada verificado, tudo « aberto »", legacyOnly.verified === null && legacyOnly.unverified === 2);
+
+  /* Dia de transição: aberturas antigas de manhã + leituras medidas à noite. */
+  habits.clearReadingHabits();
+  habits.foldReadingHabits([
+    ev(local("2026-12-05", 8), "1"),
+    ev(local("2026-12-05", 9), "2"),
+    ev(local("2026-12-05", 21), "2", { read: true, activeSec: 120 }),
+    ev(local("2026-12-05", 22), "3", { read: true, activeSec: 60 }),
+  ]);
+  const mixed = habits.readReadingHabits()["2026-12-05"];
+  check("transição: aberturas antigas marcadas no dia medido", mixed?.n === 4 && mixed?.u === 2 && mixed?.o?.JHN?.join() === "1");
+  const mixedSum = summarizeHabits(habits.readReadingHabits(), "2026-12-05", info)!;
+  check("transição: lidos = só os medidos (cap. 2 aberto e lido conta como lido)",
+    mixedSum.verified?.chapters === 2 && mixedSum.unverified === 2 && mixedSum.verified?.distinctChapters === 2);
+  const full = Array.from({ length: 21 }, (_, i) => ev(local("2026-12-06", 10), String(i + 1)));
+  habits.foldReadingHabits(full);
+  const fullSum = summarizeHabits(habits.readReadingHabits(), "2026-12-06", info)!;
+  check("livro aberto por inteiro (antigo) não é « lido em entier » verificado",
+    fullSum.booksDone.join() === "Jean" && fullSum.verified?.booksDone.length === 0);
+}
+
+/* ——— Integridade do dia e do relógio ——— */
+{
+  const local = (d: string, h: number, m = 30) => new Date(`${d}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`);
+  check("dia: 1h30 ainda é o dia anterior (viragem às 4h)", habits.readingDay(local("2026-12-16", 1)) === "2026-12-15");
+  check("dia: 4h já é o dia novo", habits.readingDay(local("2026-12-16", 4, 0)) === "2026-12-16");
+  check("dia: 23h é o mesmo dia", habits.readingDay(local("2026-12-15", 23)) === "2026-12-15");
+
+  habits.clearReadingHabits();
+  const now = local("2026-12-16", 1);
+  const ev = (at: Date, chapterId: string) => ({ type: "bible.read", at: at.toISOString(), meta: { bookId: "ROM", chapterId, read: true, activeSec: 100 } });
+  habits.foldReadingHabits([ev(local("2026-12-16", 1, 10), "1"), ev(local("2026-12-15", 20), "2")], now);
+  const h = habits.readReadingHabits();
+  check("leitura à 1h10 e às 20h → um só dia de leitura (15)", Object.keys(h).join() === "2026-12-15" && h["2026-12-15"]?.n === 2);
+  check("período do dia continua real (1h10 = noite)", h["2026-12-15"]?.s[3] === 1 && h["2026-12-15"]?.s[2] === 1);
+
+  habits.foldReadingHabits([ev(new Date(now.getTime() + 3 * 86_400_000), "3")], now);
+  check("relógio adiantado: evento no futuro é ignorado", Object.keys(habits.readReadingHabits()).join() === "2026-12-15");
+}
+
+/* ——— Migração única: dias recalculados com a viragem às 4h ——— */
+{
+  habits.clearReadingHabits();
+  const at = (d: string, h: number) => new Date(`${d}T${String(h).padStart(2, "0")}:30:00`).toISOString();
+  const ev = (iso: string, chapterId: string) => ({ type: "bible.read", at: iso, meta: { bookId: "MRK", chapterId } });
+  /* Memória antiga (meia-noite): 1h30 do dia 11 contou como dia 11. */
+  memory.set(habits.READING_HABITS_KEY, JSON.stringify({
+    "2026-12-09": { n: 7, b: { MRK: [9] }, s: [7, 0, 0, 0], at: "x" }, // fora do journal: fica
+    "2026-12-10": { n: 1, b: { MRK: [1] }, s: [0, 0, 1, 0], at: "x" },
+    "2026-12-11": { n: 1, b: { MRK: [2] }, s: [0, 0, 0, 1], at: "x" },
+  }));
+  memory.delete("biblos-reading-habits-rebuild");
+  const journal = [ev(at("2026-12-10", 8), "3"), ev(at("2026-12-10", 21), "1"), ev(at("2026-12-11", 1), "2")];
+  habits.foldReadingHabits(journal, new Date(at("2026-12-11", 2)));
+  const h = habits.readReadingHabits();
+  check("migração: 1h30 passa para o dia anterior e o dia fantasma sai",
+    !h["2026-12-11"] && h["2026-12-10"]?.n === 3 && h["2026-12-10"]?.b.MRK?.join() === "1,2,3", JSON.stringify(h));
+  check("migração: dia fora do journal fica intacto", h["2026-12-09"]?.n === 7);
+  memory.set(habits.READING_HABITS_KEY, JSON.stringify({ ...h, "2026-12-10": { ...h["2026-12-10"]!, n: 9 } }));
+  habits.foldReadingHabits(journal, new Date(at("2026-12-11", 2)));
+  check("migração só uma vez: depois volta a « nunca diminuir »", habits.readReadingHabits()["2026-12-10"]?.n === 9);
+}
+
+/* ——— Fusão entre aparelhos ——— */
+{
+  const day = (n: number, m?: number) => ({ n, b: { JHN: [1] }, s: [n, 0, 0, 0] as [number, number, number, number], at: "2026-12-15T10:00:00Z", ...(m != null ? { m, q: 1 as const } : {}) });
+  check("sync: o mesmo dia em dois aparelhos fica com o maior", (habits.combineDayHabits(day(2), day(5)) as { n: number }).n === 5);
+  check("sync: o vencedor maior mantém-se", (habits.combineDayHabits(day(5), day(2)) as { n: number }).n === 5);
+  check("sync: empate em leituras → mais minutos", (habits.combineDayHabits(day(3, 4), day(3, 9)) as { m: number }).m === 9);
+  check("sync: valor inválido não substitui", habits.combineDayHabits(day(1), { n: "x" }) !== null && (habits.combineDayHabits(day(1), { n: "x" }) as { n: number }).n === 1);
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

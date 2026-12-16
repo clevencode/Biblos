@@ -239,7 +239,7 @@ check("perfil completo: data, preferências, hábitos e estatísticas limpas", (
       since: "2025-01-03",
       lastDay: "2026-12-13",
       daysActive: 212,
-      chaptersRead: 640,
+      chapters: 640,
       distinctChapters: 410,
       biblePercent: 34.48,
       perActiveDay: 3.02,
@@ -270,28 +270,36 @@ check("perfil completo: data, preferências, hábitos e estatísticas limpas", (
   assert.equal("extra" in h, false);
   const context = profileContext(profile);
   assert.match(context, /Date du jour : 2026-12-14/);
-  assert.match(context, /Lecture depuis le 2025-01-03 : 640 chapitres lus en 212 jours/);
+  assert.match(context, /Activité de lecture depuis le 2025-01-03 : 640 chapitres ouverts ou lus en 212 jours/);
   assert.match(context, /34\.5 % de la Bible/);
   assert.match(context, /série actuelle 5 jour\(s\), plus longue série 41/);
   assert.match(context, /Moment de lecture : matin 62 %, soir 38 %/);
-  assert.match(context, /Livres lus en entier : Jean/);
+  assert.match(context, /Livres parcourus en entier \(ouverts ou lus\) : Jean/);
+  /* Sem leitura verificada (ou cliente antigo): nunca « lus ». */
+  assert.match(context, /Mesure : ces chiffres comptent des chapitres ouverts/);
+  assert.doesNotMatch(context, /réellement lus/);
   assert.match(context, /Sujets des conversations précédentes avec l'IA : Analyser mon usage/);
   assert.equal(normalizeProfile({ today: "hier", stats: { highlightsTotal: "lots" } }), null);
   assert.equal(normalizeProfile({ habits: { since: "x", lastDay: "2026-01-01", daysActive: 3 } }), null);
 });
 
-check("hábitos: a IA sabe o que os números medem (lido ≠ aberto)", () => {
+check("hábitos: lidos (verificados) separados dos abertos antigos", () => {
   const base = {
-    today: "2026-12-14",
-    habits: { since: "2025-01-03", lastDay: "2026-12-13", daysActive: 10, chaptersRead: 30, distinctChapters: 20, last30: { days: 5, chapters: 12, minutes: 95 }, activeMinutes: 140 },
+    today: "2026-12-15",
+    habits: { since: "2026-12-12", lastDay: "2026-12-15", daysActive: 4, chapters: 277, distinctChapters: 200, last30: { days: 4, chapters: 277 }, unverified: 276 },
   };
-  const measured = profileContext(normalizeProfile({ ...base, habits: { ...base.habits, measuredSince: "2026-12-01" } }));
-  assert.match(measured, /12 chapitres, 95 min de lecture active/);
-  assert.match(measured, /Mesure : un chapitre compte comme lu seulement après une lecture réelle .* depuis le 2026-12-01 \(140 min/);
-  assert.match(measured, /ne pas les présenter comme lus/);
-  const legacy = profileContext(normalizeProfile({ ...base, habits: { ...base.habits, measuredSince: "ontem" } }));
-  assert.doesNotMatch(legacy, /min de lecture active/);
-  assert.match(legacy, /Mesure : chiffres = chapitres ouverts/);
+  const verified = { since: "2026-12-15", chapters: 1, distinctChapters: 1, biblePercent: 0.1, booksDone: [], minutes: 2, last30: { days: 1, chapters: 1, minutes: 2 } };
+  const mixed = profileContext(normalizeProfile({ ...base, habits: { ...base.habits, verified } }));
+  assert.match(mixed, /Lecture vérifiée .* depuis le 2026-12-15 : 1 chapitres lus .* 2 min de lecture active/);
+  assert.match(mixed, /Mesure : 276 des chapitres ci-dessus ont seulement été ouverts .* ne jamais les présenter comme lus/);
+  assert.match(mixed, /277 chapitres ouverts ou lus/);
+  assert.doesNotMatch(mixed, /277 chapitres lus/);
+  assert.match(mixed, /le jour change à 4 h du matin/);
+  const allRead = profileContext(normalizeProfile({ ...base, habits: { ...base.habits, chapters: 1, unverified: 0, verified } }));
+  assert.match(allRead, /Mesure : tous les chapitres comptés ont été réellement lus/);
+  const badVerified = profileContext(normalizeProfile({ ...base, habits: { ...base.habits, verified: { since: "ontem", chapters: 99 } } }));
+  assert.match(badVerified, /Lecture vérifiée : pas encore mesurée/);
+  assert.match(badVerified, /Mesure : ces chiffres comptent des chapitres ouverts/);
 });
 
 check("memória da IA: notas no contexto com id; regras só com perfil", () => {
@@ -720,7 +728,7 @@ check("memória por relevância: só o que serve à pergunta (menos tokens, meno
     searches: ["berger"],
     aiTopics: ["Le pardon"],
     habits: {
-      since: "2025-01-03", lastDay: "2026-12-14", daysActive: 212, chaptersRead: 640, distinctChapters: 410,
+      since: "2025-01-03", lastDay: "2026-12-14", daysActive: 212, chapters: 640, distinctChapters: 410,
       biblePercent: 34, perActiveDay: 3, streakCurrent: 5, streakLongest: 41, last30: { days: 18, chapters: 60 },
       timeOfDay: [{ label: "soir", share: 70 }], weekdays: [], testaments: [], books: [], booksDone: [], byMonth: [], byYear: [],
     },

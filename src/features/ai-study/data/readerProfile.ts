@@ -31,7 +31,7 @@ import {
   isPlanComplete,
   progressCounts,
 } from "../../reading-plans/domain/planProgress";
-import { foldReadingHabits, localDay, readReadingHabits } from "../../../readingHabits";
+import { foldReadingHabits, localDay, readingDay, readReadingHabits } from "../../../readingHabits";
 import { summarizeHabits, type ReadingHabits } from "../domain/habitSummary";
 import { listMemoryNotes } from "./aiMemory";
 import { listConversations } from "./conversationStore";
@@ -90,7 +90,12 @@ const verseRef = (
   verse?: number | null,
 ) => `${resolveBookDisplay(bookId)} ${chapter}${verse ? `.${verse}` : ""}`;
 
-const day = (iso: string) => iso.slice(0, 10);
+/** Dia LOCAL de um instante ISO (não UTC: às 20h no Haiti já é amanhã em UTC). */
+const day = (iso: string) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso; // já é um dia (ex. início de plano)
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso.slice(0, 10) : localDay(date);
+};
 
 function colorName(hex: string): string | undefined {
   const id = VERSE_COLORS.find(
@@ -234,7 +239,7 @@ export function buildReaderProfile(
      de antes desta memória existir). */
   const habits = safe(() => {
     foldReadingHabits(exportActivityStore().events, now);
-    return summarizeHabits(readReadingHabits(), localDay(now), bookCatalogInfo);
+    return summarizeHabits(readReadingHabits(), readingDay(now), bookCatalogInfo);
   }, null);
   const memories = safe(
     () =>
@@ -256,7 +261,7 @@ export function buildReaderProfile(
     BIBLE_TEXT_VERSIONS.find((v) => v.id === versionId) ??
     BIBLE_TEXT_VERSIONS[0]!;
   return {
-    today: now.toISOString().slice(0, 10),
+    today: readingDay(now),
     preferences: {
       version: version.title,
       language:
@@ -287,6 +292,7 @@ export function buildReaderProfile(
 export type ProfileSummaryItem = {
   key:
     | "readings"
+    | "opened"
     | "highlights"
     | "notes"
     | "plans"
@@ -301,7 +307,9 @@ export function summarizeReaderProfile(
 ): ProfileSummaryItem[] {
   const { stats } = profile;
   return [
-    { key: "readings", count: profile.habits?.chaptersRead ?? 0 },
+    /* Lidos = só verificados; aberturas antigas à parte (nunca « lidas »). */
+    { key: "readings", count: profile.habits?.verified?.chapters ?? 0 },
+    { key: "opened", count: profile.habits?.unverified ?? 0 },
     { key: "highlights", count: stats.highlightsTotal },
     { key: "notes", count: stats.notesTotal },
     { key: "plans", count: stats.plansActive + stats.plansDone },

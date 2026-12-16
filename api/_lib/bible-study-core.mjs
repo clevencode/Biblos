@@ -150,6 +150,24 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const pct = (value) => (Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value * 10) / 10)) : 0);
 const label = (value, max = 40) => (typeof value === "string" ? sanitizeText(value).slice(0, max) : "");
 
+/** Leitura verificada (tempo ativo + fim do capítulo) — null sem medição. */
+function normalizeVerified(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !DAY.test(raw.since ?? "")) return null;
+  return {
+    since: raw.since,
+    chapters: count(raw.chapters),
+    distinctChapters: count(raw.distinctChapters),
+    biblePercent: pct(raw.biblePercent),
+    booksDone: strList(raw.booksDone, 66, 40),
+    minutes: count(raw.minutes),
+    last30: {
+      days: Math.min(31, count(raw.last30?.days)),
+      chapters: count(raw.last30?.chapters),
+      minutes: count(raw.last30?.minutes),
+    },
+  };
+}
+
 /** Hábitos de leitura (memória diária do cliente): números e rótulos curtos. */
 function normalizeHabits(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -170,7 +188,7 @@ function normalizeHabits(raw) {
     since: raw.since,
     lastDay: raw.lastDay,
     daysActive: count(raw.daysActive),
-    chaptersRead: count(raw.chaptersRead),
+    chapters: count(raw.chapters),
     distinctChapters: count(raw.distinctChapters),
     biblePercent: pct(raw.biblePercent),
     perActiveDay: Number.isFinite(raw.perActiveDay) ? Math.max(0, Math.min(1000, Math.round(raw.perActiveDay * 10) / 10)) : 0,
@@ -179,10 +197,9 @@ function normalizeHabits(raw) {
     last30: {
       days: Math.min(31, count(raw.last30?.days)),
       chapters: count(raw.last30?.chapters),
-      minutes: count(raw.last30?.minutes),
     },
-    activeMinutes: count(raw.activeMinutes),
-    measuredSince: /^\d{4}-\d{2}-\d{2}$/.test(raw.measuredSince ?? "") ? raw.measuredSince : null,
+    unverified: count(raw.unverified),
+    verified: normalizeVerified(raw.verified),
     timeOfDay: list(raw.timeOfDay, 4, share),
     weekdays: list(raw.weekdays, 7, share),
     testaments: list(raw.testaments, 2, share),
@@ -213,16 +230,24 @@ Rarement : seulement ce qui servira plus tard et qui n'est ni déjà retenu ni v
 
 /** Hábitos em linhas curtas (só o que existe). */
 function habitLines(h) {
+  /* Autenticidade: « lu » só para a leitura verificada; o resto é « ouvert ». */
+  const v = h.verified;
   const lines = [
-    `Lecture depuis le ${h.since} : ${h.chaptersRead} chapitres lus en ${h.daysActive} jours de lecture (${h.perActiveDay} par jour de lecture) ; dernier jour de lecture ${h.lastDay}`,
-    `Couverture : ${h.distinctChapters} chapitres différents (${h.biblePercent} % de la Bible)`,
-    `Régularité : série actuelle ${h.streakCurrent} jour(s), plus longue série ${h.streakLongest} jour(s) ; 30 derniers jours : ${h.last30.days} jours, ${h.last30.chapters} chapitres${h.measuredSince ? `, ${h.last30.minutes} min de lecture active` : ""}`,
+    `Activité de lecture depuis le ${h.since} : ${h.chapters} chapitres ouverts ou lus en ${h.daysActive} jours (${h.perActiveDay} par jour) ; dernier jour ${h.lastDay}`,
+    `Couverture (chapitres ouverts ou lus) : ${h.distinctChapters} chapitres différents (${h.biblePercent} % de la Bible)`,
+    `Régularité (jours avec activité de lecture ; le jour change à 4 h du matin) : série actuelle ${h.streakCurrent} jour(s), plus longue série ${h.streakLongest} jour(s) ; 30 derniers jours : ${h.last30.days} jours, ${h.last30.chapters} chapitres ouverts ou lus`,
   ];
-  /* Autenticidade: a IA sabe o que as contagens medem e desde quando. */
   lines.push(
-    h.measuredSince
-      ? `Mesure : un chapitre compte comme lu seulement après une lecture réelle (temps actif à l’écran ou écoute, et fin du chapitre) depuis le ${h.measuredSince} (${h.activeMinutes} min de lecture active mesurées) ; avant cette date, les chiffres comptent des chapitres ouverts — ne pas les présenter comme lus`
-      : "Mesure : chiffres = chapitres ouverts (lecture réelle pas encore mesurée) — ne pas affirmer qu’ils ont été lus en entier",
+    v
+      ? `Lecture vérifiée (temps actif à l’écran ou écoute, et fin du chapitre) depuis le ${v.since} : ${v.chapters} chapitres lus (${v.distinctChapters} différents, ${v.biblePercent} % de la Bible), ${v.minutes} min de lecture active ; 30 derniers jours : ${v.last30.days} jours, ${v.last30.chapters} chapitres lus, ${v.last30.minutes} min${v.booksDone.length ? ` ; livres lus en entier : ${v.booksDone.join(", ")}` : ""}`
+      : "Lecture vérifiée : pas encore mesurée",
+  );
+  lines.push(
+    !v
+      ? "Mesure : ces chiffres comptent des chapitres ouverts (lecture réelle pas encore mesurée) — ne jamais affirmer qu’ils ont été lus"
+      : h.unverified
+        ? `Mesure : ${h.unverified} des chapitres ci-dessus ont seulement été ouverts (avant la mesure de la lecture réelle) — ne jamais les présenter comme lus ; seuls les chiffres « Lecture vérifiée » sont des chapitres lus`
+        : "Mesure : tous les chapitres comptés ont été réellement lus",
   );
   const shares = (rows) => rows.map((r) => `${r.label} ${r.share} %`).join(", ");
   if (h.timeOfDay.length) lines.push(`Moment de lecture : ${shares(h.timeOfDay)}`);
@@ -230,17 +255,17 @@ function habitLines(h) {
   if (h.testaments.length) lines.push(`Répartition : ${shares(h.testaments)}`);
   if (h.books.length) {
     lines.push(
-      `Livres les plus lus (chapitres lus, chapitres couverts) : ${h.books
+      `Livres les plus parcourus (chapitres ouverts ou lus, chapitres couverts) : ${h.books
         .map((b) => `${b.book} ${b.reads}${b.covered ? ` (${b.covered})` : ""}`)
         .join(" ; ")}`,
     );
   }
-  if (h.booksDone.length) lines.push(`Livres lus en entier : ${h.booksDone.join(", ")}`);
+  if (h.booksDone.length) lines.push(`Livres parcourus en entier (ouverts ou lus) : ${h.booksDone.join(", ")}`);
   if (h.byYear.length) {
-    lines.push(`Par année : ${h.byYear.map((y) => `${y.year} : ${y.chapters} chapitres, ${y.days} jours`).join(" ; ")}`);
+    lines.push(`Par année : ${h.byYear.map((y) => `${y.year} : ${y.chapters} chapitres ouverts ou lus, ${y.days} jours`).join(" ; ")}`);
   }
   if (h.byMonth.length) {
-    lines.push(`Chapitres lus par mois : ${h.byMonth.map((r) => `${r.month} : ${r.chapters}`).join(" ; ")}`);
+    lines.push(`Chapitres ouverts ou lus par mois : ${h.byMonth.map((r) => `${r.month} : ${r.chapters}`).join(" ; ")}`);
   }
   return lines;
 }

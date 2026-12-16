@@ -40,6 +40,10 @@ export type DayHabit = {
   m?: number;
   /** 1 = dia medido (leitura qualificada); ausente = contagem antiga de aberturas. */
   q?: 1;
+  /** Dia medido: quantas das `n` são aberturas antigas (não verificadas). */
+  u?: number;
+  /** Dia medido: capítulos de `b` vindos só de aberturas antigas. */
+  o?: Record<string, number[]>;
 };
 
 /** Chave do dia: AAAA-MM-DD. */
@@ -55,10 +59,24 @@ export type ReadEvent = {
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Dia local (AAAA-MM-DD) de uma data. */
+/** Dia de calendário local (AAAA-MM-DD) de uma data. */
 export function localDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+/**
+ * O dia de leitura muda às 4h, não à meia-noite (padrão do Anki, « Next day
+ * starts at »): ler à 1h da manhã ainda é « hoje » para quem não dormiu.
+ */
+export const DAY_ROLLOVER_HOUR = 4;
+
+/** Dia de leitura (AAAA-MM-DD) de uma data, com a viragem às 4h locais. */
+export function readingDay(date: Date): string {
+  return localDay(new Date(date.getTime() - DAY_ROLLOVER_HOUR * 3_600_000));
+}
+
+/** Tolerância a relógios adiantados: eventos mais no futuro são ignorados. */
+const FUTURE_SKEW_MS = 10 * 60_000;
 
 export function slotOfHour(hour: number): number {
   if (hour >= 5 && hour < 12) return 0;
@@ -119,12 +137,20 @@ function writeStore(store: HabitStore) {
   emit();
 }
 
+const sortedBooks = (books: Record<string, Set<number>>) =>
+  Object.fromEntries(
+    Object.entries(books).map(([book, set]) => [book, [...set].sort((x, y) => x - y)]),
+  );
+
 /** Registo de um dia, montado a partir dos eventos desse dia. */
 function dayFromEvents(events: readonly ReadEvent[], at: string): DayHabit {
   const books: Record<string, Set<number>> = {};
+  const verifiedBooks: Record<string, Set<number>> = {};
+  const legacyBooks: Record<string, Set<number>> = {};
   const slots: DayHabit["s"] = [0, 0, 0, 0];
   let activeSec = 0;
   let measured = false;
+  let legacy = 0;
   for (const event of events) {
     if (typeof event.meta?.read === "boolean") {
       measured = true;
@@ -133,30 +159,68 @@ function dayFromEvents(events: readonly ReadEvent[], at: string): DayHabit {
   }
   const reads = events.filter(countsAsRead);
   for (const event of reads) {
+    const verified = event.meta?.read === true;
+    if (!verified) legacy += 1;
     const book = String(event.meta?.bookId ?? "").toUpperCase();
     const chapter = Number.parseInt(String(event.meta?.chapterId ?? ""), 10);
     if (book && Number.isFinite(chapter) && chapter > 0) {
       (books[book] ??= new Set()).add(chapter);
+      ((verified ? verifiedBooks : legacyBooks)[book] ??= new Set()).add(chapter);
     }
     slots[slotOfHour(new Date(event.at).getHours())] += 1;
   }
+  /* Capítulos só abertos (antigos) neste dia medido: fora da cobertura verificada. */
+  const onlyLegacy: Record<string, Set<number>> = {};
+  for (const [book, set] of Object.entries(legacyBooks)) {
+    const rest = [...set].filter((c) => !verifiedBooks[book]?.has(c));
+    if (rest.length) onlyLegacy[book] = new Set(rest);
+  }
   return {
     n: reads.length,
-    b: Object.fromEntries(
-      Object.entries(books).map(([book, set]) => [
-        book,
-        [...set].sort((x, y) => x - y),
-      ]),
-    ),
+    b: sortedBooks(books),
     s: slots,
     at,
-    ...(measured ? { m: Math.round(activeSec / 60), q: 1 as const } : {}),
+    ...(measured
+      ? {
+          m: Math.round(activeSec / 60),
+          q: 1 as const,
+          ...(legacy ? { u: legacy } : {}),
+          ...(Object.keys(onlyLegacy).length ? { o: sortedBooks(onlyLegacy) } : {}),
+        }
+      : {}),
   };
 }
 
 /** Lido: qualificado (`read: true`) ou anterior à medição (sem `read`). */
 function countsAsRead(event: ReadEvent): boolean {
   return event.meta?.read !== false;
+}
+
+/** Um registo é « maior » (mais leituras, ou o mesmo com mais minutos). */
+export function habitGrows(next: DayHabit, prev: DayHabit | undefined): boolean {
+  return !prev || next.n > prev.n || (next.n === prev.n && (next.m ?? 0) > (prev.m ?? 0));
+}
+
+/** Sync: o mesmo dia escrito em dois aparelhos → fica o maior (nunca diminui). */
+export function combineDayHabits(winner: unknown, loser: unknown): unknown {
+  return isDayHabit(winner) && isDayHabit(loser) && habitGrows(loser, winner) ? loser : winner;
+}
+
+/**
+ * Migração única (viragem do dia às 4h): os dias que o journal cobre por
+ * inteiro são recalculados exatamente (uma leitura da 1h passa para o dia
+ * anterior e o registo antigo desse dia sai). Depois disso vale a regra de
+ * nunca diminuir.
+ */
+const REBUILD_KEY = "biblos-reading-habits-rebuild";
+const REBUILD_VERSION = "day4h-v1";
+
+function needsRebuild(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(REBUILD_KEY) !== REBUILD_VERSION;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -170,28 +234,60 @@ export function foldReadingHabits(
   now = new Date(),
 ): boolean {
   const byDay = new Map<string, ReadEvent[]>();
+  let oldest: string | null = null;
   for (const event of events) {
     if (event.type !== "bible.read") continue;
     const date = new Date(event.at);
     if (Number.isNaN(date.getTime())) continue;
-    const day = localDay(date);
+    if (date.getTime() > now.getTime() + FUTURE_SKEW_MS) continue;
+    const day = readingDay(date);
+    if (!oldest || day < oldest) oldest = day;
     const list = byDay.get(day);
     if (list) list.push(event);
     else byDay.set(day, [event]);
   }
-  if (!byDay.size) return false;
+  const rebuild = needsRebuild();
+  if (!byDay.size && !rebuild) return false;
   const store = readStore();
   let changed = false;
+  if (rebuild && oldest) {
+    /* Dias depois do mais antigo do journal estão completos nele. */
+    for (const day of Object.keys(store)) {
+      if (day > oldest && !byDay.has(day)) {
+        delete store[day];
+        changed = true;
+      }
+    }
+  }
   for (const [day, list] of byDay) {
     const next = dayFromEvents(list, now.toISOString());
     const prev = store[day];
+    const exact = rebuild && oldest !== null && day > oldest;
+    if (exact) {
+      if (next.n === 0) {
+        if (prev) {
+          delete store[day];
+          changed = true;
+        }
+      } else if (JSON.stringify({ ...next, at: "" }) !== JSON.stringify({ ...prev, at: "" })) {
+        store[day] = next;
+        changed = true;
+      }
+      continue;
+    }
     /* Nunca diminuir: dias que saíram do journal ou eventos apagados. */
-    const grows = !prev || next.n > prev.n || (next.n === prev.n && (next.m ?? 0) > (prev.m ?? 0));
-    if (!grows || next.n === 0) continue;
+    if (!habitGrows(next, prev) || next.n === 0) continue;
     store[day] = next;
     changed = true;
   }
   if (changed) writeStore(store);
+  if (rebuild) {
+    try {
+      localStorage.setItem(REBUILD_KEY, REBUILD_VERSION);
+    } catch {
+      /* sem armazenamento: tenta de novo na próxima vez */
+    }
+  }
   return changed;
 }
 
