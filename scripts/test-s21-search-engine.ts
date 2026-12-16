@@ -1,7 +1,6 @@
 /**
  * Motor de busca em cascata (S21 + perfil HT98).
  * Usage: npx tsx scripts/test-s21-search-engine.ts
- * Alias: npm run test:verse-search
  */
 import assert from "node:assert/strict";
 import {

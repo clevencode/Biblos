@@ -1,82 +1,54 @@
 #!/usr/bin/env node
 /**
- * Portão de não-regressão, proporcional à criticidade da mudança.
+ * Portão de não-regressão, orientado às áreas de negócio do app e proporcional
+ * à criticidade (skill `regression-test` §3.1). Lógica pura em
+ * `regression-plan.mjs` (testada); aqui só IO e execução.
  *
  *   npm run test:regression           → portão completo (tsc + todos os testes)
- *   npm run test:changed              → só o que a mudança toca (ver abaixo)
+ *   npm run test:changed              → o que a mudança exige (ver abaixo)
  *   npm run test:changed -- --base origin/master
  *                                     → mudanças desde a master (antes do push)
- *   npm run test:changed -- --files src/a.ts,src/b.css
- *                                     → lista explícita (simular uma mudança)
+ *   npm run test:changed -- --files src/a.ts,src/b.css --dry
+ *                                     → simular uma mudança (sem correr)
+ *   npm run test:coverage             → mapa de cobertura por área de negócio
  *
- * Modo seletivo (`--changed`), por nível de criticidade (skill
- * `regression-test`):
- *   - Crítica (servidor `api/`, sync/Firestore, auth, armazenamento, build,
- *     dependências, este runner) → portão completo.
- *   - Código (`.ts/.tsx/.mjs`) → tsc + os testes cujo grafo de imports chega a
- *     um ficheiro mudado (calculado a partir dos imports, sem mapa à mão) +
- *     testes ligados a dados mudados (`data/`, `public/bible*`, fixtures).
- *   - Só CSS / texto / docs → nenhum teste automático (dito no relatório).
+ * Modo seletivo (`--changed`):
+ *   - Cada ficheiro → área de negócio (IA, sync, auth, leitor, planos…) e a sua
+ *     criticidade; módulo com formato sincronizado → Crítica.
+ *   - Crítica / Alta → portão completo. Média / Baixa → tsc + os testes cujo
+ *     grafo de imports chega ao código mudado (+ testes ligados a dados).
+ *   - Relatório: áreas tocadas, regras validadas em jogo (validated.md),
+ *     sinais obrigatórios por nível, código sem cobertura por área.
  *
- * Os passos correm em paralelo (processos separados). Corre tudo mesmo que um
- * passo falhe (relatório completo) e sai com código 1 se algum falhar.
- * Novo teste: acrescentar a `STEPS` (entrada = ficheiro do teste).
+ * Testes novos entram sozinhos: basta o script `test:<nome>` no package.json
+ * (ficheiro de teste sem script → aviso). Passos correm em paralelo; corre
+ * tudo mesmo que um falhe e sai com código 1 se algum falhar.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { cpus } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  SIGNALS,
+  coverageByArea,
+  discoverSteps,
+  orphanTests,
+  parseValidated,
+  planChange,
+  rulesFor,
+} from "./regression-plan.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rel = (file) => path.relative(ROOT, file).split(path.sep).join("/");
 
-/**
- * name · comando · ficheiro de entrada (para o grafo) · dados lidos em runtime
- * (regex de caminhos que, mudados, obrigam a correr o teste).
- */
-const STEPS = [
-  { name: "passage-viewstate", run: "test:passage-viewstate", entry: "scripts/test-passage-viewstate.ts" },
-  { name: "study-nav", run: "test:study-nav", entry: "scripts/test-study-nav.ts" },
-  { name: "bible-overlay", run: "test:bible-overlay", entry: "scripts/test-bible-overlay-controller.ts" },
-  { name: "version-switch", run: "test:version-switch", entry: "scripts/test-version-switch.ts", data: [/^public\/bibles\//] },
-  { name: "verse-colors-theme", run: "test:verse-colors-theme", entry: "scripts/test-verse-colors-theme.ts" },
-  { name: "s21-search", run: "test:s21-search", entry: "scripts/test-s21-search-engine.ts" },
-  { name: "share-card-layout", run: "test:share-card-layout", entry: "scripts/test-share-card-layout.ts" },
-  { name: "user-sync", run: "test:user-sync", entry: "scripts/test-user-sync/test.ts", also: [/^scripts\/test-user-sync\//] },
-  { name: "dict-rebuild", run: "test:dict-rebuild", entry: "scripts/test-dict-rebuild.ts", data: [/^public\/bibles\//, /^scripts\/fixtures\/dict-ocr\//] },
-  { name: "henoch-import", run: "test:henoch-import", entry: "scripts/test-henoch-import.ts", data: [/^data\/bible\/apocrypha\//] },
-  { name: "henoch-integrity", run: "test:henoch-integrity", entry: "scripts/test-henoch-integrity.ts", data: [/^data\/bible\/apocrypha\//, /^public\/bible\/apocrypha\//] },
-  { name: "bible-audio", run: "test:bible-audio", entry: "scripts/test-bible-audio-catalog.ts" },
-  { name: "mark-skip", run: "test:mark-skip", entry: "scripts/test-mark-skip.ts" },
-  { name: "reader-bottom-scope", run: "test:reader-bottom-scope", entry: "scripts/test-reader-bottom-scope.ts" },
-  { name: "reader-nav", run: "test:reader-nav", entry: "scripts/test-reader-nav.ts" },
-  { name: "plan-passages", run: "test:plan-passages", entry: "scripts/test-plan-passages.ts" },
-  { name: "ai-study", run: "test:ai-study", entry: "scripts/test-ai-study.ts" },
-  { name: "flashcards", run: "test:flashcards", entry: "scripts/test-flashcards.ts" },
-  { name: "bible-study-api", run: "test:bible-study-api", entry: "scripts/test-bible-study-api.mjs" },
-  { name: "last-account", run: "test:last-account", entry: "scripts/test-last-account.ts" },
-];
+const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+const discovered = discoverSteps(pkg.scripts);
+const STEPS = discovered.steps;
 
 const TSC = { name: "tipos (tsc)", command: "npx tsc -p tsconfig.json --noEmit" };
-
-/** Criticidade « Crítica »: mudança aqui → portão completo. */
-const CRITICAL = [
-  /^api\//,
-  /^src\/features\/user-sync\//,
-  /^src\/features\/(consumer|editorial)-auth\//,
-  /^src\/lib\/firebase/,
-  /^src\/services\/storage\//,
-  /^firestore\.rules$/,
-  /^package(-lock)?\.json$/,
-  /^(vite|vitest)\.config\./,
-  /^tsconfig/,
-  /^vercel\.json$/,
-  /^capacitor\.config\./,
-  /^scripts\/test-regression\.mjs$/,
-];
-
-const CODE = /\.(ts|tsx|mjs|js|cjs)$/;
+const SYNCED_REGISTRY = "src/features/user-sync/data/syncedStores.ts";
+const VALIDATED = ".cursor/skills/regression-test/validated.md";
 
 /* ------------------------------------------------------------ mudanças */
 
@@ -139,52 +111,105 @@ function closure(entry) {
   return new Set([...seen].map(rel));
 }
 
-/* -------------------------------------------------------------- plano */
+/** Módulos importados diretamente pelo registo da sync = formato sincronizado. */
+function syncedModules() {
+  const file = path.join(ROOT, SYNCED_REGISTRY);
+  const out = new Set();
+  let source = "";
+  try {
+    source = readFileSync(file, "utf8");
+  } catch {
+    return out;
+  }
+  for (const match of source.matchAll(IMPORT_RE)) {
+    const target = resolveImport(file, match[1] ?? match[2] ?? match[3]);
+    if (target && !rel(target).startsWith("src/features/user-sync/")) out.add(rel(target));
+  }
+  return out;
+}
+
+const reachCache = new Map();
+const reachOf = (entry) => {
+  if (!reachCache.has(entry)) reachCache.set(entry, closure(entry));
+  return reachCache.get(entry);
+};
 
 function plan(args) {
   if (!args.includes("--changed")) {
-    return { level: "completo (pedido)", tsc: true, steps: STEPS, files: [] };
+    return { level: "completo (pedido)", full: true, tsc: true, steps: STEPS, files: [], areas: [], uncovered: [] };
   }
   const baseIdx = args.indexOf("--base");
   const base = baseIdx >= 0 ? args[baseIdx + 1] : null;
-  /* --files a,b: lista explícita (simular / pedir uma área). */
   const filesIdx = args.indexOf("--files");
   const files =
     filesIdx >= 0
       ? String(args[filesIdx + 1] ?? "").split(",").map((f) => f.trim()).filter(Boolean)
       : changedFiles(base);
-  if (!files.length) return { level: "nada mudou", tsc: false, steps: [], files };
+  return planChange({ files, steps: STEPS, reachOf, synced: syncedModules() });
+}
 
-  const critical = files.filter((f) => CRITICAL.some((re) => re.test(f)));
-  if (critical.length) {
-    return {
-      level: `crítica (${critical.slice(0, 3).join(", ")}${critical.length > 3 ? "…" : ""}) → portão completo`,
-      tsc: true,
-      steps: STEPS,
-      files,
-    };
+/* ------------------------------------------------------------ relatório */
+
+const short = (text, n = 96) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
+
+function reportPlan(chosen) {
+  if (!chosen.areas?.length) {
+    console.log(`Criticidade: ${chosen.level}`);
+    return;
   }
+  const rules = parseValidated(existsSync(path.join(ROOT, VALIDATED)) ? readFileSync(path.join(ROOT, VALIDATED), "utf8") : "");
+  console.log(`Criticidade: ${chosen.level} → ${chosen.full ? "portão completo" : chosen.tsc ? "tsc + testes alcançados" : "só testes ligados"}`);
+  console.log(`Mudanças: ${chosen.files.length} ficheiro(s) em ${chosen.areas.length} área(s) de negócio`);
+  for (const { area, level, files, reasons } of chosen.areas) {
+    const why = reasons.size ? ` — ${[...reasons].join(", ")}` : "";
+    console.log(`  • ${area.label} [${level}${why}] · ${files.length} ficheiro(s)`);
+    const atRisk = rulesFor(area, rules);
+    if (atRisk.length) {
+      console.log(`      regras validadas em jogo: ${atRisk.length} (validated.md · ${area.tags.join("/")}); últimas:`);
+      for (const r of atRisk.slice(-3)) console.log(`        - ${r.date} · ${short(r.text)}`);
+    }
+  }
+  console.log(`Sinais obrigatórios (${chosen.level}): ${SIGNALS[chosen.level] ?? "—"}`);
+  if (chosen.full && chosen.reached) {
+    console.log(`Testes que alcançam a mudança: ${chosen.reached.map((s) => s.name).join(", ") || "nenhum"}`);
+  }
+  if (chosen.uncovered?.length) {
+    console.log("\nSEM COBERTURA AUTOMÁTICA (verificar pelo diff / à mão e dizer na resposta):");
+    for (const { area } of chosen.areas) {
+      const mine = chosen.uncovered.filter((f) => chosen.areas.find((a) => a.area === area).files.includes(f));
+      if (mine.length) console.log(`  ${area.label}: ${mine.join(", ")}`);
+    }
+  }
+}
 
-  const code = files.filter((f) => CODE.test(f) && !f.startsWith("scripts/test-"));
-  const covered = new Set();
-  const steps = STEPS.filter((step) => {
-    const linked = files.some(
-      (f) => f === step.entry || step.data?.some((re) => re.test(f)) || step.also?.some((re) => re.test(f)),
-    );
-    const reach = code.length ? closure(step.entry) : new Set();
-    const hits = code.filter((f) => reach.has(f));
-    hits.forEach((f) => covered.add(f));
-    return linked || hits.length > 0;
-  });
-  const anyCode = code.length > 0 || files.some((f) => f.startsWith("scripts/test-"));
-  return {
-    level: anyCode ? "código → tsc + testes alcançados" : "sem código (CSS/texto/dados) → só testes ligados",
-    tsc: anyCode,
-    steps,
-    files,
-    /* Rastreio: código mudado que nenhum teste automático exercita. */
-    uncovered: code.filter((f) => !covered.has(f)),
-  };
+function reportHealth() {
+  const testFiles = readdirSync(path.join(ROOT, "scripts")).map((f) => `scripts/${f}`);
+  const orphans = orphanTests(testFiles, STEPS);
+  if (orphans.length) console.log(`AVISO: teste sem script test:* (não corre no portão): ${orphans.join(", ")}`);
+  for (const d of discovered.duplicates) console.log(`AVISO: ${d.script} corre o mesmo ficheiro que ${d.same} (contado uma vez)`);
+  for (const u of discovered.unparsed) console.log(`AVISO: ${u} sem ficheiro de entrada reconhecível (acrescentar a STEP_OVERRIDES)`);
+}
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else if (/\.(ts|tsx|mjs)$/.test(name) && !/\.d\.ts$/.test(name)) out.push(rel(p));
+  }
+  return out;
+}
+
+function reportCoverage() {
+  const reached = new Set(STEPS.flatMap((s) => [...reachOf(s.entry)]));
+  const code = ["src", "api"].flatMap((d) => walk(path.join(ROOT, d)));
+  console.log(`Cobertura por área de negócio (${STEPS.length} testes):\n`);
+  for (const row of coverageByArea(code, reached)) {
+    const pct = Math.round((100 * row.covered) / row.total);
+    console.log(`${row.area.label.padEnd(36)} ${String(row.covered).padStart(3)}/${String(row.total).padEnd(3)} ${String(pct).padStart(3)}%  [${row.area.level}]`);
+    const names = row.logic.map((f) => f.replace(/^.*\//, ""));
+    const more = names.length > 12 ? ` … (+${names.length - 12})` : "";
+    if (names.length) console.log(`    lógica sem teste: ${names.slice(0, 12).join(", ")}${more}`);
+  }
 }
 
 /* ------------------------------------------------------------- execução */
@@ -222,21 +247,17 @@ async function runAll(jobs, concurrency) {
 }
 
 const args = process.argv.slice(2);
-const chosen = plan(args);
-const reportUncovered = () => {
-  if (!chosen.uncovered?.length) return;
-  console.log(
-    `\nSEM COBERTURA AUTOMÁTICA (verificar pelo diff / à mão): ${chosen.uncovered.join(", ")}`,
-  );
-};
-if (args.includes("--dry")) {
-  console.log(`Criticidade: ${chosen.level}`);
-  console.log(`Passos: ${[...(chosen.tsc ? ["tsc"] : []), ...chosen.steps.map((s) => s.name)].join(", ") || "nenhum"}`);
-  reportUncovered();
+reportHealth();
+if (args.includes("--coverage")) {
+  reportCoverage();
   process.exit(0);
 }
-console.log(`Criticidade: ${chosen.level}`);
-if (chosen.files.length) console.log(`Mudanças: ${chosen.files.length} ficheiro(s)`);
+const chosen = plan(args);
+reportPlan(chosen);
+if (args.includes("--dry")) {
+  console.log(`Passos: ${[...(chosen.tsc ? ["tsc"] : []), ...chosen.steps.map((s) => s.name)].join(", ") || "nenhum"}`);
+  process.exit(0);
+}
 
 const jobs = [
   ...(chosen.tsc ? [TSC] : []),
@@ -247,7 +268,7 @@ if (!jobs.length) {
   process.exit(0);
 }
 
-reportUncovered();
+console.log("");
 const started = Date.now();
 const concurrency = Math.max(2, cpus().length - 1);
 const results = await runAll(jobs, concurrency);

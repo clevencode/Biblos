@@ -39,22 +39,39 @@ Faz parte do CHECK da skill `pdca-dev` e segue o mesmo balanceamento de carga.
 
 ## 3. Depois (CHECK) — portão proporcional à criticidade
 Testar **só o necessário**, mas nunca menos do que a criticidade exige. O
-runner (`scripts/test-regression.mjs`) decide sozinho, a partir dos ficheiros
-mudados, e corre os passos **em paralelo**:
+runner (`scripts/test-regression.mjs`, lógica pura em `regression-plan.mjs`)
+decide sozinho a partir dos ficheiros mudados, **orientado às áreas de negócio**
+do app, e corre os passos **em paralelo**:
+
+- Cada ficheiro → **área de negócio** (`AREAS`: servidor/API, sync, auth,
+  armazenamento, build/nativo, IA, cartões, planos, áudio, marcas, pesquisa,
+  partilha, arranque, leitor, textos bíblicos, i18n, docs, UI) com a
+  criticidade de §3.1. A mudança fica com o nível mais alto.
+- **Escalada pelo dado:** módulo importado por `syncedStores.ts` (formato que
+  vai para o Firestore, ex. `conversationStore`, `aiMemory`, `flashcardStore`)
+  → **Crítica**, esteja na pasta que estiver.
+- Crítica / Alta → portão completo. Média / Baixa → `tsc` + os testes cujo
+  **grafo de imports** chega ao código mudado (+ testes ligados a dados).
+- Relatório: áreas tocadas · **regras validadas em jogo** (`validated.md`, pela
+  etiqueta da área, com as últimas) · sinais obrigatórios do nível · testes que
+  alcançam a mudança · `SEM COBERTURA AUTOMÁTICA` agrupado por área.
 
 | Comando | Quando | O que corre |
 |---------|--------|-------------|
-| `npm run test:changed` | durante o trabalho / pedido simples ou médio | crítica → portão completo; código → `tsc` + os testes cujo **grafo de imports** chega a um ficheiro mudado (+ testes ligados a dados mudados); só CSS/texto → nenhum teste automático |
+| `npm run test:changed` | durante o trabalho | o que o nível exige (acima) |
 | `npm run test:changed -- --base origin/master` | antes de commit/push | o mesmo, para tudo o que vai ser enviado |
-| `npm run test:regression` | pedido complexo, criticidade crítica, ou dúvida | portão completo (tsc + todos) |
-| `… --files a.ts,b.css --dry` | planear / simular | mostra criticidade e passos, sem correr |
+| `npm run test:regression` | pedido complexo, crítica, ou dúvida | portão completo (tsc + todos) |
+| `… --files a.ts,b.css --dry` | planear / simular | áreas, nível, regras em jogo e passos, sem correr |
+| `npm run test:coverage` | PLAN de uma área / escolher onde acrescentar testes | cobertura por área de negócio + lógica sem teste |
 
-- **Rastreio de falhas:** o relatório lista `SEM COBERTURA AUTOMÁTICA` — código
-  mudado que nenhum teste exercita. Cada linha dessa lista é verificada pelo
-  diff (e à mão, se for UI) **e dita na resposta**; se for lógica testável,
-  acrescentar o caso ao teste da área.
-- Criticidade crítica (`CRITICAL` no runner: `api/`, sync, auth, armazenamento,
-  build, dependências) escala **sempre** para o portão completo.
+- **Testes descobertos sozinhos:** cada script `test:<nome>` do `package.json`
+  é um passo do portão (entrada lida do comando). Exceções (entrada real,
+  dados lidos em runtime) em `STEP_OVERRIDES`. Ficheiro `scripts/test-*` sem
+  script, script duplicado ou etiqueta de `validated.md` sem área → aviso no
+  relatório **e** falha de `test:regression-plan` (nada fica fora do portão).
+- **Rastreio de falhas:** cada linha de `SEM COBERTURA AUTOMÁTICA` é verificada
+  pelo diff (e à mão, se for UI) **e dita na resposta**; se for lógica
+  testável, acrescentar o caso ao teste da área.
 - Nativo / build: o acima + indicar ao utilizador o teste em dispositivo
   (`mobile:sync`).
 - Testes rápidos por construção: sem esperas reais (ritmo/tempos injetáveis,
@@ -124,9 +141,10 @@ manual — o teste em dispositivo continua do utilizador). Recolher sempre:
   resposta que mexa nessa área.
 - Pedido novo que **contradiz** uma entrada → é mudança deliberada: atualizar a
   entrada (não apagar o histórico do porquê).
-- Novo teste criado → acrescentá-lo à tabela abaixo e a `STEPS` em
-  `scripts/test-regression.mjs` (com `entry`: o grafo de imports faz o resto;
-  `data` para ficheiros lidos em runtime).
+- Novo teste criado → script `test:<nome>` no `package.json` (entra sozinho no
+  portão; `STEP_OVERRIDES` só se ler dados em runtime) e linha na tabela abaixo.
+- Nova etiqueta em `validated.md` → acrescentá-la a `AREAS[].tags` em
+  `scripts/regression-plan.mjs` (o teste do plano exige-o).
 
 ## Mapa área → testes
 | Área | Teste (`npm run …`) |
@@ -150,6 +168,8 @@ manual — o teste em dispositivo continua do utilizador). Recolher sempre:
 | Proxy /api/bible-study (validação, prompt, perfil/hábitos/memória, streaming) | `test:bible-study-api` |
 | Escopo do rodapé do leitor (Partager / painel / overlays / retornos / skips) | `test:reader-bottom-scope` |
 | Navegação do leitor: voltar (Android / Escape / pill ‹), ✕ das jornadas e topo | `test:reader-nav` |
+| Última conta Google + modal de login automático | `test:last-account` |
+| Portão em si (descoberta, áreas, criticidade, regras em jogo) | `test:regression-plan` |
 | **Tudo de uma vez** | `test:regression` |
 
 Áreas sem teste automático (arranque/splash, CSS/layout, nativo Android, reprodução de áudio,
