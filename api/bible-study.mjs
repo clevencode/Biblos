@@ -34,6 +34,12 @@ import {
   parseSummaryInput,
 } from "./_lib/bible-study-core.mjs";
 import { AdminAuthError, verifyAdminRequest } from "./_lib/firebase-admin-auth.mjs";
+import {
+  BodyTooLargeError,
+  allowedOrigins,
+  clientIp,
+  readJsonBody,
+} from "./_lib/http.mjs";
 
 const XAI_BASE_URL = "https://api.x.ai/v1";
 /** Modelo configurável sem redeploy de código (Vercel env `XAI_MODEL`). */
@@ -47,17 +53,6 @@ const MAX_TOKENS = 2400;
 const REASONING_EFFORT = "low";
 /** Abaixo do maxDuration da função (vercel.json: 60 s); sem retry (dobraria a espera). */
 const XAI_TIMEOUT_MS = 45_000;
-
-/** Origens do app (web prod, dev Vite, WebView Capacitor). CSV extra: STUDY_ALLOWED_ORIGINS. */
-const DEFAULT_ORIGINS = [
-  "https://www.biblo.digital",
-  "https://biblo.digital",
-  "https://biblos-2sj1.vercel.app",
-  "http://localhost:5173",
-  "http://localhost:4173",
-  "https://localhost",
-  "capacitor://localhost",
-];
 
 /**
  * Sinal de vida enquanto a IA raciocina (ainda sem texto): o cliente sabe que
@@ -81,36 +76,6 @@ const SUMMARY_TIMEOUT_MS = 20_000;
 const allowPerMinute = createRateLimiter({ max: 8, windowMs: 60 * 1000 });
 const allowRequest = createRateLimiter({ max: 20, windowMs: 10 * 60 * 1000 });
 const allowSummary = createRateLimiter({ max: 3, windowMs: 60 * 1000 });
-
-function allowedOrigins(env) {
-  const extra = String(env.STUDY_ALLOWED_ORIGINS ?? "")
-    .split(",")
-    .map((o) => o.trim())
-    .filter(Boolean);
-  return new Set([...DEFAULT_ORIGINS, ...extra]);
-}
-
-function clientIp(req) {
-  const fwd = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
-  return fwd || req.socket?.remoteAddress || "unknown";
-}
-
-/** Corpo JSON: Vercel já o entrega em `req.body`; em dev lê o stream com teto. */
-async function readJsonBody(req) {
-  if (req.body !== undefined) {
-    if (typeof req.body === "string") return JSON.parse(req.body);
-    return req.body;
-  }
-  let size = 0;
-  const chunks = [];
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > LIMITS.bodyBytesMax) throw new StudyInputError("Requête trop volumineuse.");
-    chunks.push(chunk);
-  }
-  const text = Buffer.concat(chunks).toString("utf8");
-  return text ? JSON.parse(text) : null;
-}
 
 /**
  * @param {import("node:http").IncomingMessage & { body?: unknown }} req
@@ -167,10 +132,10 @@ export async function handleBibleStudy(req, res, options = {}) {
   }
   let body;
   try {
-    body = await readJsonBody(req);
+    body = await readJsonBody(req, LIMITS.bodyBytesMax);
   } catch (err) {
     const message =
-      err instanceof StudyInputError ? err.message : "Requête invalide : JSON mal formé.";
+      err instanceof BodyTooLargeError ? err.message : "Requête invalide : JSON mal formé.";
     send(400, { ok: false, error: message });
     return;
   }

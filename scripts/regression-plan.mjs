@@ -185,7 +185,8 @@ export function orphanTests(testFiles, steps) {
 /** Linhas de validated.md: `- data · etiqueta · comportamento · commit`. */
 export function parseValidated(text) {
   const rules = [];
-  for (const line of String(text).split("\n")) {
+  /* CRLF (checkout no Windows com autocrlf): o « $ » não passa o \r. */
+  for (const line of String(text).split(/\r?\n/)) {
     const m = line.match(/^- (.+?) · (.+?) · (.+)$/);
     if (m) rules.push({ date: m[1], tag: m[2].trim(), text: m[3] });
   }

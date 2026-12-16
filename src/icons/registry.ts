@@ -52,6 +52,8 @@ import {
   Layers,
   Bulb,
   Sparkle,
+  Microphone,
+  VolumeHigh,
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
@@ -65,6 +67,8 @@ import {
   Layers as LayersFill,
   Play as PlayFill,
   Sparkle as SparkleFill,
+  Microphone as MicrophoneFill,
+  VolumeHigh as VolumeHighFill,
 } from "@coolicons/react/fill/round";
 
 /** Nomes estáveis usados no app (legado Material ligature → coolicons). */
@@ -120,7 +124,9 @@ export type BiblosIconName =
   | "add"
   | "cards"
   | "hint"
-  | "sparkle";
+  | "sparkle"
+  | "mic"
+  | "volume_up";
 
 type IconEntry = {
   line: IconComponent;
@@ -183,6 +189,8 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   hint: { line: Bulb },
   /** IA (botão flutuante do ecrã Bíblia). */
   sparkle: { line: Sparkle, fill: SparkleFill },
+  mic: { line: Microphone, fill: MicrophoneFill },
+  volume_up: { line: VolumeHigh, fill: VolumeHighFill },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

@@ -45,6 +45,8 @@ import {
 import { deviceId, liveOf, ownPartial } from "../data/liveGenerations";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
+import { voiceErrorKey, type VoiceLanguage } from "../domain/voiceText";
+import { toggleAnswerSpeech, useAnswerSpeech } from "./answerSpeech";
 import { splitCitations } from "../domain/citations";
 import { answerFromText, scriptureQuote, sectionHeading } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
@@ -299,6 +301,8 @@ type Props = {
   anchors?: string;
   /** Versão bíblica da conversa (pré-visualização e rodapé da resposta). */
   versionId?: string;
+  /** « Écouter » nas respostas (voz da IA), na língua pedida ao TTS. */
+  voice?: VoiceLanguage | null;
   /** Início de nó de contexto: divisor por cima da troca (chave → texto). */
   dividers?: ReadonlyMap<string, string>;
   /** Nó novo ainda vazio: divisor no fim do fio. */
@@ -391,6 +395,55 @@ type ItemProps = Omit<
   onOpenRef: (usfm: string) => void;
 };
 
+/** « Écouter » / pausa / retomar a leitura em voz alta de uma resposta. */
+function AnswerSpeechButton({
+  speechKey,
+  text,
+  language,
+}: {
+  speechKey: string;
+  text: string;
+  language: VoiceLanguage;
+}) {
+  const { t } = useUiLocale();
+  const { phase, error } = useAnswerSpeech(speechKey);
+  const label =
+    phase === "playing"
+      ? t("voice.pause")
+      : phase === "paused"
+        ? t("voice.resume")
+        : phase === "loading"
+          ? t("voice.loading")
+          : t("voice.listen");
+  return (
+    <>
+      <button
+        type="button"
+        className={`ai-study-listen is-${phase}`}
+        aria-pressed={phase === "playing" || phase === "paused"}
+        aria-busy={phase === "loading"}
+        onClick={() => void toggleAnswerSpeech(speechKey, text, language)}
+      >
+        {phase === "loading" ? (
+          <span className="ai-study-dictation-spinner" aria-hidden="true" />
+        ) : (
+          <YvIcon
+            name={phase === "playing" ? "pause" : "volume_up"}
+            filled={phase === "playing"}
+            opsz={20}
+          />
+        )}
+        {label}
+      </button>
+      {error ? (
+        <p className="ai-study-muted ai-study-listen-error" role="alert">
+          {t(voiceErrorKey(error))}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Pergunta: tocar abre o menu Copier / Modifier (padrão das apps de chat). */
 function QuestionPill({
   item,
@@ -478,7 +531,7 @@ function QuestionPill({
 
 const ExchangeItem = memo(
   forwardRef<HTMLLIElement, ItemProps>(function ExchangeItem(
-    { item, latest, anchors, versionId, onOpenRef, onRetry, onEdit, onContinue },
+    { item, latest, anchors, versionId, onOpenRef, onRetry, onEdit, onContinue, voice },
     ref,
   ) {
     const { t } = useUiLocale();
@@ -612,11 +665,20 @@ const ExchangeItem = memo(
               </ul>
             ) : null}
             {item.status === "done" ? (
-              <p className="ai-study-meta">
-                {t("study.ai.meta", {
-                  version: bibleVersionTitle(versionId ?? "s21"),
-                })}
-              </p>
+              <div className="ai-study-answer-foot">
+                {voice ? (
+                  <AnswerSpeechButton
+                    speechKey={`${anchors ?? "study"}:${item.id}:${answer.text.length}`}
+                    text={answer.text}
+                    language={voice}
+                  />
+                ) : null}
+                <p className="ai-study-meta">
+                  {t("study.ai.meta", {
+                    version: bibleVersionTitle(versionId ?? "s21"),
+                  })}
+                </p>
+              </div>
             ) : null}
           </div>
         ) : remote ? (
@@ -668,6 +730,7 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
       onSuggest,
       leadChip,
       onContinue,
+      voice,
     },
     lastRef,
   ) {
@@ -706,6 +769,7 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
                 onRetry={onRetry}
                 onEdit={onEdit}
                 onContinue={onContinue}
+                voice={voice}
               />
             </Fragment>
           );

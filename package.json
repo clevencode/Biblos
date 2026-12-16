@@ -50,6 +50,7 @@
     "test:reading-engagement": "tsx scripts/test-reading-engagement.ts",
     "test:flashcards": "tsx scripts/test-flashcards.ts",
     "test:bible-study-api": "node scripts/test-bible-study-api.mjs",
+    "test:voice-api": "node scripts/test-voice-api.mjs",
     "test:bible-audio": "tsx scripts/test-bible-audio-catalog.ts",
     "test:user-sync": "node scripts/test-user-sync/run.mjs",
     "bench:search": "tsx scripts/search-bench/bench.ts",

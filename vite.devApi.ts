@@ -3,7 +3,8 @@ import { loadEnv, type Plugin } from "vite";
 import { handleBibleAudio } from "./api/bible-audio.mjs";
 
 /**
- * Middleware de dev/preview para as funções `api/` (catálogo de áudio, estudo IA).
+ * Middleware de dev/preview para as funções `api/` (catálogo de áudio, estudo IA,
+ * voz da IA).
  * O texto bíblico vem dos assets estáticos — sem API.
  */
 export function devApiPlugin(mode: string): Plugin {
@@ -26,6 +27,12 @@ export function devApiPlugin(mode: string): Plugin {
          Import sob pedido: o SDK openai + jose não atrasam o arranque do Vite. */
       void import("./api/bible-study.mjs").then(({ handleBibleStudy }) =>
         handleBibleStudy(req, res, { env: serverEnv, devAuthBypass }),
+      );
+    });
+    server.middlewares.use("/api/voice", (req, res) => {
+      /* Voz da IA (ditar / ouvir): mesmas regras de acesso que o estudo. */
+      void import("./api/voice.mjs").then(({ handleVoice }) =>
+        handleVoice(req, res, { env: serverEnv, devAuthBypass }),
       );
     });
   };

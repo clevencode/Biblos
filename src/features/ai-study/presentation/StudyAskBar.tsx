@@ -13,7 +13,10 @@
  * - `starter`: chip por cima da barra que inicia a conversa (« Expliquer »),
  *   escondido enquanto se escreve, se edita, se cita ou a resposta está a ser escrita;
  * - « Demander à propos » (texto selecionado na conversa): o excerto fica
- *   numa faixa « citação ✕ » por cima; pode-se enviar sem escrever nada.
+ *   numa faixa « citação ✕ » por cima; pode-se enviar sem escrever nada;
+ * - ditado (🎤, com `voice`): campo vazio → o envio vira microfone; a gravar,
+ *   a pill mostra « ● 0:07 » com ✕ (descartar) e ✓ (terminar); o texto
+ *   transcrito entra no campo para rever antes de enviar.
  */
 import {
   useEffect,
@@ -31,6 +34,13 @@ import {
   MAX_QUESTION_CHARS,
   QUOTED_QUESTION_MAX,
 } from "../domain/selectionAsk";
+import {
+  appendDictation,
+  formatElapsed,
+  voiceErrorKey,
+  type VoiceLanguage,
+} from "../domain/voiceText";
+import { useDictation } from "./useDictation";
 
 type Props = {
   /** `editOf` = troca a substituir (pergunta modificada). */
@@ -51,6 +61,8 @@ type Props = {
   /** Excerto citado (« Demander à propos »): o pai compõe o pedido. */
   quote?: string | null;
   onClearQuote?: () => void;
+  /** Ditado (🎤) ligado, na língua pedida ao STT. */
+  voice?: VoiceLanguage | null;
 };
 
 export function StudyAskBar({
@@ -65,6 +77,7 @@ export function StudyAskBar({
   starter,
   quote = null,
   onClearQuote,
+  voice = null,
 }: Props) {
   const { t } = useUiLocale();
   const inputId = useId();
@@ -76,6 +89,13 @@ export function StudyAskBar({
   /* A editar, a citação não conta (a faixa « Modifier » tem prioridade). */
   const quoted = edit ? null : quote;
   const canSend = (Boolean(q) || Boolean(quoted)) && !showStop;
+  const dictation = useDictation(voice ?? "auto", (text) =>
+    setQuestion((current) => appendDictation(current, text)),
+  );
+  const dictating =
+    dictation.phase === "recording" || dictation.phase === "transcribing";
+  /* Campo vazio: o envio vira microfone (padrão das apps de chat). */
+  const showMic = Boolean(voice) && !q && !quoted && !showStop;
 
   /* « Modifier »: o texto da pergunta entra no campo, com o cursor no fim. */
   useEffect(() => {
@@ -147,7 +167,9 @@ export function StudyAskBar({
 
   return (
     <form
-      className={`ai-study-ask-bar${edit ? " is-editing" : ""} ${className}`.trim()}
+      className={`ai-study-ask-bar${edit ? " is-editing" : ""}${
+        dictating ? " is-dictating" : ""
+      } ${className}`.trim()}
       onSubmit={submit}
       onPointerDown={onBarPointerDown}
       /* Focar não mexe no layout à volta (keyboardInsets). */
@@ -197,51 +219,112 @@ export function StudyAskBar({
           </button>
         </div>
       ) : null}
-      <label htmlFor={inputId} className="sr-only">
-        {t("study.ai.askLabel")}
-      </label>
-      <input
-        ref={inputRef}
-        id={inputId}
-        type="text"
-        inputMode="text"
-        enterKeyHint="send"
-        autoComplete="off"
-        autoCapitalize="sentences"
-        autoCorrect="on"
-        spellCheck
-        maxLength={quoted ? QUOTED_QUESTION_MAX : MAX_QUESTION_CHARS}
-        value={question}
-        onChange={(event) => setQuestion(event.target.value)}
-        onKeyDown={onKeyDown}
-        placeholder={
-          quoted
-            ? t("aiChat.askAboutPlaceholder")
-            : (placeholder ?? t("study.ai.askPlaceholder"))
-        }
-      />
-      {showStop ? (
-        <button
-          type="button"
-          className="ai-study-send is-stop"
-          aria-label={t("study.ai.stop")}
-          title={t("study.ai.stop")}
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={() => onStop?.()}
-        >
-          <YvIcon name="stop" filled />
-        </button>
+      {dictating ? (
+        <>
+          <button
+            type="button"
+            className="ai-study-dictation-cancel"
+            aria-label={t("voice.cancelDictation")}
+            title={t("voice.cancelDictation")}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={dictation.cancel}
+          >
+            <YvIcon name="close" opsz={20} />
+          </button>
+          <p className="ai-study-dictation" role="status">
+            {dictation.phase === "recording" ? (
+              <>
+                <span className="ai-study-dictation-dot" aria-hidden="true" />
+                <span className="ai-study-dictation-time">
+                  {formatElapsed(dictation.elapsed)}
+                </span>
+                {t("voice.listening")}
+              </>
+            ) : (
+              <>
+                <span
+                  className="ai-study-dictation-spinner"
+                  aria-hidden="true"
+                />
+                {t("voice.transcribing")}
+              </>
+            )}
+          </p>
+          {dictation.phase === "recording" ? (
+            <button
+              type="button"
+              className="ai-study-send"
+              aria-label={t("voice.stopDictation")}
+              title={t("voice.stopDictation")}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={dictation.stop}
+            >
+              <YvIcon name="check" />
+            </button>
+          ) : null}
+        </>
       ) : (
-        <button
-          type="submit"
-          className="ai-study-send"
-          disabled={!canSend}
-          aria-label={t("study.ai.ask")}
-          /* Não roubar o foco ao campo: o teclado não pisca antes de enviar. */
-          onPointerDown={(event) => event.preventDefault()}
-        >
-          <YvIcon name="arrow_forward" />
-        </button>
+        <>
+          <label htmlFor={inputId} className="sr-only">
+            {t("study.ai.askLabel")}
+          </label>
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="text"
+            inputMode="text"
+            enterKeyHint="send"
+            autoComplete="off"
+            autoCapitalize="sentences"
+            autoCorrect="on"
+            spellCheck
+            maxLength={quoted ? QUOTED_QUESTION_MAX : MAX_QUESTION_CHARS}
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={
+              dictation.error
+                ? t(voiceErrorKey(dictation.error))
+                : quoted
+                  ? t("aiChat.askAboutPlaceholder")
+                  : (placeholder ?? t("study.ai.askPlaceholder"))
+            }
+          />
+          {showMic ? (
+            <button
+              type="button"
+              className="ai-study-send is-mic"
+              aria-label={t("voice.dictate")}
+              title={t("voice.dictate")}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => void dictation.start()}
+            >
+              <YvIcon name="mic" />
+            </button>
+          ) : showStop ? (
+            <button
+              type="button"
+              className="ai-study-send is-stop"
+              aria-label={t("study.ai.stop")}
+              title={t("study.ai.stop")}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => onStop?.()}
+            >
+              <YvIcon name="stop" filled />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="ai-study-send"
+              disabled={!canSend}
+              aria-label={t("study.ai.ask")}
+              /* Não roubar o foco ao campo: o teclado não pisca antes de enviar. */
+              onPointerDown={(event) => event.preventDefault()}
+            >
+              <YvIcon name="arrow_forward" />
+            </button>
+          )}
+        </>
       )}
     </form>
   );

@@ -639,6 +639,39 @@ check(
       right!.left + size.width <= 400 - 52 &&
       sa.placeAskButton({ left: 0, top: 800, right: 10, bottom: 820 }, area, size, 52) === null,
   );
+
+  /* Voz: texto para ouvir, língua, gravação, ditado. */
+  const vt = await import("../src/features/ai-study/domain/voiceText");
+  const spoken = vt.speechText("## 📖 Le texte\n\n> « Car Dieu a tant aimé le monde » (Jean 3.16)\n\n- **Amour** sans _condition_ 🙏");
+  check(
+    "voz: título vira frase, citação mantém as aspas, sem emojis nem marcas",
+    spoken === "Le texte. « Car Dieu a tant aimé le monde » (Jean 3.16) Amour sans condition",
+  );
+  const longAnswer = "Une phrase complète ici. ".repeat(400);
+  const clippedSpeech = vt.speechText(longAnswer);
+  check(
+    "voz: resposta longa cortada no fim de uma frase, dentro do limite do servidor",
+    clippedSpeech.length <= vt.TTS_TEXT_MAX && clippedSpeech.endsWith("."),
+  );
+  check(
+    "voz: francês pedido em fr; crioulo (não suportado pela xAI) em auto",
+    vt.voiceLanguage("fr") === "fr" && vt.voiceLanguage("ht") === "auto",
+  );
+  check(
+    "voz: gravação em webm/opus se houver; senão o que o aparelho tiver",
+    vt.pickRecorderMime(() => true) === "audio/webm;codecs=opus" &&
+      vt.pickRecorderMime((m) => m === "audio/mp4") === "audio/mp4" &&
+      vt.pickRecorderMime(() => false) === "",
+  );
+  check(
+    "voz: ditado junta-se ao campo com espaço, sem passar o limite; « 0:07 »",
+    vt.appendDictation("Qui est", " Jean ? ") === "Qui est Jean ?" &&
+      vt.appendDictation("", "Bonjour") === "Bonjour" &&
+      vt.appendDictation("abc", "   ") === "abc" &&
+      vt.appendDictation("a".repeat(499), "bcd").length === 500 &&
+      vt.formatElapsed(7.9) === "0:07" &&
+      vt.formatElapsed(65) === "1:05",
+  );
   store.deleteConversation("chat-net");
 }
 

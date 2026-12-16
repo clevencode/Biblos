@@ -465,6 +465,22 @@ export type UiCopyKey =
   | "aiChat.askAboutDefault"
   | "aiChat.askAboutPlaceholder"
   | "aiChat.quoteRemove"
+  | "voice.dictate"
+  | "voice.listening"
+  | "voice.transcribing"
+  | "voice.stopDictation"
+  | "voice.cancelDictation"
+  | "voice.listen"
+  | "voice.pause"
+  | "voice.resume"
+  | "voice.loading"
+  | "voice.error.network"
+  | "voice.error.busy"
+  | "voice.error.forbidden"
+  | "voice.error.empty"
+  | "voice.error.denied"
+  | "voice.error.unsupported"
+  | "voice.error.failed"
   | "aiChat.nodeRenewed"
   | "aiChat.newTopic"
   | "study.ai.copy"
@@ -1029,6 +1045,22 @@ const FR: Dict = {
   "aiChat.askAboutDefault": "explique-moi ce passage.",
   "aiChat.askAboutPlaceholder": "Votre question sur cet extrait…",
   "aiChat.quoteRemove": "Retirer l’extrait",
+  "voice.dictate": "Dicter",
+  "voice.listening": "Je vous écoute…",
+  "voice.transcribing": "Transcription…",
+  "voice.stopDictation": "Terminer la dictée",
+  "voice.cancelDictation": "Annuler la dictée",
+  "voice.listen": "Écouter",
+  "voice.pause": "Pause",
+  "voice.resume": "Reprendre",
+  "voice.loading": "Préparation…",
+  "voice.error.network": "Hors ligne : dictée et écoute indisponibles.",
+  "voice.error.busy": "Service vocal occupé : réessayez.",
+  "voice.error.forbidden": "Voix réservée aux comptes autorisés.",
+  "voice.error.empty": "Je n’ai rien entendu : réessayez.",
+  "voice.error.denied": "Micro refusé : autorisez-le dans les réglages.",
+  "voice.error.unsupported": "Dictée indisponible sur cet appareil.",
+  "voice.error.failed": "Voix indisponible pour le moment.",
   "aiChat.nodeRenewed": "Contexte renouvelé",
   "aiChat.newTopic": "Nouveau thème",
   "study.ai.copy": "Copier",
@@ -1594,6 +1626,22 @@ const HT: Dict = {
   "aiChat.askAboutDefault": "esplike m pasaj sa a.",
   "aiChat.askAboutPlaceholder": "Kesyon ou sou ekstrè sa a…",
   "aiChat.quoteRemove": "Retire ekstrè a",
+  "voice.dictate": "Dikte",
+  "voice.listening": "M ap koute w…",
+  "voice.transcribing": "Transkripsyon…",
+  "voice.stopDictation": "Fini dikte a",
+  "voice.cancelDictation": "Anile dikte a",
+  "voice.listen": "Koute",
+  "voice.pause": "Poz",
+  "voice.resume": "Kontinye",
+  "voice.loading": "N ap prepare…",
+  "voice.error.network": "Pa gen entènèt : dikte ak koute pa disponib.",
+  "voice.error.busy": "Sèvis vokal la okipe : eseye ankò.",
+  "voice.error.forbidden": "Vwa a rezève pou kont ki otorize.",
+  "voice.error.empty": "M pa tande anyen : eseye ankò.",
+  "voice.error.denied": "Mikwo a refize : otorize l nan paramèt yo.",
+  "voice.error.unsupported": "Dikte pa disponib sou aparèy sa a.",
+  "voice.error.failed": "Vwa a pa disponib kounye a.",
   "aiChat.nodeRenewed": "Kontèks renouvle",
   "aiChat.newTopic": "Nouvo tèm",
   "study.ai.copy": "Kopye",

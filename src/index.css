@@ -16550,6 +16550,85 @@ html[data-keyboard="open"] .ai-study-ask-bar.is-floating {
   transition: opacity 120ms ease;
 }
 
+/* Ditado (🎤): a gravar / a transcrever, a pill mostra o estado. */
+.ai-study-ask-bar.is-dictating {
+  padding-left: 6px;
+  cursor: default;
+}
+
+.ai-study-dictation {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-study-dictation-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.ai-study-dictation-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e5484d;
+  animation: ai-dictation-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ai-dictation-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+.ai-study-dictation-spinner {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: ai-dictation-spin 0.8s linear infinite;
+}
+
+@keyframes ai-dictation-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-study-dictation-cancel {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent);
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-study-dictation-dot,
+  .ai-study-dictation-spinner {
+    animation-duration: 0s;
+  }
+}
+
 .ai-study-send {
   flex: 0 0 auto;
   width: 40px;
@@ -20978,6 +21057,50 @@ button.ai-study-question:focus-visible {
 }
 
 /* Rodapé da resposta: versão bíblica + « réponse générée par IA ». */
+/* Rodapé da resposta: « Écouter » + versão / aviso IA. */
+.ai-study-answer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+
+/* « Écouter » (voz da IA): pill discreta, como « Réessayer ». */
+.ai-study-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent);
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-study-listen.is-playing,
+.ai-study-listen.is-paused {
+  background: var(--yv-text, var(--text));
+  color: var(--yv-bg, var(--bg));
+}
+
+.ai-study-listen:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-study-listen-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .ai-study-meta {
   margin: 2px 0 0;
   font-family: var(--font-ui);

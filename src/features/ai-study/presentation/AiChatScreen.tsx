@@ -31,6 +31,8 @@ import { ConversationNav, useActiveExchange } from "./ConversationNav";
 import { FastScroller } from "./FastScroller";
 import { SelectionAsk } from "./SelectionAsk";
 import { composeAskAbout } from "../domain/selectionAsk";
+import { voiceLanguage } from "../domain/voiceText";
+import { stopAnswerSpeech } from "./answerSpeech";
 import type { VerseStudyAnswer, VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import {
@@ -293,7 +295,7 @@ export function AiChatScreen({
   onExit,
   service = verseStudyService,
 }: AiChatScreenProps) {
-  const { t } = useUiLocale();
+  const { t, locale } = useUiLocale();
   const state = useSyncExternalStore(subscribeChat, () => chat);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerId = useId();
@@ -365,6 +367,12 @@ export function AiChatScreen({
   /* « Demander à propos »: texto selecionado → citação na barra. */
   const [selecting, setSelecting] = useState(false);
   const [quote, setQuote] = useState<string | null>(null);
+  /* Voz (ditar / ouvir): língua da interface; sair do ecrã cala a leitura. */
+  const voice = voiceLanguage(locale);
+  useEffect(() => {
+    if (!active) stopAnswerSpeech();
+  }, [active]);
+  useEffect(() => stopAnswerSpeech, []);
 
   /* Auto-scroll inteligente: segue a resposta só com o leitor na base. */
   const last = state.thread[state.thread.length - 1];
@@ -441,6 +449,7 @@ export function AiChatScreen({
                 thread={state.thread}
                 anchors={anchors}
                 versionId={meta?.versionId ?? readBibleTextVersionPref()}
+                voice={voice}
                 onOpenRef={onOpenRef}
                 dividers={nodes.dividers}
                 trailingDivider={nodes.trailingDivider}
@@ -529,6 +538,7 @@ export function AiChatScreen({
           }}
           quote={quote}
           onClearQuote={() => setQuote(null)}
+          voice={voice}
           busy={generation.generating}
           onStop={() => {
             if (scope) stopGeneration(scope);

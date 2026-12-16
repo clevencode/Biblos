@@ -4,6 +4,9 @@
   "functions": {
     "api/bible-study.mjs": {
       "maxDuration": 60
+    },
+    "api/voice.mjs": {
+      "maxDuration": 40
     }
   },
   "headers": [
