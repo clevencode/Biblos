@@ -68,13 +68,20 @@ export type S21BookJson = {
 export async function fetchBundledBookJson(usfm: string): Promise<S21BookJson | null> {
   const url = bundledBookAssetUrl(usfm);
   if (!url) return null;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
+  const parse = async (res: Response | undefined) => {
+    if (!res?.ok) return null;
     const json = (await res.json()) as S21BookJson;
-    if (!json?.chapters?.length) return null;
-    return json;
+    return json?.chapters?.length ? json : null;
+  };
+  try {
+    return await parse(await fetch(url));
   } catch {
-    return null;
+    /* Sem rede e sem service worker a controlar a página (1.º arranque, dev):
+       a cópia guardada por « Télécharger la Bible hors ligne » responde. */
+    try {
+      return typeof caches === "undefined" ? null : await parse(await caches.match(url));
+    } catch {
+      return null;
+    }
   }
 }

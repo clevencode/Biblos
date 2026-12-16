@@ -5,7 +5,7 @@
  */
 import { S21_BIBLE_META } from "../bibleS21Canon";
 import { toUsfm } from "./usfm";
-import { isOfflineBibleReady, offlinePassage, offlineSearch } from "../bibleOffline";
+import { isS21Readable, offlinePassage, offlineSearch } from "../bibleOffline";
 
 export type YouVersionVerse = {
   number: number;
@@ -80,7 +80,7 @@ export async function searchVerses(
     scope?: import("../bible/verseSearchEngine").SearchScope;
   },
 ): Promise<BibleSearchResponse> {
-  if (!(await isOfflineBibleReady())) {
+  if (!(await isS21Readable())) {
     return { ok: false, error: "Index biblique en cours…" };
   }
   const books = options?.books?.length

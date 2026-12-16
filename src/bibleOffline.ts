@@ -1,22 +1,24 @@
 /**
  * Bible S21 hors ligne — assets embutidos (/bible/s21/…).
- * APK: leitura direta dos assets (sem seed IndexedDB).
- * Web: os mesmos assets (copiados para o build), em Cache Storage via Workbox.
+ * APK: leitura direta dos assets (sempre offline).
+ * Web: os mesmos ficheiros, guardados na Cache Storage `biblos-s21-json` (a
+ * mesma que o service worker serve em CacheFirst). « Guardada offline » =
+ * os 66 livros estão nessa cache — contados, nunca presumidos.
  */
 
 import { Capacitor } from "@capacitor/core";
-import { buildS21BookList, fetchBundledBookJson } from "./bibleS21Canon";
+import { buildS21BookList, bundledBookAssetUrl, fetchBundledBookJson } from "./bibleS21Canon";
 import { requestPersistentStorage } from "./offlineStorageGuard";
 import type {
   BibleSearchHit,
-  YouVersionBook,
   YouVersionPassage,
   YouVersionVerse,
 } from "./youversion/client";
 import { toUsfm } from "./youversion/usfm";
 
-const META_KEY = "s21";
 export const OFFLINE_BOOK_TOTAL = 66;
+/** Cache do service worker para os livros S21 (vite.config.ts → runtimeCaching). */
+export const S21_CACHE_NAME = "biblos-s21-json";
 
 export type S21BookJson = {
   version?: string;
@@ -27,15 +29,6 @@ export type S21BookJson = {
     chapter: number;
     verses: { number: number; text: string }[];
   }[];
-};
-
-export type OfflineBibleMeta = {
-  key: typeof META_KEY;
-  complete: boolean;
-  count: number;
-  total: number;
-  at: number;
-  books?: YouVersionBook[];
 };
 
 export type OfflineDownloadProgress = {
@@ -64,60 +57,47 @@ export function cleanVerseText(text: string): string {
     .trim();
 }
 
-export type OfflineBookRow = { usfm: string; book: S21BookJson };
+let s21ReadableProbe: Promise<boolean> | null = null;
 
-/** Todos os livros a partir dos assets (índice de busca em RAM). */
-export async function getAllOfflineBooks(): Promise<OfflineBookRow[]> {
-  const list = buildS21BookList();
-  const rows: OfflineBookRow[] = [];
-  const CONCURRENCY = 8;
-  for (let i = 0; i < list.length; i += CONCURRENCY) {
-    const chunk = list.slice(i, i + CONCURRENCY);
-    const loaded = await Promise.all(
-      chunk.map(async (book) => {
-        const usfm = book.id.toUpperCase();
-        const json = await fetchBundledBookJson(usfm);
-        return json ? ({ usfm, book: json } satisfies OfflineBookRow) : null;
-      }),
-    );
-    for (const row of loaded) {
-      if (row) rows.push(row);
-    }
-  }
-  return rows;
-}
-
-function syntheticOfflineMeta(): OfflineBibleMeta {
-  return {
-    key: META_KEY,
-    complete: true,
-    count: OFFLINE_BOOK_TOTAL,
-    total: OFFLINE_BOOK_TOTAL,
-    at: Date.now(),
-    books: buildS21BookList(),
-  };
-}
-
-export async function getOfflineMeta(): Promise<OfflineBibleMeta | null> {
-  if (!(await isOfflineBibleReady())) return null;
-  return syntheticOfflineMeta();
-}
-
-let s21ReadyProbe: Promise<boolean> | null = null;
-
-/** APK: sempre pronto (assets no pacote). Web: probe GEN no bundle (1×). */
-export async function isOfflineBibleReady(): Promise<boolean> {
+/** O texto S21 pode ser lido agora (APK: sempre; web: o Génesis responde). */
+export async function isS21Readable(): Promise<boolean> {
   if (Capacitor.isNativePlatform()) return true;
-  if (!s21ReadyProbe) {
-    s21ReadyProbe = (async () => {
-      try {
-        return Boolean(await fetchBundledBookJson("GEN"));
-      } catch {
-        return false;
-      }
-    })();
+  if (!s21ReadableProbe) {
+    s21ReadableProbe = fetchBundledBookJson("GEN")
+      .then(Boolean)
+      .catch(() => false);
   }
-  return s21ReadyProbe;
+  return s21ReadableProbe;
+}
+
+const hasCaches = () => typeof caches !== "undefined";
+
+/** Livros S21 (OSIS) presentes nas respostas guardadas de uma cache. */
+export function s21BooksInRequests(requests: readonly { url: string }[]): Set<string> {
+  const books = new Set<string>();
+  for (const request of requests) {
+    const match = /\/bible\/s21\/books\/([^/?#]+)\.json/i.exec(request.url);
+    if (match?.[1]) books.add(match[1].toUpperCase());
+  }
+  return books;
+}
+
+/** Quantos livros S21 estão guardados no aparelho (APK: todos). */
+export async function cachedS21BookCount(): Promise<number> {
+  if (Capacitor.isNativePlatform()) return OFFLINE_BOOK_TOTAL;
+  if (!hasCaches()) return 0;
+  try {
+    if (!(await caches.has(S21_CACHE_NAME))) return 0;
+    const keys = await (await caches.open(S21_CACHE_NAME)).keys();
+    return s21BooksInRequests(keys).size;
+  } catch {
+    return 0;
+  }
+}
+
+/** Bíblia S21 inteira guardada offline (os 66 livros na cache, ou APK). */
+export async function isS21SavedOffline(): Promise<boolean> {
+  return (await cachedS21BookCount()) >= OFFLINE_BOOK_TOTAL;
 }
 
 function chapterLayoutsFromBook(book: S21BookJson): ChapterLayoutRow[] {
@@ -187,7 +167,12 @@ export function resolveS21Book(usfm: string): Promise<S21BookJson | null> {
  * invalidateSearchIndexInWorker("s21").
  */
 export async function clearOfflineBible(): Promise<void> {
+  warmSuppressed = true;
   s21BookCache.clear();
+  s21ReadableProbe = null;
+  if (!Capacitor.isNativePlatform() && hasCaches()) {
+    await caches.delete(S21_CACHE_NAME).catch(() => false);
+  }
   const { invalidateVerseIndex } = await import("./bible/verseIndexCache");
   invalidateVerseIndex("s21");
 }
@@ -315,12 +300,11 @@ export async function offlineSearch(
     }
   | { ok: false; error: string }
 > {
-  if (!(await isOfflineBibleReady())) {
+  if (!(await isS21Readable())) {
     return { ok: false, error: "Bible hors ligne incomplete" };
   }
 
-  const meta = await getOfflineMeta();
-  const books = meta?.books ?? [];
+  const books = buildS21BookList();
   const order =
     bookOrder ?? new Map(books.map((b, i) => [b.id.toUpperCase(), i]));
 
@@ -335,38 +319,89 @@ export async function offlineSearch(
   });
 }
 
+const DOWNLOAD_CONCURRENCY = 4;
+
+let warming: Promise<boolean> | null = null;
+/** Limpeza pedida nesta sessão (Stockage / perfil): não voltar a guardar sozinho. */
+let warmSuppressed = false;
+
 /**
- * Assets-first: sem seed IndexedDB. Confirma assets e devolve meta sintética.
+ * Guarda a S21 inteira em segundo plano (padrão da HT98): só com rede, sem
+ * « poupança de dados » nem 2G, e nunca depois de uma limpeza nesta sessão.
+ * Devolve se ficou guardada.
  */
-export async function seedOfflineBibleFromBundledAssets(
-  bookList: YouVersionBook[],
-  onProgress?: (done: number, total: number, usfm: string) => void,
-): Promise<OfflineBibleMeta> {
-  const list = bookList.filter((b) => b?.id);
-  const total = list.length || OFFLINE_BOOK_TOTAL;
-  onProgress?.(0, total, "GEN");
-  const probe = await fetchBundledBookJson("GEN");
-  if (!probe) throw new Error("Assets S21 manquants");
-  onProgress?.(total, total, "REV");
-  void requestPersistentStorage();
-  return syntheticOfflineMeta();
+export function warmS21Offline(): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) return Promise.resolve(true);
+  if (warming) return warming;
+  if (warmSuppressed) return Promise.resolve(false);
+  warming = (async () => {
+    if (await isS21SavedOffline()) return true;
+    const conn = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (navigator.onLine === false || conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "")) {
+      return false;
+    }
+    try {
+      await downloadOfflineBible();
+    } catch {
+      return false;
+    }
+    if (warmSuppressed) {
+      await caches.delete(S21_CACHE_NAME).catch(() => false);
+      return false;
+    }
+    return isS21SavedOffline();
+  })().finally(() => {
+    warming = null;
+  });
+  return warming;
 }
 
 /**
- * Assets-first: sem download para IDB — só confirma disponibilidade / aquece cache HTTP.
+ * Guarda os 66 livros S21 na cache (web) — só os que faltam; progresso real.
+ * Cada livro é validado (tem capítulos e versículos) antes de ser guardado.
+ * APK: nada a fazer (assets no pacote). Erros: rede, quota, dados inválidos.
  */
 export async function downloadOfflineBible(
-  bookList: YouVersionBook[],
   onProgress?: (p: OfflineDownloadProgress) => void,
   signal?: AbortSignal,
-): Promise<OfflineBibleMeta> {
-  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-  const list = bookList.filter((b) => b?.id);
-  const total = list.length || OFFLINE_BOOK_TOTAL;
-  onProgress?.({ done: 0, total, usfm: "GEN" });
-  const meta = await seedOfflineBibleFromBundledAssets(list.length ? list : buildS21BookList(), (done, t, usfm) => {
-    onProgress?.({ done, total: t, usfm });
+): Promise<void> {
+  const total = OFFLINE_BOOK_TOTAL;
+  const aborted = () => {
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  };
+  aborted();
+  if (Capacitor.isNativePlatform()) {
+    onProgress?.({ done: total, total, usfm: "REV" });
+    return;
+  }
+  if (!hasCaches()) throw new Error("Stockage hors ligne indisponible dans ce navigateur");
+  const cache = await caches.open(S21_CACHE_NAME);
+  const saved = s21BooksInRequests(await cache.keys());
+  const missing = buildS21BookList().filter((book) => {
+    const url = bundledBookAssetUrl(book.id);
+    return url && !saved.has(url.replace(/^.*\/([^/]+)\.json$/, "$1").toUpperCase());
   });
-  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-  return meta;
+  let done = total - missing.length;
+  onProgress?.({ done, total, usfm: missing[0]?.id ?? "REV" });
+  void requestPersistentStorage();
+
+  let next = 0;
+  const worker = async () => {
+    while (next < missing.length) {
+      aborted();
+      const book = missing[next++]!;
+      const url = bundledBookAssetUrl(book.id)!;
+      const response = await fetch(url, { signal });
+      if (!response.ok) throw new Error(`Échec du téléchargement (${book.id})`);
+      const json = (await response.clone().json().catch(() => null)) as S21BookJson | null;
+      const hasVerse = json?.chapters?.some((ch) => ch.verses?.some((v) => String(v?.text ?? "").trim()));
+      if (!hasVerse) throw new Error(`Données invalides (${book.id})`);
+      await cache.put(url, response);
+      done++;
+      onProgress?.({ done, total, usfm: book.id });
+    }
+  };
+  await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, worker));
 }

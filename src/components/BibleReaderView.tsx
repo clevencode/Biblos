@@ -186,18 +186,7 @@ import {
   seekNativeBibleAudio,
 } from "../bibleNativeAudio";
 import { formatSelectedVersesForShare } from "../shareVerse";
-import {
-  clearOfflineBible,
-  downloadOfflineBible,
-  isOfflineBibleReady,
-} from "../bibleOffline";
-import {
-  classifyOfflineDownloadError,
-  clearVersionAvailabilityError,
-  clearVersionDownloadProgress,
-  setVersionAvailabilityError,
-  setVersionDownloadProgress,
-} from "../bible/bibleVersionStatus";
+import { downloadOfflineBible, isS21SavedOffline, warmS21Offline } from "../bibleOffline";
 import {
   BIBLE_READER_PREFS_KEY,
   writeReadingPrefs,
@@ -1379,6 +1368,8 @@ export function BibleReaderView({
   const error = bibleReaderErrorMessage(surfaceError);
 
   const [offlineBusy, setOfflineBusy] = useState(false);
+  /** Progresso real do download da versão (livros / ficheiros guardados). */
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null);
   const offlineAbortRef = useRef<AbortController | null>(null);
   const [colorEditorOpen, setColorEditorOpen] = useState(false);
   const uiTheme = useResolvedUiTheme();
@@ -1765,18 +1756,23 @@ export function BibleReaderView({
 
   useEffect(() => {
     let cancelled = false;
-    void isOfflineBibleReady().then((ready) => {
+    void isS21SavedOffline().then((ready) => {
       if (!cancelled) setOfflineReady(ready);
     });
     void isHt1998OfflineReady().then((ready) => {
       if (!cancelled) setHtOfflineReady(ready);
     });
-    /* Guarda a HT98 no aparelho em segundo plano (sem a ler), para a troca
-     * de versão funcionar depois sem rede. */
+    /* Guarda a S21 e a HT98 no aparelho em segundo plano (sem as ler), uma a
+     * seguir à outra, para a leitura e a troca de versão funcionarem sem rede. */
     const warm = window.setTimeout(() => {
-      void warmHt1998Offline().then((ready) => {
-        if (!cancelled && ready) setHtOfflineReady(true);
-      });
+      void warmS21Offline()
+        .then((ready) => {
+          if (!cancelled && ready) setOfflineReady(true);
+        })
+        .then(() => warmHt1998Offline())
+        .then((ready) => {
+          if (!cancelled && ready) setHtOfflineReady(true);
+        });
     }, 8000);
     return () => {
       cancelled = true;
@@ -2884,20 +2880,17 @@ export function BibleReaderView({
         if (!ok) return;
         await clearHt1998Offline();
         setHtOfflineReady(false);
-        clearVersionDownloadProgress("ht98");
-        clearVersionAvailabilityError("ht98");
         return;
       }
 
       const ac = new AbortController();
       offlineAbortRef.current = ac;
       setOfflineBusy(true);
-      setVersionDownloadProgress("ht98", { done: 0, total: 2 });
-      clearVersionAvailabilityError("ht98");
+      setOfflineProgress({ done: 0, total: 2 });
       setPassageUiError(null);
       try {
         await downloadHt1998Offline((p) => {
-          setVersionDownloadProgress("ht98", { done: p.done, total: p.total });
+          setOfflineProgress({ done: p.done, total: p.total });
         }, ac.signal);
         invalidateHt1998CatalogCache();
         void import("../bible/verseSearchClient").then(
@@ -2906,66 +2899,39 @@ export function BibleReaderView({
           },
         );
         setHtOfflineReady(true);
-        clearVersionDownloadProgress("ht98");
       } catch (err) {
-        clearVersionDownloadProgress("ht98");
         if ((err as Error)?.name !== "AbortError") {
-          setVersionAvailabilityError("ht98", classifyOfflineDownloadError(err));
           setPassageUiError(
             err instanceof Error ? err.message : "Échec du téléchargement HAT98.",
           );
         }
       } finally {
         setOfflineBusy(false);
+        setOfflineProgress(null);
         offlineAbortRef.current = null;
       }
       return;
     }
 
-    if (offlineReady) {
-      const ok = window.confirm(
-        "Supprimer la Bible hors ligne (~6 Mo) de cet appareil ?",
-      );
-      if (!ok) return;
-      await clearOfflineBible();
-      void import("../bible/verseSearchClient").then(
-        ({ invalidateSearchIndexInWorker }) => {
-          invalidateSearchIndexInWorker("s21");
-        },
-      );
-      setOfflineReady(false);
-      clearVersionDownloadProgress("s21");
-      clearVersionAvailabilityError("s21");
-      return;
-    }
-
-    const list = books;
+    /* S21 (web): guarda os livros que faltam na cache; já completa → nada a apagar
+       aqui (« Vider le cache » em Stockage faz isso). */
     const ac = new AbortController();
     offlineAbortRef.current = ac;
     setOfflineBusy(true);
-    setVersionDownloadProgress("s21", { done: 0, total: list.length });
-    clearVersionAvailabilityError("s21");
     setPassageUiError(null);
     try {
-      await downloadOfflineBible(
-        list,
-        (p) => {
-          setVersionDownloadProgress("s21", { done: p.done, total: p.total });
-        },
-        ac.signal,
-      );
+      await downloadOfflineBible((p) => setOfflineProgress({ done: p.done, total: p.total }), ac.signal);
       setOfflineReady(true);
-      clearVersionDownloadProgress("s21");
+      retryChapter(bookId, chapterId);
     } catch (err) {
-      clearVersionDownloadProgress("s21");
       if ((err as Error)?.name !== "AbortError") {
-        setVersionAvailabilityError("s21", classifyOfflineDownloadError(err));
         setPassageUiError(
           err instanceof Error ? err.message : "Échec du téléchargement hors ligne.",
         );
       }
     } finally {
       setOfflineBusy(false);
+      setOfflineProgress(null);
       offlineAbortRef.current = null;
     }
   }
@@ -5705,6 +5671,7 @@ export function BibleReaderView({
           <BibleOfflineChapterGate
             onDownload={() => void toggleOfflineBible()}
             offlineBusy={offlineBusy}
+            progress={offlineProgress}
             needsReconnect={
               typeof navigator !== "undefined" &&
               navigator.onLine === false &&

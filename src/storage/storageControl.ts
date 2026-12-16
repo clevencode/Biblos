@@ -11,12 +11,12 @@
  */
 
 import { Capacitor } from "@capacitor/core";
-import { OFFLINE_BOOK_TOTAL } from "../bibleOffline";
+import { OFFLINE_BOOK_TOTAL, S21_CACHE_NAME, s21BooksInRequests } from "../bibleOffline";
 import { requestPersistentStorage } from "../offlineStorageGuard";
 
 /** Caches de leitura do service worker (ver vite.config.ts → runtimeCaching). */
 export const READING_CACHE_NAMES = [
-  "biblos-s21-json",
+  S21_CACHE_NAME,
   "biblos-ht98-json",
   "biblos-tske-json",
   "biblos-hero",
@@ -81,15 +81,6 @@ async function cacheBytes(name: string): Promise<number | null> {
   }
 }
 
-function countS21Books(requests: readonly Request[]): number {
-  const books = new Set<string>();
-  for (const request of requests) {
-    const match = /\/bible\/s21\/books\/([^/?#]+)\.json/i.exec(request.url);
-    if (match?.[1]) books.add(match[1].toUpperCase());
-  }
-  return books.size;
-}
-
 export async function readStorageReport(): Promise<StorageReport> {
   const bundled = Capacitor.isNativePlatform();
   const storage =
@@ -124,7 +115,7 @@ export async function readStorageReport(): Promise<StorageReport> {
   }
 
   const [s21Requests, ht98Requests, ...readingSizes] = await Promise.all([
-    cacheEntries("biblos-s21-json"),
+    cacheEntries(S21_CACHE_NAME),
     cacheEntries("biblos-ht98-json"),
     ...READING_CACHE_NAMES.map(cacheBytes),
   ]);
@@ -140,7 +131,7 @@ export async function readStorageReport(): Promise<StorageReport> {
     persisted: bundled || persisted,
     canPersist: !bundled && typeof storage?.persist === "function",
     bundled,
-    s21Books: bundled ? OFFLINE_BOOK_TOTAL : countS21Books(s21Requests),
+    s21Books: bundled ? OFFLINE_BOOK_TOTAL : s21BooksInRequests(s21Requests).size,
     s21Total: OFFLINE_BOOK_TOTAL,
     ht98Ready: bundled || ht98Requests.length > 0,
     readingCacheBytes,
