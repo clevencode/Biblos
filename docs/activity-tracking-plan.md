@@ -33,9 +33,19 @@ objeto + ação do Segment/Amplitude; snake_case porque é o formato das chaves
 JSON do app e evita « Song Played ≠ song played »). Um conjunto **pequeno** de
 eventos com propriedades ricas — o valor vai na propriedade, nunca no nome.
 
-O catálogo vive num único módulo TS (`src/activity/events.ts`): uma união
-discriminada `ActivityEvent` — o compilador recusa nomes/propriedades fora do
-plano (o « tracking plan » é o tipo).
+O catálogo vive num único módulo TS (`src/activity/events.ts`, mapa
+`ActivityMetaByType`) e a porta única é `track(tipo, props)` em
+`activityLog.ts` — o compilador recusa nomes/propriedades fora do plano (o
+« tracking plan » é o tipo).
+
+**Rollout expand/contract (obrigatório).** A sync propaga como remoção uma
+chave que desaparece do store local, e um cliente antigo descarta tipos de
+evento que não conhece: um nome novo escrito cedo demais apagaria eventos em
+todos os aparelhos. Por isso: **F1a** (feito) leitor tolerante — guarda tipos
+futuros bem formados, ignora-os nos leitores; **F1b** (só depois de todos os
+clientes terem F1a: APK reconstruído, web publicada) renomeia para
+`objeto_ação`, migra os eventos antigos e sobe o journal para 500 (um cliente
+antigo cortaria a 300 e apagaria o resto). Teste: `test:user-sync` §17.
 
 | Pilar | Evento | Propriedades (`p`) | Origem |
 |---|---|---|---|
@@ -111,7 +121,7 @@ atraso só é medido a partir da migração — dito à IA, como no `measuredSin
 
 ## 3. Coleta no cliente (sem travar a UI)
 
-1. **Um só ponto de entrada**: `track(event)` em `src/activity/track.ts` —
+1. **Um só ponto de entrada**: `track(tipo, props)` em `activityLog.ts` —
    valida contra o catálogo, preenche `id/at/uid`, aplica dedupe e põe numa
    **fila em memória**. Nenhum componente escreve no `localStorage` direto.
 2. **Escrita em lote**: a fila é gravada em `requestIdleCallback` (fallback
@@ -216,15 +226,18 @@ estender com o mesmo contrato:
 
 | Fase | Entrega | Criticidade (§3.1) | Ficheiros | Testes / aceitação |
 |---|---|---|---|---|
-| **F1** | `events.ts` (catálogo tipado), `track.ts` (fila + lote + dedupe), migração dos 3 tipos antigos, journal 500 | **Crítica** (formato sincronizado) | `src/activity/*`, `activityLog.ts`, `App.tsx`, `syncedStores.ts` | `test:activity-events` (catálogo, migração, dedupe, idempotência), `test:user-sync` (journal migrado nos 2 aparelhos), boot |
+| **F1a** ✅ | `events.ts` (catálogo tipado), `track()` (fila + lote em idle/ao esconder + dedupe 2 s), leitor tolerante | **Crítica** (formato sincronizado) | `src/activity/events.ts`, `activityLog.ts`, `App.tsx` | `test:reading-engagement` (dedupe, fila, tipos), `test:user-sync` §17 (tipo futuro não é apagado), boot |
+| **F1b** | Renomear para `objeto_ação` + migração dos 3 tipos antigos + journal 500 — **só após APK reconstruído e web publicada** | Crítica | `events.ts`, `activityLog.ts`, consumidores de `bible.read` | migração idempotente, `test:user-sync` (journal migrado nos 2 aparelhos) |
 | **F2** | Pilar 2+3: eventos de destaque/nota/partilha/estudo/versão/áudio/IA + contadores no dia | Alta | `shareVerse.ts`, `VerseStudyDrawer.tsx`, controlos de áudio, `studyGeneration.ts`, `readingHabits.ts` | dobra dos contadores, `combineDayHabits`, headless: cada gesto → 1 evento |
 | **F3** | Planos: `done` datado, `signals.ts` (estado), `evaluateNudges`, cartão « Rattraper » | **Crítica** (`planProgress` sincronizado) | `planProgress.ts`, `PlanWorkspacePanel.tsx`, `src/activity/nudges.ts` | atraso/abandono por tabela de casos (fusos, 4h, plano concluído), recálculo não apaga progresso, cooldown |
 | **F4** | Perfil da IA estendido + servidor | Crítica (API) | `readerProfile.ts`, `habitSummary.ts`, `api/_lib/bible-study-core.mjs` | `test:bible-study-api` (linhas, tetos, rótulo de medição), relevância |
 | **F5** | Ritmo/pausas/profundidade no relógio | Média | `readingEngagement.ts`, `useChapterEngagement.ts` | relógio puro (wpm fora de faixa descartado), headless |
 
 Cada fase: portão `test:regression` completo (Crítica/Alta), entrada em
-`validated.md`, commit próprio. Ordem F1 → F3 → F2 → F4 → F5: o atraso de
-plano é o gatilho de maior valor e depende só de F1.
+`validated.md`, commit próprio. Ordem F1a → F3 → F1b → F2 → F4 → F5: o atraso
+de plano é o gatilho de maior valor, só acrescenta campos ao `planProgress`
+(clientes antigos preservam-nos) e não espera pela atualização dos aparelhos;
+F2 escreve tipos novos, por isso vem depois de F1b.
 
 ## 6. Riscos e trade-offs
 

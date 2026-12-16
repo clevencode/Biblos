@@ -23,7 +23,7 @@ import type { ReadingPlan } from "./features/reading-plans";
 import { loadPublishedPlansCache } from "./features/reading-plans/data/readingPlansLocalCache";
 import { usePlanReadingSession } from "./features/reading-plans/presentation/hooks/usePlanReadingSession";
 import { useShellBackHandler } from "./hooks/useShellBackHandler";
-import { recordBibleRead, appendActivity } from "./activityLog";
+import { recordBibleRead, track } from "./activityLog";
 import { consumePlanShareFromUrl, consumeShareRefFromUrl } from "./shareVerse";
 import { isOverFreeMarkQuota, subscribeVerseMarksRevision } from "./verseMarks";
 import {
@@ -504,7 +504,7 @@ function BiblosConsumerApp() {
     (pref: ThemePref) => {
       setThemePref(pref);
       saveThemePref(pref);
-      appendActivity("theme.change", { pref }, profile.id);
+      track("theme.change", { pref }, profile.id);
       setActivityTick((n) => n + 1);
     },
     [profile.id],
@@ -519,18 +519,9 @@ function BiblosConsumerApp() {
   }) {
     const { color, verses } = payload;
     if (!verses.length) return;
-    // Persistência + store: já feitos no leitor (`applyMarks`); o tick da
-    // actividade vem da revisão das marcas (agrupado, em idle).
-    if (color) {
-      const userId = profile.id;
-      const verseCount = verses.length;
-      scheduleIdleTask(
-        () => {
-          appendActivity("verse.mark", { color, verseCount }, userId);
-        },
-        { timeoutMs: 1500 },
-      );
-    }
+    // Persistência + store: já feitos no leitor (`applyMarks`); o journal
+    // grava em lote (idle), sem I/O no gesto.
+    if (color) track("verse.mark", { color, verseCount: verses.length }, profile.id);
   }
 
   function authorizeMark(payload: MarkPayload) {

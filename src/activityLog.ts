@@ -1,6 +1,12 @@
 /** Journal d’activité local (lecture, marques, thème) — sync via user-sync. */
 
 import { foldReadingHabits } from "./readingHabits";
+import {
+  isWellFormedActivityType,
+  type ActivityMetaByType,
+  type KnownActivityType,
+} from "./activity/events";
+import { scheduleIdleTask } from "./bible/power-governor/scheduler/idle.scheduler";
 import { loadOrCreateProfile } from "./userProfile";
 import {
   persistLocalString,
@@ -14,15 +20,11 @@ const ACTIVITY_EVENT = "biblos-activity";
 export const ACTIVITY_TRACKING_ENABLED = true;
 export const ACTIVITY_UI_ENABLED = true;
 
-export type ActivityType =
-  | "verse.mark"
-  | "theme.change"
-  | "bible.read";
-
 export type ActivityEvent = {
   id: string;
   userId: string;
-  type: ActivityType;
+  /** Tipo do catálogo (`activity/events`) ou futuro (guardado, ignorado). */
+  type: string;
   at: string;
   meta?: Record<string, string | number | boolean | null>;
 };
@@ -50,9 +52,7 @@ function normalizeStore(raw: unknown): ActivityStore {
     const type = (item as ActivityEvent).type;
     const at = String((item as ActivityEvent).at || "").trim();
     if (!id || !userId || !at) continue;
-    if (type !== "verse.mark" && type !== "theme.change" && type !== "bible.read") {
-      continue;
-    }
+    if (!isWellFormedActivityType(type)) continue;
     cleaned.push({
       id,
       userId,
@@ -66,7 +66,37 @@ function normalizeStore(raw: unknown): ActivityStore {
   return { events: cleaned };
 }
 
-function readStore(): ActivityStore {
+/* ——— Fila de escrita (track): sem I/O síncrono por gesto ——— */
+
+/** Eventos ainda não gravados, mais recentes primeiro. */
+let pending: ActivityEvent[] = [];
+let flushScheduled = false;
+/** Gesto repetido (duplo toque) dentro desta janela = um só evento. */
+const DEDUPE_MS = 2_000;
+let lastTracked: { signature: string; at: number } | null = null;
+
+/**
+ * Grava os eventos em fila (uma escrita + uma dobra dos hábitos por lote).
+ * Corre em idle, ao esconder a página e antes de qualquer leitura do journal.
+ */
+export function flushActivity(): void {
+  flushScheduled = false;
+  if (!pending.length) return;
+  const batch = pending;
+  pending = [];
+  const store = readStoredEvents();
+  writeStore({ events: [...batch, ...store.events] });
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  /* O Android mata a WebView sem aviso: gravar sempre ao sair do ecrã. */
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushActivity();
+  });
+  window.addEventListener("pagehide", flushActivity);
+}
+
+function readStoredEvents(): ActivityStore {
   try {
     const raw = localStorage.getItem(ACTIVITY_KEY);
     if (!raw) return { events: [] };
@@ -74,6 +104,12 @@ function readStore(): ActivityStore {
   } catch {
     return { events: [] };
   }
+}
+
+/** Journal gravado + fila (a fila é gravada primeiro: leitura sempre completa). */
+function readStore(): ActivityStore {
+  flushActivity();
+  return readStoredEvents();
 }
 
 function writeStore(store: ActivityStore): void {
@@ -113,23 +149,36 @@ export function activityUserIdAliases(userId?: string): Set<string> {
   return aliases;
 }
 
-export function appendActivity(
-  type: ActivityType,
-  meta?: ActivityEvent["meta"],
+/**
+ * Porta única de entrada dos eventos: tipo e propriedades do catálogo
+ * (`activity/events`), id/data/utilizador preenchidos aqui, gesto repetido
+ * em ≤ 2 s descartado, gravação em lote (idle / página escondida / leitura).
+ */
+export function track<T extends KnownActivityType>(
+  type: T,
+  meta: ActivityMetaByType[T],
   userId?: string,
 ): ActivityEvent | null {
+  if (!ACTIVITY_TRACKING_ENABLED) return null;
   const uid = resolveActivityUserId(userId);
+  const now = Date.now();
+  const signature = `${uid}|${type}|${JSON.stringify(meta)}`;
+  if (lastTracked && lastTracked.signature === signature && now - lastTracked.at < DEDUPE_MS) {
+    return null;
+  }
+  lastTracked = { signature, at: now };
   const event: ActivityEvent = {
     id: newEventId(),
     userId: uid,
     type,
-    at: new Date().toISOString(),
-    ...(meta ? { meta } : {}),
+    at: new Date(now).toISOString(),
+    meta: meta as ActivityEvent["meta"],
   };
-  if (!ACTIVITY_TRACKING_ENABLED) return null;
-  const store = readStore();
-  store.events = [event, ...store.events].slice(0, MAX_EVENTS);
-  writeStore(store);
+  pending = [event, ...pending];
+  if (!flushScheduled) {
+    flushScheduled = true;
+    scheduleIdleTask(flushActivity, { timeoutMs: 1_000 });
+  }
   return event;
 }
 
@@ -218,7 +267,7 @@ export function recordBibleRead(input: {
     (verse
       ? `${localizedBookName || bookId} ${chapterId}.${verse}`
       : `${localizedBookName || bookId} ${chapterId}`);
-  return appendActivity(
+  return track(
     "bible.read",
     {
       usfm,
@@ -307,6 +356,9 @@ export function replaceActivityStore(incoming: ActivityStore): void {
 }
 
 export function clearActivityStore(): void {
+  /* Logout: a fila em memória pertence à conta que sai. */
+  pending = [];
+  lastTracked = null;
   removePersistedString(ACTIVITY_KEY);
   try {
     if (typeof window !== "undefined") {

@@ -214,5 +214,31 @@ const { summarizeHabits } = await import("../src/features/ai-study/domain/habitS
   check("sync: valor inválido não substitui", habits.combineDayHabits(day(1), { n: "x" }) !== null && (habits.combineDayHabits(day(1), { n: "x" }) as { n: number }).n === 1);
 }
 
+/* ——— Journal: porta única track(), deduplicação, leitor tolerante ——— */
+{
+  const ev = await import("../src/activity/events");
+  check("catálogo: tipos conhecidos", ev.isKnownActivityType("bible.read") && !ev.isKnownActivityType("verse_shared"));
+  check("leitor tolerante: tipo futuro bem formado aceite", ev.isWellFormedActivityType("chapter_read_completed") && ev.isWellFormedActivityType("verse.mark"));
+  check("leitor tolerante: lixo recusado", !ev.isWellFormedActivityType("<x>") && !ev.isWellFormedActivityType("A b") && !ev.isWellFormedActivityType("x".repeat(60)) && !ev.isWellFormedActivityType(3));
+
+  const count = () => activity.exportActivityStore().events.filter((e) => e.type === "verse.mark").length;
+  const before = count();
+  const first = activity.track("verse.mark", { color: "#f5d76e", verseCount: 2 });
+  const dup = activity.track("verse.mark", { color: "#f5d76e", verseCount: 2 });
+  check("track: duplo toque (≤ 2 s) = um só evento", first !== null && dup === null && count() === before + 1);
+  check("track: gesto diferente conta", activity.track("verse.mark", { color: "#a0d8ef", verseCount: 2 }) !== null && count() === before + 2);
+  check("track: id, data e utilizador preenchidos", Boolean(first?.id && first.userId && !Number.isNaN(Date.parse(first.at))));
+
+  const raw = JSON.parse(memory.get(activity.ACTIVITY_KEY) ?? "{}") as { events: { id: string; type: string; userId: string; at: string }[] };
+  raw.events.unshift({ id: "f1", type: "plan_day_completed", userId: "u", at: new Date().toISOString() }, { id: "f2", type: "DROP TABLE", userId: "u", at: new Date().toISOString() });
+  memory.set(activity.ACTIVITY_KEY, JSON.stringify(raw));
+  const ids = activity.exportActivityStore().events.map((e) => e.id);
+  check("journal guarda tipo futuro e descarta lixo", ids.includes("f1") && !ids.includes("f2"));
+  check("leitores ignoram tipo futuro", activity.listBibleReadingHistory().every((e) => e.type === "bible.read"));
+
+  activity.clearActivityStore();
+  check("logout: journal vazio (fila incluída)", activity.exportActivityStore().events.length === 0);
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

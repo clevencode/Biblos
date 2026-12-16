@@ -17,6 +17,8 @@ import {
   recordReadingEngagement,
   listBibleReadingHistory,
   removeActivityById,
+  exportActivityStore,
+  replaceActivityStore,
 } from "../../src/activityLog";
 import {
   recordExchange,
@@ -350,6 +352,20 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   check("16e fim: resposta completa em B", doneItem?.status === "done" && doneItem.answer?.text === "Luc, le médecin.");
   const liveDevices = (fs.remote.get(`users/${UID}/aiLive/state`) as any)?.devices ?? {};
   check("16f cada aparelho só reescreve a sua entrada", Object.keys(liveDevices).length === 1 && devA in liveDevices);
+  stopUserDataSync();
+
+  /* ===== 17. compatibilidade para a frente do journal (expand/contract) ===== */
+  await useDevice("A");
+  const future = { id: "evt-future", userId: UID, type: "verse_shared", at: new Date().toISOString(), meta: { u: "JHN.3.16" } };
+  replaceActivityStore({ events: [future, ...exportActivityStore().events] });
+  await wait(1400);
+  await useDevice("B");
+  check("17a B guarda um tipo de evento que ainda não conhece", exportActivityStore().events.some((e) => e.id === "evt-future"));
+  recordBibleRead({ bookId: "LUK", chapterId: "15", versionId: "s21", userId: UID });
+  await wait(1400);
+  await useDevice("A");
+  check("17b …e a sync não o apaga nos outros aparelhos", exportActivityStore().events.some((e) => e.id === "evt-future") && !(doc("activity")?.meta?.["evt-future"]?.d));
+  check("17c tipo mal formado é descartado", (replaceActivityStore({ events: [{ ...future, id: "evt-bad", type: "<script>" }] }), !exportActivityStore().events.some((e) => e.id === "evt-bad")));
   stopUserDataSync();
 
   console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
