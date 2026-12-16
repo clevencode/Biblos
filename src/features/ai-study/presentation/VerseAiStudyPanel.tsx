@@ -5,9 +5,14 @@
  * pergunta é UMA só, do leitor, fixa sobre o navbar; o painel recebe as
  * perguntas por `askRequest`. Dados pela porta `VerseStudyService`.
  *
- * O leitor monta-o com `key` = seleção: mudar de versículos recomeça o estado.
- * Sessão por seleção (memória): conversa e scroll sobrevivem ao salto para
- * uma referência e ao « Retourner » (o painel remonta igual). Cada pergunta
+ * UMA conversa por capítulo (pedido do utilizador): o leitor monta-o com
+ * `key` = capítulo; escolher outros versículos do mesmo capítulo continua a
+ * mesma conversa — cada pergunta guarda os seus versículos (marca no fio,
+ * contexto da IA, « Réessayer » / « Continuer » sobre os mesmos versículos).
+ * Sessão por capítulo (memória): conversa e scroll sobrevivem ao salto para
+ * uma referência e ao « Retourner » (o painel remonta igual).
+ * Fechar o painel não pára nada: a geração vive fora dele (módulo), grava no
+ * histórico e o painel reaberto mostra a resposta, já pronta ou a escrever. Cada pergunta
  * é gravada no histórico do aparelho no momento do pedido (conversationStore
  * — secção IA: reabrir, continuar, arquivar, apagar) e completada com a
  * resposta, o erro ou a paragem; a sessão em memória segue o histórico.
@@ -50,7 +55,7 @@ import {
   type Exchange,
 } from "./StudyThread";
 import {
-  studySelectionScope,
+  studyChapterScope,
   type StudyAskRequest,
 } from "../domain/studyScope";
 import {
@@ -66,7 +71,7 @@ type StudySession = {
   askedId: number | null;
 };
 
-/** Sessões recentes por seleção (LRU curto, só em memória). */
+/** Sessões recentes por capítulo (LRU curto, só em memória). */
 const SESSION_LIMIT = 12;
 const sessions = new Map<string, StudySession>();
 
@@ -119,6 +124,8 @@ function settleExchange(scope: string, id: number, patch: Partial<Exchange>) {
 
 type Props = VerseStudyRequest & {
   askRequest?: StudyAskRequest | null;
+  /** Texto de outros versículos do capítulo (« Réessayer » / « Continuer »). */
+  textOf?: (verses: readonly number[]) => string;
   onOpenRef: (usfm: string) => void;
   service?: VerseStudyService;
 };
@@ -130,6 +137,7 @@ export function VerseAiStudyPanel({
   versionId,
   verseText,
   askRequest,
+  textOf,
   onOpenRef,
   service = verseStudyService,
 }: Props) {
@@ -145,7 +153,13 @@ export function VerseAiStudyPanel({
     }),
     [bookId, chapterId, versesKey, versionId, verseText],
   );
-  const scope = studySelectionScope(bookId, chapterId, verses);
+  const scope = studyChapterScope(bookId, chapterId);
+  /** Pedido sobre os versículos de uma troca (podem não ser os selecionados). */
+  function requestFor(item: Pick<Exchange, "verses">): VerseStudyRequest {
+    const own = item.verses;
+    if (!own?.length || own.join(",") === request.verses.join(",")) return request;
+    return { ...request, verses: [...own], verseText: textOf?.(own) || request.verseText };
+  }
   /* Nós de contexto (10 trocas cada): « Contexte renouvelé » no fio. */
   const nodes = useNodeDividers(scope);
   /* Remontagem (Retourner): estado lido da sessão da seleção, sem piscar. */
@@ -181,7 +195,7 @@ export function VerseAiStudyPanel({
     writeSession(scope, { thread: rest });
     setThread(rest);
     if (failed.key) removeExchange(scope, failed.key);
-    ask(failed.question, undefined, failed.answer, failed.intent);
+    ask(failed.question, undefined, failed.answer, failed.intent, requestFor(failed));
   }
 
   /**
@@ -221,15 +235,15 @@ export function VerseAiStudyPanel({
     void runStudyExchange(
       scope,
       (options) =>
-        service.ask(request, item.question, window, { ...options, intent: "continue" }),
+        service.ask(requestFor(item), item.question, window, { ...options, intent: "continue" }),
       (patch) => settleExchange(scope, item.id, patch),
       { record, continueFrom: from },
     ).then((answer) => afterAnswer(scope, record?.key, answer, service));
   }
 
   /** Rótulo da pergunta guiada no fio (o prompt completo é do servidor). */
-  function intentQuestion(intent: StudyIntent): string {
-    const ref = studyReferenceLabel(request);
+  function intentQuestion(intent: StudyIntent, about: VerseStudyRequest = request): string {
+    const ref = studyReferenceLabel(about);
     return intent === "explain"
       ? t("study.ai.chip.explainQuestion", { ref })
       : t("study.ai.chip.paraphraseQuestion", { ref });
@@ -245,8 +259,11 @@ export function VerseAiStudyPanel({
     editOf?: number,
     keep?: VerseStudyAnswer,
     intent?: StudyIntent,
+    about: VerseStudyRequest = request,
   ) {
     if (editOf != null) dropFrom(editOf);
+    const ref = studyReferenceLabel(about);
+    const verses = [...about.verses];
     const id = nextIdRef.current++;
     const previous = readSession(scope)?.thread ?? thread;
     /* Gravada já no pedido (demonstração não entra no histórico): sessão
@@ -261,17 +278,20 @@ export function VerseAiStudyPanel({
         status: "pending",
         ...(keep ? { answer: keep } : {}),
         ...(intent ? { intent } : {}),
+        verses,
+        ref,
       },
     ];
     writeSession(scope, { thread: next });
     setThread(next);
+    /* Título: o capítulo; `verses` = a última seleção (reabrir no leitor). */
     const meta: ConversationMeta = {
       id: scope,
-      bookId: request.bookId,
-      chapterId: request.chapterId,
-      verses: [...request.verses],
-      versionId: request.versionId,
-      reference: studyReferenceLabel(request),
+      bookId: about.bookId,
+      chapterId: about.chapterId,
+      verses,
+      versionId: about.versionId,
+      reference: studyReferenceLabel({ ...about, verses: [] }),
     };
     if (key) {
       recordExchange(meta, {
@@ -280,6 +300,8 @@ export function VerseAiStudyPanel({
         status: "pending",
         ...(keep ? { answer: keep } : {}),
         ...(intent ? { intent } : {}),
+        verses,
+        ref,
         at: Date.now(),
       });
     }
@@ -289,7 +311,7 @@ export function VerseAiStudyPanel({
     void runStudyExchange(
       scope,
       (options) =>
-        service.ask(request, question, window, {
+        service.ask(about, question, window, {
           ...options,
           ...(sent ? { intent: sent } : {}),
         }),
@@ -304,20 +326,27 @@ export function VerseAiStudyPanel({
     ).then((answer) => afterAnswer(scope, key, answer, service));
   }
 
-  /* Cada pedido da barra é perguntado uma vez, só na seleção a que se destina
-     (StrictMode-safe; remontar — outra seleção ou Retourner — não repete). */
+  /* Cada pedido da barra é perguntado uma vez, só no capítulo a que se destina
+     (StrictMode-safe; remontar — Retourner — não repete). Pergunta editada:
+     sobre os versículos da original; nova: sobre a seleção atual. */
   const askedIdRef = useRef<number | null>(initial?.askedId ?? null);
   useEffect(() => {
     if (!askRequest || askRequest.scope !== scope) return;
     if (askedIdRef.current === askRequest.id) return;
     askedIdRef.current = askRequest.id;
     writeSession(scope, { askedId: askRequest.id });
-    const { intent } = askRequest;
+    const { intent, editOf } = askRequest;
+    const edited =
+      editOf != null
+        ? (readSession(scope)?.thread ?? thread).find((item) => item.id === editOf)
+        : undefined;
+    const about = edited ? requestFor(edited) : request;
     ask(
-      intent ? intentQuestion(intent) : askRequest.question,
-      askRequest.editOf,
+      intent ? intentQuestion(intent, about) : askRequest.question,
+      editOf,
       undefined,
       intent,
+      about,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askRequest, scope]);
@@ -364,12 +393,18 @@ export function VerseAiStudyPanel({
               ? {
                   label: t("study.ai.chip.paraphrase"),
                   icon: "edit",
-                  onSelect: () =>
-                    ask(intentQuestion("paraphrase"), undefined, undefined, "paraphrase"),
+                  /* Paráfrase dos versículos explicados (não da seleção nova). */
+                  onSelect: () => {
+                    const about = requestFor(thread[thread.length - 1]!);
+                    ask(intentQuestion("paraphrase", about), undefined, undefined, "paraphrase", about);
+                  },
                 }
               : null
           }
-          onSuggest={(question) => ask(question)}
+          /* Sugestões da última resposta: sobre os versículos dela. */
+          onSuggest={(question) =>
+            ask(question, undefined, undefined, undefined, requestFor(thread[thread.length - 1]!))
+          }
           onContinue={continueAnswer}
         />
       ) : (

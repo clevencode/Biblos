@@ -72,6 +72,9 @@ export type StudyExchangeRecord = {
   retryAt?: number;
   /** Pedido guiado (chips « Expliquer » / « Paraphraser »). */
   intent?: StudyIntent;
+  /** Conversa de capítulo: versículos da pergunta e o seu rótulo (« Jean 3.16-17 »). */
+  verses?: number[];
+  ref?: string;
   at: number;
   /** Nó de contexto a que pertence (ausente nas antigas: nó implícito). */
   node?: string;
@@ -373,6 +376,8 @@ export function updateExchange(
     rev: Math.max(now, (prev.rev ?? prev.at) + 1),
     ...(prev.node ? { node: prev.node } : {}),
     ...(isStudyIntent(prev.intent) ? { intent: prev.intent } : {}),
+    ...(Array.isArray(prev.verses) ? { verses: prev.verses } : {}),
+    ...(typeof prev.ref === "string" ? { ref: prev.ref } : {}),
   };
   if (patch.answer) next.answer = patch.answer;
   if (patch.status) next.status = patch.status;

@@ -44,12 +44,14 @@ import { invalidateHt1998CatalogCache } from "../bible/ht1998";
 import type { VerseShareImageInput } from "../shareVerseImage";
 import { VerseTabsHub, type VerseTab } from "./VerseTabsHub";
 import {
-  studySelectionScope,
+  studyChapterScope,
+  sameVerses,
   type StudyAskRequest,
 } from "../features/ai-study/domain/studyScope";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
 import {
   cancelEdit as cancelStudyEdit,
+  readStudyScope,
   stopGeneration as stopStudyGeneration,
   useStudyScope,
 } from "../features/ai-study/data/studyGeneration";
@@ -3144,14 +3146,20 @@ export function BibleReaderView({
     passageVerseNumbers: passage?.verses?.map((verse) => verse.number),
   });
   const selectedVerses = selection ?? EMPTY_VERSES;
-  /** Conversa da aba Étude desta seleção: « parar » e edição na barra. */
+  /** Conversa da aba Étude deste capítulo (uma só para todas as seleções):
+   *  « parar » e edição na barra. */
   const studyScopeKey = selectedVerses.length
-    ? studySelectionScope(bookId, chapterId, selectedVerses)
+    ? studyChapterScope(bookId, chapterId)
     : null;
   const studyGeneration = useStudyScope(studyScopeKey);
-  /* Chip « Expliquer » inicia a conversa: some quando ela já começou. */
+  /* Chip « Expliquer »: some quando estes versículos já têm pergunta. */
   const studyStarted = useSyncExternalStore(subscribeConversations, () =>
-    Boolean(studyScopeKey && getConversation(studyScopeKey)?.exchanges.length),
+    Boolean(
+      studyScopeKey &&
+        getConversation(studyScopeKey)?.exchanges.some((exchange) =>
+          sameVerses(exchange.verses, selectedVerses),
+        ),
+    ),
   );
   const selectedVerseSet = useMemo(
     () => new Set(selectedVerses),
@@ -3161,6 +3169,14 @@ export function BibleReaderView({
     selectedVerses.length && passage?.verses
       ? formatSelectedVersesForShare(
           passage.verses.filter((item) => selectedVerses.includes(item.number)),
+        )
+      : "";
+
+  /** Texto de outros versículos do capítulo (troca antiga da conversa). */
+  const studyTextOf = (verses: readonly number[]) =>
+    passage?.verses
+      ? formatSelectedVersesForShare(
+          passage.verses.filter((item) => verses.includes(item.number)),
         )
       : "";
 
@@ -3490,7 +3506,14 @@ export function BibleReaderView({
       setVerseActionsTab(preferTab);
       return;
     }
+    /* A IA ainda responde nesta conversa do capítulo (o leitor tinha saído do
+       painel): volta direto à aba Étude, com a resposta a escrever-se. */
+    if (aiStudyAllowed && readStudyScope(studyChapterScope(bookId, chapterId)).generating) {
+      setVerseActionsTab("study");
+      return;
+    }
     setVerseActionsTab("verse");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showCreateCard]);
 
   /* Sem acesso (sessão mudou): sai da aba Étude. */
@@ -4499,13 +4522,14 @@ export function BibleReaderView({
               {aiStudyAllowed && verseActionsTab === "study" && selectedVerses.length ? (
                 <Suspense fallback={null}>
                 <VerseAiStudyPanel
-                  key={studySelectionScope(bookId, chapterId, selectedVerses)}
+                  key={studyChapterScope(bookId, chapterId)}
                   bookId={bookId}
                   chapterId={chapterId}
                   verses={selectedVerses}
                   versionId={textVersion}
                   verseText={selectedVerseText}
                   askRequest={studyAsk}
+                  textOf={studyTextOf}
                   onOpenRef={(usfm) => openRefFromStudyModal(usfm, { returnTo: "study" })}
                 />
                 </Suspense>
@@ -5573,7 +5597,7 @@ export function BibleReaderView({
             studyAskIdRef.current += 1;
             setStudyAsk({
               id: studyAskIdRef.current,
-              scope: studySelectionScope(bookId, chapterId, selectedVerses),
+              scope: studyChapterScope(bookId, chapterId),
               question,
               ...(editOf != null ? { editOf } : {}),
             });
@@ -5600,7 +5624,7 @@ export function BibleReaderView({
                     studyAskIdRef.current += 1;
                     setStudyAsk({
                       id: studyAskIdRef.current,
-                      scope: studySelectionScope(bookId, chapterId, selectedVerses),
+                      scope: studyChapterScope(bookId, chapterId),
                       question: "",
                       intent: "explain",
                     });

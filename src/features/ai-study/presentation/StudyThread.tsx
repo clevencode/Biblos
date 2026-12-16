@@ -48,6 +48,8 @@ import { YvIcon } from "../../../components/YvIcon";
 import { splitCitations } from "../domain/citations";
 import { answerFromText, scriptureQuote, sectionHeading } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
+import { withRef } from "../domain/contextNodes";
+import { exchangeVerses } from "../domain/studyScope";
 
 /**
  * Uma troca da conversa: `pending` (à espera do 1.º texto) → `streaming`
@@ -81,6 +83,9 @@ export type Exchange = {
   intent?: StudyIntent;
   /** « Continuer » em curso: o texto já escrito fica e a suite junta-se. */
   continuing?: boolean;
+  /** Conversa de capítulo: versículos da pergunta e o seu rótulo. */
+  verses?: number[];
+  ref?: string;
 };
 
 /** Mensagem por tipo de falha (FR/HT). */
@@ -109,6 +114,8 @@ function exchangeFromRecord(
     key: recordKey(record, index),
     question: record.question,
     ...(isStudyIntent(record.intent) ? { intent: record.intent } : {}),
+    ...(exchangeVerses(record.verses) ? { verses: exchangeVerses(record.verses) } : {}),
+    ...(typeof record.ref === "string" && record.ref ? { ref: record.ref.slice(0, 80) } : {}),
   };
   if (record.status === "error")
     return {
@@ -187,7 +194,7 @@ export function answeredTurns(thread: readonly Exchange[]): StudyTurn[] {
     item.status === "done" && item.answer
       ? [
           {
-            question: item.question,
+            question: withRef(item.question, item.ref),
             answer: item.answer.text,
             ...(item.intent ? { intent: item.intent } : {}),
           },
@@ -359,6 +366,16 @@ function FollowUps({
 function NodeDividerItem({ label }: { label: string }) {
   return (
     <li className="ai-study-node-break" role="separator" aria-label={label}>
+      <span>{label}</span>
+    </li>
+  );
+}
+
+/** Versículos da pergunta seguinte (conversa de capítulo). */
+function PassageMarkItem({ label }: { label: string }) {
+  return (
+    <li className="ai-study-passage-mark">
+      <YvIcon name="menu_book" />
       <span>{label}</span>
     </li>
   );
@@ -672,9 +689,13 @@ export const StudyThread = forwardRef<HTMLLIElement, Props>(
         {thread.map((item, index) => {
           const latest = index === thread.length - 1;
           const divider = item.key ? dividers?.get(item.key) : undefined;
+          /* Conversa de capítulo: marca dos versículos quando mudam. */
+          const passage =
+            item.ref && item.ref !== thread[index - 1]?.ref ? item.ref : undefined;
           return (
             <Fragment key={item.id}>
               {divider ? <NodeDividerItem label={divider} /> : null}
+              {passage ? <PassageMarkItem label={passage} /> : null}
               <ExchangeItem
                 ref={latest ? lastRef : undefined}
                 item={item}

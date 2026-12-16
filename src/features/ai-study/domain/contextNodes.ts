@@ -41,6 +41,15 @@ export type NoContexto = {
   criado_em: number;
 };
 
+/**
+ * Pergunta com os versículos a que se referia (conversa de capítulo): a IA
+ * distingue « ce verset » de uma troca anterior do da pergunta atual.
+ */
+export function withRef(question: string, ref: unknown): string {
+  if (typeof ref !== "string" || !ref.trim() || question.includes(ref)) return question;
+  return `[${ref.trim().slice(0, 80)}] ${question}`;
+}
+
 /** Mensagem: um par pergunta/resposta, num nó. */
 export type Mensagem = {
   key?: string;
@@ -51,6 +60,8 @@ export type Mensagem = {
   status?: string;
   /** Pedido guiado (chips) — segue na janela de contexto. */
   intent?: StudyIntent;
+  /** Versículos da pergunta (conversa de capítulo): segue na janela. */
+  ref?: string;
   at: number;
 };
 
@@ -233,7 +244,7 @@ function answered(messages: readonly Mensagem[]): StudyTurn[] {
     m.answer?.text
       ? [
           {
-            question: m.question,
+            question: withRef(m.question, m.ref),
             answer: m.answer.text,
             ...(isStudyIntent(m.intent) ? { intent: m.intent } : {}),
           },

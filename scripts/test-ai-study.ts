@@ -1153,5 +1153,37 @@ check(
   other();
 }
 
+/* Conversa da aba Étude: UMA por capítulo; cada troca guarda os seus versículos. */
+{
+  const memory = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, v),
+    removeItem: (k: string) => void memory.delete(k),
+  };
+  const scope = await import("../src/features/ai-study/domain/studyScope");
+  const nodes = await import("../src/features/ai-study/domain/contextNodes");
+  const store = await import("../src/features/ai-study/data/conversationStore");
+  const thread = await import("../src/features/ai-study/presentation/StudyThread");
+  check("mesmo capítulo → mesma conversa", scope.studyChapterScope("JHN", "3") === "JHN.3");
+  check("mesma seleção, ordem indiferente", scope.sameVerses([17, 16], [16, 17]) && !scope.sameVerses([16], [16, 17]) && !scope.sameVerses(undefined, [1]));
+  check("versículos da sync: só inteiros ≥ 1", JSON.stringify(scope.exchangeVerses([3, "x", 0, 2.5, 4])) === "[3,4]" && scope.exchangeVerses("3") === undefined);
+  check("pergunta com os seus versículos na janela", nodes.withRef("Et ici ?", "Jean 3.16") === "[Jean 3.16] Et ici ?");
+  check("rótulo já na pergunta (chip) → não repete", nodes.withRef("Expliquer Jean 3.16", "Jean 3.16") === "Expliquer Jean 3.16");
+  const meta = { id: "JHN.3", bookId: "JHN", chapterId: "3", versionId: "s21", reference: "Jean 3" };
+  const answer = { text: "R", refs: [] };
+  store.recordExchange({ ...meta, verses: [16] }, { key: "k1", question: "Q1", answer, verses: [16], ref: "Jean 3.16", at: 1000 });
+  store.recordExchange({ ...meta, verses: [17, 18] }, { key: "k2", question: "Q2", status: "pending", verses: [17, 18], ref: "Jean 3.17-18", at: 2000 });
+  const conv = store.getConversation("JHN.3")!;
+  check("duas seleções, uma conversa (título = capítulo, versículos = última seleção)", store.listConversations().length === 1 && conv.reference === "Jean 3" && conv.verses?.join() === "17,18" && conv.exchanges.length === 2);
+  store.updateExchange("JHN.3", "k2", { answer: { text: "R2", refs: [] } });
+  const done = store.getConversation("JHN.3")!.exchanges[1]!;
+  check("resposta completa mantém os versículos da troca", done.ref === "Jean 3.17-18" && done.verses?.join() === "17,18");
+  const win = nodes.contextWindow(store.getConversation("JHN.3")!);
+  check("janela: cada pergunta leva os seus versículos", win.turns.map((t) => t.question).join("|") === "[Jean 3.16] Q1|[Jean 3.17-18] Q2");
+  const ui = thread.exchangesFromRecords(store.getConversation("JHN.3")!.exchanges);
+  check("fio: troca com rótulo e versículos (marca quando mudam)", ui[0]!.ref === "Jean 3.16" && ui[1]!.verses?.join() === "17,18");
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

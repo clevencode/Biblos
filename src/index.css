@@ -16220,6 +16220,32 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   white-space: nowrap;
 }
 
+/* Conversa de capítulo: versículos da pergunta seguinte (quando mudam). */
+.ai-study-passage-mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ai-study-passage-mark .yv-icon,
+.ai-study-passage-mark svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.ai-study-passage-mark > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Falha: mensagem + « Réessayer » (repergunta sem reescrever). */
 .ai-study-error {
   display: grid;
