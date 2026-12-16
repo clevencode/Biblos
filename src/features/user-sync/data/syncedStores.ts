@@ -183,6 +183,8 @@ function noteStore(input: {
  */
 const PLAN_DAY_SEP = "#";
 
+const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function planProgressToEntries(store: PlanProgressStore): Entries {
   const entries: Entries = {};
   for (const [planId, progress] of Object.entries(store)) {
@@ -192,9 +194,13 @@ function planProgressToEntries(store: PlanProgressStore): Entries {
       ...(typeof progress.lastJour === "number"
         ? { lastJour: progress.lastJour }
         : {}),
+      ...(progress.seen ? { seen: progress.seen } : {}),
+      ...(progress.cu ? { cu: progress.cu } : {}),
     };
+    /* Dia concluído → a sua data (ou 1 se for de antes da medição). Clientes
+       antigos ignoram o valor: só a chave conta para eles. */
     for (const jour of progress.completedJours ?? []) {
-      entries[`${planId}${PLAN_DAY_SEP}${jour}`] = 1;
+      entries[`${planId}${PLAN_DAY_SEP}${jour}`] = progress.done?.[jour] ?? 1;
     }
   }
   return entries;
@@ -211,14 +217,22 @@ function planProgressFromEntries(entries: Entries): PlanProgressStore {
     const sep = key.lastIndexOf(PLAN_DAY_SEP);
     if (sep > 0) {
       const jour = Number(key.slice(sep + 1));
-      if (Number.isFinite(jour))
-        ensure(key.slice(0, sep)).completedJours.push(jour);
+      if (Number.isFinite(jour)) {
+        const plan = ensure(key.slice(0, sep));
+        plan.completedJours.push(jour);
+        if (typeof value === "string" && DAY_KEY_RE.test(value)) (plan.done ??= {})[jour] = value;
+      }
       continue;
     }
     const info = objectOf(value);
     const plan = ensure(key);
     plan.startedAt = str(info.startedAt) ?? plan.startedAt;
     if (typeof info.lastJour === "number") plan.lastJour = info.lastJour;
+    const seen = str(info.seen);
+    if (seen && DAY_KEY_RE.test(seen)) plan.seen = seen;
+    const cu = objectOf(info.cu);
+    if (typeof cu.d === "string" && DAY_KEY_RE.test(cu.d) && typeof cu.lag === "number")
+      plan.cu = { d: cu.d, lag: cu.lag };
   }
   for (const plan of Object.values(store)) {
     plan.completedJours = [...new Set(plan.completedJours)].sort(

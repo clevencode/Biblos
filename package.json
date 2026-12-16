@@ -45,6 +45,7 @@
     "test:reader-bottom-scope": "tsx scripts/test-reader-bottom-scope.ts",
     "test:reader-nav": "tsx scripts/test-reader-nav.ts",
     "test:plan-passages": "tsx scripts/test-plan-passages.ts",
+    "test:plan-status": "tsx scripts/test-plan-status.ts",
     "test:ai-study": "tsx scripts/test-ai-study.ts",
     "test:reading-engagement": "tsx scripts/test-reading-engagement.ts",
     "test:flashcards": "tsx scripts/test-flashcards.ts",

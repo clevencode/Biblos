@@ -14,9 +14,12 @@ import {
   passageHasDefinedChapter,
 } from "../domain/planReadingEstimates";
 import {
+  endPlanCatchUp,
   isPlanComplete,
   loadPlanProgress,
   markJourComplete,
+  reschedulePlanFrom,
+  startPlanCatchUp,
   progressCounts,
   resetPlanProgress,
   resumeStepIndex,
@@ -28,6 +31,14 @@ import {
   stagesFromReadingPlan,
 } from "../domain/planUiStages";
 import type { ReadingPlan } from "../domain/types";
+import { planStatus } from "../domain/planStatus";
+import {
+  evaluatePlanNudge,
+  loadNudgeHistory,
+  recordNudgeDecision,
+  type PlanNudgeKind,
+} from "../domain/planNudges";
+import { readingDay } from "../../../readingHabits";
 import { PlanDescription } from "./PlanDescription";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 
@@ -43,6 +54,12 @@ type PlanWorkspacePanelProps = {
 };
 
 type PlanScreen = "timeline" | "intro" | "dayNote";
+
+/** No máximo um cartão de plano por sessão (plano §4.3): o 1.º plano que o mostrou. */
+let sessionNudgePlanId: string | null = null;
+
+/** Leituras por dia durante o rattrapage « Répartir » (a do dia + 1). */
+const CATCH_UP_DAILY = 2;
 
 /** Scroll só na faixa — evita scrollIntoView a deslocar `.plan-yv-main`. */
 function scrollStripChildIntoView(
@@ -195,6 +212,40 @@ export function PlanWorkspacePanel({
   const stripScrollBehaviorRef = useRef<ScrollBehavior>("auto");
 
   const days = useMemo(() => planDaysFromReadingPlan(plan), [plan]);
+
+  /* ——— Estado do plano e cartão « Rattraper » / « Reprendre » ——— */
+  const today = readingDay(new Date());
+  const status = useMemo(
+    () => (progress ? planStatus(days.map((day) => day.jour), progress, today) : null),
+    [days, progress, today],
+  );
+  const [nudgeDecisionTick, setNudgeDecisionTick] = useState(0);
+  const nudge = useMemo(() => {
+    if (!status || !progress) return null;
+    if (sessionNudgePlanId && sessionNudgePlanId !== plan.id) return null;
+    return evaluatePlanNudge(plan.id, status, progress.cu?.lag ?? null, today, loadNudgeHistory());
+    // nudgeDecisionTick: relê o histórico depois de uma decisão
+  }, [plan.id, status, progress, today, nudgeDecisionTick]);
+  useEffect(() => {
+    if (nudge) sessionNudgePlanId = plan.id;
+  }, [nudge, plan.id]);
+  /* Em dia outra vez: o rattrapage termina sozinho. */
+  useEffect(() => {
+    if (progress?.cu && status && status.lag === 0) endPlanCatchUp(plan.id);
+  }, [plan.id, progress?.cu, status]);
+  const decideNudge = (kind: PlanNudgeKind, action: "resume" | "spread" | "dismiss") => {
+    if (!status) return;
+    if (action === "resume") reschedulePlanFrom(plan.id, status.doneThrough, today);
+    else if (action === "spread") startPlanCatchUp(plan.id, status.lag, today);
+    recordNudgeDecision(plan.id, kind, today);
+    setNudgeDecisionTick((n) => n + 1);
+  };
+  const catchUpToday = status?.catchingUp
+    ? Math.max(
+        0,
+        CATCH_UP_DAILY - Object.values(progress?.done ?? {}).filter((day) => day === today).length,
+      )
+    : null;
   const stages = useMemo(() => stagesFromReadingPlan(plan), [plan]);
   const scheduleTotal = days.length;
   /** Progresso global do plano (todas as etapas) — barra sob o título. */
@@ -547,6 +598,45 @@ export function PlanWorkspacePanel({
           </span>
         </div>
       ) : null}
+      {nudge ? (
+        <section className="plan-yv-nudge" role="status" aria-live="polite">
+          <p className="plan-yv-nudge-title">
+            {nudge.kind === "behind"
+              ? t("plan.nudge.behindTitle", { n: nudge.lag })
+              : t("plan.nudge.resumeTitle")}
+          </p>
+          <p className="plan-yv-nudge-lead">
+            {nudge.kind === "behind"
+              ? t("plan.nudge.behindLead", { jour: nudge.doneThrough + 1 })
+              : t("plan.nudge.resumeLead", { n: nudge.idleDays ?? 0, jour: nudge.doneThrough + 1 })}
+          </p>
+          <div className="plan-yv-nudge-actions">
+            <button
+              type="button"
+              className="plan-yv-nudge-btn is-primary"
+              onClick={() => decideNudge(nudge.kind, "resume")}
+            >
+              {t("plan.nudge.resume")}
+            </button>
+            {nudge.kind === "behind" ? (
+              <button
+                type="button"
+                className="plan-yv-nudge-btn"
+                onClick={() => decideNudge(nudge.kind, "spread")}
+              >
+                {t("plan.nudge.spread")}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="plan-yv-nudge-btn is-quiet"
+              onClick={() => decideNudge(nudge.kind, "dismiss")}
+            >
+              {t("plan.nudge.dismiss")}
+            </button>
+          </div>
+        </section>
+      ) : null}
       {days.length ? (
         <section
           className={`plan-yv-timeline${hasStages ? " has-stages" : ""}`}
@@ -705,6 +795,13 @@ export function PlanWorkspacePanel({
                 : null}
             </p>
           </div>
+          {catchUpToday !== null ? (
+            <p className="plan-yv-catchup">
+              {catchUpToday > 0
+                ? t("plan.catchUp.left", { n: catchUpToday })
+                : t("plan.catchUp.done")}
+            </p>
+          ) : null}
           {passageRefs.length > 0 || passageLabel ? (
             <PassageRefsList
               refs={

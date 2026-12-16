@@ -200,10 +200,14 @@ Gatilhos (só dentro do app — cartão no plano/leitor, sem push):
 | `streak_at_risk` | série ≥ 3, sem leitura hoje, ≥ 20h | Linha discreta no leitor | 1×/dia |
 | `ai_context_refresh` | resumo mudou | Invalida o perfil em cache | — |
 
-Regras gerais: avaliador puro `evaluateNudges(state, now, history)` → lista
-ordenada; **no máximo 1 cartão por sessão**; cada disparo/recusa grava em
-`biblos-nudges`; o recálculo grava `plan_rescheduled` e altera `startedAt`
-(Reprendre) ou um `shift` por dia (Répartir) — nunca apaga `done`.
+Regras gerais: avaliador puro `evaluatePlanNudge(plano, estado, …, histórico)`;
+**no máximo 1 cartão por sessão**; cada decisão grava em `biblos-plan-nudges`
+(local); « Reprendre ici » altera `startedAt` (dia puro), « Répartir » grava
+`cu` (+1 leitura/dia até ficar em dia; termina sozinho) — nunca apaga `done`.
+Sem nenhuma data de atividade (progresso antigo) o plano nunca é dado como
+pausado/abandonado. O evento `plan_rescheduled` só entra com F1b (tipos novos).
+Limite conhecido: um APK antigo, ao reescrever o progresso, troca a data de um
+dia por `1` e larga `seen`/`cu` (o progresso fica intacto) até ser atualizado.
 
 ### 4.4 Perfil para a IA (contexto do prompt)
 
@@ -229,7 +233,7 @@ estender com o mesmo contrato:
 | **F1a** ✅ | `events.ts` (catálogo tipado), `track()` (fila + lote em idle/ao esconder + dedupe 2 s), leitor tolerante | **Crítica** (formato sincronizado) | `src/activity/events.ts`, `activityLog.ts`, `App.tsx` | `test:reading-engagement` (dedupe, fila, tipos), `test:user-sync` §17 (tipo futuro não é apagado), boot |
 | **F1b** | Renomear para `objeto_ação` + migração dos 3 tipos antigos + journal 500 — **só após APK reconstruído e web publicada** | Crítica | `events.ts`, `activityLog.ts`, consumidores de `bible.read` | migração idempotente, `test:user-sync` (journal migrado nos 2 aparelhos) |
 | **F2** | Pilar 2+3: eventos de destaque/nota/partilha/estudo/versão/áudio/IA + contadores no dia | Alta | `shareVerse.ts`, `VerseStudyDrawer.tsx`, controlos de áudio, `studyGeneration.ts`, `readingHabits.ts` | dobra dos contadores, `combineDayHabits`, headless: cada gesto → 1 evento |
-| **F3** | Planos: `done` datado, `signals.ts` (estado), `evaluateNudges`, cartão « Rattraper » | **Crítica** (`planProgress` sincronizado) | `planProgress.ts`, `PlanWorkspacePanel.tsx`, `src/activity/nudges.ts` | atraso/abandono por tabela de casos (fusos, 4h, plano concluído), recálculo não apaga progresso, cooldown |
+| **F3** ✅ | Planos: `done` datado (valor da entrada `plano#dia` na sync; clientes antigos só leem a chave), `seen`, `cu`; `planStatus` (estado), `evaluatePlanNudge` + histórico local, cartão « Rattraper » / « Reprendre » com « Reprendre ici », « Répartir », « Plus tard »; dia de início local (era UTC) | **Crítica** (`planProgress` sincronizado) | `planProgress.ts`, `planCalendar.ts`, `planStatus.ts`, `planNudges.ts`, `PlanWorkspacePanel.tsx`, `syncedStores.ts` | `test:plan-status` (tabela de casos, 4h/fuso, cooldown, ações não apagam progresso), `test:user-sync` §18, headless claro/escuro |
 | **F4** | Perfil da IA estendido + servidor | Crítica (API) | `readerProfile.ts`, `habitSummary.ts`, `api/_lib/bible-study-core.mjs` | `test:bible-study-api` (linhas, tetos, rótulo de medição), relevância |
 | **F5** | Ritmo/pausas/profundidade no relógio | Média | `readingEngagement.ts`, `useChapterEngagement.ts` | relógio puro (wpm fora de faixa descartado), headless |
 

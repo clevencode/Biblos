@@ -1,6 +1,7 @@
 import type { ReadingPlan } from "./types";
 import type { PlanProgress } from "./planProgress";
 import { flattenPlanSteps } from "./planSteps";
+import { readingDay } from "../../../readingHabits";
 
 function dateKey(value: Date): string {
   const year = value.getFullYear();
@@ -9,19 +10,25 @@ function dateKey(value: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Hoje como dia de leitura (local, vira às 4h — como os hábitos). */
 function todayKey(): string {
-  return dateKey(new Date());
+  return readingDay(new Date());
 }
 
-function planStartDay(startedAt: string): string {
-  const iso = startedAt.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (iso) return iso[1]!;
+/**
+ * Dia de início do plano. Um dia puro (« Reprendre ici ») fica como está; um
+ * instante ISO é convertido para o dia de leitura LOCAL (antes: o prefixo do
+ * ISO, que é o dia UTC — às 20h no Haiti já era o dia seguinte).
+ */
+export function planStartDay(startedAt: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(startedAt)) return startedAt;
   const parsed = new Date(startedAt);
-  if (!Number.isNaN(parsed.getTime())) return dateKey(parsed);
+  if (!Number.isNaN(parsed.getTime())) return readingDay(parsed);
   return todayKey();
 }
 
-function shiftDay(startDate: string, offset: number): string {
+/** Dia AAAA-MM-DD deslocado de `offset` dias (calendário local). */
+export function shiftDay(startDate: string, offset: number): string {
   const start = new Date(`${startDate}T00:00:00`);
   start.setDate(start.getDate() + offset);
   return dateKey(start);

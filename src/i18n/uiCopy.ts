@@ -145,6 +145,15 @@ export type UiCopyKey =
   | "plan.stages"
   | "plan.days"
   | "plan.today"
+  | "plan.nudge.behindTitle"
+  | "plan.nudge.behindLead"
+  | "plan.nudge.resumeTitle"
+  | "plan.nudge.resumeLead"
+  | "plan.nudge.resume"
+  | "plan.nudge.spread"
+  | "plan.nudge.dismiss"
+  | "plan.catchUp.left"
+  | "plan.catchUp.done"
   | "plan.dayReading"
   | "plan.dayPassage"
   | "plan.empty"
@@ -671,6 +680,15 @@ const FR: Dict = {
   "plan.stages": "Étapes",
   "plan.days": "Jours",
   "plan.today": "Aujourd’hui",
+  "plan.nudge.behindTitle": "{n} jours à rattraper",
+  "plan.nudge.behindLead": "Rien de ce que vous avez lu n’est perdu. « Reprendre ici » repart du jour {jour} aujourd’hui ; « Répartir » ajoute une lecture par jour jusqu’à rattraper.",
+  "plan.nudge.resumeTitle": "Reprendre ce plan ?",
+  "plan.nudge.resumeLead": "Dernière lecture il y a {n} jours. « Reprendre ici » repart du jour {jour} aujourd’hui, sans rien perdre.",
+  "plan.nudge.resume": "Reprendre ici",
+  "plan.nudge.spread": "Répartir",
+  "plan.nudge.dismiss": "Plus tard",
+  "plan.catchUp.left": "Rattrapage : encore {n} lecture(s) aujourd’hui",
+  "plan.catchUp.done": "Rattrapage : objectif du jour atteint",
   "plan.dayReading": "Lecture du jour",
   "plan.dayPassage": "Passage du jour",
   "plan.empty": "Aucun plan disponible",
@@ -1229,6 +1247,15 @@ const HT: Dict = {
   "plan.stages": "Etap",
   "plan.days": "Jou",
   "plan.today": "Jodi a",
+  "plan.nudge.behindTitle": "{n} jou pou rattrape",
+  "plan.nudge.behindLead": "Anyen ou te li pa pèdi. « Reprann isit » rekòmanse nan jou {jour} jodi a ; « Repati » ajoute yon lekti chak jou jiskaske ou rattrape.",
+  "plan.nudge.resumeTitle": "Reprann plan sa a ?",
+  "plan.nudge.resumeLead": "Dènye lekti a gen {n} jou. « Reprann isit » rekòmanse nan jou {jour} jodi a, san pèdi anyen.",
+  "plan.nudge.resume": "Reprann isit",
+  "plan.nudge.spread": "Repati",
+  "plan.nudge.dismiss": "Pita",
+  "plan.catchUp.left": "Rattrapaj : ankò {n} lekti jodi a",
+  "plan.catchUp.done": "Rattrapaj : objektif jodi a fèt",
   "plan.dayReading": "Lekti jou a",
   "plan.dayPassage": "Pasaj jou a",
   "plan.empty": "Pa gen plan disponib",

@@ -354,6 +354,16 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   check("16f cada aparelho só reescreve a sua entrada", Object.keys(liveDevices).length === 1 && devA in liveDevices);
   stopUserDataSync();
 
+  /* ===== 18. planos: datas dos dias concluídos entre aparelhos ===== */
+  await useDevice("A");
+  markJourComplete("plan-d", 1);
+  await wait(1400);
+  const dated = doc("planProgress")?.entries?.["plan-d#1"];
+  check("18a dia concluído vai com a sua data", typeof dated === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dated), String(dated));
+  await useDevice("B");
+  check("18b B recebe a data e a última atividade", loadPlanProgress("plan-d")?.done?.[1] === dated && loadPlanProgress("plan-d")?.seen === dated);
+  stopUserDataSync();
+
   /* ===== 17. compatibilidade para a frente do journal (expand/contract) ===== */
   await useDevice("A");
   const future = { id: "evt-future", userId: UID, type: "verse_shared", at: new Date().toISOString(), meta: { u: "JHN.3.16" } };

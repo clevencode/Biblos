@@ -59,7 +59,7 @@ export const AREAS = [
   },
   { id: "ia", label: "IA (estudo, conversas, memória)", level: "Alta", tags: ["IA"], match: [/^src\/features\/ai-study\//, /^src\/components\/VerseStudyDrawer/] },
   { id: "cartoes", label: "Cartões de memorização", level: "Alta", tags: ["cartões"], match: [/^src\/features\/flashcards\//] },
-  { id: "planos", label: "Planos de leitura", level: "Alta", tags: [], match: [/^src\/features\/reading-plans\//] },
+  { id: "planos", label: "Planos de leitura", level: "Alta", tags: ["planos"], match: [/^src\/features\/reading-plans\//] },
   {
     id: "audio",
     label: "Áudio",
