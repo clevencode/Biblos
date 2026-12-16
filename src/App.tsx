@@ -271,13 +271,10 @@ function BiblosConsumerApp() {
   }, [tab]);
 
   useEffect(() => {
-    applyTheme(themePref);
-    const stop = watchSystemTheme(() => applyTheme(themePref));
-    return stop;
-  }, [themePref]);
-
-  useEffect(() => {
-    void syncNativeChrome(applyTheme(themePref));
+    const apply = () => void syncNativeChrome(applyTheme(themePref));
+    apply();
+    /* Com pref "system", a troca de tema do SO também atualiza as barras. */
+    return watchSystemTheme(apply);
   }, [themePref]);
 
   useEffect(() => {

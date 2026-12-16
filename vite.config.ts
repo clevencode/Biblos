@@ -126,8 +126,8 @@ export default defineConfig(({ mode }) => ({
             name: "Biblos",
             short_name: "Biblos",
             description: "Lecture biblique offline-first",
-            theme_color: "#0D1117",
-            background_color: "#0D1117",
+            theme_color: "#000000",
+            background_color: "#000000",
             display: "standalone",
             start_url: "/",
             icons: [
