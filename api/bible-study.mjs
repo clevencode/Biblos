@@ -306,6 +306,7 @@ export async function handleBibleStudy(req, res, options = {}) {
       questionChars: input.question.length,
       historyTurns: input.history.length,
       summary: Boolean(input.summary),
+      reading: Boolean(input.reading),
       intent: input.intent,
       /* Quantos itens de perfil foram usados (não o conteúdo). */
       profileItems: input.profile

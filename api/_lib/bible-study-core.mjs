@@ -565,6 +565,7 @@ export function parseStudyInput(body) {
     );
   }
   const profile = normalizeProfile(body.profile);
+  const reading = parseReading(body.reading);
   /* Tradução do texto enviado (ex. « 1998 Haïtienne »): só com o texto. */
   const version =
     text && typeof body.version === "string"
@@ -575,6 +576,7 @@ export function parseStudyInput(body) {
     ...(text ? { verseText: text } : {}),
     ...(version ? { version } : {}),
     ...(profile ? { profile } : {}),
+    ...(reading ? { reading } : {}),
   };
   if (typeof body.question !== "string") {
     throw new StudyInputError("Le champ « question » est requis.");
@@ -679,6 +681,68 @@ export function buildSummaryMessages({ history, summary }) {
   ];
 }
 
+/**
+ * Capítulo aberto no leitor no momento da pergunta (qualquer conversa).
+ * Contexto auxiliar: inválido ou ausente → ignorado, nunca recusa o pedido.
+ * @returns {{ reference: string, version?: string, visible?: string,
+ *   text?: string } | null}
+ */
+export function parseReading(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (typeof raw.reference !== "string") return null;
+  const reference = sanitizeText(raw.reference);
+  if (!reference || reference.length > LIMITS.referenceMax) return null;
+  const version =
+    typeof raw.version === "string" ? sanitizeText(raw.version).slice(0, LIMITS.versionMax) : "";
+  const visible =
+    typeof raw.visible === "string" && /^\d{1,3}(?:-\d{1,3})?$/.test(raw.visible.trim())
+      ? raw.visible.trim()
+      : "";
+  /* Delimitador « """ » reservado ao prompt: o texto não o pode fechar. */
+  const text =
+    visible && typeof raw.text === "string"
+      ? sanitizeText(raw.text).replace(/"{3,}/g, '"').slice(0, LIMITS.verseTextMax)
+      : "";
+  return {
+    reference,
+    ...(version ? { version } : {}),
+    ...(visible ? { visible } : {}),
+    ...(text ? { text } : {}),
+  };
+}
+
+/**
+ * Linha « lecture en cours »: o leitor pode dizer « ce chapitre », « ici »,
+ * « ce que je lis » em qualquer conversa. Contexto, não assunto.
+ */
+export function readingContext(reading, conversationReference) {
+  if (!reading) return null;
+  const where = `${reading.reference} (${reading.version || "Segond 21"})`;
+  const range = reading.visible
+    ? reading.visible.includes("-")
+      ? `versets ${reading.visible.replace("-", " à ")}`
+      : `verset ${reading.visible}`
+    : "";
+  /* O chat pode tapar o leitor: « affichés », não « vus ». */
+  const s = reading.visible?.includes("-") ? "s" : "";
+  const seen = range ? `, ${range} affiché${s} dans la Bible` : "";
+  const lines = [`Lecture en cours dans l’app au moment de cette question : ${where}${seen}.`];
+  if (reading.text) lines.push(`"""\n${reading.text}\n"""`);
+  lines.push(
+    "Si la question renvoie à « ce chapitre », « ici », « ce que je lis », « ma lecture » ou au texte ouvert sans autre précision, il s’agit de cette lecture. Sinon, ne la mentionne pas : c’est un contexte, pas le sujet.",
+  );
+  const sameChapter =
+    conversationReference === reading.reference ||
+    /^[.:,\s]/.test(conversationReference?.slice(reading.reference.length) ?? "") &&
+      conversationReference.startsWith(reading.reference);
+  if (conversationReference && !sameChapter) {
+    lines.push(
+      `La conversation porte sur ${conversationReference} : « ce verset » ou « ce passage » désigne d’abord celui-là.`,
+    );
+  }
+  return lines.join("\n");
+}
+
 /** Passagem como dado: com texto (aba Étude), só referência, ou nenhum. */
 function passageContext(reference, verseText, version) {
   if (reference && verseText) {
@@ -703,6 +767,7 @@ export function buildChatMessages({
   history = [],
   summary,
   profile,
+  reading,
   intent,
   lang,
 }) {
@@ -732,6 +797,9 @@ export function buildChatMessages({
     messages.push({ role: "assistant", content: turn.answer });
   }
   if (reader) messages.push({ role: "system", content: reader });
+  /* Muda a cada pergunta (o leitor avança): também logo antes dela. */
+  const now = readingContext(reading, reference);
+  if (now) messages.push({ role: "system", content: now });
   /* Pedido guiado: o modelo fixo substitui o rótulo mostrado no fio. */
   messages.push({
     role: "user",

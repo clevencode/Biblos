@@ -28,6 +28,7 @@ import { parseUsfmLocation, type ParsedPassage } from "../youversion/usfm";
 import {
   BIBLE_TEXT_VERSIONS,
   bibleVersionDef,
+  bibleVersionTitle,
   isBibleTextVersionId,
   readBibleTextVersionPref,
   type BibleTextVersionId,
@@ -103,6 +104,12 @@ import {
 import { ChapterHeader } from "./ChapterHeader";
 import { BibleBookSearchField } from "./BibleBookSearchField";
 import { estimateReadingMinutes, estimateReadingSeconds } from "../bible/readingTime";
+import {
+  formatVerseRange,
+  measureVisibleVerses,
+  readingText,
+  registerReadingProbe,
+} from "../bible/currentReading";
 import { useChapterEngagement } from "../hooks/useChapterEngagement";
 import { BibleAudioFloat } from "./BibleAudioFloat";
 import { useAudioTimeStore } from "../store/useAudioTimeStore";
@@ -2974,6 +2981,55 @@ export function BibleReaderView({
   const canPrev = Boolean(adjacentChapter(books, bookId, chapterId, -1));
   const canNext = Boolean(adjacentChapter(books, bookId, chapterId, 1));
   const bookTitle = resolveBookTitleActive(bookId);
+  /* Capítulo atual para a IA, em qualquer conversa: versículos visíveis medidos
+   * ao fim do scroll (o painel fica `hidden` com o chat aberto) e lidos pela
+   * sonda só no momento do pedido. */
+  const visibleVersesRef = useRef<{ usfm: string; from: number; to: number } | null>(null);
+  const readingProbeRef = useRef({ passage, textVersion, bookTitle, chapterId, active });
+  readingProbeRef.current = { passage, textVersion, bookTitle, chapterId, active };
+  useEffect(() => {
+    const usfm = passage?.verses?.length ? passage.id : null;
+    const root = passageScrollRef.current;
+    if (!usfm || !root || !active) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const measure = () => {
+      const range = measureVisibleVerses(passageScrollRef.current);
+      if (range) visibleVersesRef.current = { usfm, ...range };
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(measure, 150);
+    };
+    schedule();
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      root.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [passage, active]);
+  useEffect(
+    () =>
+      registerReadingProbe(() => {
+        const { passage: p, textVersion: v, bookTitle: book, chapterId: ch, active: on } =
+          readingProbeRef.current;
+        if (!p?.verses?.length || !p.id) return null;
+        const live = on ? measureVisibleVerses(passageScrollRef.current) : null;
+        const kept = visibleVersesRef.current;
+        const range = live ?? (kept && kept.usfm === p.id ? kept : null);
+        const reference = `${String(book || "").trim()} ${String(ch ?? "").trim()}`.trim();
+        if (!reference) return null;
+        return {
+          usfm: p.id,
+          reference,
+          version: bibleVersionTitle(v),
+          visible: formatVerseRange(range),
+          text: readingText(p.verses, range),
+        };
+      }),
+    [],
+  );
   /** Offline de navegador — não depende só da fonte do catálogo (evita salto de chrome). */
   const catalogOfflineHint = catalogOffline;
   const localBundledBible = useLocalBundledBible();

@@ -1131,5 +1131,27 @@ check(
   check("retirar / editar regista as chaves retiradas", store.getConversation("chat-hb")?.dropped?.join() === "h3");
 }
 
+/* Capítulo atual para a IA (qualquer conversa): faixa visível e texto. */
+{
+  const cr = await import("../src/bible/currentReading");
+  const rects = [1, 2, 3, 4, 5].map((n) => ({ number: n, top: (n - 1) * 100, bottom: n * 100 }));
+  const r = cr.visibleRange(rects, 150, 320);
+  check("faixa visível: versículos que cruzam a janela", r?.from === 2 && r?.to === 4, JSON.stringify(r));
+  check("faixa visível: janela fora do texto → nenhuma", cr.visibleRange(rects, 600, 700) === null);
+  check("faixa formatada", cr.formatVerseRange({ from: 4, to: 2 }) === "2-4" && cr.formatVerseRange({ from: 7, to: 7 }) === "7");
+  const verses = [1, 2, 3].map((n) => ({ number: n, text: `  texte  ${n} ` }));
+  check("texto numerado da faixa", cr.readingText(verses, { from: 2, to: 3 }) === "2 texte 2 3 texte 3");
+  check("texto com teto: corta no último versículo inteiro", cr.readingText(verses, { from: 1, to: 3 }, 22) === "1 texte 1 2 texte 2");
+  const long = cr.readingText([{ number: 1, text: "a".repeat(50) }], { from: 1, to: 1 }, 20)!;
+  check("um versículo longo: corte com reticências", long.length === 20 && long.endsWith("…"));
+  check("sem leitor → null", cr.currentReadingForAi() === null);
+  const off = cr.registerReadingProbe(() => ({ usfm: "JHN.4", reference: "Jean 4", version: "Segond 21" }));
+  check("sonda lida no pedido", cr.currentReadingForAi()?.reference === "Jean 4");
+  const other = cr.registerReadingProbe(() => { throw new Error("x"); });
+  off();
+  check("remoção alheia não apaga a sonda nova; erro → null", cr.currentReadingForAi() === null);
+  other();
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

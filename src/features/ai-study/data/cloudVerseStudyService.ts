@@ -34,6 +34,7 @@ import { readStudyStream } from "../domain/studyStream";
 import type { StudyRequestIntent } from "../domain/studyIntent";
 import { readUiLocaleFromPrefs } from "../../../i18n/uiLocale";
 import { NODE_MAX_MESSAGES, SUMMARY_MAX_CHARS, cleanSummary } from "../domain/contextNodes";
+import { currentReadingForAi } from "../../../bible/currentReading";
 
 /** Espelha LIMITS.verseTextMax do servidor: corta antes de enviar. */
 export const VERSE_TEXT_MAX = 1500;
@@ -97,6 +98,20 @@ function turnsBody(turns: readonly StudyTurn[], intent?: StudyRequestIntent) {
             ),
     };
   });
+}
+
+/** Corpo `reading`: capítulo atual do leitor (sem o USFM interno). */
+function readingBody(): { reading?: Record<string, unknown> } {
+  const now = currentReadingForAi();
+  if (!now) return {};
+  return {
+    reading: {
+      reference: now.reference,
+      version: now.version,
+      ...(now.visible ? { visible: now.visible } : {}),
+      ...(now.text ? { text: now.text } : {}),
+    },
+  };
 }
 
 /**
@@ -197,6 +212,9 @@ async function postStudy(
           ...(readAiPersonalization()
             ? { profile: buildReaderProfile(passage.versionId) }
             : {}),
+          /* Capítulo aberto no leitor agora, em qualquer conversa: a IA
+             resolve « ce chapitre », « ici », « ce que je lis ». */
+          ...readingBody(),
           ...conversationBody(question, window, intent),
         }),
         signal: controller.signal,
