@@ -1,11 +1,10 @@
 /**
  * Bible S21 hors ligne — assets embutidos (/bible/s21/…).
  * APK: leitura direta dos assets (sem seed IndexedDB).
- * Web: assets + fallback /api/youversion; Cache Storage via Workbox.
+ * Web: os mesmos assets (copiados para o build), em Cache Storage via Workbox.
  */
 
 import { Capacitor } from "@capacitor/core";
-import { apiUrl, readApiJson } from "./apiBase";
 import { buildS21BookList, fetchBundledBookJson } from "./bibleS21Canon";
 import { requestPersistentStorage } from "./offlineStorageGuard";
 import type {
@@ -151,7 +150,7 @@ function chapterLayoutsFromBook(book: S21BookJson): ChapterLayoutRow[] {
 const S21_BOOK_CACHE_MAX = 4;
 const s21BookCache = new Map<string, Promise<S21BookJson | null>>();
 
-/** Livro: assets embarcados → (web) API. Sem escrita IndexedDB. */
+/** Livro: assets embarcados (APK e web). Sem escrita IndexedDB. */
 export function resolveS21Book(usfm: string): Promise<S21BookJson | null> {
   const key = String(usfm || "")
     .trim()
@@ -166,7 +165,7 @@ export function resolveS21Book(usfm: string): Promise<S21BookJson | null> {
     s21BookCache.set(key, hit);
     return hit;
   }
-  const pending = loadS21Book(key)
+  const pending = fetchBundledBookJson(key)
     .catch(() => null)
     .then((book) => {
       if (!book && s21BookCache.get(key) === pending) s21BookCache.delete(key);
@@ -179,19 +178,6 @@ export function resolveS21Book(usfm: string): Promise<S21BookJson | null> {
     s21BookCache.delete(oldest);
   }
   return pending;
-}
-
-async function loadS21Book(key: string): Promise<S21BookJson | null> {
-  const bundled = await fetchBundledBookJson(key);
-  if (bundled) return bundled;
-
-  if (Capacitor.isNativePlatform()) return null;
-
-  try {
-    return validateS21BookPayload(key, await fetchBookPayload(key));
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -347,41 +333,6 @@ export async function offlineSearch(
     bookOrder: order,
     scope,
   });
-}
-
-async function fetchBookPayload(usfm: string): Promise<S21BookJson> {
-  const key = String(usfm || "")
-    .trim()
-    .toUpperCase()
-    .split(".")[0];
-  if (Capacitor.isNativePlatform()) {
-    const bundled = await fetchBundledBookJson(key);
-    if (bundled) return bundled;
-    throw new Error(`Livre introuvable dans le bundle (${key})`);
-  }
-  const qs = new URLSearchParams({ action: "book", usfm: key });
-  const res = await fetch(apiUrl(`/api/youversion?${qs.toString()}`));
-  const parsed = await readApiJson<{
-    ok?: boolean;
-    error?: string;
-    book?: S21BookJson;
-  }>(res);
-  const json = parsed.data;
-  if (!parsed.ok || !json?.ok || !json.book?.chapters) {
-    throw new Error(json?.error || `Échec téléchargement ${key}`);
-  }
-  return json.book;
-}
-
-export function validateS21BookPayload(usfm: string, book: S21BookJson | null | undefined): S21BookJson {
-  if (!book || !Array.isArray(book.chapters) || book.chapters.length === 0) {
-    throw new Error(`Données invalides: ${usfm}`);
-  }
-  const hasVerse = book.chapters.some(
-    (ch) => Array.isArray(ch.verses) && ch.verses.some((v) => String(v?.text || "").trim()),
-  );
-  if (!hasVerse) throw new Error(`Données invalides: ${usfm}`);
-  return book;
 }
 
 /**

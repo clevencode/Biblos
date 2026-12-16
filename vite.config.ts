@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { readFileSync } from "node:fs";
 import os from "node:os";
-import { notionFlashcardPlugin } from "./vite.notion.ts";
+import { devApiPlugin } from "./vite.devApi.ts";
 
 const pkg = JSON.parse(readFileSync("./package.json", "utf8")) as {
   version: string;
@@ -107,7 +107,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    notionFlashcardPlugin(mode),
+    devApiPlugin(mode),
     lanUrlHintPlugin(),
     // PWA / SW só na web — Capacitor usa assets nativos.
     isCapacitorBuild ? stubPwaRegisterPlugin() : null,

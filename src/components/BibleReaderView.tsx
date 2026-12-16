@@ -901,8 +901,6 @@ export function BibleReaderView({
     bible,
     setBible,
     isOffline: catalogOffline,
-    viewState: catalogViewState,
-    refreshCatalog,
   } = useBibleCatalog();
   const [textVersion, setTextVersion] = useState<BibleTextVersionId>(() => {
     const fromPrefs = prefs.textVersion;
@@ -1285,14 +1283,12 @@ export function BibleReaderView({
     () =>
       biblePickerChrome({
         textVersion,
-        catalog: catalogViewState,
         localCatalogLoading: localCatalogLoading === textVersion,
         localBooksReady: Boolean(localBooks[textVersion]?.length),
         passageInFlight: presentation.inFlight,
       }),
     [
       textVersion,
-      catalogViewState,
       localCatalogLoading,
       localBooks,
       presentation.inFlight,
@@ -2943,16 +2939,7 @@ export function BibleReaderView({
       return;
     }
 
-    let list = books;
-    if (!list.length) {
-      const hydrated = await refreshCatalog();
-      list = hydrated.books;
-      if (!list.length) {
-        setPassageUiError("Impossible de préparer le téléchargement.");
-        return;
-      }
-    }
-
+    const list = books;
     const ac = new AbortController();
     offlineAbortRef.current = ac;
     setOfflineBusy(true);
@@ -2969,7 +2956,6 @@ export function BibleReaderView({
       );
       setOfflineReady(true);
       clearVersionDownloadProgress("s21");
-      await refreshCatalog();
     } catch (err) {
       clearVersionDownloadProgress("s21");
       if ((err as Error)?.name !== "AbortError") {
@@ -3965,7 +3951,6 @@ export function BibleReaderView({
       lastPlaceByVersion: lastPlaceByVersionRef.current,
     });
     notifyUiLocale(next);
-    if (!isLocalVersion(next) && !catalogBooks.length) void refreshCatalog();
     return true;
   }
   switchTextVersionRef.current = switchTextVersion;

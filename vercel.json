@@ -2,9 +2,6 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/youversion.mjs": {
-      "includeFiles": "data/bible/s21/**"
-    },
     "api/bible-study.mjs": {
       "maxDuration": 60
     }

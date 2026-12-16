@@ -1,4 +1,4 @@
-import type { BibleSearchResponse, YouVersionBible } from "../youversion/client";
+import type { BibleSearchResponse, PassageResult, YouVersionBible } from "../youversion/client";
 import { fetchPassage, LSG_BIBLE_ID, searchVerses } from "../youversion/client";
 import { bibleVersionDef, type BibleTextVersionId } from "./bibleVersions";
 import { HT1998_BIBLE_META, ht1998Books, ht1998Passage } from "./ht1998";
@@ -26,30 +26,20 @@ export function localBooksForVersion(version: LocalVersionId) {
   return LOCAL[version].books();
 }
 
-export type VersionedPassageResult = Awaited<ReturnType<typeof fetchPassage>>;
-
 export async function fetchPassageForVersion(
   version: BibleTextVersionId,
   usfm: string,
-): Promise<VersionedPassageResult> {
+): Promise<PassageResult> {
   if (version === "s21") {
     return fetchPassage(usfm);
   }
   const { meta, passage } = LOCAL[version];
   const local = await passage(usfm);
   if (local.ok) {
-    return {
-      ok: true,
-      hasKey: true,
-      bibleId: meta.id,
-      bible: meta,
-      usingFallback: false,
-      passage: local.passage,
-    };
+    return { ok: true, bibleId: meta.id, bible: meta, passage: local.passage };
   }
   return {
     ok: false,
-    hasKey: true,
     bibleId: meta.id,
     bible: meta,
     error: local.error,
@@ -70,7 +60,7 @@ export async function searchVersesForVersion(
   }
   const bible = LOCAL[version].meta;
   if (!bibleVersionDef(version).searchable) {
-    return { ok: false, hasKey: true, bible, error: "Recherche indisponible pour cette version" };
+    return { ok: false, bible, error: "Recherche indisponible pour cette version" };
   }
   const { runLocalVerseSearch } = await import("./localVerseSearch");
   const local = await runLocalVerseSearch({
@@ -80,10 +70,9 @@ export async function searchVersesForVersion(
     bookFilter: options?.scope ? null : (options?.books ?? null),
     scope: options?.scope,
   });
-  if (!local.ok) return { ok: false, hasKey: true, bible, error: local.error };
+  if (!local.ok) return { ok: false, bible, error: local.error };
   return {
     ok: true,
-    hasKey: true,
     bible,
     q: local.q,
     total: local.total,

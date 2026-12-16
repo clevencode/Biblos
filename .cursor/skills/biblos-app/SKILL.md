@@ -2,7 +2,7 @@
 name: biblos-app
 description: >-
   Engineering guidance for the Biblos Bible study app (Vite React, Capacitor
-  Android, S21 offline, YouVersion, Firebase). Use when building or changing
+  Android, S21 offline, Firebase). Use when building or changing
   BiblosApp, Biblos, mobile APK, bible reader, offline S21, shell tabs Plan/Bible,
   or scripts bible:s21 / stage-bible-assets / mobile:sync.
 ---
@@ -38,7 +38,7 @@ Scripts úteis: `bible:s21`, `bible:study:export`, `bible:study:stage`, `icons:g
 | Leitor Bíblia | `src/components/`, `src/features/`, `src/bibleEngine.ts` |
 | S21 offline | `src/bibleOffline.ts`, `src/offlineStorageGuard.ts`, `data/bible/s21/` |
 | Ambiente/build | skill `pipeline` (validar Node/Java/Gradle antes de install/sync/APK) |
-| Canon / YouVersion | `src/youversion/`, `src/bibleS21Canon.ts` |
+| Canon S21, USFM, tipos de livro/passagem (nome histórico da pasta; sem API YouVersion) | `src/youversion/`, `src/bibleS21Canon.ts` |
 | Áudio no app | `src/bibleAudioControls.ts`, `src/bibleNativeAudio.ts`, `src/bibleChapterAudio*` |
 | API | `api/`, `src/apiBase.ts` |
 | Assets build | `scripts/stage-bible-assets.mjs`, `scripts/stage-study-assets.mjs` |
@@ -109,7 +109,7 @@ EOF
 ## Ao criar funcionalidade nova
 
 1. Localizar o feature folder / componente existente.
-2. Reutilizar `bibleEngine` / offline / YouVersion client em vez de parsers paralelos.
+2. Reutilizar `bibleEngine` / `bibleOffline` / `youversion/client` (só assets) em vez de parsers paralelos.
 3. Se precisar de novo dataset: script em `scripts/` + stage no build.
 4. Testar com os scripts `test:*` relevantes.
 5. Documentar caminhos de dados tocados (para não confundir com `agentask` / arquivo).

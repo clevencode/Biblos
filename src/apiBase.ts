@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 
-/** Origine de production (APIs Notion/sync Vercel) pour l’APK Capacitor bundlé. */
+/** Origine de production (funções Vercel `api/`) para o APK Capacitor. */
 export const PROD_ORIGIN = "https://biblos-2sj1.vercel.app";
 
 /**

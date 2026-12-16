@@ -31,7 +31,7 @@ export const SIGNALS = {
  * `tags`: etiquetas usadas em validated.md (`data · etiqueta · …`).
  */
 export const AREAS = [
-  { id: "servidor", label: "Servidor / API (IA, YouVersion)", level: "Crítica", tags: ["IA"], match: [/^api\//, /^vercel\.json$/] },
+  { id: "servidor", label: "Servidor / API (IA, áudio)", level: "Crítica", tags: ["IA"], match: [/^api\//, /^vercel\.json$/] },
   { id: "sync", label: "Sync / Firestore", level: "Crítica", tags: [], match: [/^src\/features\/user-sync\//, /^firestore\.rules$/] },
   { id: "auth", label: "Autenticação", level: "Crítica", tags: ["auth"], match: [/^src\/features\/(consumer|editorial)-auth\//, /^src\/lib\/firebase/] },
   {

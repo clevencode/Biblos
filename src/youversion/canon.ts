@@ -1,4 +1,4 @@
-/** Canon protestant S21 — aligné avec api/youversion.mjs */
+/** Canon protestant S21 — aligné avec data/bible/s21/manifest.json */
 
 export type BibleTestament = "at" | "nt";
 

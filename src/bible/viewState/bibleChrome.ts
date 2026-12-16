@@ -1,7 +1,5 @@
 import type { BibleTextVersionId } from "../bibleVersions";
-import type { CatalogViewState } from "./catalogViewState";
-
-/** Chrome livre/capítulo — alinhado au catalogue (seed IDB) et HT98. */
+/** Chrome livre/capítulo: S21 sempre pronto (canon estático); HT98/APOC esperam pelo catálogo local. */
 export type BiblePickerChrome = {
   catalogReady: boolean;
   catalogLoading: boolean;
@@ -12,20 +10,13 @@ export type BiblePickerChrome = {
 
 export function biblePickerChrome(input: {
   textVersion: BibleTextVersionId;
-  catalog: CatalogViewState;
   localCatalogLoading: boolean;
   localBooksReady: boolean;
   passageInFlight: boolean;
 }): BiblePickerChrome {
-  const s21Loading = input.catalog.status === "loading";
-  const s21Ready = input.catalog.status === "ready";
-
-  const catalogLoading =
-    input.textVersion !== "s21"
-      ? input.localCatalogLoading || !input.localBooksReady
-      : s21Loading;
-  const catalogReady =
-    input.textVersion !== "s21" ? input.localBooksReady && !input.localCatalogLoading : s21Ready;
+  const s21 = input.textVersion === "s21";
+  const catalogLoading = s21 ? false : input.localCatalogLoading || !input.localBooksReady;
+  const catalogReady = s21 ? true : input.localBooksReady && !input.localCatalogLoading;
 
   const chipsHydrating = catalogLoading || !catalogReady;
 

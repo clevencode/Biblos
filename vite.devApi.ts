@@ -1,13 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadEnv, type Plugin } from "vite";
-import { handleYouVersion } from "./api/youversion.mjs";
 import { handleBibleAudio } from "./api/bible-audio.mjs";
 
 /**
- * Dev/preview middleware for local Bible APIs (S21 + audio catalog + estudo IA).
- * Kept filename `vite.notion.ts` for import stability in vite.config.
+ * Middleware de dev/preview para as funções `api/` (catálogo de áudio, estudo IA).
+ * O texto bíblico vem dos assets estáticos — sem API.
  */
-export function notionFlashcardPlugin(mode: string): Plugin {
+export function devApiPlugin(mode: string): Plugin {
   /* Prefixo "" = lê também XAI_API_KEY de .env.local SÓ no servidor de dev
      (não entra no bundle: o cliente só vê variáveis VITE_). */
   const serverEnv = loadEnv(mode, process.cwd(), "");
@@ -19,9 +18,6 @@ export function notionFlashcardPlugin(mode: string): Plugin {
       ) => void;
     };
   }) => {
-    server.middlewares.use("/api/youversion", (req, res) => {
-      void handleYouVersion(req, res);
-    });
     server.middlewares.use("/api/bible-audio", (req, res) => {
       void handleBibleAudio(req, res);
     });

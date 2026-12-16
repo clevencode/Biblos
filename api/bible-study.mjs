@@ -8,7 +8,7 @@
  * streaming: JSON `{ ok: false, error }` com o código HTTP.
  * A chave `XAI_API_KEY` vive APENAS aqui (variável de ambiente
  * do servidor — Vercel → Settings → Environment Variables; em dev, `.env.local`
- * lida pelo middleware de vite.notion.ts). Nunca usar prefixo `VITE_`: tudo o
+ * lida pelo middleware de vite.devApi.ts). Nunca usar prefixo `VITE_`: tudo o
  * que começa por VITE_ entra no bundle do cliente.
  *
  * Acesso: SÓ ADMIN — ID token do Firebase com claim `admin` (verificado aqui,

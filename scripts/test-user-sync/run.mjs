@@ -36,7 +36,7 @@ try {
         },
       },
     ],
-    output: { file: outFile, format: "esm", codeSplitting: false },
+    output: { dir: outDir, format: "esm", entryFileNames: "test.mjs", chunkFileNames: "[name]-[hash].mjs" },
   });
   const run = spawnSync(process.execPath, [outFile], { stdio: "inherit" });
   process.exitCode = run.status ?? 1;

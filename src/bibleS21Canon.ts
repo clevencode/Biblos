@@ -1,5 +1,5 @@
 /**
- * Canon S21 (USFM ↔ OSIS) — alinhado com data/bible/s21/manifest.json e api/youversion.mjs.
+ * Canon S21 (USFM ↔ OSIS) — alinhado com data/bible/s21/manifest.json.
  */
 import manifest from "../data/bible/s21/manifest.json";
 import type { YouVersionBible, YouVersionBook } from "./youversion/client";

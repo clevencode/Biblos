@@ -13,9 +13,10 @@
 
 ## Retiré du dépôt
 
-- CMS Notion, plans, flashcards SRS, Firebase, onglets Accueil / Plan / Profil
-- APIs : `catalog`, `notifications`, `description-sync` (conservées : `youversion`, `bible-audio`)
+- CMS Notion, onglets Accueil / Profil
+- APIs : `catalog`, `notifications`, `description-sync`, `youversion` (le texte S21 vient des assets statiques `/bible/s21`, web et APK)
+- APIs actuelles : `bible-audio` (catalogue audio), `bible-study` (IA)
 
-## Entrée
+## Données
 
-`App.tsx` monte uniquement `BibleReaderView`. Données utilisateur : `localStorage` (marques, thème, historique).
+Données utilisateur : `localStorage`, synchronisées dans Firestore (`users/{uid}/…`) quand le compte est connecté. Jamais de textes bibliques dans le cloud.
