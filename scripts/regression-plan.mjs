@@ -132,6 +132,8 @@ const NOT_STEPS = new Set(["test:regression", "test:changed", "test:coverage"]);
  * em runtime (mudados → o teste corre).
  */
 export const STEP_OVERRIDES = {
+  /* Smoke test do arranque no browser: qualquer mudança no app ou no build. */
+  boot: { also: [/^src\//, /^index\.html$/, /^public\//, /^vite\.config\./, /^vite\.devApi\.ts$/] },
   "user-sync": { entry: "scripts/test-user-sync/test.ts", also: [/^scripts\/test-user-sync\//] },
   "version-switch": { data: [/^public\/bibles\//] },
   "dict-rebuild": { data: [/^public\/bibles\//, /^scripts\/fixtures\/dict-ocr\//] },

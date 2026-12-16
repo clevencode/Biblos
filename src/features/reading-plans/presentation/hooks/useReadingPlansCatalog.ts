@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FirestoreError } from "firebase/firestore";
-import { isReadingPlansFirebaseConfigured } from "../../data/firebaseConfig";
+import { isFirebaseConfigured } from "../../../../lib/firebase";
 import { loadPublishedPlansCache } from "../../data/readingPlansLocalCache";
 import {
   pullPublishedReadingPlans,
@@ -28,7 +28,7 @@ export type ReadingPlansCatalogState = {
 };
 
 function initialState(): Omit<ReadingPlansCatalogState, "retry"> {
-  if (!isReadingPlansFirebaseConfigured()) {
+  if (!isFirebaseConfigured()) {
     return {
       status: "unconfigured",
       plans: [],
@@ -95,7 +95,7 @@ export function useReadingPlansCatalog(enabled: boolean): ReadingPlansCatalogSta
 
   useEffect(() => {
     if (!enabled) return undefined;
-    if (!isReadingPlansFirebaseConfigured()) {
+    if (!isFirebaseConfigured()) {
       setState({
         status: "unconfigured",
         plans: [],

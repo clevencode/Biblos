@@ -4,10 +4,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { AppReadinessProvider } from "./context/AppReadinessContext";
 import { UiLocaleProvider } from "./i18n/UiLocaleContext";
-import {
-  bootReadingPlansFirestore,
-  isReadingPlansFirebaseConfigured,
-} from "./features/reading-plans";
+import { bootReadingPlansFirestore } from "./features/reading-plans";
+import { isFirebaseConfigured } from "./lib/firebase";
 import { ConsumerAuthProvider } from "./features/consumer-auth";
 import { ensureCleanSlate } from "./cleanSlate";
 import { UI_FONT_STACK } from "./typography/uiFont";
@@ -55,7 +53,7 @@ async function boot() {
   void requestPersistentStorage();
   void bootSwUpdateManager();
 
-  if (isReadingPlansFirebaseConfigured()) {
+  if (isFirebaseConfigured()) {
     /* Planos (Firestore, chunk à parte): depois do 1.º capítulo visível. */
     afterBootContent(() => void bootReadingPlansFirestore());
   }

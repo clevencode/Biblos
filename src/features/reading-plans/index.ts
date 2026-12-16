@@ -1,4 +1,4 @@
-import { isReadingPlansFirebaseConfigured } from "./data/firebaseConfig";
+import { isFirebaseConfigured } from "../../lib/firebase";
 
 export type { ReadingPlan, ReadingPlanEtape, ReadingPlanJour } from "./domain/types";
 export {
@@ -12,11 +12,10 @@ export {
 export { flattenPlanSteps } from "./domain/planSteps";
 export { PlanDiscoverPanel } from "./presentation/PlanDiscoverPanel";
 export { useReadingPlansCatalog } from "./presentation/hooks/useReadingPlansCatalog";
-export { isReadingPlansFirebaseConfigured };
 
 /** Boot — Firestore + pull opcional para aquecer mirror local offline. */
 export async function bootReadingPlansFirestore(): Promise<void> {
-  if (!isReadingPlansFirebaseConfigured()) return;
+  if (!isFirebaseConfigured()) return;
   const { warmupReadingPlansRepository, pullPublishedReadingPlans } = await import(
     "./data/readingPlansRepository"
   );

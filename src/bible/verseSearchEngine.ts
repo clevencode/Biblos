@@ -252,9 +252,6 @@ export function resolveCanonicalBookId(
   return "";
 }
 
-/** @deprecated Preferir normalizeSearchText */
-export const normalizeFrenchText = normalizeSearchText;
-
 export function tokenizeQuery(
   normText: string,
   profile: VerseSearchProfile,
@@ -267,16 +264,6 @@ export function tokenizeQuery(
   if (!applyStopWords || raw.length < 2) return raw;
   const filtered = raw.filter((t) => !profile.stopWords.has(t));
   return filtered.length > 0 ? filtered : raw;
-}
-
-/** @deprecated Preferir tokenizeQuery */
-export function tokenizeFrench(
-  normText: string,
-  applyStopWords: boolean,
-  profile?: VerseSearchProfile,
-): string[] {
-  const stop = profile?.stopWords ?? new Set<string>();
-  return tokenizeQuery(normText, { stopWords: stop, synonyms: {}, stemSuffixes: [] }, applyStopWords);
 }
 
 export function tokenAlternatives(

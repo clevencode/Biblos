@@ -15,7 +15,7 @@ import {
   normalizeReadingPlanDocument,
 } from "../domain/normalizeReadingPlan";
 import type { ReadingPlan, ReadingPlanFirestoreDoc } from "../domain/types";
-import { ensureFirestore, firestoreSdk, getFirebaseDb } from "./firestoreDb";
+import { ensureFirestore, firestoreSdk, getFirebaseDb } from "../../../lib/firebase";
 import { savePublishedPlansCache } from "./readingPlansLocalCache";
 
 export const READING_PLANS_COLLECTION = "reading_plans";

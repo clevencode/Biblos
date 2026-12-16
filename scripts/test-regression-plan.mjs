@@ -61,6 +61,17 @@ test("descoberta: exceções (entrada real da user-sync, dados lidos em runtime)
   assert.ok(steps[1].data.some((re) => re.test("data/bible/apocrypha/henoch.json")));
 });
 
+test("smoke test do arranque ligado a qualquer mudança no app ou no build", () => {
+  const { steps } = discoverSteps({ "test:boot": "node scripts/test-boot.mjs" });
+  const boot = steps[0];
+  const p = planChange({ files: ["src/components/Topbar.tsx", "src/index.css"], steps, reachOf: () => new Set() });
+  assert.deepEqual(p.steps.map((s) => s.name), ["boot"]);
+  for (const f of ["index.html", "public/bible/s21/books/Gen.json", "vite.config.ts", "src/main.tsx"]) {
+    assert.ok(boot.also.some((re) => re.test(f)), f);
+  }
+  assert.ok(!boot.also.some((re) => re.test("docs/x.md")));
+});
+
 test("órfãos: ficheiro de teste sem script é apanhado", () => {
   const { steps } = discoverSteps({ "test:a": "tsx scripts/test-a.ts", "test:user-sync": "node scripts/test-user-sync/run.mjs" });
   assert.deepEqual(

@@ -7,7 +7,7 @@ import { requireEditorialUser } from "../../editorial-auth/data/editorialFirebas
 import { canPersistReadingPlan } from "../domain/planSaveRules";
 import { slugifyPlanId } from "../domain/planSlug";
 import type { ReadingPlanEtape } from "../domain/types";
-import { ensureFirestore, firestoreSdk } from "./firestoreDb";
+import { ensureFirestore, firestoreSdk } from "../../../lib/firebase";
 import { READING_PLANS_COLLECTION } from "./readingPlansRepository";
 
 export type ReadingPlanWritePayload = {

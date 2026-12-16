@@ -169,9 +169,10 @@ manual — o teste em dispositivo continua do utilizador). Recolher sempre:
 | Escopo do rodapé do leitor (Partager / painel / overlays / retornos / skips) | `test:reader-bottom-scope` |
 | Navegação do leitor: voltar (Android / Escape / pill ‹), ✕ das jornadas e topo | `test:reader-nav` |
 | Última conta Google + modal de login automático | `test:last-account` |
+| **Arranque no browser** (logo sai com o 1.º conteúdo, capítulo visível, sem erros nem overflow a 360px claro/escuro, retoma o lugar, dados locais corrompidos) — corre em qualquer mudança em `src/`, `public/`, `index.html`, config do Vite | `test:boot` |
 | Portão em si (descoberta, áreas, criticidade, regras em jogo) | `test:regression-plan` |
 | **Tudo de uma vez** | `test:regression` |
 
-Áreas sem teste automático (arranque/splash, CSS/layout, nativo Android, reprodução de áudio,
+Áreas sem teste automático (CSS/layout fino, nativo Android, reprodução de áudio,
 scroll/performance): verificar pelo diff + `validated.md` e dizer ao utilizador
 exatamente o que testar manualmente.

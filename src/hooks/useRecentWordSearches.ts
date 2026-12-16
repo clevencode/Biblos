@@ -5,14 +5,6 @@ import { wordSearchSuggestions } from "../bible/wordSearchUi";
 export const RECENT_WORD_SEARCHES_KEY = "biblos_word_search_recents_v1";
 export const MAX_RECENT_WORD_SEARCHES = 5;
 
-/** @deprecated Preferir wordSearchSuggestions(versionId) */
-export const WORD_SEARCH_SUGGESTIONS = [
-  "amour",
-  "foi",
-  "grâce",
-  "Jean 3.16",
-] as const;
-
 function storageKey(versionId: BibleTextVersionId): string {
   return `${RECENT_WORD_SEARCHES_KEY}:${versionId}`;
 }

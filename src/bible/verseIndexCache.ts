@@ -141,11 +141,6 @@ export function invalidateVerseIndex(version?: BibleTextVersionId): void {
   warming.clear();
 }
 
-/** @deprecated Preferir invalidateVerseIndex("s21") */
-export function invalidateS21VerseIndex(): void {
-  invalidateVerseIndex("s21");
-}
-
 /**
  * Garante VerseSearchIndex em RAM (build a partir dos assets).
  */
@@ -184,12 +179,6 @@ export async function ensureVerseIndexVerses(
   return index.verses;
 }
 
-/** @deprecated Preferir ensureVerseIndex("s21", …) */
-export async function ensureS21VerseIndex(
-  bookOrder?: Map<string, number>,
-): Promise<VerseSearchIndex> {
-  return ensureVerseIndex("s21", bookOrder);
-}
 
 /**
  * Pré-aquece o índice da versão em idle (main ou via worker client).

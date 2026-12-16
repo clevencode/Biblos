@@ -1,7 +1,7 @@
 /**
  * Data — Firebase Auth (e-mail / senha) para CMS editorial.
  * Autorização real: custom claim `admin` (espelha firestore.rules).
- * Credenciais Firebase só via reading-plans/data/firebaseConfig (mesmo app).
+ * Credenciais Firebase só via `src/lib/firebase` (mesmo app).
  */
 
 import {

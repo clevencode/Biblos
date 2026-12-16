@@ -27,9 +27,3 @@ await engine.stepChapter("next");
 await engine.jumpTo(encodeUsfmId(1, 1, 1), { pushHistory: true });
 await engine.switchVersion("ht98"); // preserva anchor
 ```
-
-## Exemplo
-
-```bash
-npx tsx src/bible/navigation-flow/example.ts
-```

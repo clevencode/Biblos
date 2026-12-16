@@ -41,11 +41,6 @@ export function isFirebaseConfigured(): boolean {
   return readOptions() != null;
 }
 
-/** Alias — reading-plans / legado. */
-export function isReadingPlansFirebaseConfigured(): boolean {
-  return isFirebaseConfigured();
-}
-
 export function getFirebaseWebOptionsForInit(): FirebaseWebOptions | null {
   return readOptions();
 }

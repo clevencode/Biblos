@@ -16,9 +16,6 @@ export type SearchScopeFilter =
   | "dc"
   | "current_book";
 
-/** @deprecated Preferir SearchScopeFilter */
-export type SearchTestamentFilter = SearchScopeFilter;
-
 export type SearchSessionState = {
   query: string;
   scopeFilter: SearchScopeFilter;
@@ -285,7 +282,6 @@ export function usePersistentSearchSession(versionId: BibleTextVersionId) {
     [persist],
   );
 
-  const setTestamentFilter = setScopeFilter;
 
   const clearSearch = useCallback(() => {
     persist({
@@ -310,12 +306,10 @@ export function usePersistentSearchSession(versionId: BibleTextVersionId) {
     scopeFilter: state.scopeFilter,
     selectedBookIds: state.selectedBookIds,
     page: state.page,
-    testamentFilter: state.scopeFilter,
     setQuery,
     setScopeFilter,
     setSelectedBookIds,
     setPage,
-    setTestamentFilter,
     clearSearch,
     resetForVersion,
   };
