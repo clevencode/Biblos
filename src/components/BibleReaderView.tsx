@@ -102,7 +102,8 @@ import {
 } from "../youversion/audio";
 import { ChapterHeader } from "./ChapterHeader";
 import { BibleBookSearchField } from "./BibleBookSearchField";
-import { estimateReadingMinutes } from "../bible/readingTime";
+import { estimateReadingMinutes, estimateReadingSeconds } from "../bible/readingTime";
+import { useChapterEngagement } from "../hooks/useChapterEngagement";
 import { BibleAudioFloat } from "./BibleAudioFloat";
 import { useAudioTimeStore } from "../store/useAudioTimeStore";
 import {
@@ -1256,7 +1257,7 @@ export function BibleReaderView({
     },
   });
 
-  const readingMinutes = useMemo(() => {
+  const readingEstimate = useMemo(() => {
     const texts = passage?.verses?.length
       ? passage.verses.map((verse) => verse.text)
       : passage?.content
@@ -1265,8 +1266,12 @@ export function BibleReaderView({
     const languageCode =
       BIBLE_TEXT_VERSIONS.find((version) => version.id === textVersion)
         ?.languageCode ?? "fr";
-    return estimateReadingMinutes(texts, languageCode);
+    return {
+      minutes: estimateReadingMinutes(texts, languageCode),
+      seconds: estimateReadingSeconds(texts, languageCode),
+    };
   }, [passage?.verses, passage?.content, textVersion]);
+  const readingMinutes = readingEstimate.minutes;
 
   const pickerChrome = useMemo(
     () =>
@@ -1376,6 +1381,16 @@ export function BibleReaderView({
   const statusId = useId();
   const highlightRef = useRef<HTMLElement | null>(null);
   const passageScrollRef = useRef<HTMLElement | null>(null);
+  /** « Aberto » ≠ « lido »: só o tempo ativo real promove a abertura a leitura. */
+  useChapterEngagement({
+    usfm: passage?.verses?.length ? passage.id : null,
+    versionId: textVersion,
+    estimatedMs: readingEstimate.seconds == null ? null : readingEstimate.seconds * 1000,
+    scrollRoot: passageScrollRef,
+    active,
+    listening:
+      audioPlaying && !!passage?.id && audioActiveUsfm?.toUpperCase() === passage.id.toUpperCase(),
+  });
 
   const {
     bookHero,

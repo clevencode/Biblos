@@ -1,6 +1,12 @@
 /**
  * Memória dos hábitos de leitura — um registo por dia (hora local do aparelho):
- * leituras, capítulos distintos por livro e período do dia. O journal de
+ * leituras, capítulos distintos por livro, período do dia e minutos ativos.
+ *
+ * Autenticidade (ver `bible/readingEngagement`): conta só capítulos LIDOS
+ * (tempo ativo + fim do capítulo), não abertos. Aberturas novas nascem com
+ * `read: false` e só contam quando qualificadas. Eventos de antes da medição
+ * (sem o campo `read`) continuam a contar como antes, e o dia fica sem `q`
+ * — o resumo diz à IA desde quando as contagens são medidas. O journal de
  * atividade guarda só os últimos MAX_EVENTS eventos; este resumo diário fica
  * para sempre (é pequeno) e dá à IA o retrato de longo prazo do leitor.
  *
@@ -22,7 +28,7 @@ export const DAY_SLOTS = ["morning", "afternoon", "evening", "night"] as const;
 export type DaySlot = (typeof DAY_SLOTS)[number];
 
 export type DayHabit = {
-  /** Leituras registadas no dia (capítulos abertos, releituras incluídas). */
+  /** Leituras do dia (capítulos lidos, releituras incluídas; antes da medição: abertos). */
   n: number;
   /** Livro (USFM) → capítulos distintos lidos no dia. */
   b: Record<string, number[]>;
@@ -30,6 +36,10 @@ export type DayHabit = {
   s: [number, number, number, number];
   /** Última atualização (ISO) — a sync usa-a para a fusão. */
   at: string;
+  /** Minutos de leitura ativa medidos no dia. */
+  m?: number;
+  /** 1 = dia medido (leitura qualificada); ausente = contagem antiga de aberturas. */
+  q?: 1;
 };
 
 /** Chave do dia: AAAA-MM-DD. */
@@ -113,7 +123,16 @@ function writeStore(store: HabitStore) {
 function dayFromEvents(events: readonly ReadEvent[], at: string): DayHabit {
   const books: Record<string, Set<number>> = {};
   const slots: DayHabit["s"] = [0, 0, 0, 0];
+  let activeSec = 0;
+  let measured = false;
   for (const event of events) {
+    if (typeof event.meta?.read === "boolean") {
+      measured = true;
+      activeSec += Math.max(0, Number(event.meta.activeSec) || 0);
+    }
+  }
+  const reads = events.filter(countsAsRead);
+  for (const event of reads) {
     const book = String(event.meta?.bookId ?? "").toUpperCase();
     const chapter = Number.parseInt(String(event.meta?.chapterId ?? ""), 10);
     if (book && Number.isFinite(chapter) && chapter > 0) {
@@ -122,7 +141,7 @@ function dayFromEvents(events: readonly ReadEvent[], at: string): DayHabit {
     slots[slotOfHour(new Date(event.at).getHours())] += 1;
   }
   return {
-    n: events.length,
+    n: reads.length,
     b: Object.fromEntries(
       Object.entries(books).map(([book, set]) => [
         book,
@@ -131,7 +150,13 @@ function dayFromEvents(events: readonly ReadEvent[], at: string): DayHabit {
     ),
     s: slots,
     at,
+    ...(measured ? { m: Math.round(activeSec / 60), q: 1 as const } : {}),
   };
+}
+
+/** Lido: qualificado (`read: true`) ou anterior à medição (sem `read`). */
+function countsAsRead(event: ReadEvent): boolean {
+  return event.meta?.read !== false;
 }
 
 /**
@@ -158,8 +183,12 @@ export function foldReadingHabits(
   const store = readStore();
   let changed = false;
   for (const [day, list] of byDay) {
-    if ((store[day]?.n ?? 0) >= list.length) continue;
-    store[day] = dayFromEvents(list, now.toISOString());
+    const next = dayFromEvents(list, now.toISOString());
+    const prev = store[day];
+    /* Nunca diminuir: dias que saíram do journal ou eventos apagados. */
+    const grows = !prev || next.n > prev.n || (next.n === prev.n && (next.m ?? 0) > (prev.m ?? 0));
+    if (!grows || next.n === 0) continue;
+    store[day] = next;
     changed = true;
   }
   if (changed) writeStore(store);

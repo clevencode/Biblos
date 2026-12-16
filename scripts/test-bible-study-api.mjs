@@ -280,6 +280,20 @@ check("perfil completo: data, preferências, hábitos e estatísticas limpas", (
   assert.equal(normalizeProfile({ habits: { since: "x", lastDay: "2026-01-01", daysActive: 3 } }), null);
 });
 
+check("hábitos: a IA sabe o que os números medem (lido ≠ aberto)", () => {
+  const base = {
+    today: "2026-12-14",
+    habits: { since: "2025-01-03", lastDay: "2026-12-13", daysActive: 10, chaptersRead: 30, distinctChapters: 20, last30: { days: 5, chapters: 12, minutes: 95 }, activeMinutes: 140 },
+  };
+  const measured = profileContext(normalizeProfile({ ...base, habits: { ...base.habits, measuredSince: "2026-12-01" } }));
+  assert.match(measured, /12 chapitres, 95 min de lecture active/);
+  assert.match(measured, /Mesure : un chapitre compte comme lu seulement après une lecture réelle .* depuis le 2026-12-01 \(140 min/);
+  assert.match(measured, /ne pas les présenter comme lus/);
+  const legacy = profileContext(normalizeProfile({ ...base, habits: { ...base.habits, measuredSince: "ontem" } }));
+  assert.doesNotMatch(legacy, /min de lecture active/);
+  assert.match(legacy, /Mesure : chiffres = chapitres ouverts/);
+});
+
 check("memória da IA: notas no contexto com id; regras só com perfil", () => {
   const profile = normalizeProfile({
     today: "2026-12-14",

@@ -106,10 +106,11 @@ function topCounts(counts: Map<string, number>, max: number) {
 
 type ReadingEvent = { bookId: string; chapterId: string; at: string };
 
+/** Leituras para a IA: só capítulos lidos (aberturas não qualificadas ficam de fora). */
 function readingEvents(): ReadingEvent[] {
   return listBibleReadingHistory().flatMap((event) => {
-    const meta = (event.meta ?? {}) as { bookId?: string; chapterId?: string };
-    return meta.bookId && meta.chapterId
+    const meta = (event.meta ?? {}) as { bookId?: string; chapterId?: string; read?: boolean };
+    return meta.bookId && meta.chapterId && meta.read !== false
       ? [{ bookId: meta.bookId, chapterId: meta.chapterId, at: event.at }]
       : [];
   });

@@ -179,7 +179,10 @@ function normalizeHabits(raw) {
     last30: {
       days: Math.min(31, count(raw.last30?.days)),
       chapters: count(raw.last30?.chapters),
+      minutes: count(raw.last30?.minutes),
     },
+    activeMinutes: count(raw.activeMinutes),
+    measuredSince: /^\d{4}-\d{2}-\d{2}$/.test(raw.measuredSince ?? "") ? raw.measuredSince : null,
     timeOfDay: list(raw.timeOfDay, 4, share),
     weekdays: list(raw.weekdays, 7, share),
     testaments: list(raw.testaments, 2, share),
@@ -213,8 +216,14 @@ function habitLines(h) {
   const lines = [
     `Lecture depuis le ${h.since} : ${h.chaptersRead} chapitres lus en ${h.daysActive} jours de lecture (${h.perActiveDay} par jour de lecture) ; dernier jour de lecture ${h.lastDay}`,
     `Couverture : ${h.distinctChapters} chapitres différents (${h.biblePercent} % de la Bible)`,
-    `Régularité : série actuelle ${h.streakCurrent} jour(s), plus longue série ${h.streakLongest} jour(s) ; 30 derniers jours : ${h.last30.days} jours, ${h.last30.chapters} chapitres`,
+    `Régularité : série actuelle ${h.streakCurrent} jour(s), plus longue série ${h.streakLongest} jour(s) ; 30 derniers jours : ${h.last30.days} jours, ${h.last30.chapters} chapitres${h.measuredSince ? `, ${h.last30.minutes} min de lecture active` : ""}`,
   ];
+  /* Autenticidade: a IA sabe o que as contagens medem e desde quando. */
+  lines.push(
+    h.measuredSince
+      ? `Mesure : un chapitre compte comme lu seulement après une lecture réelle (temps actif à l’écran ou écoute, et fin du chapitre) depuis le ${h.measuredSince} (${h.activeMinutes} min de lecture active mesurées) ; avant cette date, les chiffres comptent des chapitres ouverts — ne pas les présenter comme lus`
+      : "Mesure : chiffres = chapitres ouverts (lecture réelle pas encore mesurée) — ne pas affirmer qu’ils ont été lus en entier",
+  );
   const shares = (rows) => rows.map((r) => `${r.label} ${r.share} %`).join(", ");
   if (h.timeOfDay.length) lines.push(`Moment de lecture : ${shares(h.timeOfDay)}`);
   if (h.weekdays.length) lines.push(`Jours les plus lus : ${shares(h.weekdays)}`);

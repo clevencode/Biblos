@@ -27,6 +27,18 @@ export function countWords(text: string): number {
   return text ? (text.match(WORD_RE)?.length ?? 0) : 0;
 }
 
+/** Segundos estimados de leitura silenciosa, ou `null` sem texto. */
+export function estimateReadingSeconds(
+  texts: readonly string[],
+  languageCode = "fr",
+): number | null {
+  let words = 0;
+  for (const text of texts) words += countWords(text);
+  if (words === 0) return null;
+  const wpm = WORDS_PER_MINUTE[languageCode] ?? DEFAULT_WORDS_PER_MINUTE;
+  return Math.round((words / wpm) * 60);
+}
+
 /** Minutos estimados (inteiro ≥ 1), ou `null` sem texto. */
 export function estimateReadingMinutes(
   texts: readonly string[],

@@ -230,9 +230,56 @@ export function recordBibleRead(input: {
       language: String(input.language || "").trim() || null,
       versionBadge: String(input.versionBadge || "").trim() || null,
       localizedBookName: localizedBookName || null,
+      /* Aberto ≠ lido: só `recordReadingEngagement` o promove a lido. */
+      read: false,
+      activeSec: 0,
     },
     uid,
   );
+}
+
+/** Janela em que um envolvimento ainda pertence à abertura registada. */
+const ENGAGEMENT_WINDOW_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Envolvimento real com o capítulo aberto (ver `bible/readingEngagement`):
+ * atualiza a abertura mais recente desse capítulo/versão — tempo ativo
+ * (nunca diminui) e, uma vez qualificada, `read: true` (nunca volta atrás).
+ * @returns true se o evento mudou.
+ */
+export function recordReadingEngagement(input: {
+  usfm: string;
+  versionId: string;
+  activeSec: number;
+  read: boolean;
+  via: "read" | "listen";
+  userId?: string;
+}): boolean {
+  if (!ACTIVITY_TRACKING_ENABLED) return false;
+  const usfm = String(input.usfm || "").trim().toUpperCase();
+  const versionId = String(input.versionId || "s21").trim() || "s21";
+  if (!usfm) return false;
+  const aliases = activityUserIdAliases(input.userId);
+  const store = readStore();
+  const now = Date.now();
+  const index = store.events.findIndex(
+    (event) =>
+      event.type === "bible.read" &&
+      aliases.has(event.userId) &&
+      String(event.meta?.usfm ?? "").toUpperCase() === usfm &&
+      String(event.meta?.versionId || "s21") === versionId &&
+      now - new Date(event.at).getTime() < ENGAGEMENT_WINDOW_MS,
+  );
+  if (index < 0) return false;
+  const event = store.events[index]!;
+  const meta = event.meta ?? {};
+  const activeSec = Math.max(Number(meta.activeSec) || 0, Math.round(Math.max(0, input.activeSec)));
+  const read = meta.read === true || input.read;
+  const via = read && meta.read !== true ? input.via : (meta.via as string | undefined) ?? input.via;
+  if (activeSec === meta.activeSec && read === meta.read && via === meta.via) return false;
+  store.events[index] = { ...event, meta: { ...meta, activeSec, read, via } };
+  writeStore(store);
+  return true;
 }
 
 export function formatActivityWhen(iso: string, localeTag = "fr-FR"): string {

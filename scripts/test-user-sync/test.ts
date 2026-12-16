@@ -14,6 +14,7 @@ import { saveVerseNote, loadVerseNote } from "../../src/bible/verseNotes";
 import { saveDayNoteLocal, loadDayNote } from "../../src/features/reading-plans/domain/planDayNote";
 import {
   recordBibleRead,
+  recordReadingEngagement,
   listBibleReadingHistory,
   removeActivityById,
 } from "../../src/activityLog";
@@ -239,13 +240,15 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   await startUserDataSync(UID);
   await wait(30);
   recordBibleRead({ bookId: "PSA", chapterId: "23", versionId: "s21", userId: UID });
+  /* Aberto ≠ lido: o dia só existe depois de uma leitura real. */
+  recordReadingEngagement({ usfm: "PSA.23", versionId: "s21", activeSec: 90, read: true, via: "read", userId: UID });
   applyMemoryTags({ remember: ["Lit les Psaumes le matin."], forget: [] });
   await wait(1400);
   const habitDays = Object.keys(doc("readingHabits")?.entries ?? {});
   check("13a hábitos do dia no Firestore", habitDays.length === 1);
   check("13b nota da IA no Firestore", Object.keys(doc("aiMemory")?.entries ?? {}).length === 1);
   await useDevice("B");
-  check("13c B recebe os hábitos", readReadingHabits()[habitDays[0]!]?.b.PSA?.join() === "23");
+  check("13c B recebe os hábitos (capítulo lido e minutos ativos)", readReadingHabits()[habitDays[0]!]?.b.PSA?.join() === "23" && readReadingHabits()[habitDays[0]!]?.m === 2);
   check("13d B recebe a nota da IA", listMemoryNotes()[0]?.text === "Lit les Psaumes le matin.");
   deleteMemoryNote(listMemoryNotes()[0]!.id);
   await wait(1400);

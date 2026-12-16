@@ -19,7 +19,7 @@ export type ReadingHabits = {
   since: string;
   lastDay: string;
   daysActive: number;
-  /** Leituras (capítulos abertos, releituras incluídas). */
+  /** Leituras (capítulos lidos de verdade, releituras incluídas; antes de `measuredSince`: abertos). */
   chaptersRead: number;
   /** Capítulos diferentes lidos ao todo e % da Bíblia (1189 capítulos). */
   distinctChapters: number;
@@ -27,7 +27,11 @@ export type ReadingHabits = {
   perActiveDay: number;
   streakCurrent: number;
   streakLongest: number;
-  last30: { days: number; chapters: number };
+  last30: { days: number; chapters: number; minutes: number };
+  /** Minutos de leitura ativa medidos (só dias medidos). */
+  activeMinutes: number;
+  /** 1.º dia com leitura medida (tempo ativo + fim do capítulo); null = nenhum. */
+  measuredSince: string | null;
   timeOfDay: Share[];
   weekdays: Share[];
   testaments: Share[];
@@ -79,6 +83,9 @@ export function summarizeHabits(
   let chaptersRead = 0;
   let last30Days = 0;
   let last30Chapters = 0;
+  let last30Minutes = 0;
+  let activeMinutes = 0;
+  let measuredSince: string | null = null;
   const slots = [0, 0, 0, 0];
   const weekdays = [0, 0, 0, 0, 0, 0, 0];
   const testaments = [0, 0];
@@ -90,9 +97,13 @@ export function summarizeHabits(
   for (const day of days) {
     const record = store[day]!;
     chaptersRead += record.n;
+    const minutes = record.q ? Math.max(0, Number(record.m) || 0) : 0;
+    if (record.q && !measuredSince) measuredSince = day;
+    activeMinutes += minutes;
     if (todayN - dayNumber(day) < 30) {
       last30Days += 1;
       last30Chapters += record.n;
+      last30Minutes += minutes;
     }
     record.s.forEach((count, i) => (slots[i]! += count));
     weekdays[new Date(`${day}T12:00:00Z`).getUTCDay()]! += record.n;
@@ -157,7 +168,9 @@ export function summarizeHabits(
     perActiveDay: Math.round((chaptersRead / days.length) * 10) / 10,
     streakCurrent: current,
     streakLongest: longest,
-    last30: { days: last30Days, chapters: last30Chapters },
+    last30: { days: last30Days, chapters: last30Chapters, minutes: last30Minutes },
+    activeMinutes,
+    measuredSince,
     timeOfDay: shares(slots, SLOT_LABELS),
     weekdays: shares(weekdays, WEEKDAY_LABELS).slice(0, 3),
     testaments: shares(testaments, ["Ancien Testament", "Nouveau Testament"]),
