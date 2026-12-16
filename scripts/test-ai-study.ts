@@ -672,6 +672,29 @@ check(
       vt.formatElapsed(7.9) === "0:07" &&
       vt.formatElapsed(65) === "1:05",
   );
+
+  /* Painel « Voix »: preferências guardadas e lista de vozes. */
+  const vp = await import("../src/features/ai-study/domain/voicePrefs");
+  check(
+    "voz: preferências guardadas lidas com tolerância (lixo → por omissão)",
+    JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: " Rex ", autoplay: true })) === JSON.stringify({ voice: "rex", autoplay: true }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: "../x", autoplay: "yes" })) === JSON.stringify({ voice: null, autoplay: false }),
+  );
+  check(
+    "voz: sem escolha → « eve » (a do servidor); nome com maiúscula",
+    vp.selectedVoice({ voice: null, autoplay: false }) === "eve" &&
+      vp.selectedVoice({ voice: "ara", autoplay: true }) === "ara" &&
+      vp.voiceName("eve") === "Eve",
+  );
+  const offline = vp.voiceOptions(null, "eve");
+  const liveList = vp.voiceOptions([{ id: "rex", name: "Rex" }, { id: "ara", name: "Ara" }], "custom1");
+  check(
+    "voz: lista ao vivo (por nome) ou a reserva documentada; a escolhida nunca desaparece",
+    offline.length === vp.FALLBACK_VOICE_IDS.length &&
+      offline.some((v) => v.id === "eve" && v.name === "Eve") &&
+      liveList.map((v) => v.id).join(",") === "ara,custom1,rex",
+  );
   store.deleteConversation("chat-net");
 }
 

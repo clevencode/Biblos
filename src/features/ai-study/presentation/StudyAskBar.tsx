@@ -41,6 +41,7 @@ import {
   type VoiceLanguage,
 } from "../domain/voiceText";
 import { useDictation } from "./useDictation";
+import { stopAnswerSpeech } from "./answerSpeech";
 
 type Props = {
   /** `editOf` = troca a substituir (pergunta modificada). */
@@ -297,7 +298,11 @@ export function StudyAskBar({
               aria-label={t("voice.dictate")}
               title={t("voice.dictate")}
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => void dictation.start()}
+              onClick={() => {
+                /* Ditar enquanto uma resposta é lida: o microfone ouviria a voz. */
+                stopAnswerSpeech();
+                void dictation.start();
+              }}
             >
               <YvIcon name="mic" />
             </button>

@@ -11,6 +11,8 @@ import {
   type VoiceErrorCode,
 } from "../data/voiceService";
 import { speechText, type VoiceLanguage } from "../domain/voiceText";
+import { selectedVoice } from "../domain/voicePrefs";
+import { readVoicePrefs } from "../data/voiceSettings";
 
 export type SpeechPhase = "idle" | "loading" | "playing" | "paused" | "error";
 
@@ -66,6 +68,34 @@ function remember(key: string, url: string) {
   }
 }
 
+/** Chave de uma resposta no leitor (botão « Écouter » e leitura automática). */
+export function answerSpeechKey(
+  anchors: string | undefined,
+  exchangeId: number,
+  answer: string,
+): string {
+  return `${anchors ?? "study"}:${exchangeId}:${answer.length}`;
+}
+
+/** Som vazio (WAV de 0 amostras): desbloqueia o leitor dentro de um gesto. */
+const SILENCE =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+
+/**
+ * Leitura automática: no toque de enviar, o leitor é « desbloqueado » (iOS e
+ * alguns Android só deixam tocar áudio começado num gesto), para a resposta
+ * poder tocar sozinha quando acabar de ser escrita.
+ */
+export function primeAnswerSpeech(): void {
+  if (state.key) return;
+  const el = player();
+  el.src = SILENCE;
+  void el
+    .play()
+    .then(() => el.pause())
+    .catch(() => {});
+}
+
 /** Pára a leitura (e o pedido em curso). */
 export function stopAnswerSpeech(): void {
   pending?.abort();
@@ -80,36 +110,62 @@ export function stopAnswerSpeech(): void {
 
 /**
  * Botão « Écouter » de uma resposta: lê / pausa / retoma; noutra resposta,
- * pára a atual e começa esta.
+ * pára a atual e começa esta. `voice` omitida = a das preferências.
  */
 export async function toggleAnswerSpeech(
   key: string,
   answer: string,
   language: VoiceLanguage,
+  voice: string = selectedVoice(readVoicePrefs()),
 ): Promise<void> {
   if (state.key === key) {
     if (state.phase === "playing") return void audio?.pause();
     if (state.phase === "paused") return void audio?.play().catch(() => {});
     if (state.phase === "loading") return stopAnswerSpeech();
   }
+  return startSpeech(key, answer, language, voice);
+}
+
+/**
+ * Leitura automática de uma resposta acabada: começa (ou não faz nada se
+ * já estiver a ler esta). Nunca pausa.
+ */
+export function playAnswerSpeech(
+  key: string,
+  answer: string,
+  language: VoiceLanguage,
+): Promise<void> {
+  if (state.key === key && state.phase !== "error") return Promise.resolve();
+  return startSpeech(key, answer, language, selectedVoice(readVoicePrefs()));
+}
+
+async function startSpeech(
+  key: string,
+  answer: string,
+  language: VoiceLanguage,
+  voice: string,
+): Promise<void> {
   stopAnswerSpeech();
   const el = player();
   /* Desbloqueio no gesto (iOS/Android): o play depois do fetch é permitido. */
   set({ key, phase: "loading", error: null });
   try {
-    let url = cache.get(key);
+    /* Mesma resposta noutra voz é outro áudio. */
+    const cacheKey = `${key}|${voice}`;
+    let url = cache.get(cacheKey);
     if (!url) {
       const controller = new AbortController();
       pending = controller;
       const blob = await synthesize(
         speechText(answer),
         language,
+        voice,
         controller.signal,
       );
       if (pending !== controller) return;
       pending = null;
       url = URL.createObjectURL(blob);
-      remember(key, url);
+      remember(cacheKey, url);
     }
     if (state.key !== key) return;
     el.src = url;
@@ -117,6 +173,12 @@ export async function toggleAnswerSpeech(
   } catch (err) {
     if (state.key !== key) return;
     if (err instanceof DOMException && err.name === "AbortError") return;
+    /* Leitura automática bloqueada pelo sistema (sem gesto): sem erro, o
+       botão « Écouter » continua lá. */
+    if (err instanceof DOMException && err.name === "NotAllowedError") {
+      set({ key: null, phase: "idle", error: null });
+      return;
+    }
     set({
       key,
       phase: "error",

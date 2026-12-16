@@ -1,9 +1,11 @@
 /**
  * Voz da IA: chama SÓ o nosso endpoint POST /api/voice (a chave xAI fica no
- * servidor). `transcribe` = gravação → texto; `synthesize` = texto → mp3.
+ * servidor). `transcribe` = gravação → texto; `synthesize` = texto → mp3 na
+ * voz escolhida; `listVoices` = vozes do painel « Voix ».
  */
 import { apiUrl, readApiJson } from "../../../apiBase";
 import type { VoiceErrorCode, VoiceLanguage } from "../domain/voiceText";
+import type { VoiceOption } from "../domain/voicePrefs";
 
 export type { VoiceErrorCode };
 
@@ -73,14 +75,35 @@ export async function transcribe(
   return text;
 }
 
-/** Texto → áudio mp3. */
+/** Texto → áudio mp3 (voz null = a do servidor). */
 export async function synthesize(
   text: string,
   language: VoiceLanguage,
+  voice: string | null,
   signal?: AbortSignal,
 ): Promise<Blob> {
-  const response = await postVoice({ mode: "tts", text, language }, signal);
+  const response = await postVoice(
+    { mode: "tts", text, language, ...(voice ? { voice } : {}) },
+    signal,
+  );
   const audio = await response.blob();
   if (!audio.size) throw new VoiceError("failed");
   return audio.type ? audio : new Blob([audio], { type: "audio/mpeg" });
+}
+
+/** Vozes do servidor (null = indisponível: o painel usa a reserva). */
+export async function listVoices(): Promise<VoiceOption[] | null> {
+  try {
+    const response = await postVoice({ mode: "voices" });
+    const { data } = await readApiJson<{ voices?: unknown }>(response);
+    const list = Array.isArray(data?.voices) ? data.voices : [];
+    const voices = list.flatMap((item) =>
+      item && typeof item === "object" && typeof item.id === "string"
+        ? [{ id: item.id, name: typeof item.name === "string" ? item.name : item.id }]
+        : [],
+    );
+    return voices.length ? voices : null;
+  } catch {
+    return null;
+  }
 }

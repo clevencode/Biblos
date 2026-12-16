@@ -32,7 +32,13 @@ import { FastScroller } from "./FastScroller";
 import { SelectionAsk } from "./SelectionAsk";
 import { composeAskAbout } from "../domain/selectionAsk";
 import { voiceLanguage } from "../domain/voiceText";
-import { stopAnswerSpeech } from "./answerSpeech";
+import {
+  answerSpeechKey,
+  playAnswerSpeech,
+  primeAnswerSpeech,
+  stopAnswerSpeech,
+} from "./answerSpeech";
+import { readVoicePrefs } from "../data/voiceSettings";
 import type { VerseStudyAnswer, VerseStudyService } from "../domain/types";
 import { verseStudyService } from "../data/verseStudyService";
 import {
@@ -376,6 +382,24 @@ export function AiChatScreen({
 
   /* Auto-scroll inteligente: segue a resposta só com o leitor na base. */
   const last = state.thread[state.thread.length - 1];
+
+  /* Leitura automática (painel « Voix »): a resposta que ACABA de ser
+     escrita aqui é lida sozinha — não as antigas ao abrir uma conversa. */
+  const lastPhaseRef = useRef<{ id: number; status: string } | null>(null);
+  useEffect(() => {
+    const previous = lastPhaseRef.current;
+    lastPhaseRef.current = last ? { id: last.id, status: last.status } : null;
+    if (!last || last.status !== "done" || !last.answer?.text) return;
+    const justFinished =
+      previous?.id === last.id &&
+      (previous.status === "streaming" || previous.status === "pending");
+    if (!justFinished || !active || !readVoicePrefs().autoplay) return;
+    void playAnswerSpeech(
+      answerSpeechKey(anchors, last.id, last.answer.text),
+      last.answer.text,
+      voice,
+    );
+  }, [last, active, anchors, voice]);
   const liveSignature =
     last && (last.status === "pending" || last.status === "streaming" || generation.generating)
       ? `${last.id}:${last.status}:${last.answer?.text.length ?? 0}`
@@ -534,6 +558,8 @@ export function AiChatScreen({
                   )
                 : question;
             setQuote(null);
+            /* No gesto de enviar: deixa a resposta tocar sozinha no fim. */
+            if (readVoicePrefs().autoplay) primeAnswerSpeech();
             askChat(asked, readBibleTextVersionPref(), service, editOf);
           }}
           quote={quote}

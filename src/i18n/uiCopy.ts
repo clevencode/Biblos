@@ -481,6 +481,16 @@ export type UiCopyKey =
   | "voice.error.denied"
   | "voice.error.unsupported"
   | "voice.error.failed"
+  | "voice.settings"
+  | "voice.autoplay"
+  | "voice.autoplayHint"
+  | "voice.choose"
+  | "voice.accentNote"
+  | "voice.default"
+  | "voice.previewPlaying"
+  | "voice.sample"
+  | "voice.rowAuto"
+  | "voice.rowManual"
   | "aiChat.nodeRenewed"
   | "aiChat.newTopic"
   | "study.ai.copy"
@@ -1061,6 +1071,16 @@ const FR: Dict = {
   "voice.error.denied": "Micro refusé : autorisez-le dans les réglages.",
   "voice.error.unsupported": "Dictée indisponible sur cet appareil.",
   "voice.error.failed": "Voix indisponible pour le moment.",
+  "voice.settings": "Voix",
+  "voice.autoplay": "Lecture automatique",
+  "voice.autoplayHint": "Lit chaque nouvelle réponse dès qu’elle est écrite.",
+  "voice.choose": "Choisir une voix",
+  "voice.accentNote": "Touchez une voix pour la choisir et l’écouter. Conçues d’abord pour l’anglais : l’accent en français varie.",
+  "voice.default": "Par défaut",
+  "voice.previewPlaying": "Extrait en cours · touchez pour arrêter",
+  "voice.sample": "Bonjour, je suis {name}. Que la paix du Seigneur soit avec vous.",
+  "voice.rowAuto": "Lecture automatique · {name}",
+  "voice.rowManual": "Voix : {name}",
   "aiChat.nodeRenewed": "Contexte renouvelé",
   "aiChat.newTopic": "Nouveau thème",
   "study.ai.copy": "Copier",
@@ -1642,6 +1662,16 @@ const HT: Dict = {
   "voice.error.denied": "Mikwo a refize : otorize l nan paramèt yo.",
   "voice.error.unsupported": "Dikte pa disponib sou aparèy sa a.",
   "voice.error.failed": "Vwa a pa disponib kounye a.",
+  "voice.settings": "Vwa",
+  "voice.autoplay": "Lekti otomatik",
+  "voice.autoplayHint": "Li chak nouvo repons depi li fin ekri.",
+  "voice.choose": "Chwazi yon vwa",
+  "voice.accentNote": "Touche yon vwa pou chwazi l epi koute l. Yo fèt anvan pou anglè : aksan an chanje.",
+  "voice.default": "Pa defo",
+  "voice.previewPlaying": "Ekstrè ap jwe · touche pou kanpe",
+  "voice.sample": "Bonjou, mwen se {name}. Se pou lapè Seyè a avèk ou.",
+  "voice.rowAuto": "Lekti otomatik · {name}",
+  "voice.rowManual": "Vwa : {name}",
   "aiChat.nodeRenewed": "Kontèks renouvle",
   "aiChat.newTopic": "Nouvo tèm",
   "study.ai.copy": "Kopye",

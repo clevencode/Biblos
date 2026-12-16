@@ -46,7 +46,11 @@ import { deviceId, liveOf, ownPartial } from "../data/liveGenerations";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
 import { voiceErrorKey, type VoiceLanguage } from "../domain/voiceText";
-import { toggleAnswerSpeech, useAnswerSpeech } from "./answerSpeech";
+import {
+  answerSpeechKey,
+  toggleAnswerSpeech,
+  useAnswerSpeech,
+} from "./answerSpeech";
 import { splitCitations } from "../domain/citations";
 import { answerFromText, scriptureQuote, sectionHeading } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
@@ -668,7 +672,7 @@ const ExchangeItem = memo(
               <div className="ai-study-answer-foot">
                 {voice ? (
                   <AnswerSpeechButton
-                    speechKey={`${anchors ?? "study"}:${item.id}:${answer.text.length}`}
+                    speechKey={answerSpeechKey(anchors, item.id, answer.text)}
                     text={answer.text}
                     language={voice}
                   />

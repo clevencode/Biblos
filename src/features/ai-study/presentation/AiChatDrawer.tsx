@@ -6,8 +6,9 @@
  * « Données et mémoire » abre um segundo ecrã na mesma gaveta (drill-down:
  * linha com ›, cabeçalho com ‹ Retour; o voltar do Android regressa à lista):
  * personalização, o que a IA vê, a sua memória (hábitos e notas retidas, cada
- * uma apagável) e a nota de privacidade. Abrir uma conversa mostra-a no ecrã
- * de conversa.
+ * uma apagável) e a nota de privacidade. « Voix » abre o painel de voz
+ * (leitura automática, escolha da voz) da mesma forma. Abrir uma conversa
+ * mostra-a no ecrã de conversa.
  */
 import {
   useCallback,
@@ -51,6 +52,9 @@ import {
   subscribeReadingHabits,
 } from "../../../readingHabits";
 import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
+import { useVoicePrefs } from "../data/voiceSettings";
+import { selectedVoice, voiceName } from "../domain/voicePrefs";
+import { AiVoiceSettings } from "./AiVoiceSettings";
 
 const SEEN_COPY: Record<ProfileSummaryItem["key"], UiCopyKey> = {
   readings: "aiHistory.seen.readings",
@@ -138,21 +142,26 @@ export function AiChatDrawer({
   const [view, setView] = useState<View>("chats");
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  /* Segundo ecrã « Données et mémoire » (por cima da lista, na mesma gaveta). */
-  const [dataOpen, setDataOpen] = useState(false);
+  /* Segundo ecrã (por cima da lista, na mesma gaveta): « Données et
+     mémoire » ou o painel « Voix ». */
+  const [sub, setSub] = useState<"data" | "voice" | null>(null);
+  const dataOpen = sub === "data";
+  const voicePrefs = useVoicePrefs();
   const backRef = useRef<HTMLButtonElement>(null);
   const dataRowRef = useRef<HTMLButtonElement>(null);
-  const wasDataOpen = useRef(false);
-  useBackLayer(open && dataOpen, () => setDataOpen(false));
+  const voiceRowRef = useRef<HTMLButtonElement>(null);
+  const lastSub = useRef<typeof sub>(null);
+  useBackLayer(open && sub !== null, () => setSub(null));
 
   /* Foco segue a navegação: entrar → « Retour »; voltar → a linha de origem. */
   useEffect(() => {
-    if (dataOpen) backRef.current?.focus({ preventScroll: true });
-    else if (wasDataOpen.current && open) {
-      dataRowRef.current?.focus({ preventScroll: true });
+    if (sub) backRef.current?.focus({ preventScroll: true });
+    else if (lastSub.current && open) {
+      const row = lastSub.current === "voice" ? voiceRowRef : dataRowRef;
+      row.current?.focus({ preventScroll: true });
     }
-    wasDataOpen.current = dataOpen;
-  }, [dataOpen, open]);
+    lastSub.current = sub;
+  }, [sub, open]);
 
   /* Toque fora fecha o menu « ⋯ » (como os outros menus flutuantes). */
   const closeMenu = useCallback(() => setMenuFor(null), []);
@@ -163,7 +172,7 @@ export function AiChatDrawer({
     if (open) return;
     setView("chats");
     setMenuFor(null);
-    setDataOpen(false);
+    setSub(null);
   }, [open]);
 
   /* Transparência: o que a IA recebe, em números, e o retrato dos hábitos
@@ -237,6 +246,10 @@ export function AiChatDrawer({
     { id: "archived", icon: "archive", label: "aiHistory.tab.archived" },
   ];
 
+  if (sub === "voice") {
+    return <AiVoiceSettings backRef={backRef} onBack={() => setSub(null)} />;
+  }
+
   if (dataOpen) {
     return (
       <div className="ai-drawer-wrap">
@@ -248,7 +261,7 @@ export function AiChatDrawer({
               className="ai-drawer-icon-btn"
               aria-label={t("common.back")}
               title={t("common.back")}
-              onClick={() => setDataOpen(false)}
+              onClick={() => setSub(null)}
             >
               <YvIcon name="chevron_left" opsz={24} />
             </button>
@@ -393,7 +406,7 @@ export function AiChatDrawer({
             className="ai-drawer-row is-nav"
             onClick={() => {
               setMenuFor(null);
-              setDataOpen(true);
+              setSub("data");
             }}
           >
             <YvIcon name="person" opsz={20} className="ai-drawer-row-icon" />
@@ -401,6 +414,30 @@ export function AiChatDrawer({
               {t("aiHistory.data")}
               <span className="ai-drawer-hint">
                 {t(personalize ? "aiHistory.dataOn" : "aiHistory.dataOff")}
+              </span>
+            </span>
+            <YvIcon
+              name="chevron_right"
+              opsz={20}
+              className="ai-drawer-row-chevron"
+            />
+          </button>
+          <button
+            ref={voiceRowRef}
+            type="button"
+            className="ai-drawer-row is-nav"
+            onClick={() => {
+              setMenuFor(null);
+              setSub("voice");
+            }}
+          >
+            <YvIcon name="volume_up" opsz={20} className="ai-drawer-row-icon" />
+            <span className="ai-drawer-row-label is-wrap">
+              {t("voice.settings")}
+              <span className="ai-drawer-hint">
+                {t(voicePrefs.autoplay ? "voice.rowAuto" : "voice.rowManual", {
+                  name: voiceName(selectedVoice(voicePrefs)),
+                })}
               </span>
             </span>
             <YvIcon
