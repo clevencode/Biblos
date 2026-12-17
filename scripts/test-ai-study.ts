@@ -761,13 +761,15 @@ check(
       jump.REVEAL_GRACE_MS >= 500 && jump.SHOW_DELAY_MS > 0,
   );
 
-  /* Modo das respostas: « Étude » ou « Conversation », iguais ao servidor. */
+  /* Estilo das respostas: « Étude », « Naturel » ou « Sermon », iguais ao servidor. */
   const modeStore = await import("../src/features/ai-study/data/aiChatMode");
   const studyCore = await import("../api/_lib/bible-study-core.mjs");
   check(
-    "modo: Étude por omissão; só study | conversation, iguais no app e no servidor",
+    "estilo: Étude por omissão; study | natural | sermon iguais ao servidor; « conversation » guardado → natural",
     modeStore.parseAiChatMode(null) === "study" &&
-      modeStore.parseAiChatMode("conversation") === "conversation" &&
+      modeStore.parseAiChatMode("sermon") === "sermon" &&
+      modeStore.parseAiChatMode("natural") === "natural" &&
+      modeStore.parseAiChatMode("conversation") === "natural" &&
       modeStore.parseAiChatMode("chat") === "study" &&
       modeStore.AI_CHAT_MODES.join(",") === studyCore.CHAT_MODES.join(","),
   );

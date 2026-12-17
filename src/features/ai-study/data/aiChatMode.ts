@@ -1,19 +1,26 @@
 /**
- * Modo das respostas da IA, escolhido por cima da barra de pergunta:
- * « Étude » (estudo profundo) ou « Conversation » (conversa meditativa
- * natural). Guardado no aparelho; lido no momento de cada pedido (o servidor
- * escolhe o prompt — `api/_lib/bible-study-core.mjs`, `CHAT_MODES`).
+ * Estilo das respostas da IA, escolhido por cima da barra de pergunta:
+ * « Étude » (estudo profundo), « Naturel » (meditativo, devocional) ou
+ * « Sermon » (narrativo). Guardado no aparelho; lido no momento de cada
+ * pedido (o servidor escolhe o prompt — `api/_lib/bible-study-core.mjs`,
+ * `CHAT_MODES`).
  */
 import { useSyncExternalStore } from "react";
 
-export const AI_CHAT_MODES = ["study", "conversation"] as const;
+export const AI_CHAT_MODES = ["study", "natural", "sermon"] as const;
 export type AiChatMode = (typeof AI_CHAT_MODES)[number];
 
 const STORAGE_KEY = "biblos:ai-mode";
 
-/** Valor guardado → modo válido (desconhecido → « study »). */
+/**
+ * Valor guardado → estilo válido (desconhecido → « study »). Migração:
+ * « conversation » (nome antigo do estilo natural) → « natural ».
+ */
 export function parseAiChatMode(raw: unknown): AiChatMode {
-  return raw === "conversation" ? "conversation" : "study";
+  if (raw === "conversation") return "natural";
+  return (AI_CHAT_MODES as readonly unknown[]).includes(raw)
+    ? (raw as AiChatMode)
+    : "study";
 }
 
 let current: AiChatMode | null = null;

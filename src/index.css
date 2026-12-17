@@ -21402,7 +21402,7 @@ button.ai-study-question:focus-visible {
   bottom: calc(100% + 8px);
 }
 
-/* Modo das respostas (« Étude / Conversation »): segmentado, à direita. */
+/* Estilo das respostas (« Étude / Naturel / Sermon »): segmentado, à direita. */
 .ai-mode-switch {
   position: absolute;
   right: 10px;
@@ -21420,9 +21420,8 @@ button.ai-study-question:focus-visible {
 .ai-mode-switch-option {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   min-height: 32px;
-  padding: 0 12px 0 8px;
+  padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: transparent;

@@ -1,10 +1,10 @@
 /**
- * Seletor do modo das respostas, por cima da barra de pergunta (à direita):
- * « Étude » (estudo profundo) ou « Conversation » (conversa meditativa
- * natural). Controlo segmentado; tocar não rouba o foco ao campo. A escolha
- * vale para as perguntas seguintes e fica guardada no aparelho.
+ * Seletor do estilo das respostas, por cima da barra de pergunta (à
+ * direita): « Étude » (estudo profundo), « Naturel » (meditativo) ou
+ * « Sermon » (narrativo). Controlo segmentado só com texto (os três cabem em
+ * ecrãs estreitos); tocar não rouba o foco ao campo. A escolha vale para as
+ * perguntas seguintes e fica guardada no aparelho.
  */
-import { YvIcon } from "../../../components/YvIcon";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import {
@@ -14,20 +14,10 @@ import {
   type AiChatMode,
 } from "../data/aiChatMode";
 
-const MODE_COPY: Record<
-  AiChatMode,
-  { icon: string; label: UiCopyKey; hint: UiCopyKey }
-> = {
-  study: {
-    icon: "menu_book",
-    label: "aiChat.mode.study",
-    hint: "aiChat.mode.studyHint",
-  },
-  conversation: {
-    icon: "chat",
-    label: "aiChat.mode.conversation",
-    hint: "aiChat.mode.conversationHint",
-  },
+const MODE_COPY: Record<AiChatMode, { label: UiCopyKey; hint: UiCopyKey }> = {
+  study: { label: "aiChat.mode.study", hint: "aiChat.mode.studyHint" },
+  natural: { label: "aiChat.mode.natural", hint: "aiChat.mode.naturalHint" },
+  sermon: { label: "aiChat.mode.sermon", hint: "aiChat.mode.sermonHint" },
 };
 
 export function AiModeSwitch() {
@@ -53,7 +43,6 @@ export function AiModeSwitch() {
             onPointerDown={(event) => event.preventDefault()}
             onClick={() => setAiChatMode(option)}
           >
-            <YvIcon name={copy.icon} filled={on} opsz={20} />
             {t(copy.label)}
           </button>
         );

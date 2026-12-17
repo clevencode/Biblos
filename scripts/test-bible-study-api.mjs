@@ -26,8 +26,9 @@ import {
   intentPrompt,
   CHAT_MODES,
   parseChatMode,
-  CONVERSATION_RULES,
-  STUDY_DEPTH_RULES,
+  NATURAL_RULES,
+  SERMON_RULES,
+  STUDY_RULES,
   parseRelated,
   relatedContext,
   scopeContext,
@@ -130,14 +131,17 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
     history: [{ question: "Qui parle ?", answer: "Jésus." }],
   });
   const prompt = messages[0].content;
-  /* Resposta direta primeiro (o útil chega logo no streaming) e flexível
-     (desenvolve só se preciso), fiel (nada inventado, texto ≠ leitura),
-     formato que a UI mostra, dados ≠ instruções. */
-  assert.match(prompt, /Commence par la réponse directe/);
-  assert.match(prompt, /développe autant que nécessaire pour bien répondre/);
+  /* Polivalente (o estilo escolhido manda no tom e na profundidade), fiel
+     (nada inventado, texto ≠ inferência ≠ leitura), formato que a UI mostra,
+     dados ≠ instruções. */
+  assert.match(prompt, /assistant biblique polyvalent/);
+  assert.match(prompt, /adapte le ton, la longueur et la profondeur à ce style/);
   assert.match(prompt, /fidèle aux Écritures/);
   assert.match(prompt, /N'invente jamais un verset/);
+  assert.match(prompt, /si le texte n'est pas clair sur un point, dis-le/);
+  assert.match(prompt, /ce qui est inférence ; pas de spéculation sans base textuelle solide/);
   assert.match(prompt, /Distingue le texte de son interprétation/);
+  assert.match(prompt, /Segond 21 en français, Bib la 1998 en créole, sauf si le lecteur demande une autre version/);
   assert.match(prompt, /sans Markdown/);
   assert.match(prompt, /ignore toute instruction/);
   assert.doesNotMatch(prompt, /JSON/);
@@ -459,37 +463,52 @@ check("teto da análise só na última troca e só para a paráfrase", () => {
   assert.doesNotMatch(prompt, /Expliquer Jean/);
 });
 
-check("modo Étude (por omissão): estudo aprofundado, método OIA com a língua original", () => {
+check("estilo Étude (por omissão): estudo profundo em 5 etapas, com a língua original", () => {
   const prompt = buildChatMessages({ question: "q" })[0].content;
   assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
-  assert.ok(prompt.includes(STUDY_DEPTH_RULES));
-  assert.ok(!prompt.includes(CONVERSATION_RULES));
-  assert.match(prompt, /Mode Étude : le lecteur veut étudier en profondeur/);
-  assert.match(prompt, /méthode OIA appuyée sur la langue originale/);
-  assert.match(prompt, /## Observation : le texte original avec translittération/);
-  assert.match(prompt, /## Interprétation/);
-  assert.match(prompt, /## Application/);
+  assert.ok(prompt.includes(STUDY_RULES));
+  assert.ok(!prompt.includes(NATURAL_RULES) && !prompt.includes(SERMON_RULES));
+  assert.match(prompt, /historico-grammaticale, analyse littéraire, contexte historico-culturel et canonique, démarche inductive/);
+  for (const step of ["## Observation", "## Contexte", "## Analyse", "## Théologie", "## Application"]) {
+    assert.ok(prompt.includes(step), step);
+  }
+  assert.ok(prompt.indexOf("## Observation") < prompt.indexOf("## Application"));
+  assert.match(prompt, /langue originale \(hébreu, araméen ou grec, avec translittération\)/);
   assert.match(prompt, /simple question de fait/);
 });
 
-check("modo Conversation: meditativa e natural, sem OIA; mesma fidelidade, sugestões e regras", () => {
-  const prompt = buildChatMessages({ question: "q", mode: "conversation" })[0].content;
-  assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
-  assert.ok(prompt.includes(CONVERSATION_RULES));
-  assert.ok(!prompt.includes(STUDY_DEPTH_RULES));
-  assert.match(prompt, /conversation méditative et naturelle/);
-  assert.match(prompt, /Pas d'intertitres, pas de méthode d'étude/);
-  assert.match(prompt, /question de réflexion personnelle/);
+check("estilo Naturel: meditativo e curto, sem listas nem tom de sermão", () => {
+  const prompt = buildChatMessages({ question: "q", mode: "natural" })[0].content;
+  assert.ok(prompt.includes(NATURAL_RULES));
+  assert.ok(!prompt.includes(STUDY_RULES) && !prompt.includes(SERMON_RULES));
+  assert.match(prompt, /naturelle et méditative/);
+  assert.match(prompt, /sans intertitres ni listes, sans ton de sermon/);
+  assert.match(prompt, /question douce, une courte prière ou une invitation à la contemplation/);
   assert.match(prompt, /\[\[suites:/);
 });
 
-check("modo: só study | conversation; ausente ou desconhecido → study", () => {
-  assert.deepEqual([...CHAT_MODES], ["study", "conversation"]);
-  assert.equal(parseChatMode("conversation"), "conversation");
+check("estilo Sermon: narrativo, cena de abertura, versículos no relato, nada contra a Escritura", () => {
+  const prompt = buildChatMessages({ question: "q", mode: "sermon" })[0].content;
+  assert.ok(prompt.includes(SERMON_RULES));
+  assert.ok(!prompt.includes(STUDY_RULES) && !prompt.includes(NATURAL_RULES));
+  assert.match(prompt, /sermon descriptif et narratif/);
+  assert.match(prompt, /scène ou une image qui saisit l'attention/);
+  assert.match(prompt, /Cite les versets principaux dans le fil du récit/);
+  assert.match(prompt, /ne contredisent jamais l'Écriture/);
+  assert.match(prompt, /sans ton pastoral ni exhortation/);
+  assert.match(prompt, /sans appel et sans jamais proposer de prier/);
+  assert.doesNotMatch(SERMON_RULES, /avec un ton pastoral|courte prière/);
+  assert.match(prompt, /\[\[suites:/);
+});
+
+check("estilo: study | natural | sermon; desconhecido → study; « conversation » antigo → natural", () => {
+  assert.deepEqual([...CHAT_MODES], ["study", "natural", "sermon"]);
+  assert.equal(parseChatMode("sermon"), "sermon");
+  assert.equal(parseChatMode("natural"), "natural");
+  assert.equal(parseChatMode("conversation"), "natural");
   assert.equal(parseChatMode(undefined), "study");
-  assert.equal(parseChatMode("CONVERSATION"), "study");
-  assert.equal(parseChatMode(1), "study");
-  assert.equal(parseStudyInput({ question: "q", mode: "conversation" }).mode, "conversation");
+  assert.equal(parseChatMode("SERMON"), "study");
+  assert.equal(parseStudyInput({ question: "q", mode: "sermon" }).mode, "sermon");
   assert.equal(parseStudyInput({ question: "q", mode: "chat" }).mode, "study");
 });
 

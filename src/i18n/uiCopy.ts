@@ -483,9 +483,11 @@ export type UiCopyKey =
   | "voice.error.failed"
   | "aiChat.mode.label"
   | "aiChat.mode.study"
-  | "aiChat.mode.conversation"
+  | "aiChat.mode.natural"
+  | "aiChat.mode.sermon"
   | "aiChat.mode.studyHint"
-  | "aiChat.mode.conversationHint"
+  | "aiChat.mode.naturalHint"
+  | "aiChat.mode.sermonHint"
   | "voice.autoSend"
   | "voice.autoSendSr"
   | "voice.discardDictated"
@@ -1079,11 +1081,13 @@ const FR: Dict = {
   "voice.error.denied": "Micro refusé : autorisez-le dans les réglages.",
   "voice.error.unsupported": "Dictée indisponible sur cet appareil.",
   "voice.error.failed": "Voix indisponible pour le moment.",
-  "aiChat.mode.label": "Mode de réponse",
+  "aiChat.mode.label": "Style de réponse",
   "aiChat.mode.study": "Étude",
-  "aiChat.mode.conversation": "Conversation",
-  "aiChat.mode.studyHint": "Étude approfondie : contexte, langues originales, application",
-  "aiChat.mode.conversationHint": "Conversation méditative et naturelle",
+  "aiChat.mode.natural": "Naturel",
+  "aiChat.mode.sermon": "Sermon",
+  "aiChat.mode.studyHint": "Étude approfondie : observation, contexte, analyse, théologie, application",
+  "aiChat.mode.naturalHint": "Réponse naturelle et méditative, comme un moment de dévotion",
+  "aiChat.mode.sermonHint": "Sermon narratif : le texte raconté comme une histoire vivante",
   "voice.autoSend": "Envoi automatique dans {s} s",
   "voice.autoSendSr": "Texte dicté : envoi automatique dans 10 secondes sans modification.",
   "voice.discardDictated": "Annuler le texte dicté",
@@ -1678,11 +1682,13 @@ const HT: Dict = {
   "voice.error.denied": "Mikwo a refize : otorize l nan paramèt yo.",
   "voice.error.unsupported": "Dikte pa disponib sou aparèy sa a.",
   "voice.error.failed": "Vwa a pa disponib kounye a.",
-  "aiChat.mode.label": "Mòd repons",
+  "aiChat.mode.label": "Estil repons",
   "aiChat.mode.study": "Etid",
-  "aiChat.mode.conversation": "Konvèsasyon",
-  "aiChat.mode.studyHint": "Etid an pwofondè : kontèks, lang orijinal, aplikasyon",
-  "aiChat.mode.conversationHint": "Konvèsasyon pou medite, natirèl",
+  "aiChat.mode.natural": "Natirèl",
+  "aiChat.mode.sermon": "Prèch",
+  "aiChat.mode.studyHint": "Etid an pwofondè : obsèvasyon, kontèks, analiz, teyoloji, aplikasyon",
+  "aiChat.mode.naturalHint": "Repons natirèl pou medite, tankou yon moman devosyon",
+  "aiChat.mode.sermonHint": "Prèch an istwa : tèks la rakonte tankou yon istwa vivan",
   "voice.autoSend": "Voye otomatik nan {s} s",
   "voice.autoSendSr": "Tèks dikte : l ap voye otomatik nan 10 segonn si ou pa chanje anyen.",
   "voice.discardDictated": "Anile tèks ou dikte a",
