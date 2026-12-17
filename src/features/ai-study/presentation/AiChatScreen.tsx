@@ -417,7 +417,13 @@ export function AiChatScreen({
   const liveSignature = live
     ? `${last?.id}:${last?.status}:${last?.answer?.text.length ?? 0}`
     : `idle:${last?.id ?? ""}:${last?.status ?? ""}`;
-  const stick = useJumpToLatest(bodyRef, liveSignature, live);
+  const stick = useJumpToLatest(
+    bodyRef,
+    () => lastExchangeRef.current?.querySelector(".ai-study-answer") ?? null,
+    liveSignature,
+    live,
+    last?.id ?? null,
+  );
   const resetStick = stick.reset;
   useEffect(() => {
     resetStick();

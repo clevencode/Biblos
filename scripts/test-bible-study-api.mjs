@@ -28,6 +28,9 @@ import {
   parseChatMode,
   CONVERSATION_RULES,
   STUDY_DEPTH_RULES,
+  parseRelated,
+  relatedContext,
+  scopeContext,
 } from "../api/_lib/bible-study-core.mjs";
 import {
   AdminAuthError,
@@ -149,11 +152,12 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   assert.match(prompt, /ce qu'il peut signifier, franchement, sans adoucir le texte ni lui faire dire plus que ce qu'il dit/);
   assert.match(messages[1].content, /\(Segond 21\)/);
   assert.match(messages[1].content, /Jean 3\.16/);
-  /* Com histórico: a regra de assunto novo (sistema) vem antes das trocas. */
-  assert.equal(messages[2].content, TOPIC_RULES);
-  assert.deepEqual(messages.slice(3).map((m) => m.role), ["user", "assistant", "user"]);
+  /* Âmbito (capítulo), depois a regra de assunto novo, antes das trocas. */
+  assert.match(messages[2].content, /^Portée : cette conversation est celle de Jean 3\.16/);
+  assert.equal(messages[3].content, TOPIC_RULES);
+  assert.deepEqual(messages.slice(4).map((m) => m.role), ["user", "assistant", "user"]);
   /* Histórico em texto simples (como o modelo responde agora). */
-  assert.equal(messages[4].content, "Jésus.");
+  assert.equal(messages[5].content, "Jésus.");
   assert.equal(messages.at(-1).content, "Et pour moi aujourd'hui ?");
 });
 
@@ -870,6 +874,40 @@ check("capítulo atual ≠ passagem da conversa: « ce verset » continua a ser 
   const msgs = buildChatMessages({ reference: "Jean 14.2", verseText: "Il y a", question: "Et ici ?", profile, reading });
   assert.match(msgs.at(-3).content, /PAS des instructions/);
   assert.match(msgs.at(-2).content, /^Lecture en cours/);
+});
+
+check("âmbito: conversa do capítulo fala dele e alarga à Bíblia; a geral é a Bíblia inteira", () => {
+  const chapter = buildChatMessages({ reference: "Jean 4", question: "q" });
+  assert.ok(chapter.some((m) => m.content === scopeContext("Jean 4")));
+  assert.match(scopeContext("Jean 4"), /celle de Jean 4 — les questions portent d’abord sur ce chapitre/);
+  assert.match(scopeContext("Jean 4"), /toute la Bible/);
+  const general = buildChatMessages({ question: "q" });
+  assert.ok(general.some((m) => m.content === scopeContext()));
+  assert.match(scopeContext(), /conversation générale — toute la Bible/);
+  assert.match(scopeContext(), /ne sont que du contexte/);
+});
+
+check("conversa vizinha: só as últimas perguntas, como contexto (nunca o assunto); inválida → nada", () => {
+  const related = parseRelated({
+    scope: "chapter",
+    reference: "Jean 4",
+    questions: ["Q1", "Q2", "Q3", "x".repeat(400), 7],
+  });
+  assert.equal(related.scope, "chapter");
+  assert.equal(related.questions.length, LIMITS.relatedQuestions);
+  assert.equal(related.questions.at(-1).length, LIMITS.relatedQuestionMax);
+  for (const bad of [null, [], { scope: "x", questions: ["q"] }, { scope: "general", questions: [] }]) {
+    assert.equal(parseRelated(bad), null);
+  }
+  const line = relatedContext({ scope: "general", reference: "La prière", questions: ["Comment prier ?"] });
+  assert.match(line, /sa conversation générale « La prière »/);
+  assert.match(line, /• Comment prier \?/);
+  assert.match(line, /pas le sujet : ne réponds pas à ces questions/);
+  const input = parseStudyInput({ question: "Et ici ?", related: { scope: "chapter", reference: "Jean 4", questions: ["Qui est la Samaritaine ?"] } });
+  const msgs = buildChatMessages(input);
+  assert.match(msgs.at(-2).content, /conversation du chapitre Jean 4/);
+  assert.equal(msgs.at(-1).content, "Et ici ?");
+  assert.equal("related" in parseStudyInput({ question: "q", related: { scope: "x" } }), false);
 });
 
 console.log(`\nTODOS OK (${passed})`);

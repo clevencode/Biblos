@@ -25,6 +25,9 @@ export const LIMITS = Object.freeze({
   summaryMax: 420,
   /* Pedido de resumo: as trocas de um nó completo. */
   summaryTurns: 10,
+  /* Conversa vizinha (outro âmbito): só as últimas perguntas, curtas. */
+  relatedQuestions: 3,
+  relatedQuestionMax: 160,
   /* Perfil completo + histórico + passagem cabem com folga. */
   bodyBytesMax: 32 * 1024,
 });
@@ -566,6 +569,7 @@ export function parseStudyInput(body) {
   }
   const profile = normalizeProfile(body.profile);
   const reading = parseReading(body.reading);
+  const related = parseRelated(body.related);
   /* Tradução do texto enviado (ex. « 1998 Haïtienne »): só com o texto. */
   const version =
     text && typeof body.version === "string"
@@ -577,6 +581,7 @@ export function parseStudyInput(body) {
     ...(version ? { version } : {}),
     ...(profile ? { profile } : {}),
     ...(reading ? { reading } : {}),
+    ...(related ? { related } : {}),
   };
   if (typeof body.question !== "string") {
     throw new StudyInputError("Le champ « question » est requis.");
@@ -738,6 +743,53 @@ export function parseReading(raw) {
 }
 
 /**
+ * Conversa vizinha (do outro âmbito): a do capítulo em leitura, numa
+ * conversa geral; a geral mais recente, numa conversa de capítulo. Só as
+ * últimas perguntas — influencia sem misturar os âmbitos.
+ * `{ scope: "chapter"|"general", reference, questions[] }`; inválido → null.
+ */
+export function parseRelated(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (raw.scope !== "chapter" && raw.scope !== "general") return null;
+  const reference =
+    typeof raw.reference === "string"
+      ? sanitizeText(raw.reference).slice(0, LIMITS.referenceMax)
+      : "";
+  const questions = (Array.isArray(raw.questions) ? raw.questions : [])
+    .filter((q) => typeof q === "string")
+    .map((q) => sanitizeText(q).slice(0, LIMITS.relatedQuestionMax))
+    .filter(Boolean)
+    .slice(-LIMITS.relatedQuestions);
+  if (!questions.length) return null;
+  return { scope: raw.scope, ...(reference ? { reference } : {}), questions };
+}
+
+/**
+ * Âmbito da conversa: a do capítulo (versículo escolhido no leitor) fala
+ * desse capítulo e pode alargar à Bíblia inteira; a geral (ícone IA) é a
+ * Bíblia inteira, e o capítulo em leitura é só contexto.
+ */
+export function scopeContext(reference) {
+  return reference
+    ? `Portée : cette conversation est celle de ${reference} — les questions portent d’abord sur ce chapitre et les versets choisis. Appuie-toi sur toute la Bible (passages liés, contexte, thèmes) pour l’éclairer, sans en changer le sujet.`
+    : "Portée : conversation générale — toute la Bible et la vie chrétienne. La lecture en cours et les autres conversations du lecteur ne sont que du contexte : n’y ramène pas la réponse si la question ne s’y rapporte pas.";
+}
+
+/** Linha da conversa vizinha: contexto, nunca o assunto. */
+export function relatedContext(related) {
+  if (!related) return null;
+  const where =
+    related.scope === "chapter"
+      ? `la conversation du chapitre${related.reference ? ` ${related.reference}` : ""}`
+      : `sa conversation générale${related.reference ? ` « ${related.reference} »` : ""}`;
+  return [
+    `Autre conversation du lecteur — ${where}, dernières questions :`,
+    ...related.questions.map((q) => `• ${q}`),
+    "C’est un contexte, pas le sujet : ne réponds pas à ces questions ; sers-t’en seulement si la question actuelle y renvoie (« comme tout à l’heure », même thème, même passage).",
+  ].join("\n");
+}
+
+/**
  * Linha « lecture en cours »: o leitor pode dizer « ce chapitre », « ici »,
  * « ce que je lis » em qualquer conversa. Contexto, não assunto.
  */
@@ -794,6 +846,7 @@ export function buildChatMessages({
   summary,
   profile,
   reading,
+  related,
   intent,
   lang,
   mode = "study",
@@ -818,6 +871,8 @@ export function buildChatMessages({
       }\n\n${SUGGESTION_RULES}`,
     },
     ...(passage ? [{ role: "system", content: passage }] : []),
+    /* Âmbito: capítulo (versículo escolhido) ou geral (ícone IA). */
+    { role: "system", content: scopeContext(reference) },
     /* Nó anterior resumido: o histórico enviado é só o do nó atual. */
     ...(summary
       ? [{ role: "system", content: `Résumé de la conversation précédente :\n${summary}` }]
@@ -829,6 +884,9 @@ export function buildChatMessages({
     messages.push({ role: "assistant", content: turn.answer });
   }
   if (reader) messages.push({ role: "system", content: reader });
+  /* Conversa do outro âmbito: influencia sem misturar. */
+  const neighbour = relatedContext(related);
+  if (neighbour) messages.push({ role: "system", content: neighbour });
   /* Muda a cada pergunta (o leitor avança): também logo antes dela. */
   const now = readingContext(reading, reference);
   if (now) messages.push({ role: "system", content: now });

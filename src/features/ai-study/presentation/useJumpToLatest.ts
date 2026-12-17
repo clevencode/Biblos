@@ -1,55 +1,105 @@
 /**
  * Conversa da IA sem scroll automático: a pergunta nova sobe ao topo
  * (`revealLatest`) e a resposta escreve-se por baixo, lida ao ritmo do
- * leitor — o ecrã não persegue o texto até ao fim (padrão das apps de chat
- * atuais). Quando a resposta cresce para lá do fundo do ecrã, `showJump`
- * mostra o botão « ↓ » para ir ao fim; chegar ao fundo esconde-o.
+ * leitor — o ecrã não persegue o texto (padrão das apps de chat atuais).
+ *
+ * Botão « ↓ Nouvelle réponse » (`showJump`), afinado para aparecer só quando
+ * serve:
+ * - só por texto novo (resposta a ser escrita) que já passou o fundo do
+ *   ecrã — mede-se o fim do TEXTO da resposta, não o espaço reservado por
+ *   baixo da última troca;
+ * - não durante a subida da pergunta ao topo (`REVEAL_GRACE_MS`) e só se o
+ *   texto continuar escondido um instante (`SHOW_DELAY_MS`) — sem piscar;
+ * - some assim que o fim do texto fica à vista (scroll do leitor), e fica
+ *   depois de a resposta acabar se o fim ainda não foi visto;
+ * - tocar leva ao fim do texto (não ao fundo vazio da troca).
  *
  * @param scroller contentor com scroll da conversa
- * @param content muda a cada atualização da última resposta (texto/estado)
- * @param live resposta a ser escrita (o botão só aparece por texto novo)
+ * @param answerEnd fim do texto da última resposta (o seu bloco)
+ * @param content muda a cada atualização da última resposta (id:estado:tamanho)
+ * @param live resposta a ser escrita
+ * @param turn id da última troca (pergunta nova → nova subida ao topo)
  */
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Distância ao fim que ainda conta como « no fundo » (px). */
-export const BOTTOM_SLACK = 96;
+/** Subida da pergunta ao topo (scroll suave): o botão espera. */
+export const REVEAL_GRACE_MS = 700;
+/** Texto escondido durante isto antes de mostrar o botão (sem piscar). */
+export const SHOW_DELAY_MS = 350;
+/** Margem do fundo visível (px): o botão tapa esta faixa. */
+export const BOTTOM_EDGE_PX = 8;
 
-export function isAtBottom(el: HTMLElement, slack = BOTTOM_SLACK): boolean {
-  return el.scrollHeight - el.scrollTop - el.clientHeight <= slack;
+/** O fim do texto passa o fundo visível do scroller? */
+export function endHidden(
+  scrollerBottom: number,
+  endBottom: number,
+  edge = BOTTOM_EDGE_PX,
+): boolean {
+  return endBottom > scrollerBottom - edge;
 }
 
 export function useJumpToLatest(
   scroller: React.RefObject<HTMLElement | null>,
+  answerEnd: () => Element | null,
   content: string,
   live: boolean,
+  turn: number | null,
 ) {
   const [showJump, setShowJump] = useState(false);
+  const endRef = useRef(answerEnd);
+  endRef.current = answerEnd;
+  const graceUntil = useRef(0);
 
+  const hidden = useCallback(() => {
+    const el = scroller.current;
+    const end = endRef.current();
+    if (!el || !end) return false;
+    return endHidden(
+      el.getBoundingClientRect().bottom,
+      end.getBoundingClientRect().bottom,
+    );
+  }, [scroller]);
+
+  /* Pergunta nova: sem botão enquanto sobe ao topo. */
+  useEffect(() => {
+    graceUntil.current = Date.now() + REVEAL_GRACE_MS;
+    setShowJump(false);
+  }, [turn]);
+
+  /* Fim do texto à vista (scroll do leitor) → esconde. */
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const onScroll = () => {
-      if (isAtBottom(el)) setShowJump(false);
+      if (!hidden()) setShowJump(false);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
-  }, [scroller]);
+  }, [scroller, hidden]);
 
-  /* Texto novo para lá do fundo do ecrã → oferece o botão (sem scroll). */
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (live && el && !isAtBottom(el)) setShowJump(true);
-  }, [content, live, scroller]);
+  /* Texto novo escondido por baixo, um instante depois → mostra (também
+     no último pedaço, quando a resposta acaba de chegar). */
+  const wasLive = useRef(live);
+  useEffect(() => {
+    const justEnded = wasLive.current && !live;
+    wasLive.current = live;
+    if (!live && !justEnded) return;
+    const wait = Math.max(SHOW_DELAY_MS, graceUntil.current - Date.now());
+    const timer = window.setTimeout(() => {
+      if (hidden()) setShowJump(true);
+    }, wait);
+    return () => window.clearTimeout(timer);
+  }, [content, live, hidden]);
 
   const jumpToBottom = useCallback(() => {
-    const el = scroller.current;
-    if (!el) return;
     setShowJump(false);
+    const end = endRef.current();
+    if (!end) return;
     const reduce =
       typeof matchMedia === "function" &&
       matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" });
-  }, [scroller]);
+    end.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+  }, []);
 
   /** Conversa trocada / nova: sem botão. */
   const reset = useCallback(() => setShowJump(false), []);

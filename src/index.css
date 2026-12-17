@@ -15560,6 +15560,11 @@ button.ai-fast-bubble {
   animation: ai-jump-in 160ms ease-out;
 }
 
+/* « ↓ Nouvelle réponse » leva ao fim do texto, acima da barra. */
+.ai-chat-body .ai-study-answer {
+  scroll-margin-bottom: 24px;
+}
+
 .ai-chat-jump:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

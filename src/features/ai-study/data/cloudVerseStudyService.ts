@@ -28,7 +28,8 @@ import { readMemoryTags, readSuggestionTag, readTopicTag } from "../domain/memor
 import { parseRetryAfter } from "../domain/retryPolicy";
 import { applyMemoryTags } from "./aiMemory";
 import { buildReaderProfile } from "./readerProfile";
-import { readAiPersonalization } from "./conversationStore";
+import { listConversations, readAiPersonalization } from "./conversationStore";
+import { relatedConversation } from "../domain/relatedConversation";
 import { answerFromText } from "../domain/answerText";
 import { readStudyStream } from "../domain/studyStream";
 import type { StudyRequestIntent } from "../domain/studyIntent";
@@ -102,6 +103,24 @@ function turnsBody(turns: readonly StudyTurn[], intent?: StudyRequestIntent) {
 }
 
 /** Corpo `reading`: capítulo atual do leitor (sem o USFM interno). */
+/**
+ * Conversa do outro âmbito (capítulo ↔ geral): só as últimas perguntas, com
+ * a personalização ligada — influencia a resposta sem mudar o assunto.
+ */
+function relatedBody(passage: StudyPassage): { related?: unknown } {
+  if (!readAiPersonalization()) return {};
+  try {
+    const related = relatedConversation(listConversations(), {
+      inChapter: Boolean(passage.reference),
+      readingUsfm: currentReadingForAi()?.usfm ?? null,
+      now: Date.now(),
+    });
+    return related ? { related } : {};
+  } catch {
+    return {};
+  }
+}
+
 function readingBody(): { reading?: Record<string, unknown> } {
   const now = currentReadingForAi();
   if (!now) return {};
@@ -218,6 +237,7 @@ async function postStudy(
           /* Capítulo aberto no leitor agora, em qualquer conversa: a IA
              resolve « ce chapitre », « ici », « ce que je lis ». */
           ...readingBody(),
+          ...relatedBody(passage),
           ...conversationBody(question, window, intent),
         }),
         signal: controller.signal,

@@ -725,6 +725,42 @@ check(
       vt.autoSendSeconds(10_000, 12_000) === 0,
   );
 
+  /* Dois âmbitos: capítulo (versículo) e geral (ícone IA) — a vizinha influencia. */
+  const rc = await import("../src/features/ai-study/domain/relatedConversation");
+  const hour = 60 * 60 * 1000;
+  const convs = [
+    { id: "JHN.4", bookId: "JHN", chapterId: "4", verses: [7], reference: "Jean 4", archived: false, updatedAt: 5 * hour,
+      exchanges: [1, 2, 3, 4].map((n) => ({ question: `Chapitre Q${n}`, at: n })) },
+    { id: "c-old", reference: "Ancienne", archived: false, updatedAt: 0, exchanges: [{ question: "Vieille", at: 0 }] },
+    { id: "c-new", reference: "La prière", archived: false, updatedAt: 10 * hour, exchanges: [{ question: "Comment prier ?", at: 1 }] },
+    { id: "c-arch", reference: "Arquivada", archived: true, updatedAt: 11 * hour, exchanges: [{ question: "X", at: 1 }] },
+  ];
+  const fromGeneral = rc.relatedConversation(convs, { inChapter: false, readingUsfm: "jhn.4", now: 11 * hour });
+  const fromChapter = rc.relatedConversation(convs, { inChapter: true, now: 11 * hour });
+  check(
+    "âmbitos: na geral vão as últimas perguntas do capítulo em leitura",
+    fromGeneral?.scope === "chapter" &&
+      fromGeneral.reference === "Jean 4" &&
+      fromGeneral.questions.join("|") === "Chapitre Q2|Chapitre Q3|Chapitre Q4",
+  );
+  check(
+    "âmbitos: no capítulo vai a geral mais recente (não arquivada, ≤ 12 h)",
+    fromChapter?.scope === "general" &&
+      fromChapter.reference === "La prière" &&
+      rc.relatedConversation(convs, { inChapter: true, now: 30 * hour }) === null,
+  );
+  check(
+    "âmbitos: sem capítulo em leitura (ou sem conversa dele) → nada",
+    rc.relatedConversation(convs, { inChapter: false, readingUsfm: null, now: 1 }) === null &&
+      rc.relatedConversation(convs, { inChapter: false, readingUsfm: "GEN.1", now: 1 }) === null,
+  );
+  const jump = await import("../src/features/ai-study/presentation/useJumpToLatest");
+  check(
+    "« Nouvelle réponse »: só com o fim do texto abaixo do fundo visível; espera a subida",
+    jump.endHidden(600, 700) && !jump.endHidden(600, 560) && jump.endHidden(600, 595) && !jump.endHidden(600, 590) &&
+      jump.REVEAL_GRACE_MS >= 500 && jump.SHOW_DELAY_MS > 0,
+  );
+
   /* Modo das respostas: « Étude » ou « Conversation », iguais ao servidor. */
   const modeStore = await import("../src/features/ai-study/data/aiChatMode");
   const studyCore = await import("../api/_lib/bible-study-core.mjs");
