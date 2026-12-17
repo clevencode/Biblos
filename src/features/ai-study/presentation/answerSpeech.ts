@@ -7,6 +7,16 @@
  * memória (ouvir de novo não se paga duas vezes). Estado lido pelos botões
  * com `useAnswerSpeech(key)`; progresso (parágrafo lido) com
  * `subscribeSpeechProgress`.
+ *
+ * Controlo do leitor (mini-leitor da resposta):
+ * - recuar / avançar 10 s (`seekAnswerSpeech`) atravessa as partes: as já
+ *   tocadas ficam numa lista (voltar atrás toca a anterior do ponto certo);
+ * - tempo decorrido (e total, quando todas as partes já têm duração) com
+ *   `useSpeechClock`;
+ * - volume (`setSpeechVolume`, guardado no aparelho; no iOS o sistema
+ *   ignora o volume da página e só conta o do aparelho);
+ * - áudio completo num só mp3 (`answerAudioBlob`) para descarregar —
+ *   reaproveita as partes já pedidas.
  */
 import { useSyncExternalStore } from "react";
 import {
@@ -24,6 +34,7 @@ import {
 } from "../domain/voiceText";
 import { selectedVoice } from "../domain/voicePrefs";
 import { readVoicePrefs } from "../data/voiceSettings";
+import { joinMp3 } from "../domain/audioJoin";
 
 export type SpeechPhase = "idle" | "loading" | "playing" | "paused" | "error";
 
@@ -52,8 +63,16 @@ type Session = {
   next: Pending | null;
   /** Parte a tocar (ou pausada). */
   current: SpeechChunk | null;
+  /** Partes já tocadas (ou a tocar), por ordem: recuar atravessa-as. */
+  history: Played[];
+  /** Posição de `current` em `history`. */
+  index: number;
+  /** Avanço que passou o fim da parte: a parte nova começa neste ponto (s). */
+  carry: number;
   controller: AbortController;
 };
+
+type Played = { chunk: SpeechChunk; url: string; duration: number };
 
 let state: State = { key: null, phase: "idle", error: null };
 const listeners = new Set<() => void>();
@@ -64,6 +83,28 @@ let session: Session | null = null;
 /* Parágrafo a ser lido: para o destaque do texto. */
 type ProgressListener = (key: string, paragraph: number) => void;
 const progressListeners = new Set<ProgressListener>();
+
+/* Relógio (tempo decorrido / total) para o mini-leitor. */
+const clockListeners = new Set<() => void>();
+function emitClock() {
+  clockListeners.forEach((listener) => listener());
+}
+
+/* Volume da página (0–1), guardado no aparelho. */
+const VOLUME_KEY = "biblos:ai-voice-volume";
+let volume = readStoredVolume();
+const volumeListeners = new Set<() => void>();
+
+function readStoredVolume(): number {
+  try {
+    const raw = Number(localStorage.getItem(VOLUME_KEY));
+    return localStorage.getItem(VOLUME_KEY) != null && Number.isFinite(raw)
+      ? Math.min(1, Math.max(0, raw))
+      : 1;
+  } catch {
+    return 1;
+  }
+}
 
 function set(next: State) {
   state = next;
@@ -93,10 +134,22 @@ function player(): HTMLAudioElement {
   if (audio) return audio;
   audio = new Audio();
   audio.preload = "auto";
+  audio.volume = volume;
   audio.addEventListener("ended", () => {
-    if (!session) return;
-    session.current = null;
+    const s = session;
+    if (!s) return;
+    /* Recuou para uma parte anterior: segue para a que já tinha tocado. */
+    if (s.index < s.history.length - 1) {
+      void playEntry(s, s.index + 1, 0, true);
+      return;
+    }
+    s.current = null;
     pump();
+  });
+  audio.addEventListener("loadedmetadata", () => {
+    const played = session?.history[session.index];
+    if (played && audio && Number.isFinite(audio.duration)) played.duration = audio.duration;
+    emitClock();
   });
   audio.addEventListener("pause", () => {
     if (state.phase === "playing" && !audio?.ended)
@@ -107,6 +160,8 @@ function player(): HTMLAudioElement {
   });
   audio.addEventListener("timeupdate", emitProgress);
   audio.addEventListener("seeked", emitProgress);
+  audio.addEventListener("timeupdate", emitClock);
+  audio.addEventListener("seeked", emitClock);
   audio.addEventListener("error", () => {
     /* Só um erro do áudio atual (o de um `src` já trocado vem com
        `audio.error` a null). */
@@ -126,7 +181,10 @@ function remember(key: string, url: string) {
 }
 
 /** Áudio de uma parte (da memória, ou pedido à voz). */
-async function chunkAudio(s: Session, chunk: SpeechChunk): Promise<string> {
+async function chunkAudio(
+  s: Pick<Session, "voice" | "language"> & { controller: { signal: AbortSignal } },
+  chunk: SpeechChunk,
+): Promise<string> {
   const cacheKey = `${s.voice}|${s.language}|${chunk.text}`;
   const hit = cache.get(cacheKey);
   if (hit) return hit;
@@ -178,16 +236,42 @@ async function playNext(s: Session) {
   try {
     const url = await pending.url;
     if (session !== s) return;
-    const el = player();
-    el.src = url;
-    emitProgress();
-    await el.play();
+    s.history.push({ chunk: pending.chunk, url, duration: NaN });
+    const at = s.carry;
+    s.carry = 0;
+    await playEntry(s, s.history.length - 1, at, true);
     /* Já a tocar esta: pede a seguinte. */
     pump();
   } catch (err) {
     if (session !== s) return;
     fail(s.key, err);
   }
+}
+
+/**
+ * Toca a parte `index` da lista já tocada, a partir de `at` segundos (< 0 =
+ * a contar do fim). `resume` false: fica em pausa no ponto (estava pausado).
+ */
+async function playEntry(s: Session, index: number, at: number, resume: boolean) {
+  const played = s.history[index];
+  if (!played) return;
+  s.index = index;
+  s.current = played.chunk;
+  const el = player();
+  if (el.getAttribute("src") !== played.url) el.src = played.url;
+  const place = () => {
+    const end = Number.isFinite(el.duration) ? el.duration : 0;
+    const target = at < 0 ? end + at : at;
+    if (target > 0) el.currentTime = Math.max(0, Math.min(target, Math.max(0, end - 0.05)));
+  };
+  if (at !== 0) {
+    if (el.readyState >= 1) place();
+    else el.addEventListener("loadedmetadata", place, { once: true });
+  }
+  emitProgress();
+  emitClock();
+  if (resume) await el.play();
+  else if (state.key) set({ ...state, phase: "paused" });
 }
 
 function finish(s: Session) {
@@ -270,6 +354,9 @@ function startSession(
     cursor: 0,
     next: null,
     current: null,
+    history: [],
+    index: -1,
+    carry: 0,
     controller: new AbortController(),
   };
   set({ key, phase: "loading", error: null });
@@ -331,4 +418,146 @@ export function useAnswerSpeech(key: string): {
   return current.key === key
     ? { phase: current.phase, error: current.error }
     : { phase: "idle", error: null };
+}
+
+/** Passo dos botões « recuar / avançar ». */
+export const SEEK_STEP_S = 10;
+
+/**
+ * Recua (`delta` < 0) ou avança no áudio da resposta `key`, atravessando as
+ * partes: antes do início da parte → a anterior (do ponto certo); depois do
+ * fim → a seguinte já tocada, ou o fim desta (a leitura segue para a parte
+ * nova). Mantém pausa / leitura como estava.
+ */
+export function seekAnswerSpeech(key: string, delta: number): void {
+  const s = session;
+  const el = audio;
+  if (!s || s.key !== key || !el || !s.current || s.index < 0) return;
+  const resume = !el.paused;
+  const t = el.currentTime + delta;
+  const duration = Number.isFinite(el.duration) ? el.duration : NaN;
+  if (t < 0) {
+    if (s.index > 0) void playEntry(s, s.index - 1, Math.min(-0.01, t), resume).catch(() => {});
+    else el.currentTime = 0;
+    return;
+  }
+  if (Number.isFinite(duration) && t >= duration - 0.05) {
+    if (s.index < s.history.length - 1) {
+      void playEntry(s, s.index + 1, t - duration, resume).catch(() => {});
+    } else if (resume) {
+      /* Fim desta parte: « ended » passa à seguinte (ou acaba), que começa
+         no ponto do avanço. */
+      s.carry = Math.max(0, t - duration);
+      el.currentTime = duration;
+    } else {
+      el.currentTime = Math.max(0, duration - 0.05);
+    }
+    return;
+  }
+  el.currentTime = t;
+}
+
+/** Tempo decorrido e total (null enquanto houver partes por pedir). */
+function clockOf(key: string): { elapsed: number; total: number | null } | null {
+  const s = session;
+  if (!s || s.key !== key || !audio || s.index < 0) return null;
+  const before = s.history
+    .slice(0, s.index)
+    .reduce((sum, played) => sum + (Number.isFinite(played.duration) ? played.duration : 0), 0);
+  const elapsed = before + (audio.currentTime || 0);
+  const complete =
+    s.final &&
+    !s.next &&
+    s.cursor >= s.paragraphs.length &&
+    s.history.every((played) => Number.isFinite(played.duration));
+  const total = complete
+    ? s.history.reduce((sum, played) => sum + played.duration, 0)
+    : null;
+  return { elapsed, total };
+}
+
+let clockSnapshot = "";
+
+/** Relógio do mini-leitor (segundos inteiros; só muda ao mudar o segundo). */
+export function useSpeechClock(key: string): { elapsed: number; total: number | null } {
+  const snapshot = useSyncExternalStore(
+    (listener) => {
+      clockListeners.add(listener);
+      listeners.add(listener);
+      return () => {
+        clockListeners.delete(listener);
+        listeners.delete(listener);
+      };
+    },
+    () => {
+      const clock = clockOf(key);
+      const next = clock
+        ? `${Math.floor(clock.elapsed)}|${clock.total == null ? "" : Math.round(clock.total)}`
+        : "0|";
+      if (next !== clockSnapshot) clockSnapshot = next;
+      return next;
+    },
+  );
+  const [elapsed, total] = snapshot.split("|");
+  return { elapsed: Number(elapsed) || 0, total: total ? Number(total) : null };
+}
+
+/** Volume da leitura (0–1), guardado no aparelho. */
+export function setSpeechVolume(next: number): void {
+  volume = Math.min(1, Math.max(0, Number.isFinite(next) ? next : 1));
+  if (audio) audio.volume = volume;
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    /* sem armazenamento: vale nesta sessão */
+  }
+  volumeListeners.forEach((listener) => listener());
+}
+
+export function readSpeechVolume(): number {
+  return volume;
+}
+
+export function useSpeechVolume(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      volumeListeners.add(listener);
+      return () => volumeListeners.delete(listener);
+    },
+    () => volume,
+  );
+}
+
+/**
+ * Áudio completo de uma resposta num só mp3 (« Télécharger »): as mesmas
+ * partes da leitura (as já pedidas vêm da memória, as outras pedem-se uma a
+ * uma), juntas sem cabeçalhos de duração parciais. `onProgress(feitas, total)`.
+ */
+export async function answerAudioBlob(
+  answer: string,
+  language: VoiceLanguage,
+  signal: AbortSignal,
+  onProgress?: (done: number, total: number) => void,
+  voice: string = selectedVoice(readVoicePrefs()),
+): Promise<Blob> {
+  const paragraphs = speechParagraphs(answer, true);
+  const chunks: SpeechChunk[] = [];
+  for (let cursor = 0; ; ) {
+    const taken = nextSpeechChunk(paragraphs, cursor, cursor === 0);
+    if (!taken) break;
+    chunks.push(taken.chunk);
+    cursor = taken.next;
+  }
+  if (!chunks.length) throw new VoiceError("empty");
+  const source = { voice, language, controller: { signal } };
+  const parts: Uint8Array[] = [];
+  onProgress?.(0, chunks.length);
+  for (const chunk of chunks) {
+    if (signal.aborted) throw new DOMException("aborted", "AbortError");
+    const url = await chunkAudio(source, chunk);
+    const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    parts.push(bytes);
+    onProgress?.(parts.length, chunks.length);
+  }
+  return new Blob([joinMp3(parts) as BlobPart], { type: "audio/mpeg" });
 }

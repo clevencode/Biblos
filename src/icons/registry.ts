@@ -54,6 +54,10 @@ import {
   Sparkle,
   Microphone,
   VolumeHigh,
+  VolumeLow,
+  VolumeClose,
+  RotateLeft,
+  RotateRight,
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
@@ -126,7 +130,11 @@ export type BiblosIconName =
   | "hint"
   | "sparkle"
   | "mic"
-  | "volume_up";
+  | "volume_up"
+  | "volume_down"
+  | "volume_off"
+  | "replay_10"
+  | "forward_10";
 
 type IconEntry = {
   line: IconComponent;
@@ -191,6 +199,11 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   sparkle: { line: Sparkle, fill: SparkleFill },
   mic: { line: Microphone, fill: MicrophoneFill },
   volume_up: { line: VolumeHigh, fill: VolumeHighFill },
+  volume_down: { line: VolumeLow },
+  volume_off: { line: VolumeClose },
+  /** Leitor de áudio da IA: recuar / avançar 10 s. */
+  replay_10: { line: RotateLeft },
+  forward_10: { line: RotateRight },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

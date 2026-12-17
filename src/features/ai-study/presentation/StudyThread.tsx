@@ -45,10 +45,10 @@ import {
 import { deviceId, liveOf, ownPartial } from "../data/liveGenerations";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
-import { voiceErrorKey, type VoiceLanguage } from "../domain/voiceText";
+import type { VoiceLanguage } from "../domain/voiceText";
+import { AnswerAudio } from "./AnswerAudio";
 import {
   answerSpeechKey,
-  toggleAnswerSpeech,
   useAnswerSpeech,
 } from "./answerSpeech";
 import { splitCitations } from "../domain/citations";
@@ -400,55 +400,6 @@ type ItemProps = Omit<
   onOpenRef: (usfm: string) => void;
 };
 
-/** « Écouter » / pausa / retomar a leitura em voz alta de uma resposta. */
-function AnswerSpeechButton({
-  speechKey,
-  text,
-  language,
-}: {
-  speechKey: string;
-  text: string;
-  language: VoiceLanguage;
-}) {
-  const { t } = useUiLocale();
-  const { phase, error } = useAnswerSpeech(speechKey);
-  const label =
-    phase === "playing"
-      ? t("voice.pause")
-      : phase === "paused"
-        ? t("voice.resume")
-        : phase === "loading"
-          ? t("voice.loading")
-          : t("voice.listen");
-  return (
-    <>
-      <button
-        type="button"
-        className={`ai-study-listen is-${phase}`}
-        aria-pressed={phase === "playing" || phase === "paused"}
-        aria-busy={phase === "loading"}
-        onClick={() => toggleAnswerSpeech(speechKey, text, language)}
-      >
-        {phase === "loading" ? (
-          <span className="ai-study-dictation-spinner" aria-hidden="true" />
-        ) : (
-          <YvIcon
-            name={phase === "playing" ? "pause" : "volume_up"}
-            filled={phase === "playing"}
-            opsz={20}
-          />
-        )}
-        {label}
-      </button>
-      {error ? (
-        <p className="ai-study-muted ai-study-listen-error" role="alert">
-          {t(voiceErrorKey(error))}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
 /** Pergunta: tocar abre o menu Copier / Modifier (padrão das apps de chat). */
 function QuestionPill({
   item,
@@ -684,10 +635,12 @@ const ExchangeItem = memo(
             {item.status === "done" || speaking ? (
               <div className="ai-study-answer-foot">
                 {voice ? (
-                  <AnswerSpeechButton
+                  <AnswerAudio
                     speechKey={speechKey}
                     text={answer.text}
                     language={voice}
+                    complete={item.status === "done"}
+                    title={item.question}
                   />
                 ) : null}
                 {item.status === "done" ? (

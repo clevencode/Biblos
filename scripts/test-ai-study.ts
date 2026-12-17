@@ -1346,5 +1346,37 @@ check(
   check("fio: troca com rótulo e versículos (marca quando mudam)", ui[0]!.ref === "Jean 3.16" && ui[1]!.verses?.join() === "17,18");
 }
 
+/* Áudio da resposta num só mp3 (« Télécharger »): sem ID3 nem cabeçalhos de duração parciais. */
+{
+  const aj = await import("../src/features/ai-study/domain/audioJoin");
+  /* Frame MPEG1 Layer III 128 kbps 44,1 kHz: 417 bytes (cabeçalho FF FB 90 00). */
+  const frame = (fill: number, tag = "") => {
+    const f = new Uint8Array(417).fill(fill);
+    f.set([0xff, 0xfb, 0x90, 0x00]);
+    if (tag) f.set([...tag].map((c) => c.charCodeAt(0)), 36);
+    return f;
+  };
+  const id3 = (body: number) => {
+    const h = new Uint8Array(10 + body);
+    h.set([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, body]);
+    return h;
+  };
+  const cat = (...xs: Uint8Array[]) => {
+    const out = new Uint8Array(xs.reduce((n, x) => n + x.length, 0));
+    let at = 0;
+    for (const x of xs) { out.set(x, at); at += x.length; }
+    return out;
+  };
+  check("frame MP3: tamanho pelo cabeçalho (128 kbps, 44,1 kHz = 417)", aj.mp3FrameLength(frame(1)) === 417 && aj.mp3FrameLength(new Uint8Array([0, 1, 2, 3])) === 0);
+  check("ID3 no início sai (tamanho syncsafe)", aj.stripId3(cat(id3(20), frame(1))).length === 417 && aj.stripId3(frame(1)).length === 417);
+  check("cabeçalho Xing/Info sai; frame de áudio fica", aj.stripVbrHeader(cat(frame(0, "Xing"), frame(1))).length === 417 && aj.stripVbrHeader(cat(frame(0, "Info"), frame(1)))[4] === 1 && aj.stripVbrHeader(frame(1)).length === 417);
+  const joined = aj.joinMp3([cat(id3(30), frame(0, "Info"), frame(1)), cat(id3(5), frame(0, "Xing"), frame(2), frame(3))]);
+  check("partes juntas: só os frames de áudio, pela ordem", joined.length === 417 * 3 && joined[4] === 1 && joined[417 + 4] === 2 && joined[834 + 4] === 3);
+  check("relógio: 0:05 · 1:05 · 1:02:03", aj.formatClock(5.9) === "0:05" && aj.formatClock(65) === "1:05" && aj.formatClock(3723) === "1:02:03" && aj.formatClock(NaN) === "0:00");
+  const name = aj.audioFileName('Que dit « Jean 3.16 » ? / "test"', new Date(2026, 11, 17));
+  check("nome do ficheiro seguro (só ASCII), com data", name === "Biblos - Que dit Jean 3.16 test - 2026-12-17.mp3", name);
+  check("acentos tirados; vazio → « Reponse »", aj.audioFileName("Rèl Bondye — été", new Date(2026, 0, 2)) === "Biblos - Rel Bondye - ete - 2026-01-02.mp3" && aj.audioFileName("  ", new Date(2026, 0, 2)) === "Biblos - Reponse - 2026-01-02.mp3");
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

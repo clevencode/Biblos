@@ -21230,15 +21230,166 @@ button.ai-study-question:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
-.ai-study-listen.is-playing,
-.ai-study-listen.is-paused {
+.ai-study-listen:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Parado: « Écouter » + ⤓ / ⤴ numa linha. */
+.ai-audio-idle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Mini-leitor da resposta (padrão podcast): ⟲10 ▶ 10⟳ · tempo · ✕ /
+   volume · ⤓ ⤴. Cartão discreto, largura da resposta. */
+.ai-audio-player {
+  flex-basis: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 7%, transparent);
+  font-family: var(--font-ui);
+  color: var(--yv-text, var(--text));
+}
+
+.ai-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ai-audio-icon,
+.ai-audio-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-audio-icon .yv-icon {
+  font-size: 20px;
+}
+
+.ai-audio-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ⟲ 10 / 10 ⟳: o número cola ao ícone. */
+.ai-audio-seek {
+  gap: 1px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ▶ / ⏸: o controlo principal, preenchido. */
+.ai-audio-main {
+  width: 44px;
+  height: 44px;
   background: var(--yv-text, var(--text));
   color: var(--yv-bg, var(--bg));
 }
 
-.ai-study-listen:focus-visible {
+.ai-audio-main .yv-icon {
+  font-size: 22px;
+}
+
+.ai-audio-time {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--yv-muted, var(--muted));
+}
+
+.ai-audio-stop {
+  margin-left: auto;
+}
+
+/* Volume: barra fina com a parte cheia na cor do texto. */
+.ai-audio-volume {
+  flex: 1 1 auto;
+  min-width: 60px;
+  height: 40px;
+  margin: 0 6px 0 2px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ai-audio-volume::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--yv-text, var(--text)) var(--ai-audio-fill, 100%),
+    color-mix(in srgb, var(--yv-text, var(--text)) 20%, transparent) var(--ai-audio-fill, 100%)
+  );
+}
+
+.ai-audio-volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--yv-text, var(--text));
+  border: 2px solid var(--yv-bg, var(--bg));
+}
+
+.ai-audio-volume::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 20%, transparent);
+}
+
+.ai-audio-volume::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--yv-text, var(--text));
+}
+
+.ai-audio-volume::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--yv-text, var(--text));
+  border: 2px solid var(--yv-bg, var(--bg));
+}
+
+.ai-audio-icon:focus-visible,
+.ai-audio-main:focus-visible,
+.ai-audio-volume:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.ai-audio-status {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
 }
 
 .ai-study-listen-error {

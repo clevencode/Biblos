@@ -501,6 +501,21 @@ export type UiCopyKey =
   | "voice.sample"
   | "voice.rowAuto"
   | "voice.rowManual"
+  | "voice.back10"
+  | "voice.forward10"
+  | "voice.stop"
+  | "voice.volume"
+  | "voice.mute"
+  | "voice.unmute"
+  | "voice.player"
+  | "voice.time"
+  | "voice.download"
+  | "voice.downloading"
+  | "voice.downloaded"
+  | "voice.downloadedIn"
+  | "voice.downloadFailed"
+  | "voice.share"
+  | "voice.shareFailed"
   | "aiChat.nodeRenewed"
   | "aiChat.newTopic"
   | "study.ai.copy"
@@ -1101,6 +1116,21 @@ const FR: Dict = {
   "voice.sample": "Bonjour, je suis {name}. Que la paix du Seigneur soit avec vous.",
   "voice.rowAuto": "Lecture automatique · {name}",
   "voice.rowManual": "Voix : {name}",
+  "voice.back10": "Reculer de 10 secondes",
+  "voice.forward10": "Avancer de 10 secondes",
+  "voice.stop": "Arrêter la lecture",
+  "voice.volume": "Volume",
+  "voice.mute": "Couper le son",
+  "voice.unmute": "Remettre le son",
+  "voice.player": "Lecture audio de la réponse",
+  "voice.time": "{elapsed} sur {total}",
+  "voice.download": "Télécharger l’audio",
+  "voice.downloading": "Préparation de l’audio… {done}/{total}",
+  "voice.downloaded": "Audio enregistré",
+  "voice.downloadedIn": "Audio enregistré dans {place}",
+  "voice.downloadFailed": "Impossible de préparer l’audio : réessayez.",
+  "voice.share": "Partager l’audio",
+  "voice.shareFailed": "Partage impossible : réessayez.",
   "aiChat.nodeRenewed": "Contexte renouvelé",
   "aiChat.newTopic": "Nouveau thème",
   "study.ai.copy": "Copier",
@@ -1702,6 +1732,21 @@ const HT: Dict = {
   "voice.sample": "Bonjou, mwen se {name}. Se pou lapè Seyè a avèk ou.",
   "voice.rowAuto": "Lekti otomatik · {name}",
   "voice.rowManual": "Vwa : {name}",
+  "voice.back10": "Retounen 10 segonn",
+  "voice.forward10": "Avanse 10 segonn",
+  "voice.stop": "Kanpe lekti a",
+  "voice.volume": "Volim",
+  "voice.mute": "Koupe son an",
+  "voice.unmute": "Remete son an",
+  "voice.player": "Lekti odyo repons lan",
+  "voice.time": "{elapsed} sou {total}",
+  "voice.download": "Telechaje odyo a",
+  "voice.downloading": "N ap prepare odyo a… {done}/{total}",
+  "voice.downloaded": "Odyo a anrejistre",
+  "voice.downloadedIn": "Odyo a anrejistre nan {place}",
+  "voice.downloadFailed": "Pa ka prepare odyo a : eseye ankò.",
+  "voice.share": "Pataje odyo a",
+  "voice.shareFailed": "Pa ka pataje : eseye ankò.",
   "aiChat.nodeRenewed": "Kontèks renouvle",
   "aiChat.newTopic": "Nouvo tèm",
   "study.ai.copy": "Kopye",
