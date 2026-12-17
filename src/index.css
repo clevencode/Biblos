@@ -16037,6 +16037,52 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   transform: translateX(18px);
 }
 
+/* Ditado à espera do envio automático: faixa com contagem e barra. */
+.ai-study-autosend {
+  overflow: hidden;
+}
+
+.ai-study-autosend-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-study-autosend-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 250ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-study-autosend-bar {
+    transition: none;
+  }
+}
+
+/* Leitura em voz alta: o parágrafo lido fica destacado (segue a voz). */
+.ai-study-answer [data-speech] {
+  border-radius: 8px;
+  transition:
+    background-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.ai-study-answer [data-speech].is-reading {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 14%, transparent);
+  scroll-margin: 96px 0 160px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-study-answer [data-speech] {
+    transition: none;
+  }
+}
+
 /* Painel « Voix »: uma linha por voz — tocar escolhe e toca o exemplo. */
 .ai-voice-note {
   margin: 0 12px 8px;

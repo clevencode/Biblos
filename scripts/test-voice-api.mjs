@@ -10,10 +10,10 @@ import {
   parseSttInput,
   parseTtsInput,
   sttText,
+  DEFAULT_VOICE,
   voiceId,
-  voiceList,
 } from "../api/_lib/voice-core.mjs";
-import { handleVoice, resetVoicesCache } from "../api/voice.mjs";
+import { handleVoice } from "../api/voice.mjs";
 
 let passed = 0;
 async function check(name, fn) {
@@ -71,7 +71,7 @@ await check("TTS: texto limpo, com teto; língua por omissão auto", () => {
   assert.deepEqual(parseTtsInput({ text: "  Bonjour\n\n le  monde " }), {
     text: "Bonjour le monde",
     language: "auto",
-    voice: null,
+    voice: "altair",
   });
   assert.throws(() => parseTtsInput({ text: "   " }), VoiceInputError);
   assert.throws(() => parseTtsInput({ text: "a".repeat(VOICE_LIMITS.ttsTextMax + 1) }), VoiceInputError);
@@ -106,7 +106,7 @@ await check("TTS: pede mp3 à voz por omissão e devolve audio/mpeg", async () =
   assert.equal(r.headers["content-type"], "audio/mpeg");
   assert.equal(r.payload.length, 3);
   assert.equal(sent.url, "https://api.x.ai/v1/tts");
-  assert.equal(sent.body.voice_id, "eve");
+  assert.equal(sent.body.voice_id, "altair");
   assert.equal(sent.body.language, "fr");
   assert.equal(sent.body.output_format.codec, "mp3");
 });
@@ -125,46 +125,25 @@ await check("erros: modo inválido, origem estranha, xAI ocupado ou em erro (sem
   assert.ok(!String(broken.payload).includes("secret"));
 });
 
-await check("voz escolhida: id validado; ausente → a do servidor", async () => {
-  assert.equal(voiceId("Ara"), "ara");
-  assert.equal(voiceId(undefined), null);
-  assert.equal(voiceId(""), null);
+await check("voz escolhida: só as 5 do painel; ausente → « altair »", async () => {
+  assert.equal(DEFAULT_VOICE, "altair");
+  assert.equal(voiceId(" Leo "), "leo");
+  assert.equal(voiceId(undefined), "altair");
+  assert.equal(voiceId(""), "altair");
+  assert.throws(() => voiceId("eve"), VoiceInputError);
   assert.throws(() => voiceId("../etc"), VoiceInputError);
   assert.throws(() => voiceId(42), VoiceInputError);
   let sent;
-  const r = await call({ mode: "tts", text: "Bonjour", voice: "Rex" }, async (url, init) => {
+  const r = await call({ mode: "tts", text: "Bonjour", voice: "Zenith" }, async (url, init) => {
     sent = JSON.parse(init.body);
     return new Response(new Uint8Array([1]), { status: 200 });
   });
   assert.equal(r.status, 200);
-  assert.equal(sent.voice_id, "rex");
-  const bad = await call({ mode: "tts", text: "Bonjour", voice: "a b" }, async () => {
+  assert.equal(sent.voice_id, "zenith");
+  const bad = await call({ mode: "tts", text: "Bonjour", voice: "rex" }, async () => {
     throw new Error("não devia chamar o xAI");
   });
   assert.equal(bad.status, 400);
-});
-
-await check("vozes: lista normalizada (formatos tolerados), sem repetidos, em cache", async () => {
-  assert.deepEqual(
-    voiceList({ voices: [{ voice_id: "Eve", name: "Eve", language: "en" }, { id: "ara" }, "eve", { id: "x y" }] }),
-    [
-      { id: "ara", name: "ara", language: null },
-      { id: "eve", name: "Eve", language: "en" },
-    ],
-  );
-  assert.deepEqual(voiceList(null), []);
-  resetVoicesCache();
-  let calls = 0;
-  const upstream = async (url) => {
-    calls += 1;
-    assert.equal(url, "https://api.x.ai/v1/tts/voices");
-    return new Response(JSON.stringify({ voices: [{ voice_id: "rex", name: "Rex" }] }), { status: 200 });
-  };
-  const first = await call({ mode: "voices" }, upstream);
-  const second = await call({ mode: "voices" }, upstream);
-  assert.deepEqual(JSON.parse(first.payload).voices, [{ id: "rex", name: "Rex", language: null }]);
-  assert.deepEqual(JSON.parse(second.payload), JSON.parse(first.payload));
-  assert.equal(calls, 1);
 });
 
 console.log(`TODOS OK (${passed})`);

@@ -5,9 +5,7 @@
  * - `{ mode: "stt", audio, mime, language? }` → `{ ok, text, language, duration }`
  *   (xAI POST /v1/stt, modelo `grok-voice-transcribe-2.0`);
  * - `{ mode: "tts", text, language?, voice? }` → bytes `audio/mpeg`
- *   (xAI POST /v1/tts; voz escolhida no app, senão `XAI_TTS_VOICE` ou « eve »);
- * - `{ mode: "voices" }` → `{ ok, voices: [{ id, name, language }], fallback }`
- *   (xAI GET /v1/tts/voices, em cache 1 h na instância).
+ *   (xAI POST /v1/tts; uma das vozes `VOICE_IDS`, por omissão « altair »).
  * A chave `XAI_API_KEY` vive APENAS aqui (como em api/bible-study.mjs).
  *
  * Acesso: SÓ ADMIN (ID token do Firebase com claim `admin`), como a IA.
@@ -30,12 +28,10 @@ import {
   parseSttInput,
   parseTtsInput,
   sttText,
-  voiceList,
 } from "./_lib/voice-core.mjs";
 
 const XAI_BASE_URL = "https://api.x.ai/v1";
 const STT_MODEL = "grok-voice-transcribe-2.0";
-const DEFAULT_VOICE = "eve";
 const XAI_TIMEOUT_MS = 30_000;
 /** xAI ocupado (429/503): `Retry-After` sugerido ao cliente, em segundos. */
 const XAI_BUSY_RETRY_S = 3;
@@ -50,17 +46,7 @@ const limiters = {
     createRateLimiter({ max: 10, windowMs: 60 * 1000 }),
     createRateLimiter({ max: 40, windowMs: 10 * 60 * 1000 }),
   ],
-  voices: [createRateLimiter({ max: 10, windowMs: 60 * 1000 })],
 };
-
-/** Catálogo de vozes muda pouco: 1 h em memória da instância. */
-const VOICES_TTL_MS = 60 * 60 * 1000;
-let voicesCache = { at: 0, voices: /** @type {unknown[]} */ ([]) };
-
-/** Só para os testes: esquece o catálogo em cache. */
-export function resetVoicesCache() {
-  voicesCache = { at: 0, voices: [] };
-}
 
 /**
  * @param {import("node:http").IncomingMessage & { body?: unknown }} req
@@ -125,7 +111,7 @@ export async function handleVoice(req, res, options = {}) {
     return;
   }
   const mode = body?.mode;
-  if (mode !== "stt" && mode !== "tts" && mode !== "voices") {
+  if (mode !== "stt" && mode !== "tts") {
     send(400, { ok: false, error: "Mode invalide." });
     return;
   }
@@ -139,8 +125,7 @@ export async function handleVoice(req, res, options = {}) {
   }
   let input;
   try {
-    input =
-      mode === "stt" ? parseSttInput(body) : mode === "tts" ? parseTtsInput(body) : null;
+    input = mode === "stt" ? parseSttInput(body) : parseTtsInput(body);
   } catch (err) {
     send(400, {
       ok: false,
@@ -156,11 +141,6 @@ export async function handleVoice(req, res, options = {}) {
     return;
   }
 
-  if (mode === "voices" && Date.now() - voicesCache.at < VOICES_TTL_MS) {
-    send(200, { ok: true, voices: voicesCache.voices });
-    return;
-  }
-
   /* Cliente fechou (cancelou a gravação / parou a leitura): corta o xAI. */
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), XAI_TIMEOUT_MS);
@@ -169,12 +149,7 @@ export async function handleVoice(req, res, options = {}) {
 
   try {
     const upstream =
-      mode === "voices"
-        ? await fetchImpl(`${XAI_BASE_URL}/tts/voices`, {
-            headers: { Authorization: `Bearer ${apiKey}` },
-            signal: controller.signal,
-          })
-        : mode === "stt"
+      mode === "stt"
         ? await fetchImpl(`${XAI_BASE_URL}/stt`, {
             method: "POST",
             headers: { Authorization: `Bearer ${apiKey}` },
@@ -189,7 +164,7 @@ export async function handleVoice(req, res, options = {}) {
             },
             body: JSON.stringify({
               text: input.text,
-              voice_id: input.voice || env.XAI_TTS_VOICE || DEFAULT_VOICE,
+              voice_id: input.voice,
               language: input.language,
               output_format: { codec: "mp3", sample_rate: 24000, bit_rate: 64000 },
             }),
@@ -208,12 +183,6 @@ export async function handleVoice(req, res, options = {}) {
       return;
     }
 
-    if (mode === "voices") {
-      const voices = voiceList(await upstream.json());
-      if (voices.length) voicesCache = { at: Date.now(), voices };
-      send(200, { ok: true, voices });
-      return;
-    }
     if (mode === "stt") {
       const data = await upstream.json();
       send(200, {

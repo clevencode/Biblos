@@ -481,6 +481,9 @@ export type UiCopyKey =
   | "voice.error.denied"
   | "voice.error.unsupported"
   | "voice.error.failed"
+  | "voice.autoSend"
+  | "voice.autoSendSr"
+  | "voice.discardDictated"
   | "voice.settings"
   | "voice.autoplay"
   | "voice.autoplayHint"
@@ -1071,6 +1074,9 @@ const FR: Dict = {
   "voice.error.denied": "Micro refusé : autorisez-le dans les réglages.",
   "voice.error.unsupported": "Dictée indisponible sur cet appareil.",
   "voice.error.failed": "Voix indisponible pour le moment.",
+  "voice.autoSend": "Envoi automatique dans {s} s",
+  "voice.autoSendSr": "Texte dicté : envoi automatique dans 10 secondes sans modification.",
+  "voice.discardDictated": "Annuler le texte dicté",
   "voice.settings": "Voix",
   "voice.autoplay": "Lecture automatique",
   "voice.autoplayHint": "Lit chaque nouvelle réponse dès qu’elle est écrite.",
@@ -1662,6 +1668,9 @@ const HT: Dict = {
   "voice.error.denied": "Mikwo a refize : otorize l nan paramèt yo.",
   "voice.error.unsupported": "Dikte pa disponib sou aparèy sa a.",
   "voice.error.failed": "Vwa a pa disponib kounye a.",
+  "voice.autoSend": "Voye otomatik nan {s} s",
+  "voice.autoSendSr": "Tèks dikte : l ap voye otomatik nan 10 segonn si ou pa chanje anyen.",
+  "voice.discardDictated": "Anile tèks ou dikte a",
   "voice.settings": "Vwa",
   "voice.autoplay": "Lekti otomatik",
   "voice.autoplayHint": "Li chak nouvo repons depi li fin ekri.",

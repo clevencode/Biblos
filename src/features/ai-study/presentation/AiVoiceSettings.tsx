@@ -4,16 +4,16 @@
  * da voz — tocar numa voz escolhe-a e toca um exemplo.
  * Guardado no aparelho (`data/voiceSettings`).
  */
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import { YvIcon } from "../../../components/YvIcon";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
-import { listVoices } from "../data/voiceService";
 import { setVoicePrefs, useVoicePrefs } from "../data/voiceSettings";
 import {
   DEFAULT_VOICE,
+  VOICE_IDS,
   selectedVoice,
-  voiceOptions,
-  type VoiceOption,
+  voiceName,
+  type VoiceId,
 } from "../domain/voicePrefs";
 import {
   voiceErrorKey,
@@ -36,21 +36,9 @@ export function AiVoiceSettings({ backRef, onBack }: Props) {
   const prefs = useVoicePrefs();
   const chosen = selectedVoice(prefs);
   const language = voiceLanguage(locale);
-  const [live, setLive] = useState<VoiceOption[] | null>(null);
 
-  /* Vozes do servidor (senão, a reserva); sair do painel cala o exemplo. */
-  useEffect(() => {
-    let gone = false;
-    void listVoices().then((voices) => {
-      if (!gone) setLive(voices);
-    });
-    return () => {
-      gone = true;
-      stopAnswerSpeech();
-    };
-  }, []);
-
-  const options = useMemo(() => voiceOptions(live, chosen), [live, chosen]);
+  /* Sair do painel cala o exemplo. */
+  useEffect(() => stopAnswerSpeech, []);
 
   return (
     <div className="ai-drawer-wrap">
@@ -104,11 +92,11 @@ export function AiVoiceSettings({ backRef, onBack }: Props) {
               {t("voice.accentNote")}
             </p>
             <ul role="radiogroup" aria-label={t("voice.choose")}>
-              {options.map((option) => (
+              {VOICE_IDS.map((id) => (
                 <VoiceRow
-                  key={option.id}
-                  option={option}
-                  selected={option.id === chosen}
+                  key={id}
+                  id={id}
+                  selected={id === chosen}
                   language={language}
                 />
               ))}
@@ -126,16 +114,17 @@ export function AiVoiceSettings({ backRef, onBack }: Props) {
  * exemplo: a preparar (rodinha), a tocar (barras animadas), erro (na linha).
  */
 function VoiceRow({
-  option,
+  id,
   selected,
   language,
 }: {
-  option: VoiceOption;
+  id: VoiceId;
   selected: boolean;
   language: VoiceLanguage;
 }) {
   const { t } = useUiLocale();
-  const previewKey = `preview:${option.id}`;
+  const name = voiceName(id);
+  const previewKey = `preview:${id}`;
   const { phase, error } = useAnswerSpeech(previewKey);
   const active = phase === "playing" || phase === "loading";
   const status =
@@ -153,12 +142,12 @@ function VoiceRow({
       return;
     }
     /* A por omissão volta a « sem escolha » (segue o servidor). */
-    setVoicePrefs({ voice: option.id === DEFAULT_VOICE ? null : option.id });
+    setVoicePrefs({ voice: id === DEFAULT_VOICE ? null : id });
     void toggleAnswerSpeech(
       previewKey,
-      t("voice.sample", { name: option.name }),
+      t("voice.sample", { name }),
       language,
-      option.id,
+      id,
     );
   }
 
@@ -178,8 +167,8 @@ function VoiceRow({
           aria-hidden="true"
         />
         <span className="ai-drawer-row-label is-wrap">
-          {option.name}
-          {status || option.id === DEFAULT_VOICE ? (
+          {name}
+          {status || id === DEFAULT_VOICE ? (
             <span
               className={`ai-drawer-hint${phase === "error" ? " ai-voice-error" : ""}`}
               aria-live="polite"

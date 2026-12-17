@@ -10,9 +10,11 @@ type Props = {
   children: ReactNode;
   /** Texto (muda no streaming → volta a medir). */
   text: string;
+  /** Índice do parágrafo na resposta (destaque da leitura em voz alta). */
+  speechIndex?: number;
 };
 
-export function ScriptureQuote({ children, text }: Props) {
+export function ScriptureQuote({ children, text, speechIndex }: Props) {
   const { t } = useUiLocale();
   const ref = useRef<HTMLQuoteElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -26,7 +28,7 @@ export function ScriptureQuote({ children, text }: Props) {
   }, [text, expanded]);
 
   return (
-    <figure className="ai-study-scripture">
+    <figure className="ai-study-scripture" data-speech={speechIndex}>
       <blockquote
         ref={ref}
         className={`ai-study-scripture-text${expanded ? "" : " is-clamped"}`}

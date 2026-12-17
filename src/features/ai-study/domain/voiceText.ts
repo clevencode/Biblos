@@ -66,30 +66,88 @@ function clipSpeech(text: string, max: number): string {
   return (space > 0 ? cut.slice(0, space) : cut).trim();
 }
 
+/** Trecho do texto lido: o parágrafo da resposta (índice no ecrã) e onde
+ *  começa / acaba no texto enviado à voz. */
+export type SpeechSegment = { paragraph: number; start: number; end: number };
+
 /**
- * Resposta → texto para ler: títulos de secção viram frases, citações das
- * Escrituras ficam com as aspas, sem emojis nem marcas (> * _ •).
+ * Resposta → texto para ler + mapa dos parágrafos: títulos de secção viram
+ * frases, citações das Escrituras ficam com as aspas, sem emojis nem marcas
+ * (> * _ •). Os índices são os do ecrã (`answer.split(/\n{2,}/)`).
  */
-export function speechText(answer: string, max = TTS_TEXT_MAX): string {
+export function speechPlan(
+  answer: string,
+  max = TTS_TEXT_MAX,
+): { text: string; segments: SpeechSegment[] } {
   const parts = answer
     .split(/\n{2,}/)
-    .map((paragraph) => {
+    .map((paragraph, index) => {
       const quote = scriptureQuote(paragraph);
-      if (quote) return quote;
-      const heading = sectionHeading(paragraph);
-      if (heading) return /[.!?:]$/.test(heading) ? heading : `${heading}.`;
-      return paragraph;
-    })
-    .map((part) =>
-      part
+      const heading = quote ? null : sectionHeading(paragraph);
+      const raw = quote
+        ? quote
+        : heading
+          ? /[.!?:]$/.test(heading)
+            ? heading
+            : `${heading}.`
+          : paragraph;
+      const text = raw
         .replace(/\p{Extended_Pictographic}️?/gu, "")
         .replace(/^[ \t]*(?:>|[-*•]|\d+[.)])[ \t]+/gm, "")
         .replace(/[*_`#]+/g, "")
         .replace(/\s+/g, " ")
-        .trim(),
-    )
-    .filter(Boolean);
-  return clipSpeech(parts.join(" "), max);
+        .trim();
+      return { index, text };
+    })
+    .filter((part) => part.text);
+  const text = clipSpeech(parts.map((part) => part.text).join(" "), max);
+  const segments: SpeechSegment[] = [];
+  let at = 0;
+  for (const part of parts) {
+    if (at >= text.length) break;
+    const end = Math.min(at + part.text.length, text.length);
+    segments.push({ paragraph: part.index, start: at, end });
+    at += part.text.length + 1;
+  }
+  return { text, segments };
+}
+
+/** Resposta → texto para ler (ver `speechPlan`). */
+export function speechText(answer: string, max = TTS_TEXT_MAX): string {
+  return speechPlan(answer, max).text;
+}
+
+/** Pausa da voz entre parágrafos, em caracteres equivalentes. */
+const PARAGRAPH_PAUSE_CHARS = 14;
+
+/**
+ * Parágrafo a ser lido no ponto `fraction` (0–1) do áudio: o tempo é
+ * repartido pelos parágrafos segundo o tamanho (mais uma pausa cada) — a
+ * voz não dá marcas de tempo. -1 sem trechos.
+ */
+export function speechParagraphAt(
+  segments: readonly SpeechSegment[],
+  fraction: number,
+): number {
+  if (!segments.length) return -1;
+  const weights = segments.map(
+    (segment) => segment.end - segment.start + PARAGRAPH_PAUSE_CHARS,
+  );
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let position = Math.min(Math.max(fraction, 0), 1) * total;
+  for (let i = 0; i < segments.length; i += 1) {
+    if (position < weights[i]) return segments[i].paragraph;
+    position -= weights[i];
+  }
+  return segments[segments.length - 1].paragraph;
+}
+
+/** Texto ditado sem mudanças durante isto → enviado sozinho. */
+export const DICTATION_AUTOSEND_MS = 10_000;
+
+/** Segundos que faltam para o envio automático (contagem « 10 … 1 »). */
+export function autoSendSeconds(deadline: number, now: number): number {
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
 }
 
 /** Ditado junta-se ao que já está no campo, sem passar o limite. */

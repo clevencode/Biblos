@@ -2,8 +2,8 @@
  * Voz da IA (« Ditar e ouvir »): validação pura dos pedidos ao proxy
  * `api/voice.mjs` — sem rede, testável.
  * - `stt`: áudio gravado no app (base64) → texto (xAI /v1/stt);
- * - `tts`: texto de uma resposta → mp3 (xAI /v1/tts), na voz escolhida;
- * - `voices`: vozes disponíveis (xAI /v1/tts/voices) para o painel « Voix ».
+ * - `tts`: texto de uma resposta → mp3 (xAI /v1/tts), numa das vozes
+ *   oferecidas no painel « Voix » (`VOICE_IDS`).
  */
 
 export const VOICE_LIMITS = Object.freeze({
@@ -42,15 +42,19 @@ const EXTENSIONS = {
 
 export class VoiceInputError extends Error {}
 
-/** Id de voz (catálogo ou voz personalizada): letras, dígitos, - e _. */
-const VOICE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/**
+ * Vozes oferecidas no app (a 1.ª é a por omissão). Igual à lista do cliente
+ * (`src/features/ai-study/domain/voicePrefs.ts`; o teste ai-study compara).
+ */
+export const VOICE_IDS = Object.freeze(["altair", "lux", "leo", "zenith", "sal"]);
+export const DEFAULT_VOICE = VOICE_IDS[0];
 
-/** Voz escolhida no app; ausente → null (a do servidor). */
+/** Voz escolhida no app; ausente → a por omissão; fora da lista → erro. */
 export function voiceId(value) {
-  if (value == null || value === "") return null;
-  if (typeof value !== "string" || !VOICE_ID.test(value))
-    throw new VoiceInputError("Voix invalide.");
-  return value.toLowerCase();
+  if (value == null || value === "") return DEFAULT_VOICE;
+  const id = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!VOICE_IDS.includes(id)) throw new VoiceInputError("Voix invalide.");
+  return id;
 }
 
 function language(value) {
@@ -90,7 +94,7 @@ export function parseSttInput(body) {
 
 /**
  * @param {unknown} body `{ mode: "tts", text, language? }`
- * @returns {{ text: string, language: string, voice: string | null }}
+ * @returns {{ text: string, language: string, voice: string }}
  */
 export function parseTtsInput(body) {
   if (!body || typeof body !== "object") throw new VoiceInputError("Requête invalide.");
@@ -100,26 +104,6 @@ export function parseTtsInput(body) {
   if (text.length > VOICE_LIMITS.ttsTextMax) throw new VoiceInputError("Texte trop long.");
   const fields = /** @type {Record<string, unknown>} */ (body);
   return { text, language: language(fields.language), voice: voiceId(fields.voice) };
-}
-
-/**
- * Resposta de GET /v1/tts/voices → `[{ id, name, language }]` (sem
- * repetidos, ordenada). Tolera `{ voices: [...] }` ou a lista direta, e
- * itens com `voice_id` / `id` / `name`.
- */
-export function voiceList(data) {
-  const items = Array.isArray(data) ? data : Array.isArray(data?.voices) ? data.voices : [];
-  const seen = new Map();
-  for (const item of items) {
-    const raw = typeof item === "string" ? item : (item?.voice_id ?? item?.id ?? item?.name);
-    if (typeof raw !== "string" || !VOICE_ID.test(raw)) continue;
-    const id = raw.toLowerCase();
-    if (seen.has(id)) continue;
-    const name = typeof item?.name === "string" && item.name.trim() ? item.name.trim() : raw;
-    const language = typeof item?.language === "string" ? item.language : null;
-    seen.set(id, { id, name, language });
-  }
-  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Transcrição do STT → texto limpo (vazio = nada percebido). */

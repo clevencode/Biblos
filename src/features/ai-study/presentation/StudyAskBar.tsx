@@ -16,7 +16,9 @@
  *   numa faixa « citação ✕ » por cima; pode-se enviar sem escrever nada;
  * - ditado (🎤, com `voice`): campo vazio → o envio vira microfone; a gravar,
  *   a pill mostra « ● 0:07 » com ✕ (descartar) e ✓ (terminar); o texto
- *   transcrito entra no campo para rever antes de enviar.
+ *   transcrito entra no campo e, se ficar 10 s sem mudanças, é enviado
+ *   sozinho — faixa « Envoi dans 8 s » com barra a esvaziar e ✕ que anula o
+ *   texto ditado (o campo volta ao que tinha). Escrever recomeça a contagem.
  */
 import {
   useEffect,
@@ -36,6 +38,8 @@ import {
 } from "../domain/selectionAsk";
 import {
   appendDictation,
+  autoSendSeconds,
+  DICTATION_AUTOSEND_MS,
   formatElapsed,
   voiceErrorKey,
   type VoiceLanguage,
@@ -90,9 +94,25 @@ export function StudyAskBar({
   /* A editar, a citação não conta (a faixa « Modifier » tem prioridade). */
   const quoted = edit ? null : quote;
   const canSend = (Boolean(q) || Boolean(quoted)) && !showStop;
-  const dictation = useDictation(voice ?? "auto", (text) =>
-    setQuestion((current) => appendDictation(current, text)),
-  );
+  /* Texto ditado à espera do envio automático: `before` = o campo antes
+     (o ✕ repõe-no); `deadline` recomeça a cada mudança do campo. */
+  const [dictated, setDictated] = useState<{
+    before: string;
+    deadline: number;
+  } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const questionRef = useRef(question);
+  questionRef.current = question;
+  const dictation = useDictation(voice ?? "auto", (text) => {
+    const current = questionRef.current;
+    const next = appendDictation(current, text);
+    if (next === current) return;
+    setQuestion(next);
+    setDictated({
+      before: current,
+      deadline: Date.now() + DICTATION_AUTOSEND_MS,
+    });
+  });
   const dictating =
     dictation.phase === "recording" || dictation.phase === "transcribing";
   /* Campo vazio: o envio vira microfone (padrão das apps de chat). */
@@ -135,12 +155,55 @@ export function StudyAskBar({
     setQuestion((current) => (current === restored ? "" : current));
   }, [busy]);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!canSend) return;
+  function send() {
+    setDictated(null);
     onSubmit(q, edit?.exchangeId);
     setQuestion("");
     inputRef.current?.blur();
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (canSend) send();
+  }
+
+  /* Envio automático do ditado: conta 10 s sem mudanças; campo vazio ou
+     sem envio possível (resposta a ser escrita) → desiste. */
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    if (!dictated) return;
+    if (!q || !canSend) {
+      setDictated(null);
+      return;
+    }
+    setNow(Date.now());
+    const tick = window.setInterval(() => setNow(Date.now()), 250);
+    const fire = window.setTimeout(
+      () => sendRef.current(),
+      Math.max(0, dictated.deadline - Date.now()),
+    );
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(fire);
+    };
+  }, [dictated, q, canSend]);
+
+  /* Mudança no campo (escrever, apagar) recomeça a contagem. */
+  function onQuestionChange(value: string) {
+    setQuestion(value);
+    setDictated((current) =>
+      current
+        ? { ...current, deadline: Date.now() + DICTATION_AUTOSEND_MS }
+        : null,
+    );
+  }
+
+  /* ✕ do ditado: o texto transcrito sai, o campo volta ao que tinha. */
+  function discardDictated() {
+    if (!dictated) return;
+    setQuestion(dictated.before);
+    setDictated(null);
   }
 
   function cancelEdit() {
@@ -152,7 +215,8 @@ export function StudyAskBar({
     if (event.key !== "Escape") return;
     /* Esc é do campo: não fecha a folha do versículo por baixo. */
     event.stopPropagation();
-    if (edit) cancelEdit();
+    if (dictated) discardDictated();
+    else if (edit) cancelEdit();
     else if (question) setQuestion("");
     else if (quoted) onClearQuote?.();
     else event.currentTarget.blur();
@@ -220,6 +284,41 @@ export function StudyAskBar({
           </button>
         </div>
       ) : null}
+      {dictated && !dictating ? (
+        <div className="ai-study-ask-edit ai-study-autosend">
+          <YvIcon name="mic" opsz={20} />
+          <span className="ai-study-autosend-text">
+            <span aria-hidden="true">
+              {t("voice.autoSend", {
+                s: autoSendSeconds(dictated.deadline, now),
+              })}
+            </span>
+            <span className="sr-only" role="status">
+              {t("voice.autoSendSr")}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="ai-study-ask-edit-cancel"
+            aria-label={t("voice.discardDictated")}
+            title={t("voice.discardDictated")}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={discardDictated}
+          >
+            <YvIcon name="close" opsz={20} />
+          </button>
+          <span
+            className="ai-study-autosend-bar"
+            aria-hidden="true"
+            style={{
+              transform: `scaleX(${Math.min(
+                1,
+                Math.max(0, (dictated.deadline - now) / DICTATION_AUTOSEND_MS),
+              )})`,
+            }}
+          />
+        </div>
+      ) : null}
       {dictating ? (
         <>
           <button
@@ -281,7 +380,7 @@ export function StudyAskBar({
             spellCheck
             maxLength={quoted ? QUOTED_QUESTION_MAX : MAX_QUESTION_CHARS}
             value={question}
-            onChange={(event) => setQuestion(event.target.value)}
+            onChange={(event) => onQuestionChange(event.target.value)}
             onKeyDown={onKeyDown}
             placeholder={
               dictation.error

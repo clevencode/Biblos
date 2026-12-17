@@ -673,27 +673,54 @@ check(
       vt.formatElapsed(65) === "1:05",
   );
 
+  /* Leitura seguida: parágrafo lido ao longo do áudio; ditado enviado sozinho. */
+  const plan = vt.speechPlan("## Titre\n\nPremier paragraphe assez long pour peser.\n\n🙂\n\nFin.");
+  check(
+    "leitura: cada trecho lido aponta para o seu parágrafo no ecrã (vazios saltados)",
+    plan.text === vt.speechText("## Titre\n\nPremier paragraphe assez long pour peser.\n\n🙂\n\nFin.") &&
+      plan.segments.map((seg) => seg.paragraph).join(",") === "0,1,3" &&
+      plan.segments.every((seg) => plan.text.slice(seg.start, seg.end).trim().length > 0),
+  );
+  check(
+    "leitura: o tempo do áudio percorre os parágrafos por ordem, do 1.º ao último",
+    vt.speechParagraphAt(plan.segments, 0) === 0 &&
+      vt.speechParagraphAt(plan.segments, 0.5) === 1 &&
+      vt.speechParagraphAt(plan.segments, 1) === 3 &&
+      vt.speechParagraphAt([], 0.5) === -1,
+  );
+  const clippedPlan = vt.speechPlan("a ".repeat(40) + "\n\n" + "b ".repeat(40), 60);
+  check(
+    "leitura: texto cortado → só os parágrafos que chegam a ser lidos",
+    clippedPlan.segments.length === 1 && clippedPlan.segments[0].end <= clippedPlan.text.length,
+  );
+  check(
+    "ditado: envio automático ao fim de 10 s, contagem 10 … 1 … 0",
+    vt.DICTATION_AUTOSEND_MS === 10_000 &&
+      vt.autoSendSeconds(10_000, 0) === 10 &&
+      vt.autoSendSeconds(10_000, 9_100) === 1 &&
+      vt.autoSendSeconds(10_000, 12_000) === 0,
+  );
+
   /* Painel « Voix »: preferências guardadas e lista de vozes. */
   const vp = await import("../src/features/ai-study/domain/voicePrefs");
+  const voiceCore = await import("../api/_lib/voice-core.mjs");
   check(
-    "voz: preferências guardadas lidas com tolerância (lixo → por omissão)",
+    "voz: só altair, lux, leo, zenith e sal — iguais no app e no servidor",
+    vp.VOICE_IDS.join(",") === "altair,lux,leo,zenith,sal" &&
+      vp.VOICE_IDS.join(",") === voiceCore.VOICE_IDS.join(",") &&
+      vp.DEFAULT_VOICE === voiceCore.DEFAULT_VOICE,
+  );
+  check(
+    "voz: preferências lidas com tolerância (fora da lista ou lixo → por omissão)",
     JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: " Rex ", autoplay: true })) === JSON.stringify({ voice: "rex", autoplay: true }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: "../x", autoplay: "yes" })) === JSON.stringify({ voice: null, autoplay: false }),
+      JSON.stringify(vp.parseVoicePrefs({ voice: " Zenith ", autoplay: true })) === JSON.stringify({ voice: "zenith", autoplay: true }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: "eve", autoplay: "yes" })) === JSON.stringify({ voice: null, autoplay: false }),
   );
   check(
-    "voz: sem escolha → « eve » (a do servidor); nome com maiúscula",
-    vp.selectedVoice({ voice: null, autoplay: false }) === "eve" &&
-      vp.selectedVoice({ voice: "ara", autoplay: true }) === "ara" &&
-      vp.voiceName("eve") === "Eve",
-  );
-  const offline = vp.voiceOptions(null, "eve");
-  const liveList = vp.voiceOptions([{ id: "rex", name: "Rex" }, { id: "ara", name: "Ara" }], "custom1");
-  check(
-    "voz: lista ao vivo (por nome) ou a reserva documentada; a escolhida nunca desaparece",
-    offline.length === vp.FALLBACK_VOICE_IDS.length &&
-      offline.some((v) => v.id === "eve" && v.name === "Eve") &&
-      liveList.map((v) => v.id).join(",") === "ara,custom1,rex",
+    "voz: sem escolha → « altair »; nome com maiúscula",
+    vp.selectedVoice({ voice: null, autoplay: false }) === "altair" &&
+      vp.selectedVoice({ voice: "sal", autoplay: true }) === "sal" &&
+      vp.voiceName("leo") === "Leo",
   );
   store.deleteConversation("chat-net");
 }

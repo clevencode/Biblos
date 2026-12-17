@@ -27,6 +27,25 @@ const CACHE_MAX = 12;
 
 let state: State = { key: null, phase: "idle", error: null };
 const listeners = new Set<() => void>();
+/* Progresso (0–1) da leitura atual: para o destaque do texto lido. */
+type ProgressListener = (key: string, fraction: number) => void;
+const progressListeners = new Set<ProgressListener>();
+
+function emitProgress() {
+  const key = state.key;
+  if (!audio || !key || !Number.isFinite(audio.duration) || !audio.duration)
+    return;
+  const fraction = audio.currentTime / audio.duration;
+  progressListeners.forEach((listener) => listener(key, fraction));
+}
+
+/** Segue o progresso da leitura (chamado a cada `timeupdate`). */
+export function subscribeSpeechProgress(listener: ProgressListener) {
+  progressListeners.add(listener);
+  return () => {
+    progressListeners.delete(listener);
+  };
+}
 const cache = new Map<string, string>();
 let audio: HTMLAudioElement | null = null;
 let pending: AbortController | null = null;
@@ -47,6 +66,8 @@ function player(): HTMLAudioElement {
     if (state.phase === "playing" && !audio?.ended)
       set({ ...state, phase: "paused" });
   });
+  audio.addEventListener("timeupdate", emitProgress);
+  audio.addEventListener("seeked", emitProgress);
   audio.addEventListener("play", () => {
     if (state.key) set({ ...state, phase: "playing" });
   });

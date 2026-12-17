@@ -54,6 +54,7 @@ import {
 import { splitCitations } from "../domain/citations";
 import { answerFromText, scriptureQuote, sectionHeading } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
+import { useReadingFollow } from "./useReadingFollow";
 import { withRef } from "../domain/contextNodes";
 import { exchangeVerses } from "../domain/studyScope";
 
@@ -540,6 +541,17 @@ const ExchangeItem = memo(
   ) {
     const { t } = useUiLocale();
     const answer = item.answer;
+    /* Leitura em voz alta: destaca o parágrafo lido e segue-o no scroll. */
+    const answerRef = useRef<HTMLDivElement>(null);
+    const speechKey = answerSpeechKey(anchors, item.id, answer?.text ?? "");
+    const { phase: speechPhase } = useAnswerSpeech(speechKey);
+    useReadingFollow(
+      answerRef,
+      speechKey,
+      answer?.text ?? "",
+      Boolean(voice && answer) &&
+        (speechPhase === "playing" || speechPhase === "paused"),
+    );
     /* Só na última troca: continuar uma antiga baralharia a conversa. */
     const continueButton =
       latest && onContinue && canContinue(item) ? (
@@ -587,6 +599,7 @@ const ExchangeItem = memo(
         <QuestionPill item={item} onEdit={onEdit} />
         {answer ? (
           <div
+            ref={answerRef}
             className={`ai-study-answer${streaming ? " is-streaming" : ""}${
               remote ? " is-remote" : ""
             }${
@@ -598,7 +611,7 @@ const ExchangeItem = memo(
               const quote = scriptureQuote(paragraph);
               if (quote) {
                 return (
-                  <ScriptureQuote key={i} text={quote}>
+                  <ScriptureQuote key={i} text={quote} speechIndex={i}>
                     {withCitations(quote)}
                   </ScriptureQuote>
                 );
@@ -606,12 +619,16 @@ const ExchangeItem = memo(
               const heading = sectionHeading(paragraph);
               if (heading) {
                 return (
-                  <p key={i} className="ai-study-heading">
+                  <p key={i} className="ai-study-heading" data-speech={i}>
                     {withCitations(heading)}
                   </p>
                 );
               }
-              return <p key={i}>{withCitations(paragraph)}</p>;
+              return (
+                <p key={i} data-speech={i}>
+                  {withCitations(paragraph)}
+                </p>
+              );
             })}
             {remote ? (
               remoteNote
@@ -672,7 +689,7 @@ const ExchangeItem = memo(
               <div className="ai-study-answer-foot">
                 {voice ? (
                   <AnswerSpeechButton
-                    speechKey={answerSpeechKey(anchors, item.id, answer.text)}
+                    speechKey={speechKey}
                     text={answer.text}
                     language={voice}
                   />
