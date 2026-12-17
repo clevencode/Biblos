@@ -790,9 +790,9 @@ check(
   );
   check(
     "voz: preferências lidas com tolerância (fora da lista ou lixo → por omissão)",
-    JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false, normalize: true }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: " Zenith ", autoplay: true })) === JSON.stringify({ voice: "zenith", autoplay: true, normalize: true }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: "eve", autoplay: "yes", normalize: false })) === JSON.stringify({ voice: null, autoplay: false, normalize: false }),
+    JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false, normalize: true, effect: null }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: " Zenith ", autoplay: true, effect: "podcast" })) === JSON.stringify({ voice: "zenith", autoplay: true, normalize: true, effect: "podcast" }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: "eve", autoplay: "yes", normalize: false, effect: "robot" })) === JSON.stringify({ voice: null, autoplay: false, normalize: false, effect: null }),
   );
   check(
     "voz: sem escolha → « altair »; nome com maiúscula",
@@ -1414,6 +1414,17 @@ check(
   check("ganho limitado (+12 dB máx.; pico ≤ 1,4)", al.normalizeGain([tone(0.004, 2)], rate) === al.MAX_GAIN && al.normalizeGain([tone(0.9, 2)], rate) >= al.MIN_GAIN);
   const stereo = al.normalizeGain([tone(0.05, 2), tone(0.05, 2)], rate);
   check("estéreo = mesma conta que mono", Math.abs(stereo - quiet) < 1e-6);
+}
+
+{
+  const ve = await import("../src/features/ai-study/domain/voiceEffects");
+  check("efeitos de voz: no máximo 3, cada um com especificação", ve.VOICE_EFFECT_IDS.length <= 3 && ve.VOICE_EFFECT_IDS.every((id) => ve.VOICE_EFFECTS[id] && ve.VOICE_EFFECTS[id].filters.length > 0));
+  check("efeitos: frequências audíveis e ganhos moderados (±6 dB)", ve.VOICE_EFFECT_IDS.every((id) => ve.VOICE_EFFECTS[id].filters.every((f) => f.frequency >= 20 && f.frequency <= 20000 && Math.abs(f.gain ?? 0) <= 6)));
+  let seed = 1;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const [left, right] = ve.reverbImpulse(1, 3, 1000, rnd);
+  check("reverberação: estéreo, duração certa, começa e acaba em silêncio, decai", left.length === 1000 && right.length === 1000 && left[0] === 0 && Math.abs(left[999]!) < 1e-6 && left.slice(20, 120).reduce((a, v) => a + Math.abs(v), 0) > left.slice(800, 900).reduce((a, v) => a + Math.abs(v), 0) * 10 && left.some((v, i) => v !== right[i]));
+  check("efeito desconhecido não é aceite", !ve.isVoiceEffect("robot") && ve.isVoiceEffect("podcast"));
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

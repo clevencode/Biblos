@@ -1,7 +1,8 @@
 /**
  * Painel « Voix » da gaveta da IA (segundo ecrã, como « Données et
- * mémoire »): leitura automática das respostas (ligar / desligar) e escolha
- * da voz — tocar numa voz escolhe-a e toca um exemplo.
+ * mémoire »): leitura automática e normalização (ligar / desligar), efeito
+ * de voz (até 3 predefinidos) e escolha da voz — tocar num efeito ou numa
+ * voz escolhe-o e toca um exemplo.
  * Guardado no aparelho (`data/voiceSettings`).
  */
 import { useEffect, type RefObject } from "react";
@@ -15,6 +16,7 @@ import {
   voiceName,
   type VoiceId,
 } from "../domain/voicePrefs";
+import { VOICE_EFFECT_IDS } from "../domain/voiceEffects";
 import {
   voiceErrorKey,
   voiceLanguage,
@@ -112,17 +114,42 @@ export function AiVoiceSettings({ backRef, onBack }: Props) {
             </ul>
           </section>
           <section className="ai-drawer-section">
+            <h3 className="ai-drawer-label">{t("voice.effect")}</h3>
+            <p className="ai-drawer-hint ai-voice-note">{t("voice.effectNote")}</p>
+            <ul role="radiogroup" aria-label={t("voice.effect")}>
+              {([null, ...VOICE_EFFECT_IDS] as const).map((id) => (
+                <PreviewRow
+                  key={id ?? "none"}
+                  label={t(id ? `voice.effect.${id}` : "voice.effect.none")}
+                  hint={t(id ? `voice.effect.${id}.hint` : "voice.effect.none.hint")}
+                  selected={prefs.effect === id}
+                  previewKey={`effect:${id ?? "none"}`}
+                  sample={t("voice.effectSample")}
+                  language={language}
+                  voice={chosen}
+                  onChoose={() => setVoicePrefs({ effect: id })}
+                />
+              ))}
+            </ul>
+          </section>
+          <section className="ai-drawer-section">
             <h3 className="ai-drawer-label">{t("voice.choose")}</h3>
             <p className="ai-drawer-hint ai-voice-note">
               {t("voice.accentNote")}
             </p>
             <ul role="radiogroup" aria-label={t("voice.choose")}>
               {VOICE_IDS.map((id) => (
-                <VoiceRow
+                <PreviewRow
                   key={id}
-                  id={id}
+                  label={voiceName(id)}
+                  hint={id === DEFAULT_VOICE ? t("voice.default") : undefined}
                   selected={id === chosen}
+                  previewKey={`preview:${id}`}
+                  sample={t("voice.sample", { name: voiceName(id) })}
                   language={language}
+                  voice={id}
+                  /* A por omissão volta a « sem escolha » (segue o servidor). */
+                  onChoose={() => setVoicePrefs({ voice: id === DEFAULT_VOICE ? null : id })}
                 />
               ))}
             </ul>
@@ -134,22 +161,31 @@ export function AiVoiceSettings({ backRef, onBack }: Props) {
 }
 
 /**
- * Uma voz: tocar escolhe-a E toca logo o exemplo (como os seletores de voz
- * do sistema); tocar de novo enquanto toca, pára. À direita, o estado do
- * exemplo: a preparar (rodinha), a tocar (barras animadas), erro (na linha).
+ * Uma opção com exemplo (voz ou efeito): tocar escolhe-a E toca logo o
+ * exemplo (como os seletores de voz do sistema); tocar de novo enquanto
+ * toca, pára. À direita, o estado do exemplo: a preparar (rodinha), a tocar
+ * (barras animadas), erro (na linha).
  */
-function VoiceRow({
-  id,
+function PreviewRow({
+  label,
+  hint,
   selected,
+  previewKey,
+  sample,
   language,
+  voice,
+  onChoose,
 }: {
-  id: VoiceId;
+  label: string;
+  hint?: string;
   selected: boolean;
+  previewKey: string;
+  sample: string;
   language: VoiceLanguage;
+  voice: VoiceId;
+  onChoose: () => void;
 }) {
   const { t } = useUiLocale();
-  const name = voiceName(id);
-  const previewKey = `preview:${id}`;
   const { phase, error } = useAnswerSpeech(previewKey);
   const active = phase === "playing" || phase === "loading";
   const status =
@@ -166,14 +202,8 @@ function VoiceRow({
       stopAnswerSpeech();
       return;
     }
-    /* A por omissão volta a « sem escolha » (segue o servidor). */
-    setVoicePrefs({ voice: id === DEFAULT_VOICE ? null : id });
-    toggleAnswerSpeech(
-      previewKey,
-      t("voice.sample", { name }),
-      language,
-      id,
-    );
+    onChoose();
+    toggleAnswerSpeech(previewKey, sample, language, voice);
   }
 
   return (
@@ -192,13 +222,13 @@ function VoiceRow({
           aria-hidden="true"
         />
         <span className="ai-drawer-row-label is-wrap">
-          {name}
-          {status || id === DEFAULT_VOICE ? (
+          {label}
+          {status || hint ? (
             <span
               className={`ai-drawer-hint${phase === "error" ? " ai-voice-error" : ""}`}
               aria-live="polite"
             >
-              {status ?? t("voice.default")}
+              {status ?? hint}
             </span>
           ) : null}
         </span>

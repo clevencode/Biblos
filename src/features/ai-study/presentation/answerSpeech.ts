@@ -17,14 +17,17 @@
  * - áudio completo num só mp3 (`answerAudioBlob`) para descarregar —
  *   reaproveita as partes já pedidas.
  *
- * Normalização da voz (preferência `normalize`, ligada por omissão): o
- * leitor passa por Web Audio — ganho por parte (nível medido ao descodificar
- * a parte, `normalizeGain`) → limitador (picos) → volume. Como o volume é um
+ * Normalização da voz (preferência `normalize`, ligada por omissão) e
+ * efeito predefinido (`effect`: Podcast / Clarté / Sanctuaire): o leitor
+ * passa por Web Audio — ganho por parte (nível medido ao descodificar a
+ * parte, `normalizeGain`) → efeito (`VOICE_EFFECTS`) → limitador (picos) →
+ * volume. Como o volume é um
  * ganho Web Audio, também vale no iOS (que ignora `audio.volume`). O grafo
  * só nasce num gesto (tocar « Écouter » / enviar com leitura automática):
  * fora de um gesto o AudioContext ficaria suspenso e o áudio mudo. Sem Web
  * Audio → leitor simples (sem normalização). O ficheiro descarregado leva o
- * mesmo ganho por parte, sem recodificar (`joinMp3` com passos).
+ * mesmo ganho por parte, sem recodificar (`joinMp3` com passos); o efeito
+ * fica só na escuta (pô-lo no ficheiro exigiria recodificar).
  */
 import { useSyncExternalStore } from "react";
 import {
@@ -44,6 +47,7 @@ import { selectedVoice } from "../domain/voicePrefs";
 import { readVoicePrefs, subscribeVoicePrefs } from "../data/voiceSettings";
 import { joinMp3, MP3_GAIN_STEP_DB, mp3GainSteps } from "../domain/audioJoin";
 import { FILE_PEAK_CEILING, normalizeGain } from "../domain/audioLevel";
+import { reverbImpulse, VOICE_EFFECTS, type VoiceEffectId } from "../domain/voiceEffects";
 
 export type SpeechPhase = "idle" | "loading" | "playing" | "paused" | "error";
 
@@ -115,14 +119,20 @@ function readStoredVolume(): number {
   }
 }
 
-/* Normalização: grafo Web Audio do leitor (um só, como o leitor). */
+/* Grafo Web Audio do leitor (um só, como o leitor):
+   elemento → nível da parte → efeito (filtros / compressão / eco) → pós →
+   limitador (com normalização) → volume → saída. */
 type Graph = {
   ctx: AudioContext;
   level: GainNode;
+  post: GainNode;
   limiter: DynamicsCompressorNode;
   out: GainNode;
   /** Ganho por parte + limitador ligados (preferência). */
   on: boolean;
+  /** Efeito montado entre `level` e `post`. */
+  effect: VoiceEffectId | null;
+  chain: AudioNode[];
 };
 let graph: Graph | null = null;
 let graphFailed = false;
@@ -138,15 +148,16 @@ function audioContextClass(): typeof AudioContext | undefined {
 }
 
 /**
- * Liga o leitor ao grafo (só num gesto e com a normalização ligada; uma vez
- * ligado, o elemento passa sempre pelo grafo).
+ * Liga o leitor ao grafo (só num gesto e com normalização ou efeito
+ * ligados; uma vez ligado, o elemento passa sempre pelo grafo).
  */
 function ensureGraph(): void {
   if (graph) {
     if (graph.ctx.state !== "running") void graph.ctx.resume().catch(() => {});
     return;
   }
-  if (graphFailed || !readVoicePrefs().normalize) return;
+  const prefs = readVoicePrefs();
+  if (graphFailed || (!prefs.normalize && !prefs.effect)) return;
   const Ctx = audioContextClass();
   if (!Ctx) {
     graphFailed = true;
@@ -157,6 +168,7 @@ function ensureGraph(): void {
     const el = player();
     const source = ctx.createMediaElementSource(el);
     const level = ctx.createGain();
+    const post = ctx.createGain();
     const limiter = ctx.createDynamicsCompressor();
     /* Limitador: só os picos acima de -3 dBFS (fala normal passa intacta). */
     limiter.threshold.value = -3;
@@ -167,31 +179,101 @@ function ensureGraph(): void {
     const out = ctx.createGain();
     out.gain.value = volume;
     source.connect(level);
-    level.connect(limiter);
+    level.connect(post);
     limiter.connect(out);
     out.connect(ctx.destination);
     el.volume = 1;
-    graph = { ctx, level, limiter, out, on: true };
+    graph = { ctx, level, post, limiter, out, on: !prefs.normalize, effect: null, chain: [] };
+    applyPrefs();
     if (ctx.state !== "running") void ctx.resume().catch(() => {});
   } catch {
     graphFailed = true;
   }
 }
 
-/** Preferência mudou: liga / desliga ganho por parte + limitador ao vivo. */
-function applyNormalize(): void {
+/** Nós de um efeito (entrada → saída), feitos no contexto `ctx`. */
+function buildEffect(ctx: AudioContext, id: VoiceEffectId): { input: AudioNode; output: AudioNode; nodes: AudioNode[] } {
+  const spec = VOICE_EFFECTS[id];
+  const nodes: AudioNode[] = [];
+  const input = ctx.createGain();
+  nodes.push(input);
+  let tail: AudioNode = input;
+  for (const filter of spec.filters) {
+    const node = ctx.createBiquadFilter();
+    node.type = filter.type;
+    node.frequency.value = filter.frequency;
+    if (filter.Q != null) node.Q.value = filter.Q;
+    if (filter.gain != null) node.gain.value = filter.gain;
+    tail.connect(node);
+    nodes.push(node);
+    tail = node;
+  }
+  if (spec.compressor) {
+    const node = ctx.createDynamicsCompressor();
+    node.threshold.value = spec.compressor.threshold;
+    node.knee.value = spec.compressor.knee;
+    node.ratio.value = spec.compressor.ratio;
+    node.attack.value = spec.compressor.attack;
+    node.release.value = spec.compressor.release;
+    tail.connect(node);
+    nodes.push(node);
+    tail = node;
+  }
+  const output = ctx.createGain();
+  output.gain.value = 10 ** ((spec.makeup ?? 0) / 20);
+  nodes.push(output);
+  tail.connect(output);
+  if (spec.reverb) {
+    /* Eco em paralelo (a voz seca continua à frente). */
+    const impulse = reverbImpulse(spec.reverb.seconds, spec.reverb.decay, ctx.sampleRate);
+    const buffer = ctx.createBuffer(2, impulse[0].length, ctx.sampleRate);
+    buffer.copyToChannel(impulse[0] as Float32Array<ArrayBuffer>, 0);
+    buffer.copyToChannel(impulse[1] as Float32Array<ArrayBuffer>, 1);
+    const convolver = ctx.createConvolver();
+    convolver.buffer = buffer;
+    const wet = ctx.createGain();
+    wet.gain.value = spec.reverb.mix;
+    tail.connect(convolver);
+    convolver.connect(wet);
+    wet.connect(output);
+    nodes.push(convolver, wet);
+  }
+  return { input, output, nodes };
+}
+
+/** Preferências mudaram: normalização e efeito ao vivo. */
+function applyPrefs(): void {
   const g = graph;
   if (!g) return;
-  const on = readVoicePrefs().normalize;
-  if (on === g.on) return;
-  g.level.disconnect();
-  g.level.connect(on ? g.limiter : g.out);
-  g.on = on;
-  const played = session?.history[session.index];
-  if (!on) g.level.gain.setTargetAtTime(1, g.ctx.currentTime, 0.02);
-  else if (played) void levelOf(played.url).then((gain) => setLevel(gain));
+  const prefs = readVoicePrefs();
+  if (prefs.effect !== g.effect) {
+    g.level.disconnect();
+    g.chain.forEach((node) => node.disconnect());
+    g.chain = [];
+    g.effect = prefs.effect;
+    if (prefs.effect) {
+      try {
+        const built = buildEffect(g.ctx, prefs.effect);
+        g.level.connect(built.input);
+        built.output.connect(g.post);
+        g.chain = built.nodes;
+      } catch {
+        g.level.connect(g.post);
+      }
+    } else {
+      g.level.connect(g.post);
+    }
+  }
+  if (prefs.normalize !== g.on) {
+    g.post.disconnect();
+    g.post.connect(prefs.normalize ? g.limiter : g.out);
+    g.on = prefs.normalize;
+    const played = session?.history[session.index];
+    if (!g.on) g.level.gain.setTargetAtTime(1, g.ctx.currentTime, 0.02);
+    else if (played) void levelOf(played.url).then((gain) => setLevel(gain));
+  }
 }
-subscribeVoicePrefs(applyNormalize);
+subscribeVoicePrefs(applyPrefs);
 
 /** PCM descodificado de um mp3 (sem gesto: OfflineAudioContext). */
 async function decode(bytes: ArrayBuffer): Promise<AudioBuffer> {

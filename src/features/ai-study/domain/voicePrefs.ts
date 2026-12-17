@@ -1,8 +1,10 @@
 /**
  * Preferências de voz da IA (painel « Voix » da gaveta): voz escolhida e
- * leitura automática das respostas novas e normalização do volume. Contas puras: leitura tolerante
+ * leitura automática das respostas novas, normalização do volume e efeito. Contas puras: leitura tolerante
  * do que está guardado e nome a mostrar.
  */
+import { isVoiceEffect, type VoiceEffectId } from "./voiceEffects";
+
 
 /**
  * Vozes oferecidas (a 1.ª é a por omissão). Igual a `VOICE_IDS` do servidor
@@ -21,12 +23,15 @@ export type VoicePrefs = {
   autoplay: boolean;
   /** Normaliza o volume da voz (todas as partes ao mesmo nível + limitador). */
   normalize: boolean;
+  /** Efeito de voz predefinido (Podcast…); null = voz como vem. */
+  effect: VoiceEffectId | null;
 };
 
 export const DEFAULT_VOICE_PREFS: VoicePrefs = {
   voice: null,
   autoplay: false,
   normalize: true,
+  effect: null,
 };
 
 function isVoiceId(id: string): id is VoiceId {
@@ -37,13 +42,14 @@ function isVoiceId(id: string): id is VoiceId {
  *  lista volta à por omissão. */
 export function parseVoicePrefs(raw: unknown): VoicePrefs {
   if (!raw || typeof raw !== "object") return DEFAULT_VOICE_PREFS;
-  const { voice, autoplay, normalize } = raw as Record<string, unknown>;
+  const { voice, autoplay, normalize, effect } = raw as Record<string, unknown>;
   const id = typeof voice === "string" ? voice.trim().toLowerCase() : "";
   return {
     voice: isVoiceId(id) && id !== DEFAULT_VOICE ? id : null,
     autoplay: autoplay === true,
     /* Ligada por omissão (e para quem já tinha preferências guardadas). */
     normalize: normalize !== false,
+    effect: isVoiceEffect(effect) ? effect : null,
   };
 }
 
