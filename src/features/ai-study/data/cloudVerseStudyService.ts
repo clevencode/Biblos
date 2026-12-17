@@ -102,7 +102,6 @@ function turnsBody(turns: readonly StudyTurn[], intent?: StudyRequestIntent) {
   });
 }
 
-/** Corpo `reading`: capítulo atual do leitor (sem o USFM interno). */
 /**
  * Conversa do outro âmbito (capítulo ↔ geral): só as últimas perguntas, com
  * a personalização ligada — influencia a resposta sem mudar o assunto.
@@ -121,6 +120,7 @@ function relatedBody(passage: StudyPassage): { related?: unknown } {
   }
 }
 
+/** Corpo `reading`: capítulo atual do leitor (sem o USFM interno). */
 function readingBody(): { reading?: Record<string, unknown> } {
   const now = currentReadingForAi();
   if (!now) return {};

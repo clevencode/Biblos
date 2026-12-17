@@ -14939,8 +14939,9 @@ html[data-reader-fullscreen="true"]
  * Folga inferior = barra do navbar (o hub « Verset » pinta por cima).
  */
 .ai-study {
-  /* Altura da barra de pergunta acoplada (52px) + respiro. */
-  --ai-study-bar-space: 72px;
+  /* Barra de pergunta acoplada (52px) + seletor de estilo por cima dela
+     (38px + 8px) + respiro: o fim do fio nunca fica tapado. */
+  --ai-study-bar-space: 118px;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -21400,6 +21401,22 @@ button.ai-study-question:focus-visible {
   position: absolute;
   left: 10px;
   bottom: calc(100% + 8px);
+}
+
+/* O seletor flutua sobre o fundo da conversa: o fim do fio fica acima dele e
+   « ↓ Nouvelle réponse » sobe por cima dele (nunca o tapa). */
+.ai-chat-main:has(.ai-mode-switch) .ai-chat-body {
+  padding-bottom: 76px;
+}
+
+.ai-chat-main:has(.ai-mode-switch) .ai-chat-jump {
+  bottom: 58px;
+}
+
+/* Barra do leitor: « Expliquer » à esquerda e o seletor à direita cabem
+   lado a lado a 360px (opções mais justas). */
+.ai-study-ask-bar.is-floating .ai-mode-switch-option {
+  padding: 0 9px;
 }
 
 /* Estilo das respostas (« Étude / Naturel / Sermon »): segmentado, à direita. */

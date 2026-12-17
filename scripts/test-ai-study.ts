@@ -760,6 +760,11 @@ check(
     jump.endHidden(600, 700) && !jump.endHidden(600, 560) && jump.endHidden(600, 595) && !jump.endHidden(600, 590) &&
       jump.REVEAL_GRACE_MS >= 500 && jump.SHOW_DELAY_MS > 0,
   );
+  check(
+    "« Nouvelle réponse »: texto tapado pelo seletor de estilo não conta como visto",
+    jump.visibleBottom(620, 574) === 574 && jump.visibleBottom(620) === 620 &&
+      jump.endHidden(jump.visibleBottom(620, 574), 600) && !jump.endHidden(jump.visibleBottom(620), 600),
+  );
 
   /* Estilo das respostas: « Étude », « Naturel » ou « Sermon », iguais ao servidor. */
   const modeStore = await import("../src/features/ai-study/data/aiChatMode");

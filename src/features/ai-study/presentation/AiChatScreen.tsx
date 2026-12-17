@@ -417,12 +417,27 @@ export function AiChatScreen({
   const liveSignature = live
     ? `${last?.id}:${last?.status}:${last?.answer?.text.length ?? 0}`
     : `idle:${last?.id ?? ""}:${last?.status ?? ""}`;
+  /* Fim do TEXTO: o último parágrafo (referências, « Écouter » e rodapé
+     chegam no fim e não são texto novo). */
   const stick = useJumpToLatest(
     bodyRef,
-    () => lastExchangeRef.current?.querySelector(".ai-study-answer") ?? null,
+    () => {
+      const blocks = lastExchangeRef.current?.querySelectorAll(
+        ".ai-study-answer > [data-speech]",
+      );
+      return blocks?.length
+        ? blocks[blocks.length - 1]!
+        : (lastExchangeRef.current?.querySelector(".ai-study-answer") ?? null);
+    },
     liveSignature,
     live,
     last?.id ?? null,
+    /* O seletor de estilo flutua sobre o fundo da conversa. */
+    () =>
+      bodyRef.current
+        ?.closest(".ai-chat-main")
+        ?.querySelector(".ai-mode-switch")
+        ?.getBoundingClientRect().top ?? Infinity,
   );
   const resetStick = stick.reset;
   useEffect(() => {
