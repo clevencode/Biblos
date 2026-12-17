@@ -494,6 +494,8 @@ export type UiCopyKey =
   | "voice.settings"
   | "voice.autoplay"
   | "voice.autoplayHint"
+  | "voice.normalize"
+  | "voice.normalizeHint"
   | "voice.choose"
   | "voice.accentNote"
   | "voice.default"
@@ -1109,6 +1111,8 @@ const FR: Dict = {
   "voice.settings": "Voix",
   "voice.autoplay": "Lecture automatique",
   "voice.autoplayHint": "Lit chaque nouvelle réponse dès qu’elle est écrite.",
+  "voice.normalize": "Normaliser la voix",
+  "voice.normalizeHint": "Volume régulier d’une phrase à l’autre, sans pics, aussi dans l’audio téléchargé.",
   "voice.choose": "Choisir une voix",
   "voice.accentNote": "Touchez une voix pour la choisir et l’écouter. Conçues d’abord pour l’anglais : l’accent en français varie.",
   "voice.default": "Par défaut",
@@ -1725,6 +1729,8 @@ const HT: Dict = {
   "voice.settings": "Vwa",
   "voice.autoplay": "Lekti otomatik",
   "voice.autoplayHint": "Li chak nouvo repons depi li fin ekri.",
+  "voice.normalize": "Nòmalize vwa a",
+  "voice.normalizeHint": "Menm volim de yon fraz a lòt, san pik, menm nan odyo ou telechaje a.",
   "voice.choose": "Chwazi yon vwa",
   "voice.accentNote": "Touche yon vwa pou chwazi l epi koute l. Yo fèt anvan pou anglè : aksan an chanje.",
   "voice.default": "Pa defo",

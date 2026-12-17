@@ -84,6 +84,31 @@ export function AiVoiceSettings({ backRef, onBack }: Props) {
                   />
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  className="ai-drawer-row"
+                  role="switch"
+                  aria-checked={prefs.normalize}
+                  onClick={() => setVoicePrefs({ normalize: !prefs.normalize })}
+                >
+                  <YvIcon
+                    name="volume_down"
+                    opsz={20}
+                    className="ai-drawer-row-icon"
+                  />
+                  <span className="ai-drawer-row-label is-wrap">
+                    {t("voice.normalize")}
+                    <span className="ai-drawer-hint">
+                      {t("voice.normalizeHint")}
+                    </span>
+                  </span>
+                  <span
+                    className={`ai-drawer-switch${prefs.normalize ? " is-on" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
             </ul>
           </section>
           <section className="ai-drawer-section">

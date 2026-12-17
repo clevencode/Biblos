@@ -7,6 +7,8 @@
  * DESSA parte — deixado no meio (ou só o do 1.º) faz leitores mostrarem a
  * duração errada ou pararem cedo. Por isso saem de todas as partes; o
  * ficheiro final é só frames de áudio (a duração é calculada ao tocar).
+ * Normalização sem perda (padrão mp3gain): o ganho de cada parte muda o
+ * « global_gain » de cada frame (passos de 1,5 dB) — nada é recodificado.
  * Puro (sem DOM): testável em Node.
  */
 
@@ -60,9 +62,71 @@ export function stripVbrHeader(bytes: Uint8Array): Uint8Array {
   return VBR_TAGS.some((tag) => head.includes(tag)) ? bytes.subarray(length) : bytes;
 }
 
-/** Partes mp3 → um só mp3 (só frames de áudio, pela ordem). */
-export function joinMp3(parts: readonly Uint8Array[]): Uint8Array {
-  const clean = parts.map((part) => stripVbrHeader(stripId3(part)));
+/** Passo do « global_gain » do MP3 (dB). */
+export const MP3_GAIN_STEP_DB = 1.5;
+
+/** Ganho linear → passos de « global_gain » (arredondado). */
+export function mp3GainSteps(gain: number): number {
+  return gain > 0 && Number.isFinite(gain)
+    ? Math.round((20 * Math.log10(gain)) / MP3_GAIN_STEP_DB)
+    : 0;
+}
+
+function readBits8(bytes: Uint8Array, bit: number): number {
+  const byte = bit >> 3;
+  const shift = bit & 7;
+  const word = (bytes[byte]! << 8) | (bytes[byte + 1] ?? 0);
+  return (word >> (8 - shift)) & 0xff;
+}
+
+function writeBits8(bytes: Uint8Array, bit: number, value: number): void {
+  const byte = bit >> 3;
+  const shift = bit & 7;
+  const word = ((bytes[byte]! << 8) | (bytes[byte + 1] ?? 0)) & ~(0xff << (8 - shift));
+  const next = word | ((value & 0xff) << (8 - shift));
+  bytes[byte] = next >> 8;
+  if (byte + 1 < bytes.length) bytes[byte + 1] = next & 0xff;
+}
+
+/**
+ * Soma `steps` × 1,5 dB a todos os frames (cópia; o original fica). Frames
+ * com CRC ficam como estão (mudar o ganho invalidaria o CRC).
+ */
+export function adjustMp3Gain(bytes: Uint8Array, steps: number): Uint8Array {
+  if (!steps) return bytes;
+  const out = bytes.slice();
+  for (let at = 0; ; ) {
+    const length = mp3FrameLength(out, at);
+    if (!length || at + length > out.length) break;
+    const b1 = out[at + 1]!;
+    const mono = ((out[at + 3]! >> 6) & 3) === 3;
+    const channels = mono ? 1 : 2;
+    const mpeg1 = ((b1 >> 3) & 3) === 3;
+    if (b1 & 1) {
+      /* Sem CRC: a informação lateral começa logo depois do cabeçalho. */
+      let bit = (at + 4) * 8;
+      bit += mpeg1 ? 9 + (mono ? 5 : 3) + 4 * channels : 8 + (mono ? 1 : 2);
+      const granules = mpeg1 ? 2 : 1;
+      const block = mpeg1 ? 59 : 63;
+      for (let g = 0; g < granules * channels; g++) {
+        const gainBit = bit + g * block + 21; // depois de part2_3_length + big_values
+        const value = readBits8(out, gainBit);
+        writeBits8(out, gainBit, Math.min(255, Math.max(0, value + steps)));
+      }
+    }
+    at += length;
+  }
+  return out;
+}
+
+/**
+ * Partes mp3 → um só mp3 (só frames de áudio, pela ordem); `steps[i]` =
+ * ganho da parte i em passos de 1,5 dB (normalização), omitido = 0.
+ */
+export function joinMp3(parts: readonly Uint8Array[], steps: readonly number[] = []): Uint8Array {
+  const clean = parts.map((part, i) =>
+    adjustMp3Gain(stripVbrHeader(stripId3(part)), steps[i] ?? 0),
+  );
   const out = new Uint8Array(clean.reduce((sum, part) => sum + part.length, 0));
   let at = 0;
   for (const part of clean) {

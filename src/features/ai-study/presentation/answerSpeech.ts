@@ -13,10 +13,18 @@
  *   tocadas ficam numa lista (voltar atrás toca a anterior do ponto certo);
  * - tempo decorrido (e total, quando todas as partes já têm duração) com
  *   `useSpeechClock`;
- * - volume (`setSpeechVolume`, guardado no aparelho; no iOS o sistema
- *   ignora o volume da página e só conta o do aparelho);
+ * - volume (`setSpeechVolume`, guardado no aparelho);
  * - áudio completo num só mp3 (`answerAudioBlob`) para descarregar —
  *   reaproveita as partes já pedidas.
+ *
+ * Normalização da voz (preferência `normalize`, ligada por omissão): o
+ * leitor passa por Web Audio — ganho por parte (nível medido ao descodificar
+ * a parte, `normalizeGain`) → limitador (picos) → volume. Como o volume é um
+ * ganho Web Audio, também vale no iOS (que ignora `audio.volume`). O grafo
+ * só nasce num gesto (tocar « Écouter » / enviar com leitura automática):
+ * fora de um gesto o AudioContext ficaria suspenso e o áudio mudo. Sem Web
+ * Audio → leitor simples (sem normalização). O ficheiro descarregado leva o
+ * mesmo ganho por parte, sem recodificar (`joinMp3` com passos).
  */
 import { useSyncExternalStore } from "react";
 import {
@@ -33,8 +41,9 @@ import {
   type VoiceLanguage,
 } from "../domain/voiceText";
 import { selectedVoice } from "../domain/voicePrefs";
-import { readVoicePrefs } from "../data/voiceSettings";
-import { joinMp3 } from "../domain/audioJoin";
+import { readVoicePrefs, subscribeVoicePrefs } from "../data/voiceSettings";
+import { joinMp3, MP3_GAIN_STEP_DB, mp3GainSteps } from "../domain/audioJoin";
+import { FILE_PEAK_CEILING, normalizeGain } from "../domain/audioLevel";
 
 export type SpeechPhase = "idle" | "loading" | "playing" | "paused" | "error";
 
@@ -106,6 +115,121 @@ function readStoredVolume(): number {
   }
 }
 
+/* Normalização: grafo Web Audio do leitor (um só, como o leitor). */
+type Graph = {
+  ctx: AudioContext;
+  level: GainNode;
+  limiter: DynamicsCompressorNode;
+  out: GainNode;
+  /** Ganho por parte + limitador ligados (preferência). */
+  on: boolean;
+};
+let graph: Graph | null = null;
+let graphFailed = false;
+/** Nível de cada parte (URL do áudio → ganho), medido uma vez. */
+const levels = new Map<string, Promise<number>>();
+
+function audioContextClass(): typeof AudioContext | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  );
+}
+
+/**
+ * Liga o leitor ao grafo (só num gesto e com a normalização ligada; uma vez
+ * ligado, o elemento passa sempre pelo grafo).
+ */
+function ensureGraph(): void {
+  if (graph) {
+    if (graph.ctx.state !== "running") void graph.ctx.resume().catch(() => {});
+    return;
+  }
+  if (graphFailed || !readVoicePrefs().normalize) return;
+  const Ctx = audioContextClass();
+  if (!Ctx) {
+    graphFailed = true;
+    return;
+  }
+  try {
+    const ctx = new Ctx();
+    const el = player();
+    const source = ctx.createMediaElementSource(el);
+    const level = ctx.createGain();
+    const limiter = ctx.createDynamicsCompressor();
+    /* Limitador: só os picos acima de -3 dBFS (fala normal passa intacta). */
+    limiter.threshold.value = -3;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.12;
+    const out = ctx.createGain();
+    out.gain.value = volume;
+    source.connect(level);
+    level.connect(limiter);
+    limiter.connect(out);
+    out.connect(ctx.destination);
+    el.volume = 1;
+    graph = { ctx, level, limiter, out, on: true };
+    if (ctx.state !== "running") void ctx.resume().catch(() => {});
+  } catch {
+    graphFailed = true;
+  }
+}
+
+/** Preferência mudou: liga / desliga ganho por parte + limitador ao vivo. */
+function applyNormalize(): void {
+  const g = graph;
+  if (!g) return;
+  const on = readVoicePrefs().normalize;
+  if (on === g.on) return;
+  g.level.disconnect();
+  g.level.connect(on ? g.limiter : g.out);
+  g.on = on;
+  const played = session?.history[session.index];
+  if (!on) g.level.gain.setTargetAtTime(1, g.ctx.currentTime, 0.02);
+  else if (played) void levelOf(played.url).then((gain) => setLevel(gain));
+}
+subscribeVoicePrefs(applyNormalize);
+
+/** PCM descodificado de um mp3 (sem gesto: OfflineAudioContext). */
+async function decode(bytes: ArrayBuffer): Promise<AudioBuffer> {
+  const Offline =
+    typeof window !== "undefined"
+      ? (window.OfflineAudioContext ??
+        (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext })
+          .webkitOfflineAudioContext)
+      : undefined;
+  const ctx = graph?.ctx ?? (Offline ? new Offline(1, 1, 44100) : null);
+  if (!ctx) throw new Error("no-audio-context");
+  return ctx.decodeAudioData(bytes);
+}
+
+function channelsOf(buffer: AudioBuffer): Float32Array[] {
+  return Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+}
+
+/** Ganho de normalização de uma parte (1 se não der para medir). */
+function levelOf(url: string): Promise<number> {
+  let level = levels.get(url);
+  if (!level) {
+    level = fetch(url)
+      .then((response) => response.arrayBuffer())
+      .then(decode)
+      .then((buffer) => normalizeGain(channelsOf(buffer), buffer.sampleRate))
+      .catch(() => 1);
+    levels.set(url, level);
+  }
+  return level;
+}
+
+function setLevel(gain: number): void {
+  const g = graph;
+  if (!g?.on) return;
+  g.level.gain.setTargetAtTime(gain, g.ctx.currentTime, 0.02);
+}
+
 function set(next: State) {
   state = next;
   listeners.forEach((listener) => listener());
@@ -156,6 +280,8 @@ function player(): HTMLAudioElement {
       set({ ...state, phase: "paused" });
   });
   audio.addEventListener("play", () => {
+    /* Contexto suspenso pelo sistema (chamada, app em segundo plano). */
+    if (graph && graph.ctx.state !== "running") void graph.ctx.resume().catch(() => {});
     if (state.key) set({ ...state, phase: "playing" });
   });
   audio.addEventListener("timeupdate", emitProgress);
@@ -176,6 +302,7 @@ function remember(key: string, url: string) {
   while (cache.size > CACHE_MAX) {
     const [oldest, oldUrl] = cache.entries().next().value as [string, string];
     cache.delete(oldest);
+    levels.delete(oldUrl);
     URL.revokeObjectURL(oldUrl);
   }
 }
@@ -214,6 +341,8 @@ function pump() {
       /* Erro tratado ao tocar (evita « unhandled rejection » se ficar à
          espera atrás de uma pausa). */
       url.catch(() => {});
+      /* Nível medido enquanto a parte atual toca (pronto ao mudar). */
+      if (graph?.on) void url.then(levelOf, () => {});
       s.next = { chunk: taken.chunk, url };
     }
   }
@@ -255,6 +384,16 @@ async function playNext(s: Session) {
 async function playEntry(s: Session, index: number, at: number, resume: boolean) {
   const played = s.history[index];
   if (!played) return;
+  if (graph?.on) {
+    /* Ganho da parte antes de tocar (medido de antemão; teto de espera). */
+    const gain = await Promise.race([
+      levelOf(played.url),
+      new Promise<number>((resolve) => setTimeout(() => resolve(NaN), 400)),
+    ]);
+    if (session !== s) return;
+    if (Number.isFinite(gain)) setLevel(gain);
+    else void levelOf(played.url).then((late) => session === s && s.index === index && setLevel(late));
+  }
   s.index = index;
   s.current = played.chunk;
   const el = player();
@@ -315,6 +454,7 @@ const SILENCE =
  * poder tocar sozinha enquanto é escrita.
  */
 export function primeAnswerSpeech(): void {
+  ensureGraph();
   if (state.key) return;
   const el = player();
   el.src = SILENCE;
@@ -373,6 +513,7 @@ export function toggleAnswerSpeech(
   language: VoiceLanguage,
   voice: string = selectedVoice(readVoicePrefs()),
 ): void {
+  ensureGraph();
   if (state.key === key) {
     if (state.phase === "playing") return void audio?.pause();
     if (state.phase === "paused") return void audio?.play().catch(() => {});
@@ -505,7 +646,8 @@ export function useSpeechClock(key: string): { elapsed: number; total: number | 
 /** Volume da leitura (0–1), guardado no aparelho. */
 export function setSpeechVolume(next: number): void {
   volume = Math.min(1, Math.max(0, Number.isFinite(next) ? next : 1));
-  if (audio) audio.volume = volume;
+  if (graph) graph.out.gain.setTargetAtTime(volume, graph.ctx.currentTime, 0.015);
+  else if (audio) audio.volume = volume;
   try {
     localStorage.setItem(VOLUME_KEY, String(volume));
   } catch {
@@ -526,6 +668,18 @@ export function useSpeechVolume(): number {
     },
     () => volume,
   );
+}
+
+/** Passos de ganho de uma parte no ficheiro (0 se não der para medir). */
+async function fileGainSteps(bytes: Uint8Array): Promise<number> {
+  try {
+    const buffer = await decode(bytes.slice().buffer);
+    const gain = normalizeGain(channelsOf(buffer), buffer.sampleRate, FILE_PEAK_CEILING);
+    /* Para baixo: o arredondamento a 1,5 dB nunca passa o teto do pico. */
+    return Math.min(mp3GainSteps(gain), Math.floor((20 * Math.log10(gain)) / MP3_GAIN_STEP_DB));
+  } catch {
+    return 0;
+  }
 }
 
 /**
@@ -551,13 +705,17 @@ export async function answerAudioBlob(
   if (!chunks.length) throw new VoiceError("empty");
   const source = { voice, language, controller: { signal } };
   const parts: Uint8Array[] = [];
+  const steps: number[] = [];
+  const normalize = readVoicePrefs().normalize;
   onProgress?.(0, chunks.length);
   for (const chunk of chunks) {
     if (signal.aborted) throw new DOMException("aborted", "AbortError");
     const url = await chunkAudio(source, chunk);
     const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
     parts.push(bytes);
+    /* Mesmo nível da leitura, sem saturar (o ficheiro não tem limitador). */
+    steps.push(normalize ? await fileGainSteps(bytes) : 0);
     onProgress?.(parts.length, chunks.length);
   }
-  return new Blob([joinMp3(parts) as BlobPart], { type: "audio/mpeg" });
+  return new Blob([joinMp3(parts, steps) as BlobPart], { type: "audio/mpeg" });
 }

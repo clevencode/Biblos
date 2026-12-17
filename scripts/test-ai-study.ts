@@ -790,9 +790,9 @@ check(
   );
   check(
     "voz: preferências lidas com tolerância (fora da lista ou lixo → por omissão)",
-    JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: " Zenith ", autoplay: true })) === JSON.stringify({ voice: "zenith", autoplay: true }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: "eve", autoplay: "yes" })) === JSON.stringify({ voice: null, autoplay: false }),
+    JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false, normalize: true }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: " Zenith ", autoplay: true })) === JSON.stringify({ voice: "zenith", autoplay: true, normalize: true }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: "eve", autoplay: "yes", normalize: false })) === JSON.stringify({ voice: null, autoplay: false, normalize: false }),
   );
   check(
     "voz: sem escolha → « altair »; nome com maiúscula",
@@ -1372,10 +1372,48 @@ check(
   check("cabeçalho Xing/Info sai; frame de áudio fica", aj.stripVbrHeader(cat(frame(0, "Xing"), frame(1))).length === 417 && aj.stripVbrHeader(cat(frame(0, "Info"), frame(1)))[4] === 1 && aj.stripVbrHeader(frame(1)).length === 417);
   const joined = aj.joinMp3([cat(id3(30), frame(0, "Info"), frame(1)), cat(id3(5), frame(0, "Xing"), frame(2), frame(3))]);
   check("partes juntas: só os frames de áudio, pela ordem", joined.length === 417 * 3 && joined[4] === 1 && joined[417 + 4] === 2 && joined[834 + 4] === 3);
+  {
+    /* global_gain de MPEG1 estéreo sem CRC: bits 73, 132, 191, 250 (4 granulas × canais). */
+    const bits8 = (b: Uint8Array, bit: number) => (((b[bit >> 3]! << 8) | b[(bit >> 3) + 1]!) >> (8 - (bit & 7))) & 0xff;
+    const at = [73, 132, 191, 250];
+    const base = frame(0);
+    const up = aj.adjustMp3Gain(cat(base, base), 4);
+    check("ganho sem perda: +4 passos em cada granula/canal de cada frame", at.every((b) => bits8(up, b) === 4 && bits8(up, 417 * 8 + b) === 4), at.map((b) => bits8(up, b)).join());
+    const flips = [...up.subarray(0, 417)].reduce((n, v, i) => n + ((v ^ base[i]!).toString(2).split("1").length - 1), 0);
+    check("só o global_gain muda (resto do frame intacto; original não muda)", flips === 4 && base.every((v, i) => i < 4 || v === 0));
+    check("global_gain fica em 0…255; 0 passos = mesmo array", at.every((b) => bits8(aj.adjustMp3Gain(base, -3), b) === 0) && aj.adjustMp3Gain(base, 0) === base);
+    const crc = frame(0);
+    crc[1] = 0xfa;
+    check("frame com CRC não é mexido", aj.adjustMp3Gain(crc, 4).every((v, i) => v === crc[i]));
+    check("ganho → passos de 1,5 dB", aj.mp3GainSteps(2) === 4 && aj.mp3GainSteps(0.5) === -4 && aj.mp3GainSteps(1) === 0 && aj.mp3GainSteps(0) === 0);
+    const joinedGain = aj.joinMp3([frame(0), frame(0)], [2, -1]);
+    check("juntar aplica o ganho de cada parte", bits8(joinedGain, 73) === 2 && bits8(joinedGain, 417 * 8 + 73) === 0);
+  }
   check("relógio: 0:05 · 1:05 · 1:02:03", aj.formatClock(5.9) === "0:05" && aj.formatClock(65) === "1:05" && aj.formatClock(3723) === "1:02:03" && aj.formatClock(NaN) === "0:00");
   const name = aj.audioFileName('Que dit « Jean 3.16 » ? / "test"', new Date(2026, 11, 17));
   check("nome do ficheiro seguro (só ASCII), com data", name === "Biblos - Que dit Jean 3.16 test - 2026-12-17.mp3", name);
   check("acentos tirados; vazio → « Reponse »", aj.audioFileName("Rèl Bondye — été", new Date(2026, 0, 2)) === "Biblos - Rel Bondye - ete - 2026-01-02.mp3" && aj.audioFileName("  ", new Date(2026, 0, 2)) === "Biblos - Reponse - 2026-01-02.mp3");
+}
+
+{
+  const al = await import("../src/features/ai-study/domain/audioLevel");
+  const rate = 8000;
+  /* Fala simulada: seno de amplitude `amp` durante `speech` s, depois silêncio. */
+  const tone = (amp: number, speech: number, silence = 0) => {
+    const out = new Float32Array(Math.round((speech + silence) * rate));
+    for (let i = 0; i < speech * rate; i++) out[i] = amp * Math.sin((2 * Math.PI * 220 * i) / rate);
+    return out;
+  };
+  const rms = (amp: number) => amp / Math.SQRT2;
+  const quiet = al.normalizeGain([tone(0.05, 2)], rate);
+  const loud = al.normalizeGain([tone(0.3, 2)], rate);
+  check("parte baixa sobe, parte alta desce, ambas ao nível alvo", Math.abs(rms(0.05) * quiet - al.TARGET_RMS) < 0.002 && Math.abs(rms(0.3) * loud - al.TARGET_RMS) < 0.002, `${quiet} ${loud}`);
+  const paused = al.normalizeGain([tone(0.05, 2, 3)], rate);
+  check("silêncios e pausas não contam para o nível", Math.abs(paused - quiet) < 0.01, `${paused} vs ${quiet}`);
+  check("silêncio total / vazio → ganho 1", al.normalizeGain([new Float32Array(rate)], rate) === 1 && al.normalizeGain([], rate) === 1);
+  check("ganho limitado (+12 dB máx.; pico ≤ 1,4)", al.normalizeGain([tone(0.004, 2)], rate) === al.MAX_GAIN && al.normalizeGain([tone(0.9, 2)], rate) >= al.MIN_GAIN);
+  const stereo = al.normalizeGain([tone(0.05, 2), tone(0.05, 2)], rate);
+  check("estéreo = mesma conta que mono", Math.abs(stereo - quiet) < 1e-6);
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

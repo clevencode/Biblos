@@ -1,6 +1,6 @@
 /**
  * Preferências de voz da IA (painel « Voix » da gaveta): voz escolhida e
- * leitura automática das respostas novas. Contas puras: leitura tolerante
+ * leitura automática das respostas novas e normalização do volume. Contas puras: leitura tolerante
  * do que está guardado e nome a mostrar.
  */
 
@@ -19,9 +19,15 @@ export type VoicePrefs = {
   voice: VoiceId | null;
   /** Lê cada resposta nova assim que acaba de ser escrita. */
   autoplay: boolean;
+  /** Normaliza o volume da voz (todas as partes ao mesmo nível + limitador). */
+  normalize: boolean;
 };
 
-export const DEFAULT_VOICE_PREFS: VoicePrefs = { voice: null, autoplay: false };
+export const DEFAULT_VOICE_PREFS: VoicePrefs = {
+  voice: null,
+  autoplay: false,
+  normalize: true,
+};
 
 function isVoiceId(id: string): id is VoiceId {
   return (VOICE_IDS as readonly string[]).includes(id);
@@ -31,11 +37,13 @@ function isVoiceId(id: string): id is VoiceId {
  *  lista volta à por omissão. */
 export function parseVoicePrefs(raw: unknown): VoicePrefs {
   if (!raw || typeof raw !== "object") return DEFAULT_VOICE_PREFS;
-  const { voice, autoplay } = raw as Record<string, unknown>;
+  const { voice, autoplay, normalize } = raw as Record<string, unknown>;
   const id = typeof voice === "string" ? voice.trim().toLowerCase() : "";
   return {
     voice: isVoiceId(id) && id !== DEFAULT_VOICE ? id : null,
     autoplay: autoplay === true,
+    /* Ligada por omissão (e para quem já tinha preferências guardadas). */
+    normalize: normalize !== false,
   };
 }
 

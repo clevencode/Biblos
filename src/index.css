@@ -21244,15 +21244,36 @@ button.ai-study-question:focus-visible {
 
 /* Mini-leitor da resposta (padrão podcast): ⟲10 ▶ 10⟳ · tempo · ✕ /
    volume · ⤓ ⤴. Cartão discreto, largura da resposta. */
+/* Leitor da resposta: fica preso ao fundo da conversa enquanto se lê o
+   texto desta resposta (padrão « mini-player » fixo: os controlos nunca
+   saem do ecrã a meio da leitura) e volta ao lugar no fim da resposta. O
+   rodapé deixa de ser caixa (`display: contents`) para o leitor ficar preso
+   à resposta inteira e não só ao rodapé. Fundo opaco: passa sobre o texto. */
+.ai-study-answer-foot:has(> .ai-audio-player) {
+  display: contents;
+}
+
 .ai-audio-player {
+  position: sticky;
+  /* Medido a partir do padding do fundo do contentor de scroll. */
+  bottom: var(--ai-audio-dock, 0px);
+  z-index: 2;
   flex-basis: 100%;
   display: grid;
   gap: 2px;
+  margin-top: 8px;
   padding: 6px 8px;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 7%, transparent);
+  background: var(--yv-chrome-surface, var(--surface));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent),
+    0 6px 18px rgb(0 0 0 / 0.16);
   font-family: var(--font-ui);
   color: var(--yv-text, var(--text));
+}
+
+.ai-study-answer-foot:has(> .ai-audio-player) > .ai-study-meta {
+  margin-top: 8px;
 }
 
 .ai-audio-row {
@@ -21562,6 +21583,16 @@ button.ai-study-question:focus-visible {
 
 .ai-chat-main:has(.ai-mode-switch) .ai-chat-jump {
   bottom: 58px;
+}
+
+/* Leitor preso 10 px acima do seletor (o padding de 76 px já o afasta do
+   fundo; o recuo negativo aproxima-o); « Nouvelle réponse » sobe acima dele. */
+.ai-chat-main:has(.ai-mode-switch) .ai-chat-body {
+  --ai-audio-dock: -24px;
+}
+
+.ai-chat-main:has(.ai-audio-player) .ai-chat-jump {
+  bottom: 166px;
 }
 
 /* Barra do leitor: « Expliquer » à esquerda e o seletor à direita cabem

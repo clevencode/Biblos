@@ -1,6 +1,6 @@
 /**
  * Preferências de voz da IA guardadas no aparelho (localStorage): voz
- * escolhida e leitura automática. Store pequeno com `subscribe`, lido pelo
+ * escolhida, leitura automática e normalização. Store pequeno com `subscribe`, lido pelo
  * painel « Voix », pelo leitor das respostas e pela leitura automática.
  */
 import { useSyncExternalStore } from "react";
@@ -37,11 +37,14 @@ export function setVoicePrefs(patch: Partial<VoicePrefs>): void {
   listeners.forEach((listener) => listener());
 }
 
-function subscribe(listener: () => void) {
+/** Segue as mudanças (o leitor liga / desliga a normalização ao vivo). */
+export function subscribeVoicePrefs(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function useVoicePrefs(): VoicePrefs {
-  return useSyncExternalStore(subscribe, readVoicePrefs);
+  return useSyncExternalStore(subscribeVoicePrefs, readVoicePrefs);
 }
