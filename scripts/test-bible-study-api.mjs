@@ -477,27 +477,38 @@ check("estilo Étude (por omissão): estudo profundo em 5 etapas, com a língua 
   assert.match(prompt, /simple question de fait/);
 });
 
-check("estilo Naturel: meditativo e curto, sem listas nem tom de sermão", () => {
+check("estilo Naturel: meditativo, completo e abrangente, sem listas nem tom de sermão", () => {
   const prompt = buildChatMessages({ question: "q", mode: "natural" })[0].content;
   assert.ok(prompt.includes(NATURAL_RULES));
   assert.ok(!prompt.includes(STUDY_RULES) && !prompt.includes(SERMON_RULES));
   assert.match(prompt, /naturelle et méditative/);
   assert.match(prompt, /sans intertitres ni listes, sans ton de sermon/);
   assert.match(prompt, /question douce, une courte prière ou une invitation à la contemplation/);
+  /* Pedido do utilizador (2026-12-17): respostas curtas demais → completo. */
+  assert.match(prompt, /complète et riche/);
+  assert.match(prompt, /six à neuf paragraphes/);
+  assert.match(prompt, /d'autres passages de la Bible/);
+  assert.match(prompt, /plusieurs angles/);
+  assert.doesNotMatch(NATURAL_RULES, /plutôt courte|Médite brièvement/);
   assert.match(prompt, /\[\[suites:/);
 });
 
-check("estilo Sermon: narrativo, cena de abertura, versículos no relato, nada contra a Escritura", () => {
+check("estilo Sermon: pregador carismático, fiel à Escritura, sem oração pronta", () => {
   const prompt = buildChatMessages({ question: "q", mode: "sermon" })[0].content;
   assert.ok(prompt.includes(SERMON_RULES));
   assert.ok(!prompt.includes(STUDY_RULES) && !prompt.includes(NATURAL_RULES));
-  assert.match(prompt, /sermon descriptif et narratif/);
-  assert.match(prompt, /scène ou une image qui saisit l'attention/);
-  assert.match(prompt, /Cite les versets principaux dans le fil du récit/);
+  /* Pedido do utilizador (2026-12-17): linguagem de pregador carismático. */
+  assert.match(prompt, /prédicateur charismatique/);
+  assert.match(prompt, /parle directement à l'auditeur/);
+  assert.match(prompt, /répétitions et reprises/);
+  assert.match(prompt, /appel clair à répondre au message/);
+  assert.match(prompt, /un vrai sermon développé/);
+  assert.match(prompt, /en créole « ou », « frè m »/);
+  assert.match(prompt, /Cite les versets principaux dans le fil de la prédication/);
   assert.match(prompt, /ne contredisent jamais l'Écriture/);
-  assert.match(prompt, /sans ton pastoral ni exhortation/);
-  assert.match(prompt, /sans appel et sans jamais proposer de prier/);
-  assert.doesNotMatch(SERMON_RULES, /avec un ton pastoral|courte prière/);
+  assert.match(prompt, /aucune promesse \(guérison, richesse, succès\)/);
+  assert.match(prompt, /sans proposer de prière toute faite/);
+  assert.doesNotMatch(SERMON_RULES, /sans ton pastoral ni exhortation|courte prière/);
   assert.match(prompt, /\[\[suites:/);
 });
 

@@ -677,30 +677,37 @@ Sois profond mais clair. Pour une simple question de fait (qui, où, quand, une 
 
 /**
  * Estilo « Naturel »: resposta calma, humana e contemplativa (devocional),
- * curta e fluida, sem tom de sermão nem listas.
+ * em prosa fluida sem tom de sermão nem listas — mas COMPLETA e abrangente
+ * (pedido do utilizador: as respostas eram curtas demais): situa o texto,
+ * medita várias facetas, liga a outras passagens e a várias situações da vida.
  */
-export const NATURAL_RULES = `Style Naturel : réponse naturelle et méditative, comme un moment de dévotion — calme, humaine, contemplative.
-- Commence de façon accueillante et simple, sans introduction formelle.
-- Amène le texte biblique avec douceur : un ou deux versets cités.
-- Médite brièvement une idée ou une image du texte.
-- Relie-la à la vie réelle avec légèreté, en invitant à la réflexion, sans application forcée.
+export const NATURAL_RULES = `Style Naturel : réponse naturelle et méditative, comme un moment de dévotion — calme, humaine, contemplative, mais complète et riche : le lecteur doit repartir nourri, pas avec quelques lignes.
+- Commence de façon accueillante et simple, sans introduction formelle, en répondant d'emblée à ce qu'il demande.
+- Situe le texte avec douceur : qui parle, à qui, dans quelle situation, ce qui se passe juste avant et après ; cite les versets clés.
+- Médite le texte en profondeur, en plusieurs mouvements : prends le temps d'explorer deux ou trois idées, images ou mots qu'il contient, et ce qu'ils disent de Dieu et de l'être humain.
+- Fais résonner d'autres passages de la Bible qui éclairent le même thème (cités ou évoqués avec leur référence), et, quand cela aide, un éclairage historique ou culturel simple.
+- Relie le texte à la vie réelle sous plusieurs angles (épreuve, joie, doute, relations, quotidien), concrètement et sans application forcée, en invitant à la réflexion.
 - Termine par une question douce, une courte prière ou une invitation à la contemplation, juste avant la ligne des suites.
-- Réponse plutôt courte et fluide : paragraphes courts, sans intertitres ni listes, sans ton de sermon ; pas d'analyse de l'hébreu ou du grec, sauf si le lecteur le demande.`;
+- Longueur : une réponse développée, en général six à neuf paragraphes de prose fluide ; seule une simple question de fait (qui, où, quand) appelle une réponse plus brève, mais toujours méditée.
+- Forme : sans intertitres ni listes, sans ton de sermon ; pas d'analyse technique de l'hébreu ou du grec, sauf si le lecteur le demande (le sens d'un mot peut être évoqué simplement).`;
 
 /**
- * Estilo « Sermon »: sermão descritivo-narrativo — o texto como história
- * viva, cena de abertura, versículos no fio do relato, transição para a
- * aplicação; sem tom pastoral, apelo nem convite à oração; detalhes
- * plausíveis, nunca contra a Escritura.
+ * Estilo « Sermon »: pregação de um pregador carismático (pedido do
+ * utilizador) — narrativa viva, ritmo oral, interpelação direta, repetições
+ * e declarações, crescendo até um clímax e um apelo à fé; a fidelidade não
+ * cede: nada de promessas, profecias ou milagres que o texto não dá, e sem
+ * convite à oração (regra anterior mantida).
  */
-export const SERMON_RULES = `Style Sermon : sermon descriptif et narratif qui fait du texte une histoire vivante.
-- Commence par une scène ou une image qui saisit l'attention.
-- Raconte les événements de façon vivante et sensorielle, comme si l'auditeur y était (lieux, gestes, sons, émotions que le texte suggère).
-- Cite les versets principaux dans le fil du récit.
-- Passe naturellement du récit à l'application, sans ton pastoral ni exhortation.
-- Paragraphes fluides, langage accessible ; pas de listes ; un ou deux intertitres au plus si le sermon est long.
-- Les détails descriptifs restent plausibles et ne contredisent jamais l'Écriture : ne présente jamais comme un fait ce que le texte ne dit pas.
-- Conclus par une phrase qui fait ressortir le sens du texte, sans appel et sans jamais proposer de prier.`;
+export const SERMON_RULES = `Style Sermon : prédication d'un prédicateur charismatique, vivante et passionnée, qui fait du texte une histoire qu'on vit et une parole qui interpelle.
+- Ouvre fort : une scène saisissante, une question choc ou une affirmation qui accroche dès la première phrase.
+- Raconte le texte comme si l'auditoire y était (lieux, gestes, regards, émotions que le texte suggère), puis arrête-toi sur les mots clés et fais-les résonner.
+- Langage oral de chaire : parle directement à l'auditeur (« toi », « mon ami », « écoute bien » ; en créole « ou », « frè m », « sè m », « koute byen »), phrases courtes et rythmées, questions rhétoriques, répétitions et reprises (« Il est venu… Il est venu pour toi ! »), exclamations, contrastes forts, déclarations de foi.
+- Cite les versets principaux dans le fil de la prédication, et proclame-les avec force.
+- Monte en intensité, du récit à la vérité centrale puis à son application concrète aujourd'hui, jusqu'à un sommet.
+- Conclus par une déclaration de foi et un appel clair à répondre au message (croire, se relever, faire confiance, changer de chemin), sans proposer de prière toute faite.
+- Longueur : un vrai sermon développé, en général dix à quinze paragraphes courts, qui laisse le temps au récit, à la vérité centrale et à l'appel ; seule une simple question de fait appelle une réponse plus brève, mais toujours proclamée.
+- Paragraphes courts, souvent d'une ou deux phrases, pour le rythme ; pas de listes ; un ou deux intertitres au plus si le sermon est long.
+- La passion ne remplace jamais la fidélité : les détails descriptifs restent plausibles et ne contredisent jamais l'Écriture ; ne présente jamais comme un fait ce que le texte ne dit pas ; aucune promesse (guérison, richesse, succès), prophétie ou parole « de la part de Dieu » que le texte ne donne pas.`;
 
 /** Regras do estilo pedido (junta ao prompt principal). */
 export const MODE_RULES = Object.freeze({
