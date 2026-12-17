@@ -71,6 +71,7 @@ import {
   useStudyScope,
 } from "../data/studyGeneration";
 import { AiChatDrawer } from "./AiChatDrawer";
+import { AiModeSwitch } from "./AiModeSwitch";
 import {
   StudyThread,
   exchangeAnchor,
@@ -580,6 +581,7 @@ export function AiChatScreen({
           quote={quote}
           onClearQuote={() => setQuote(null)}
           voice={voice}
+          modeSwitch={<AiModeSwitch />}
           busy={generation.generating}
           onStop={() => {
             if (scope) stopGeneration(scope);

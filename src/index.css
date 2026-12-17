@@ -21397,6 +21397,51 @@ button.ai-study-question:focus-visible {
   bottom: calc(100% + 8px);
 }
 
+/* Modo das respostas (« Étude / Conversation »): segmentado, à direita. */
+.ai-mode-switch {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% + 8px);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--yv-chrome-surface, var(--surface));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent),
+    0 6px 18px rgb(0 0 0 / 0.18);
+}
+
+.ai-mode-switch-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, var(--yv-text, var(--text)) 70%, transparent);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.ai-mode-switch-option.is-on {
+  background: var(--yv-text, var(--text));
+  color: var(--yv-bg, var(--bg));
+}
+
+.ai-mode-switch-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* Sugestões depois da resposta: no fluxo da conversa, sem sombra forte. */
 .ai-study-followups {
   display: flex;

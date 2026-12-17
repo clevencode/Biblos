@@ -24,6 +24,10 @@ import {
   sanitizeText,
   STUDY_INTENTS,
   intentPrompt,
+  CHAT_MODES,
+  parseChatMode,
+  CONVERSATION_RULES,
+  STUDY_DEPTH_RULES,
 } from "../api/_lib/bible-study-core.mjs";
 import {
   AdminAuthError,
@@ -51,6 +55,7 @@ check("aceita reference + verseText + question, sanitizados", () => {
     verseText: "Ils l'ont vaincu à cause du sang",
     question: "Qui ?",
     history: [],
+    mode: "study",
   });
 });
 
@@ -450,14 +455,38 @@ check("teto da análise só na última troca e só para a paráfrase", () => {
   assert.doesNotMatch(prompt, /Expliquer Jean/);
 });
 
-check("profundidade: simples por defeito; estudo aprofundado só a pedido, método OIA com a língua original", () => {
+check("modo Étude (por omissão): estudo aprofundado, método OIA com a língua original", () => {
   const prompt = buildChatMessages({ question: "q" })[0].content;
   assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
-  assert.match(prompt, /par défaut, explique simplement/);
-  assert.match(prompt, /Seulement si le lecteur demande une étude approfondie : méthode OIA appuyée sur la langue originale/);
+  assert.ok(prompt.includes(STUDY_DEPTH_RULES));
+  assert.ok(!prompt.includes(CONVERSATION_RULES));
+  assert.match(prompt, /Mode Étude : le lecteur veut étudier en profondeur/);
+  assert.match(prompt, /méthode OIA appuyée sur la langue originale/);
   assert.match(prompt, /## Observation : le texte original avec translittération/);
   assert.match(prompt, /## Interprétation/);
   assert.match(prompt, /## Application/);
+  assert.match(prompt, /simple question de fait/);
+});
+
+check("modo Conversation: meditativa e natural, sem OIA; mesma fidelidade, sugestões e regras", () => {
+  const prompt = buildChatMessages({ question: "q", mode: "conversation" })[0].content;
+  assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
+  assert.ok(prompt.includes(CONVERSATION_RULES));
+  assert.ok(!prompt.includes(STUDY_DEPTH_RULES));
+  assert.match(prompt, /conversation méditative et naturelle/);
+  assert.match(prompt, /Pas d'intertitres, pas de méthode d'étude/);
+  assert.match(prompt, /question de réflexion personnelle/);
+  assert.match(prompt, /\[\[suites:/);
+});
+
+check("modo: só study | conversation; ausente ou desconhecido → study", () => {
+  assert.deepEqual([...CHAT_MODES], ["study", "conversation"]);
+  assert.equal(parseChatMode("conversation"), "conversation");
+  assert.equal(parseChatMode(undefined), "study");
+  assert.equal(parseChatMode("CONVERSATION"), "study");
+  assert.equal(parseChatMode(1), "study");
+  assert.equal(parseStudyInput({ question: "q", mode: "conversation" }).mode, "conversation");
+  assert.equal(parseStudyInput({ question: "q", mode: "chat" }).mode, "study");
 });
 
 check("sugestões: toda a resposta termina com [[suites: …]] adaptadas (também na Étude e com chip)", () => {

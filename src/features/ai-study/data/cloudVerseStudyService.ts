@@ -33,6 +33,7 @@ import { answerFromText } from "../domain/answerText";
 import { readStudyStream } from "../domain/studyStream";
 import type { StudyRequestIntent } from "../domain/studyIntent";
 import { readUiLocaleFromPrefs } from "../../../i18n/uiLocale";
+import { readAiChatMode } from "./aiChatMode";
 import { NODE_MAX_MESSAGES, SUMMARY_MAX_CHARS, cleanSummary } from "../domain/contextNodes";
 import { currentReadingForAi } from "../../../bible/currentReading";
 
@@ -129,6 +130,8 @@ function conversationBody(
     ...(window.summary ? { summary: window.summary.slice(0, SUMMARY_MAX_CHARS) } : {}),
     history: turnsBody(window.turns, intent),
     ...(intent ? { intent, lang: readUiLocaleFromPrefs() } : {}),
+    /* « Étude » (estudo profundo) ou « Conversation » (meditativa). */
+    mode: readAiChatMode(),
   };
 }
 

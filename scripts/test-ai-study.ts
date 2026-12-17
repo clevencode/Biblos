@@ -725,6 +725,17 @@ check(
       vt.autoSendSeconds(10_000, 12_000) === 0,
   );
 
+  /* Modo das respostas: « Étude » ou « Conversation », iguais ao servidor. */
+  const modeStore = await import("../src/features/ai-study/data/aiChatMode");
+  const studyCore = await import("../api/_lib/bible-study-core.mjs");
+  check(
+    "modo: Étude por omissão; só study | conversation, iguais no app e no servidor",
+    modeStore.parseAiChatMode(null) === "study" &&
+      modeStore.parseAiChatMode("conversation") === "conversation" &&
+      modeStore.parseAiChatMode("chat") === "study" &&
+      modeStore.AI_CHAT_MODES.join(",") === studyCore.CHAT_MODES.join(","),
+  );
+
   /* Painel « Voix »: preferências guardadas e lista de vozes. */
   const vp = await import("../src/features/ai-study/domain/voicePrefs");
   const voiceCore = await import("../api/_lib/voice-core.mjs");

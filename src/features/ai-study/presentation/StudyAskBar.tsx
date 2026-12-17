@@ -18,7 +18,9 @@
  *   a pill mostra « ● 0:07 » com ✕ (descartar) e ✓ (terminar); o texto
  *   transcrito entra no campo e, se ficar 10 s sem mudanças, é enviado
  *   sozinho — faixa « Envoi dans 8 s » com barra a esvaziar e ✕ que anula o
- *   texto ditado (o campo volta ao que tinha). Escrever recomeça a contagem.
+ *   texto ditado (o campo volta ao que tinha). Escrever recomeça a contagem;
+ * - `modeSwitch` (ecrã IA): seletor « Étude / Conversation » por cima, à
+ *   direita — escondido enquanto há uma faixa (edição, citação, ditado).
  */
 import {
   useEffect,
@@ -28,6 +30,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
@@ -68,6 +71,8 @@ type Props = {
   onClearQuote?: () => void;
   /** Ditado (🎤) ligado, na língua pedida ao STT. */
   voice?: VoiceLanguage | null;
+  /** Seletor por cima da barra, à direita (modo das respostas). */
+  modeSwitch?: ReactNode;
 };
 
 export function StudyAskBar({
@@ -83,6 +88,7 @@ export function StudyAskBar({
   quote = null,
   onClearQuote,
   voice = null,
+  modeSwitch = null,
 }: Props) {
   const { t } = useUiLocale();
   const inputId = useId();
@@ -240,6 +246,9 @@ export function StudyAskBar({
       /* Focar não mexe no layout à volta (keyboardInsets). */
       data-keyboard-inplace=""
     >
+      {modeSwitch && !edit && !quoted && !dictated && !dictating
+        ? modeSwitch
+        : null}
       {starter && !edit && !quoted && !busy && !question ? (
         <button
           type="button"
