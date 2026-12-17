@@ -427,7 +427,7 @@ function AnswerSpeechButton({
         className={`ai-study-listen is-${phase}`}
         aria-pressed={phase === "playing" || phase === "paused"}
         aria-busy={phase === "loading"}
-        onClick={() => void toggleAnswerSpeech(speechKey, text, language)}
+        onClick={() => toggleAnswerSpeech(speechKey, text, language)}
       >
         {phase === "loading" ? (
           <span className="ai-study-dictation-spinner" aria-hidden="true" />
@@ -543,15 +543,11 @@ const ExchangeItem = memo(
     const answer = item.answer;
     /* Leitura em voz alta: destaca o parágrafo lido e segue-o no scroll. */
     const answerRef = useRef<HTMLDivElement>(null);
-    const speechKey = answerSpeechKey(anchors, item.id, answer?.text ?? "");
+    const speechKey = answerSpeechKey(anchors, item.id);
     const { phase: speechPhase } = useAnswerSpeech(speechKey);
-    useReadingFollow(
-      answerRef,
-      speechKey,
-      answer?.text ?? "",
-      Boolean(voice && answer) &&
-        (speechPhase === "playing" || speechPhase === "paused"),
-    );
+    /* A ser lida (também enquanto ainda é escrita, na leitura automática). */
+    const speaking = Boolean(voice && answer) && speechPhase !== "idle";
+    useReadingFollow(answerRef, speechKey, speaking);
     /* Só na última troca: continuar uma antiga baralharia a conversa. */
     const continueButton =
       latest && onContinue && canContinue(item) ? (
@@ -685,7 +681,7 @@ const ExchangeItem = memo(
                 ))}
               </ul>
             ) : null}
-            {item.status === "done" ? (
+            {item.status === "done" || speaking ? (
               <div className="ai-study-answer-foot">
                 {voice ? (
                   <AnswerSpeechButton
@@ -694,11 +690,13 @@ const ExchangeItem = memo(
                     language={voice}
                   />
                 ) : null}
-                <p className="ai-study-meta">
-                  {t("study.ai.meta", {
-                    version: bibleVersionTitle(versionId ?? "s21"),
-                  })}
-                </p>
+                {item.status === "done" ? (
+                  <p className="ai-study-meta">
+                    {t("study.ai.meta", {
+                      version: bibleVersionTitle(versionId ?? "s21"),
+                    })}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>

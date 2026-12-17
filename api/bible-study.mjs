@@ -230,7 +230,10 @@ export async function handleBibleStudy(req, res, options = {}) {
   const line = (event) => res.write(`${JSON.stringify(event)}\n`);
   let chars = 0;
   let tokens;
+  let reasoningTokens;
   let finish;
+  /* Tempo até à 1.ª palavra (o que o leitor sente como espera). */
+  let firstTextMs;
   /* « ping » já (a IA recebeu o pedido) e depois a cada HEARTBEAT_MS até ao
      1.º texto; a partir daí o próprio texto é o sinal de vida. */
   line({ type: "ping" });
@@ -243,12 +246,18 @@ export async function handleBibleStudy(req, res, options = {}) {
       const choice = chunk.choices?.[0];
       const text = choice?.delta?.content;
       if (text) {
-        if (!chars) clearInterval(heartbeat);
+        if (!chars) {
+          clearInterval(heartbeat);
+          firstTextMs = Date.now() - startedAt;
+        }
         chars += text.length;
         line({ type: "delta", text });
       }
       if (choice?.finish_reason) finish = choice.finish_reason;
-      if (chunk.usage) tokens = chunk.usage.total_tokens;
+      if (chunk.usage) {
+        tokens = chunk.usage.total_tokens;
+        reasoningTokens = chunk.usage.completion_tokens_details?.reasoning_tokens;
+      }
     }
     if (!chars) {
       console.error("[bible-study] réponse vide", { finish });
@@ -280,6 +289,8 @@ export async function handleBibleStudy(req, res, options = {}) {
       answerChars: chars,
       stopped: upstream.signal.aborted,
       tokens,
+      reasoningTokens,
+      firstTextMs,
       ms: Date.now() - startedAt,
     });
     if (!res.writableEnded) res.end();

@@ -642,16 +642,23 @@ check(
 
   /* Voz: texto para ouvir, língua, gravação, ditado. */
   const vt = await import("../src/features/ai-study/domain/voiceText");
-  const spoken = vt.speechText("## 📖 Le texte\n\n> « Car Dieu a tant aimé le monde » (Jean 3.16)\n\n- **Amour** sans _condition_ 🙏");
+  const sample = "## 📖 Le texte\n\n> « Car Dieu a tant aimé le monde » (Jean 3.16)\n\n- **Amour** sans _condition_ 🙏";
+  const spoken = vt.speechParagraphs(sample, true);
   check(
     "voz: título vira frase, citação mantém as aspas, sem emojis nem marcas",
-    spoken === "Le texte. « Car Dieu a tant aimé le monde » (Jean 3.16) Amour sans condition",
+    spoken.map((p) => p.text).join(" | ") ===
+      "Le texte. | « Car Dieu a tant aimé le monde » (Jean 3.16) | Amour sans condition" &&
+      spoken.map((p) => p.index).join(",") === "0,1,2",
   );
-  const longAnswer = "Une phrase complète ici. ".repeat(400);
-  const clippedSpeech = vt.speechText(longAnswer);
   check(
-    "voz: resposta longa cortada no fim de uma frase, dentro do limite do servidor",
-    clippedSpeech.length <= vt.TTS_TEXT_MAX && clippedSpeech.endsWith("."),
+    "voz: resposta a ser escrita → o último parágrafo (a meio) fica de fora",
+    vt.speechParagraphs(sample, false).length === 2 &&
+      vt.speechParagraphs("Début d'une phr", false).length === 0,
+  );
+  const longParagraph = vt.speechParagraphs("Une phrase complète ici. ".repeat(400), true);
+  check(
+    "voz: parágrafo enorme cortado no fim de uma frase, dentro do limite do servidor",
+    longParagraph[0].text.length <= vt.TTS_TEXT_MAX && longParagraph[0].text.endsWith("."),
   );
   check(
     "voz: francês pedido em fr; crioulo (não suportado pela xAI) em auto",
@@ -673,25 +680,42 @@ check(
       vt.formatElapsed(65) === "1:05",
   );
 
-  /* Leitura seguida: parágrafo lido ao longo do áudio; ditado enviado sozinho. */
-  const plan = vt.speechPlan("## Titre\n\nPremier paragraphe assez long pour peser.\n\n🙂\n\nFin.");
+  /* Leitura por partes: a 1.ª curta (a voz começa cedo), as outras maiores. */
+  const paras = vt.speechParagraphs(
+    ["## Titre", "Premier paragraphe assez long pour peser dans la lecture.", "🙂", "Deuxième.", "x ".repeat(700)].join("\n\n"),
+    true,
+  );
+  const first = vt.nextSpeechChunk(paras, 0, true);
+  const second = first && vt.nextSpeechChunk(paras, first.next, false);
+  const third = second && vt.nextSpeechChunk(paras, second.next, false);
   check(
-    "leitura: cada trecho lido aponta para o seu parágrafo no ecrã (vazios saltados)",
-    plan.text === vt.speechText("## Titre\n\nPremier paragraphe assez long pour peser.\n\n🙂\n\nFin.") &&
-      plan.segments.map((seg) => seg.paragraph).join(",") === "0,1,3" &&
-      plan.segments.every((seg) => plan.text.slice(seg.start, seg.end).trim().length > 0),
+    "leitura: 1.ª parte = título curto + parágrafo seguinte; parágrafos vazios saltados",
+    first !== null &&
+      first.chunk.segments.map((seg) => seg.paragraph).join(",") === "0,1" &&
+      first.chunk.text.startsWith("Titre. Premier"),
   );
   check(
-    "leitura: o tempo do áudio percorre os parágrafos por ordem, do 1.º ao último",
-    vt.speechParagraphAt(plan.segments, 0) === 0 &&
-      vt.speechParagraphAt(plan.segments, 0.5) === 1 &&
-      vt.speechParagraphAt(plan.segments, 1) === 3 &&
+    "leitura: partes seguintes juntam parágrafos inteiros até ao teto; depois acaba",
+    second !== null &&
+      second.chunk.segments.map((seg) => seg.paragraph).join(",") === "3" &&
+      third !== null &&
+      third.chunk.segments.map((seg) => seg.paragraph).join(",") === "4" &&
+      vt.nextSpeechChunk(paras, third.next, false) === null,
+  );
+  check(
+    "leitura: o mapa de cada parte aponta para o texto certo",
+    first !== null &&
+      first.chunk.segments.every(
+        (seg) => first.chunk.text.slice(seg.start, seg.end) === paras.find((p) => p.index === seg.paragraph)?.text,
+      ),
+  );
+  check(
+    "leitura: o tempo do áudio percorre os parágrafos da parte, por ordem",
+    first !== null &&
+      vt.speechParagraphAt(first.chunk.segments, 0) === 0 &&
+      vt.speechParagraphAt(first.chunk.segments, 0.6) === 1 &&
+      vt.speechParagraphAt(first.chunk.segments, 1) === 1 &&
       vt.speechParagraphAt([], 0.5) === -1,
-  );
-  const clippedPlan = vt.speechPlan("a ".repeat(40) + "\n\n" + "b ".repeat(40), 60);
-  check(
-    "leitura: texto cortado → só os parágrafos que chegam a ser lidos",
-    clippedPlan.segments.length === 1 && clippedPlan.segments[0].end <= clippedPlan.text.length,
   );
   check(
     "ditado: envio automático ao fim de 10 s, contagem 10 … 1 … 0",

@@ -42,9 +42,11 @@ const limiters = {
     createRateLimiter({ max: 12, windowMs: 60 * 1000 }),
     createRateLimiter({ max: 60, windowMs: 10 * 60 * 1000 }),
   ],
+  /* Leitura por partes: ~4–8 pedidos por resposta (o custo é por carácter,
+     igual ao de um pedido só). */
   tts: [
-    createRateLimiter({ max: 10, windowMs: 60 * 1000 }),
-    createRateLimiter({ max: 40, windowMs: 10 * 60 * 1000 }),
+    createRateLimiter({ max: 40, windowMs: 60 * 1000 }),
+    createRateLimiter({ max: 200, windowMs: 10 * 60 * 1000 }),
   ],
 };
 

@@ -26,7 +26,7 @@ import { YvIcon } from "../../../components/YvIcon";
 import { readBibleTextVersionPref } from "../../../bible/bibleVersions";
 import { useBackLayer } from "../../../hooks/useBackLayer";
 import { revealLatest } from "./revealLatest";
-import { useStickToBottom } from "./useStickToBottom";
+import { useJumpToLatest } from "./useJumpToLatest";
 import { ConversationNav, useActiveExchange } from "./ConversationNav";
 import { FastScroller } from "./FastScroller";
 import { SelectionAsk } from "./SelectionAsk";
@@ -34,9 +34,9 @@ import { composeAskAbout } from "../domain/selectionAsk";
 import { voiceLanguage } from "../domain/voiceText";
 import {
   answerSpeechKey,
-  playAnswerSpeech,
   primeAnswerSpeech,
   stopAnswerSpeech,
+  streamAnswerSpeech,
 } from "./answerSpeech";
 import { readVoicePrefs } from "../data/voiceSettings";
 import type { VerseStudyAnswer, VerseStudyService } from "../domain/types";
@@ -383,28 +383,40 @@ export function AiChatScreen({
   /* Auto-scroll inteligente: segue a resposta só com o leitor na base. */
   const last = state.thread[state.thread.length - 1];
 
-  /* Leitura automática (painel « Voix »): a resposta que ACABA de ser
-     escrita aqui é lida sozinha — não as antigas ao abrir uma conversa. */
+  /* Leitura automática (painel « Voix »): a resposta pedida AQUI começa a
+     ser lida enquanto é escrita (por partes, desde o 1.º parágrafo) — não
+     as antigas ao abrir uma conversa. `armedRef`: ligado no envio. */
   const lastPhaseRef = useRef<{ id: number; status: string } | null>(null);
+  const armedRef = useRef(false);
+  const speakingRef = useRef<number | null>(null);
   useEffect(() => {
     const previous = lastPhaseRef.current;
     lastPhaseRef.current = last ? { id: last.id, status: last.status } : null;
-    if (!last || last.status !== "done" || !last.answer?.text) return;
-    const justFinished =
+    if (!last?.answer?.text) return;
+    const final = last.status !== "streaming" && last.status !== "pending";
+    const key = answerSpeechKey(anchors, last.id);
+    if (speakingRef.current === last.id) {
+      streamAnswerSpeech(key, last.answer.text, final, voice, false);
+      if (final) speakingRef.current = null;
+      return;
+    }
+    const observedLive =
       previous?.id === last.id &&
       (previous.status === "streaming" || previous.status === "pending");
-    if (!justFinished || !active || !readVoicePrefs().autoplay) return;
-    void playAnswerSpeech(
-      answerSpeechKey(anchors, last.id, last.answer.text),
-      last.answer.text,
-      voice,
-    );
+    if (!armedRef.current || !observedLive || !active) return;
+    armedRef.current = false;
+    if (!readVoicePrefs().autoplay) return;
+    speakingRef.current = final ? null : last.id;
+    streamAnswerSpeech(key, last.answer.text, final, voice, true);
   }, [last, active, anchors, voice]);
-  const liveSignature =
-    last && (last.status === "pending" || last.status === "streaming" || generation.generating)
-      ? `${last.id}:${last.status}:${last.answer?.text.length ?? 0}`
-      : `idle:${last?.id ?? ""}:${last?.status ?? ""}`;
-  const stick = useStickToBottom(bodyRef, liveSignature);
+  const live = Boolean(
+    last &&
+      (last.status === "pending" || last.status === "streaming" || generation.generating),
+  );
+  const liveSignature = live
+    ? `${last?.id}:${last?.status}:${last?.answer?.text.length ?? 0}`
+    : `idle:${last?.id ?? ""}:${last?.status ?? ""}`;
+  const stick = useJumpToLatest(bodyRef, liveSignature, live);
   const resetStick = stick.reset;
   useEffect(() => {
     resetStick();
@@ -559,7 +571,10 @@ export function AiChatScreen({
                 : question;
             setQuote(null);
             /* No gesto de enviar: deixa a resposta tocar sozinha no fim. */
-            if (readVoicePrefs().autoplay) primeAnswerSpeech();
+            if (readVoicePrefs().autoplay) {
+              primeAnswerSpeech();
+              armedRef.current = true;
+            }
             askChat(asked, readBibleTextVersionPref(), service, editOf);
           }}
           quote={quote}

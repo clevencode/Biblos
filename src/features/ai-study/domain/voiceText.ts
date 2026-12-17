@@ -7,7 +7,7 @@ import type { UiLocale } from "../../../i18n/uiLocale";
 import { scriptureQuote, sectionHeading } from "./answerText";
 import { MAX_QUESTION_CHARS } from "./selectionAsk";
 
-/** Teto do texto lido por pedido (= servidor `VOICE_LIMITS.ttsTextMax`). */
+/** Teto do texto de um pedido à voz (= servidor `VOICE_LIMITS.ttsTextMax`). */
 export const TTS_TEXT_MAX = 6000;
 /** Ditado mais longo: pára sozinho (≈ 60 s cabem no limite do servidor). */
 export const DICTATION_MAX_S = 60;
@@ -66,21 +66,34 @@ function clipSpeech(text: string, max: number): string {
   return (space > 0 ? cut.slice(0, space) : cut).trim();
 }
 
-/** Trecho do texto lido: o parágrafo da resposta (índice no ecrã) e onde
- *  começa / acaba no texto enviado à voz. */
+/** Parágrafo da resposta pronto a ler: índice no ecrã e texto limpo. */
+export type SpeechParagraph = { index: number; text: string };
+
+/** Trecho de uma parte lida: o parágrafo e onde começa / acaba no texto. */
 export type SpeechSegment = { paragraph: number; start: number; end: number };
 
+/** Parte enviada à voz (um pedido TTS): texto e mapa dos parágrafos. */
+export type SpeechChunk = { text: string; segments: SpeechSegment[] };
+
+/** 1.ª parte curta (a voz começa cedo); abaixo disto junta o parágrafo seguinte. */
+export const FIRST_CHUNK_MIN = 80;
+/** Partes seguintes: parágrafos inteiros até este tamanho. */
+export const CHUNK_MAX = 1200;
+
 /**
- * Resposta → texto para ler + mapa dos parágrafos: títulos de secção viram
- * frases, citações das Escrituras ficam com as aspas, sem emojis nem marcas
- * (> * _ •). Os índices são os do ecrã (`answer.split(/\n{2,}/)`).
+ * Resposta → parágrafos para ler: títulos de secção viram frases, citações
+ * das Escrituras ficam com as aspas, sem emojis nem marcas (> * _ •).
+ * Os índices são os do ecrã (`answer.split(/\n{2,}/)`). Com a resposta
+ * ainda a ser escrita (`final` falso), o último parágrafo fica de fora — pode
+ * estar a meio.
  */
-export function speechPlan(
+export function speechParagraphs(
   answer: string,
-  max = TTS_TEXT_MAX,
-): { text: string; segments: SpeechSegment[] } {
-  const parts = answer
-    .split(/\n{2,}/)
+  final: boolean,
+): SpeechParagraph[] {
+  const blocks = answer.split(/\n{2,}/);
+  if (!final) blocks.pop();
+  return blocks
     .map((paragraph, index) => {
       const quote = scriptureQuote(paragraph);
       const heading = quote ? null : sectionHeading(paragraph);
@@ -97,33 +110,54 @@ export function speechPlan(
         .replace(/[*_`#]+/g, "")
         .replace(/\s+/g, " ")
         .trim();
-      return { index, text };
+      return { index, text: clipSpeech(text, TTS_TEXT_MAX) };
     })
     .filter((part) => part.text);
-  const text = clipSpeech(parts.map((part) => part.text).join(" "), max);
+}
+
+/**
+ * Próxima parte a pedir à voz a partir de `from` (parágrafos inteiros, por
+ * ordem): a 1.ª é um só parágrafo (mais o seguinte se for muito curto, p. ex.
+ * um título); as outras juntam o que já houver até `CHUNK_MAX`. null = nada.
+ */
+export function nextSpeechChunk(
+  paragraphs: readonly SpeechParagraph[],
+  from: number,
+  first: boolean,
+): { chunk: SpeechChunk; next: number } | null {
+  if (from >= paragraphs.length) return null;
+  const parts = [paragraphs[from]];
+  let length = parts[0].text.length;
+  for (let i = from + 1; i < paragraphs.length; i += 1) {
+    const add = paragraphs[i].text.length + 1;
+    if (first ? length >= FIRST_CHUNK_MIN : length + add > CHUNK_MAX) break;
+    parts.push(paragraphs[i]);
+    length += add;
+    if (first) break;
+  }
   const segments: SpeechSegment[] = [];
   let at = 0;
   for (const part of parts) {
-    if (at >= text.length) break;
-    const end = Math.min(at + part.text.length, text.length);
-    segments.push({ paragraph: part.index, start: at, end });
+    segments.push({
+      paragraph: part.index,
+      start: at,
+      end: at + part.text.length,
+    });
     at += part.text.length + 1;
   }
-  return { text, segments };
-}
-
-/** Resposta → texto para ler (ver `speechPlan`). */
-export function speechText(answer: string, max = TTS_TEXT_MAX): string {
-  return speechPlan(answer, max).text;
+  return {
+    chunk: { text: parts.map((part) => part.text).join(" "), segments },
+    next: from + parts.length,
+  };
 }
 
 /** Pausa da voz entre parágrafos, em caracteres equivalentes. */
 const PARAGRAPH_PAUSE_CHARS = 14;
 
 /**
- * Parágrafo a ser lido no ponto `fraction` (0–1) do áudio: o tempo é
- * repartido pelos parágrafos segundo o tamanho (mais uma pausa cada) — a
- * voz não dá marcas de tempo. -1 sem trechos.
+ * Parágrafo a ser lido no ponto `fraction` (0–1) do áudio de uma parte: o
+ * tempo é repartido pelos parágrafos segundo o tamanho (mais uma pausa cada)
+ * — a voz não dá marcas de tempo. -1 sem trechos.
  */
 export function speechParagraphAt(
   segments: readonly SpeechSegment[],

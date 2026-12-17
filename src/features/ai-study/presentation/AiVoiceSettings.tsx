@@ -143,7 +143,7 @@ function VoiceRow({
     }
     /* A por omissão volta a « sem escolha » (segue o servidor). */
     setVoicePrefs({ voice: id === DEFAULT_VOICE ? null : id });
-    void toggleAnswerSpeech(
+    toggleAnswerSpeech(
       previewKey,
       t("voice.sample", { name }),
       language,

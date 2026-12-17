@@ -1,11 +1,11 @@
 /**
- * Leitura em voz alta de uma resposta: o parágrafo a ser lido fica
- * destacado (`.is-reading`) e o scroll acompanha-o quando sai da vista.
- * Se o leitor mexer no scroll (dedo, roda, teclado), o acompanhamento
- * espera uns segundos — o destaque continua.
+ * Leitura em voz alta de uma resposta: o parágrafo a ser lido (dado pelo
+ * leitor, `subscribeSpeechProgress`) fica destacado (`.is-reading`) e o
+ * scroll acompanha-o quando sai da vista. Se o leitor mexer no scroll
+ * (dedo, roda, teclado), o acompanhamento espera uns segundos — o destaque
+ * continua.
  */
 import { useEffect, type RefObject } from "react";
-import { speechParagraphAt, speechPlan } from "../domain/voiceText";
 import { subscribeSpeechProgress } from "./answerSpeech";
 
 /** Depois de um scroll do leitor, o texto não é puxado durante… */
@@ -24,13 +24,11 @@ function inView(el: Element): boolean {
 export function useReadingFollow(
   containerRef: RefObject<HTMLElement | null>,
   speechKey: string,
-  answer: string,
   active: boolean,
 ): void {
   useEffect(() => {
     const container = containerRef.current;
     if (!active || !container) return;
-    const { segments } = speechPlan(answer);
     let current: Element | null = null;
     let currentIndex = -1;
     let pausedUntil = 0;
@@ -44,10 +42,8 @@ export function useReadingFollow(
     window.addEventListener("touchmove", pause, { passive: true });
     window.addEventListener("keydown", onKey);
 
-    const off = subscribeSpeechProgress((key, fraction) => {
-      if (key !== speechKey) return;
-      const index = speechParagraphAt(segments, fraction);
-      if (index === currentIndex) return;
+    const off = subscribeSpeechProgress((key, index) => {
+      if (key !== speechKey || index === currentIndex) return;
       currentIndex = index;
       current?.classList.remove("is-reading");
       current = container.querySelector(`[data-speech="${index}"]`);
@@ -72,5 +68,5 @@ export function useReadingFollow(
       window.removeEventListener("keydown", onKey);
       current?.classList.remove("is-reading");
     };
-  }, [containerRef, speechKey, answer, active]);
+  }, [containerRef, speechKey, active]);
 }
