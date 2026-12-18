@@ -1,6 +1,7 @@
 /**
  * Painel « Voix » da gaveta da IA (segundo ecrã, como « Données et
- * mémoire »): leitura automática e normalização (ligar / desligar), efeito
+ * mémoire »): leitura automática, normalização e « jouer avec les autres
+ * sons » (ligar / desligar), efeito
  * de voz (até 3 predefinidos) e escolha da voz — tocar num efeito ou numa
  * voz escolhe-o e toca um exemplo.
  * Guardado no aparelho (`data/voiceSettings`).
@@ -107,6 +108,29 @@ export function AiVoiceSettings({ backRef, onBack }: Props) {
                   </span>
                   <span
                     className={`ai-drawer-switch${prefs.normalize ? " is-on" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="ai-drawer-row"
+                  role="switch"
+                  aria-checked={prefs.mix}
+                  onClick={() => setVoicePrefs({ mix: !prefs.mix })}
+                >
+                  <YvIcon
+                    name="volume_up"
+                    opsz={20}
+                    className="ai-drawer-row-icon"
+                  />
+                  <span className="ai-drawer-row-label is-wrap">
+                    {t("voice.mix")}
+                    <span className="ai-drawer-hint">{t("voice.mixHint")}</span>
+                  </span>
+                  <span
+                    className={`ai-drawer-switch${prefs.mix ? " is-on" : ""}`}
                     aria-hidden="true"
                   />
                 </button>

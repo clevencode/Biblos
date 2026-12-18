@@ -790,9 +790,9 @@ check(
   );
   check(
     "voz: preferências lidas com tolerância (fora da lista ou lixo → por omissão)",
-    JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false, normalize: true, effect: null }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: " Zenith ", autoplay: true, effect: "podcast" })) === JSON.stringify({ voice: "zenith", autoplay: true, normalize: true, effect: "podcast" }) &&
-      JSON.stringify(vp.parseVoicePrefs({ voice: "eve", autoplay: "yes", normalize: false, effect: "robot" })) === JSON.stringify({ voice: null, autoplay: false, normalize: false, effect: null }),
+    JSON.stringify(vp.parseVoicePrefs(null)) === JSON.stringify({ voice: null, autoplay: false, normalize: true, effect: null, rate: 1, mix: false }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: " Zenith ", autoplay: true, effect: "podcast", rate: 1.5, mix: true })) === JSON.stringify({ voice: "zenith", autoplay: true, normalize: true, effect: "podcast", rate: 1.5, mix: true }) &&
+      JSON.stringify(vp.parseVoicePrefs({ voice: "eve", autoplay: "yes", normalize: false, effect: "robot", rate: "2", mix: "yes" })) === JSON.stringify({ voice: null, autoplay: false, normalize: false, effect: null, rate: 1, mix: false }),
   );
   check(
     "voz: sem escolha → « altair »; nome com maiúscula",
@@ -1425,6 +1425,12 @@ check(
   const [left, right] = ve.reverbImpulse(1, 3, 1000, rnd);
   check("reverberação: estéreo, duração certa, começa e acaba em silêncio, decai", left.length === 1000 && right.length === 1000 && left[0] === 0 && Math.abs(left[999]!) < 1e-6 && left.slice(20, 120).reduce((a, v) => a + Math.abs(v), 0) > left.slice(800, 900).reduce((a, v) => a + Math.abs(v), 0) * 10 && left.some((v, i) => v !== right[i]));
   check("efeito desconhecido não é aceite", !ve.isVoiceEffect("robot") && ve.isVoiceEffect("podcast"));
+}
+
+{
+  const vp = await import("../src/features/ai-study/domain/voicePrefs");
+  check("velocidade: passo de 0,25 mais perto, entre 0,5× e 2×, inválida → 1×", vp.speechRate(1.3) === 1.25 && vp.speechRate(1.4) === 1.5 && vp.speechRate(9) === 2 && vp.speechRate(0.1) === 0.5 && vp.speechRate(NaN) === 1 && vp.speechRate("1.5") === 1);
+  check("rótulo da velocidade com vírgula", vp.rateLabel(1) === "1×" && vp.rateLabel(1.25) === "1,25×" && vp.rateLabel(2) === "2×");
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

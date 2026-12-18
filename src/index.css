@@ -21348,7 +21348,34 @@ button.ai-study-question:focus-visible {
 }
 
 /* Volume: barra fina com a parte cheia na cor do texto. */
-.ai-audio-volume {
+/* Velocidade atual (« 1,25× »): tocar volta a 1×. */
+.ai-audio-rate {
+  flex: 0 0 auto;
+  min-width: 52px;
+  min-height: 40px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 600 0.86rem/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-audio-rate:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.ai-audio-rate:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-audio-speed {
   flex: 1 1 auto;
   min-width: 60px;
   height: 40px;
@@ -21359,7 +21386,7 @@ button.ai-study-question:focus-visible {
   appearance: none;
 }
 
-.ai-audio-volume::-webkit-slider-runnable-track {
+.ai-audio-speed::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
   background: linear-gradient(
@@ -21369,7 +21396,7 @@ button.ai-study-question:focus-visible {
   );
 }
 
-.ai-audio-volume::-webkit-slider-thumb {
+.ai-audio-speed::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 18px;
@@ -21380,19 +21407,19 @@ button.ai-study-question:focus-visible {
   border: 2px solid var(--yv-bg, var(--bg));
 }
 
-.ai-audio-volume::-moz-range-track {
+.ai-audio-speed::-moz-range-track {
   height: 4px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--yv-text, var(--text)) 20%, transparent);
 }
 
-.ai-audio-volume::-moz-range-progress {
+.ai-audio-speed::-moz-range-progress {
   height: 4px;
   border-radius: 999px;
   background: var(--yv-text, var(--text));
 }
 
-.ai-audio-volume::-moz-range-thumb {
+.ai-audio-speed::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -21402,7 +21429,7 @@ button.ai-study-question:focus-visible {
 
 .ai-audio-icon:focus-visible,
 .ai-audio-main:focus-visible,
-.ai-audio-volume:focus-visible {
+.ai-audio-speed:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

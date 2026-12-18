@@ -4,8 +4,9 @@
  * - parado: « Écouter » + ⤓ « Télécharger l’audio » (+ ⤴ « Partager »
  *   depois de descarregado);
  * - a tocar / em pausa / a preparar: ⟲10 · ▶/⏸ · 10⟳ · tempo (decorrido /
- *   total quando já se sabe) · ✕ parar; por baixo volume (🔈 cortar / repor
- *   + barra) e ⤓ / ⤴.
+ *   total quando já se sabe) · ✕ parar; por baixo velocidade (« 1,25× »:
+ *   tocar volta a 1× + barra 0,5×–2×) e ⤓ / ⤴. Sem volume na página: o
+ *   volume é o do telemóvel.
  * Descarregar junta as partes da voz num só mp3 (as já ouvidas não se pedem
  * outra vez), com progresso « 2/5 »; só com a resposta completa. Partilhar
  * usa o ficheiro já descarregado (folha do sistema).
@@ -15,8 +16,14 @@ import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
 import { voiceErrorKey, type VoiceLanguage } from "../domain/voiceText";
 import { audioFileName, formatClock } from "../domain/audioJoin";
-import { selectedVoice } from "../domain/voicePrefs";
-import { readVoicePrefs } from "../data/voiceSettings";
+import {
+  RATE_MAX,
+  RATE_MIN,
+  RATE_STEP,
+  rateLabel,
+  selectedVoice,
+} from "../domain/voicePrefs";
+import { readVoicePrefs, useVoicePrefs } from "../data/voiceSettings";
 import {
   canShareAudio,
   saveAudioFile,
@@ -27,12 +34,11 @@ import {
   SEEK_STEP_S,
   answerAudioBlob,
   seekAnswerSpeech,
-  setSpeechVolume,
+  setSpeechRate,
   stopAnswerSpeech,
   toggleAnswerSpeech,
   useAnswerSpeech,
   useSpeechClock,
-  useSpeechVolume,
 } from "./answerSpeech";
 
 type Props = {
@@ -50,9 +56,6 @@ type DownloadState =
   | { phase: "working"; done: number; total: number }
   | { phase: "done"; place?: string }
   | { phase: "error"; message: "download" | "share" };
-
-/** Volume antes de cortar o som (repor volta a ele). */
-let volumeBeforeMute = 1;
 
 export function AnswerAudio({ speechKey, text, language, complete, title }: Props) {
   const { t } = useUiLocale();
@@ -198,9 +201,9 @@ function AnswerPlayer({
 }) {
   const { t } = useUiLocale();
   const { elapsed, total } = useSpeechClock(speechKey);
-  const volume = useSpeechVolume();
+  const { rate } = useVoicePrefs();
   const loading = phase === "loading";
-  const muted = volume === 0;
+  const fill = ((rate - RATE_MIN) / (RATE_MAX - RATE_MIN)) * 100;
   const time = total == null ? formatClock(elapsed) : `${formatClock(elapsed)} / ${formatClock(total)}`;
   return (
     <div className="ai-audio-player" role="group" aria-label={t("voice.player")}>
@@ -265,31 +268,25 @@ function AnswerPlayer({
       <div className="ai-audio-row">
         <button
           type="button"
-          className="ai-audio-icon"
-          aria-label={muted ? t("voice.unmute") : t("voice.mute")}
-          title={muted ? t("voice.unmute") : t("voice.mute")}
-          aria-pressed={muted}
-          onClick={() => {
-            if (muted) setSpeechVolume(volumeBeforeMute || 1);
-            else {
-              volumeBeforeMute = volume;
-              setSpeechVolume(0);
-            }
-          }}
+          className="ai-audio-rate"
+          aria-label={t("voice.rateReset")}
+          title={t("voice.rateReset")}
+          disabled={rate === 1}
+          onClick={() => setSpeechRate(1)}
         >
-          <YvIcon name={muted ? "volume_off" : volume < 0.5 ? "volume_down" : "volume_up"} opsz={20} />
+          {rateLabel(rate)}
         </button>
         <input
           type="range"
-          className="ai-audio-volume"
-          min={0}
-          max={100}
-          step={5}
-          value={Math.round(volume * 100)}
-          aria-label={t("voice.volume")}
-          aria-valuetext={`${Math.round(volume * 100)} %`}
-          style={{ "--ai-audio-fill": `${Math.round(volume * 100)}%` } as React.CSSProperties}
-          onChange={(event) => setSpeechVolume(Number(event.currentTarget.value) / 100)}
+          className="ai-audio-speed"
+          min={RATE_MIN}
+          max={RATE_MAX}
+          step={RATE_STEP}
+          value={rate}
+          aria-label={t("voice.rate")}
+          aria-valuetext={rateLabel(rate)}
+          style={{ "--ai-audio-fill": `${fill}%` } as React.CSSProperties}
+          onChange={(event) => setSpeechRate(Number(event.currentTarget.value))}
         />
         {fileActions}
       </div>

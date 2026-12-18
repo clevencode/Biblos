@@ -496,6 +496,10 @@ export type UiCopyKey =
   | "voice.autoplayHint"
   | "voice.normalize"
   | "voice.normalizeHint"
+  | "voice.rate"
+  | "voice.rateReset"
+  | "voice.mix"
+  | "voice.mixHint"
   | "voice.effect"
   | "voice.effectNote"
   | "voice.effectSample"
@@ -517,9 +521,6 @@ export type UiCopyKey =
   | "voice.back10"
   | "voice.forward10"
   | "voice.stop"
-  | "voice.volume"
-  | "voice.mute"
-  | "voice.unmute"
   | "voice.player"
   | "voice.time"
   | "voice.download"
@@ -1124,6 +1125,10 @@ const FR: Dict = {
   "voice.autoplayHint": "Lit chaque nouvelle réponse dès qu’elle est écrite.",
   "voice.normalize": "Normaliser la voix",
   "voice.normalizeHint": "Volume régulier d’une phrase à l’autre, sans pics, aussi dans l’audio téléchargé.",
+  "voice.rate": "Vitesse de lecture",
+  "voice.rateReset": "Revenir à la vitesse normale",
+  "voice.mix": "Jouer avec les autres sons",
+  "voice.mixHint": "La voix passe par-dessus la musique ou une autre app au lieu de la mettre en pause.",
   "voice.effect": "Effet de voix",
   "voice.effectNote": "Touchez un effet pour l’écouter. Pour l’écoute dans l’app ; l’audio téléchargé reste sans effet.",
   "voice.effectSample": "Car Dieu a tant aimé le monde qu’il a donné son Fils unique.",
@@ -1145,9 +1150,6 @@ const FR: Dict = {
   "voice.back10": "Reculer de 10 secondes",
   "voice.forward10": "Avancer de 10 secondes",
   "voice.stop": "Arrêter la lecture",
-  "voice.volume": "Volume",
-  "voice.mute": "Couper le son",
-  "voice.unmute": "Remettre le son",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
   "voice.download": "Télécharger l’audio",
@@ -1753,6 +1755,10 @@ const HT: Dict = {
   "voice.autoplayHint": "Li chak nouvo repons depi li fin ekri.",
   "voice.normalize": "Nòmalize vwa a",
   "voice.normalizeHint": "Menm volim de yon fraz a lòt, san pik, menm nan odyo ou telechaje a.",
+  "voice.rate": "Vitès lekti",
+  "voice.rateReset": "Retounen nan vitès nòmal",
+  "voice.mix": "Jwe ansanm ak lòt son yo",
+  "voice.mixHint": "Vwa a pase sou mizik la oswa yon lòt app olye l mete l an poz.",
   "voice.effect": "Efè vwa",
   "voice.effectNote": "Touche yon efè pou koute l. Pou koute nan app la ; odyo ou telechaje a rete san efè.",
   "voice.effectSample": "Paske Bondye sitèlman renmen lemonn, li bay sèl Pitit li a.",
@@ -1774,9 +1780,6 @@ const HT: Dict = {
   "voice.back10": "Retounen 10 segonn",
   "voice.forward10": "Avanse 10 segonn",
   "voice.stop": "Kanpe lekti a",
-  "voice.volume": "Volim",
-  "voice.mute": "Koupe son an",
-  "voice.unmute": "Remete son an",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",
   "voice.download": "Telechaje odyo a",

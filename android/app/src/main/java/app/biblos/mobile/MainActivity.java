@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(ApkInstallerPlugin.class);
     registerPlugin(SystemBarsColorPlugin.class);
     registerPlugin(AudioFilePlugin.class);
+    registerPlugin(AudioFocusPlugin.class);
     super.onCreate(savedInstanceState);
     // Ne pas clearCache à chaque démarrage : cela cassait les requêtes réseau
     // (auth/planos Firebase + /api) et pouvait faire croire à un état hors ligne.

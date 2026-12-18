@@ -13,7 +13,11 @@
  *   tocadas ficam numa lista (voltar atrás toca a anterior do ponto certo);
  * - tempo decorrido (e total, quando todas as partes já têm duração) com
  *   `useSpeechClock`;
- * - volume (`setSpeechVolume`, guardado no aparelho);
+ * - velocidade (`setSpeechRate`, preferência `rate`: 0,5×–2×, tom mantido);
+ * - foco de áudio (preferência `mix`, `data/audioFocus`): por omissão a voz
+ *   pausa a música de outras apps enquanto fala e devolve-a no fim (largado
+ *   1,5 s depois de parar, para não a acordar entre partes); outra app que
+ *   toma o foco pausa a voz (perda passageira → retoma sozinha);
  * - áudio completo num só mp3 (`answerAudioBlob`) para descarregar —
  *   reaproveita as partes já pedidas.
  *
@@ -21,8 +25,7 @@
  * efeito predefinido (`effect`: Podcast / Clarté / Sanctuaire): o leitor
  * passa por Web Audio — ganho por parte (nível medido ao descodificar a
  * parte, `normalizeGain`) → efeito (`VOICE_EFFECTS`) → limitador (picos) →
- * volume. Como o volume é um
- * ganho Web Audio, também vale no iOS (que ignora `audio.volume`). O grafo
+ * saída. O grafo
  * só nasce num gesto (tocar « Écouter » / enviar com leitura automática):
  * fora de um gesto o AudioContext ficaria suspenso e o áudio mudo. Sem Web
  * Audio → leitor simples (sem normalização). O ficheiro descarregado leva o
@@ -44,7 +47,8 @@ import {
   type VoiceLanguage,
 } from "../domain/voiceText";
 import { selectedVoice } from "../domain/voicePrefs";
-import { readVoicePrefs, subscribeVoicePrefs } from "../data/voiceSettings";
+import { readVoicePrefs, setVoicePrefs, subscribeVoicePrefs } from "../data/voiceSettings";
+import { holdAudioFocus, releaseAudioFocus, type FocusChange } from "../data/audioFocus";
 import { joinMp3, MP3_GAIN_STEP_DB, mp3GainSteps } from "../domain/audioJoin";
 import { FILE_PEAK_CEILING, normalizeGain } from "../domain/audioLevel";
 import { reverbImpulse, VOICE_EFFECTS, type VoiceEffectId } from "../domain/voiceEffects";
@@ -103,31 +107,54 @@ function emitClock() {
   clockListeners.forEach((listener) => listener());
 }
 
-/* Volume da página (0–1), guardado no aparelho. */
-const VOLUME_KEY = "biblos:ai-voice-volume";
-let volume = readStoredVolume();
-const volumeListeners = new Set<() => void>();
+/* Foco de áudio: largado só depois de uma pausa real (não entre partes). */
+const FOCUS_RELEASE_MS = 1500;
+let focusTimer: ReturnType<typeof setTimeout> | null = null;
+/** Pausada porque outra app tomou o foco por pouco tempo (retoma no fim). */
+let pausedByFocus = false;
 
-function readStoredVolume(): number {
-  try {
-    const raw = Number(localStorage.getItem(VOLUME_KEY));
-    return localStorage.getItem(VOLUME_KEY) != null && Number.isFinite(raw)
-      ? Math.min(1, Math.max(0, raw))
-      : 1;
-  } catch {
-    return 1;
+function keepFocus(): void {
+  if (focusTimer) clearTimeout(focusTimer);
+  focusTimer = null;
+  holdAudioFocus(readVoicePrefs().mix, onFocusChange);
+}
+
+function scheduleFocusRelease(): void {
+  if (focusTimer) clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => {
+    focusTimer = null;
+    if (state.phase !== "playing" && state.phase !== "loading") releaseAudioFocus();
+  }, FOCUS_RELEASE_MS);
+}
+
+function onFocusChange(change: FocusChange): void {
+  if (change === "lossTransient" || change === "loss") {
+    if (audio && !audio.paused && state.key) {
+      pausedByFocus = change === "lossTransient";
+      audio.pause();
+    }
+  } else if (change === "gain" && pausedByFocus) {
+    pausedByFocus = false;
+    if (state.phase === "paused") void audio?.play().catch(() => {});
   }
+}
+
+/** Velocidade nas preferências → elemento (`src` novo volta ao padrão). */
+function applyRate(el: HTMLAudioElement): void {
+  const rate = readVoicePrefs().rate;
+  el.defaultPlaybackRate = rate;
+  if (el.playbackRate !== rate) el.playbackRate = rate;
 }
 
 /* Grafo Web Audio do leitor (um só, como o leitor):
    elemento → nível da parte → efeito (filtros / compressão / eco) → pós →
-   limitador (com normalização) → volume → saída. */
+   limitador (com normalização) → saída. */
 type Graph = {
   ctx: AudioContext;
   level: GainNode;
   post: GainNode;
   limiter: DynamicsCompressorNode;
-  out: GainNode;
+  out: AudioNode;
   /** Ganho por parte + limitador ligados (preferência). */
   on: boolean;
   /** Efeito montado entre `level` e `post`. */
@@ -176,13 +203,10 @@ function ensureGraph(): void {
     limiter.ratio.value = 20;
     limiter.attack.value = 0.002;
     limiter.release.value = 0.12;
-    const out = ctx.createGain();
-    out.gain.value = volume;
+    const out = ctx.destination;
     source.connect(level);
     level.connect(post);
     limiter.connect(out);
-    out.connect(ctx.destination);
-    el.volume = 1;
     graph = { ctx, level, post, limiter, out, on: !prefs.normalize, effect: null, chain: [] };
     applyPrefs();
     if (ctx.state !== "running") void ctx.resume().catch(() => {});
@@ -273,7 +297,12 @@ function applyPrefs(): void {
     else if (played) void levelOf(played.url).then((gain) => setLevel(gain));
   }
 }
-subscribeVoicePrefs(applyPrefs);
+subscribeVoicePrefs(() => {
+  applyPrefs();
+  if (audio) applyRate(audio);
+  /* Mistura mudada a meio da leitura: pede / larga o foco já. */
+  if (state.phase === "playing") keepFocus();
+});
 
 /** PCM descodificado de um mp3 (sem gesto: OfflineAudioContext). */
 async function decode(bytes: ArrayBuffer): Promise<AudioBuffer> {
@@ -340,7 +369,7 @@ function player(): HTMLAudioElement {
   if (audio) return audio;
   audio = new Audio();
   audio.preload = "auto";
-  audio.volume = volume;
+  applyRate(audio);
   audio.addEventListener("ended", () => {
     const s = session;
     if (!s) return;
@@ -360,11 +389,16 @@ function player(): HTMLAudioElement {
   audio.addEventListener("pause", () => {
     if (state.phase === "playing" && !audio?.ended)
       set({ ...state, phase: "paused" });
+    scheduleFocusRelease();
   });
   audio.addEventListener("play", () => {
     /* Contexto suspenso pelo sistema (chamada, app em segundo plano). */
     if (graph && graph.ctx.state !== "running") void graph.ctx.resume().catch(() => {});
-    if (state.key) set({ ...state, phase: "playing" });
+    if (state.key) {
+      pausedByFocus = false;
+      keepFocus();
+      set({ ...state, phase: "playing" });
+    }
   });
   audio.addEventListener("timeupdate", emitProgress);
   audio.addEventListener("seeked", emitProgress);
@@ -480,6 +514,7 @@ async function playEntry(s: Session, index: number, at: number, resume: boolean)
   s.current = played.chunk;
   const el = player();
   if (el.getAttribute("src") !== played.url) el.src = played.url;
+  applyRate(el);
   const place = () => {
     const end = Number.isFinite(el.duration) ? el.duration : 0;
     const target = at < 0 ? end + at : at;
@@ -499,6 +534,7 @@ function finish(s: Session) {
   if (session !== s) return;
   session = null;
   set({ key: null, phase: "idle", error: null });
+  scheduleFocusRelease();
 }
 
 function fail(key: string, err: unknown) {
@@ -556,6 +592,7 @@ export function stopAnswerSpeech(): void {
     audio.load();
   }
   if (state.key) set({ key: null, phase: "idle", error: null });
+  scheduleFocusRelease();
 }
 
 function startSession(
@@ -725,31 +762,9 @@ export function useSpeechClock(key: string): { elapsed: number; total: number | 
   return { elapsed: Number(elapsed) || 0, total: total ? Number(total) : null };
 }
 
-/** Volume da leitura (0–1), guardado no aparelho. */
-export function setSpeechVolume(next: number): void {
-  volume = Math.min(1, Math.max(0, Number.isFinite(next) ? next : 1));
-  if (graph) graph.out.gain.setTargetAtTime(volume, graph.ctx.currentTime, 0.015);
-  else if (audio) audio.volume = volume;
-  try {
-    localStorage.setItem(VOLUME_KEY, String(volume));
-  } catch {
-    /* sem armazenamento: vale nesta sessão */
-  }
-  volumeListeners.forEach((listener) => listener());
-}
-
-export function readSpeechVolume(): number {
-  return volume;
-}
-
-export function useSpeechVolume(): number {
-  return useSyncExternalStore(
-    (listener) => {
-      volumeListeners.add(listener);
-      return () => volumeListeners.delete(listener);
-    },
-    () => volume,
-  );
+/** Velocidade da leitura (0,5×–2×), guardada nas preferências de voz. */
+export function setSpeechRate(rate: number): void {
+  setVoicePrefs({ rate });
 }
 
 /** Passos de ganho de uma parte no ficheiro (0 se não der para medir). */

@@ -1,6 +1,7 @@
 /**
  * Preferências de voz da IA (painel « Voix » da gaveta): voz escolhida e
- * leitura automática das respostas novas, normalização do volume e efeito. Contas puras: leitura tolerante
+ * leitura automática das respostas novas, normalização do volume, efeito,
+ * velocidade e mistura com outros sons do telemóvel. Contas puras: leitura tolerante
  * do que está guardado e nome a mostrar.
  */
 import { isVoiceEffect, type VoiceEffectId } from "./voiceEffects";
@@ -25,6 +26,10 @@ export type VoicePrefs = {
   normalize: boolean;
   /** Efeito de voz predefinido (Podcast…); null = voz como vem. */
   effect: VoiceEffectId | null;
+  /** Velocidade da leitura (0,5×–2×, passos de 0,25). */
+  rate: number;
+  /** Tocar por cima de outros sons do telemóvel (música…) sem os pausar. */
+  mix: boolean;
 };
 
 export const DEFAULT_VOICE_PREFS: VoicePrefs = {
@@ -32,6 +37,8 @@ export const DEFAULT_VOICE_PREFS: VoicePrefs = {
   autoplay: false,
   normalize: true,
   effect: null,
+  rate: 1,
+  mix: false,
 };
 
 function isVoiceId(id: string): id is VoiceId {
@@ -42,7 +49,7 @@ function isVoiceId(id: string): id is VoiceId {
  *  lista volta à por omissão. */
 export function parseVoicePrefs(raw: unknown): VoicePrefs {
   if (!raw || typeof raw !== "object") return DEFAULT_VOICE_PREFS;
-  const { voice, autoplay, normalize, effect } = raw as Record<string, unknown>;
+  const { voice, autoplay, normalize, effect, rate, mix } = raw as Record<string, unknown>;
   const id = typeof voice === "string" ? voice.trim().toLowerCase() : "";
   return {
     voice: isVoiceId(id) && id !== DEFAULT_VOICE ? id : null,
@@ -50,7 +57,27 @@ export function parseVoicePrefs(raw: unknown): VoicePrefs {
     /* Ligada por omissão (e para quem já tinha preferências guardadas). */
     normalize: normalize !== false,
     effect: isVoiceEffect(effect) ? effect : null,
+    rate: speechRate(rate),
+    mix: mix === true,
   };
+}
+
+/** Velocidades da barra do leitor. */
+export const RATE_MIN = 0.5;
+export const RATE_MAX = 2;
+export const RATE_STEP = 0.25;
+
+/** Qualquer valor → velocidade válida (no passo mais perto, 1× se inválido). */
+export function speechRate(raw: unknown): number {
+  const value = typeof raw === "number" ? raw : Number.NaN;
+  if (!Number.isFinite(value)) return 1;
+  const snapped = Math.round(value / RATE_STEP) * RATE_STEP;
+  return Math.min(RATE_MAX, Math.max(RATE_MIN, snapped));
+}
+
+/** « 1× », « 1,25× » (vírgula decimal, FR e HT). */
+export function rateLabel(rate: number): string {
+  return `${String(speechRate(rate)).replace(".", ",")}×`;
 }
 
 /** « altair » → « Altair ». */
