@@ -21,6 +21,15 @@ export type ReadingPlan = {
   isPublished: boolean;
   totalDays: number;
   etapes: ReadingPlanEtape[];
+  /**
+   * Unidade mostrada: « Jour » (por omissão, planos publicados) ou
+   * « Passage » (planos criados pela IA: lê-se ao ritmo do leitor).
+   */
+  unit?: "passage";
+  /** Plano do próprio leitor (criado pela IA), não do catálogo. */
+  owner?: "ai";
+  /** Criação (ISO) — só planos do leitor. */
+  createdAt?: string;
 };
 
 /** Dados brutos de um documento Firestore (antes da validação). */

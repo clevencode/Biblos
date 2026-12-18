@@ -723,6 +723,22 @@ export const MODE_RULES = Object.freeze({
 export const SUGGESTION_RULES = `Suites : termine toujours ta réponse par une dernière ligne, seule : [[suites: question | question | question]] — 2 ou 3 questions courtes (6 mots maximum) que le lecteur pourrait poser ensuite, formulées comme lui et dans sa langue, adaptées à ce que tu viens de répondre (un mot, un passage lié, le contexte, la vie aujourd'hui ; une étude approfondie quand le passage s'y prête). N'en parle jamais dans la réponse.`;
 
 /**
+ * Plano de leitura criado na app quando o leitor o pede: marca
+ * `[[plan: …]]` antes da linha das suites; o cliente esconde-a, valida-a e
+ * guarda o plano no separador Plans (mesmo padrão dos planos publicados:
+ * etapas + passagens numeradas, « Passage N » no lugar de « Jour N »).
+ */
+export const PLAN_RULES = `Plans de lecture : seulement quand le lecteur demande clairement de créer (faire, préparer, organiser) un plan ou un parcours de lecture, crée-le dans l'app. Dans la réponse, présente-le en quelques phrases (but, nombre de passages, étapes et ce qu'elles parcourent), dis qu'il est maintenant dans l'onglet Plans et qu'il se lit à son rythme, sans recopier la liste des passages. Puis, juste avant la ligne des suites, écris le plan dans ce bloc, exactement :
+[[plan: Titre court du plan
+Description : une phrase qui dit le but du plan.
+Étape 1 : Nom de l'étape
+Passage 1 : Jean 1
+Passage 2 : Jean 2:1-25; Psaume 23
+Étape 2 : Nom de l'étape
+Passage 3 : …]]
+Règles du bloc : uniquement des références bibliques, noms des livres en français (« Jean 3 », « Psaume 23 », « 1 Corinthiens 13 », « Romains 8:1-17 »), plusieurs références séparées par « ; » ; un passage = une lecture d'une séance (de quelques versets à quelques chapitres) ; numéros de passage continus à partir de 1 ; 1 à 12 étapes ; au plus 120 passages (regroupe des chapitres si le lecteur veut couvrir beaucoup de texte) ; si le lecteur donne une durée (« en 30 jours »), fais autant de passages. Pour modifier un plan déjà créé, écris un nouveau bloc complet. Sans demande de plan, n'écris jamais ce bloc ; ne parle jamais de sa syntaxe.`;
+
+/**
  * Carga conceitual gerida pela IA (só com histórico): uma pergunta sem ligação
  * ao que veio antes → marca `[[sujet: …]]` no fim; o cliente esconde-a e abre
  * um nó de contexto limpo (as perguntas seguintes já não levam o histórico).
@@ -903,7 +919,7 @@ export function buildChatMessages({
       role: "system",
       content: `${CHAT_SYSTEM_PROMPT}\n\n${
         MODE_RULES[mode] ?? STUDY_RULES
-      }\n\n${SUGGESTION_RULES}`,
+      }\n\n${PLAN_RULES}\n\n${SUGGESTION_RULES}`,
     },
     ...(passage ? [{ role: "system", content: passage }] : []),
     /* Âmbito: capítulo (versículo escolhido) ou geral (ícone IA). */

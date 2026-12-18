@@ -25,6 +25,8 @@ import { uiLocaleFromVersion } from "../../../i18n/uiLocale";
 import { VERSE_COLORS } from "../../../verseColors";
 import { listAllVerseMarks } from "../../../verseMarks";
 import { loadPublishedPlansCache } from "../../reading-plans/data/readingPlansLocalCache";
+import { listUserPlans } from "../../reading-plans/data/userPlanStore";
+import type { ReadingPlan } from "../../reading-plans/domain/types";
 import { exportDayNoteStore } from "../../reading-plans/domain/planDayNote";
 import {
   exportPlanProgressStore,
@@ -183,11 +185,16 @@ function noteInfo(planTitles: Map<string, string>) {
 }
 
 function planInfo() {
-  const catalog = loadPublishedPlansCache()?.plans ?? [];
+  /* Planos do leitor (criados pela IA) e do catálogo. */
+  const mine = listUserPlans();
+  const catalog = [...mine, ...(loadPublishedPlansCache()?.plans ?? [])];
   const titles = new Map(catalog.map((plan) => [plan.id, plan.title]));
+  const progressStore = exportPlanProgressStore();
   let active = 0;
   let done = 0;
-  const list = Object.entries(exportPlanProgressStore())
+  const label = (plan: ReadingPlan) =>
+    plan.owner === "ai" ? `${plan.title} (créé avec l’IA)` : plan.title;
+  const list = Object.entries(progressStore)
     .flatMap(([planId, progress]) => {
       const plan = catalog.find((p) => p.id === planId);
       if (!plan || !progress) return [];
@@ -195,11 +202,22 @@ function planInfo() {
       if (complete) done += 1;
       else active += 1;
       const counts = progressCounts(plan, progress);
+      const unit = plan.unit === "passage" ? "passages" : "jours";
       const status = complete
         ? "terminé"
-        : `${counts.done}/${counts.total} jours, commencé le ${day(progress.startedAt)}`;
-      return [{ at: progress.startedAt, name: plan.title, progress: status }];
+        : `${counts.done}/${counts.total} ${unit}, commencé le ${day(progress.startedAt)}`;
+      return [{ at: progress.startedAt, name: label(plan), progress: status }];
     })
+    /* Criados pela IA e ainda não começados: a IA sabe que já existem. */
+    .concat(
+      mine
+        .filter((plan) => !progressStore[plan.id])
+        .map((plan) => ({
+          at: plan.createdAt ?? "",
+          name: label(plan),
+          progress: `pas commencé, ${plan.totalDays} passages`,
+        })),
+    )
     .sort((a, b) => String(b.at).localeCompare(String(a.at)))
     .slice(0, MAX.plans)
     .map(({ name, progress }) => ({ name, progress }));

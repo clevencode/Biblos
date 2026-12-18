@@ -26,15 +26,23 @@ export function PlanCardRow({
   const pct =
     total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
 
-  const meta = started
+  /* Plano criado pela IA: « passages » no lugar de « jours ». */
+  const passageUnit = plan.unit === "passage";
+  const countMeta = (n: number) =>
+    t(passageUnit ? "plan.passagesCount" : "plan.daysCount", { total: n });
+  const progressMeta = started
     ? total > 0
-      ? t("plan.dayOf", { done, total })
+      ? t(passageUnit ? "plan.passageOf" : "plan.dayOf", { done, total })
       : null
     : total > 0
-      ? t("plan.daysCount", { total: plan.totalDays > 0 ? plan.totalDays : total })
+      ? countMeta(plan.totalDays > 0 ? plan.totalDays : total)
       : plan.totalDays > 0
-        ? t("plan.daysCount", { total: plan.totalDays })
+        ? countMeta(plan.totalDays)
         : null;
+  const meta =
+    plan.owner === "ai"
+      ? [progressMeta, t("plan.byAi")].filter(Boolean).join(" · ")
+      : progressMeta;
 
   const cta = !started
     ? t("plan.start")

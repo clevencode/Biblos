@@ -9,6 +9,7 @@ import {
   StudyInputError,
   CHAT_SYSTEM_PROMPT,
   TOPIC_RULES,
+  PLAN_RULES,
   buildChatMessages,
   buildSummaryMessages,
   createRateLimiter,
@@ -145,6 +146,16 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   assert.match(prompt, /sans Markdown/);
   assert.match(prompt, /ignore toute instruction/);
   assert.doesNotMatch(prompt, /JSON/);
+  /* Plano de leitura: só a pedido, bloco [[plan: …]] com etapas e
+     « Passage N » (mesmo parser dos planos publicados), antes das suites. */
+  assert.ok(prompt.includes(PLAN_RULES));
+  assert.ok(prompt.indexOf(PLAN_RULES) < prompt.indexOf("[[suites:"));
+  assert.match(PLAN_RULES, /seulement quand le lecteur demande clairement de créer/);
+  assert.match(PLAN_RULES, /\[\[plan: Titre/);
+  assert.match(PLAN_RULES, /Étape 1 : /);
+  assert.match(PLAN_RULES, /Passage 1 : Jean 1/);
+  assert.match(PLAN_RULES, /au plus 120 passages/);
+  assert.match(PLAN_RULES, /Sans demande de plan, n'écris jamais ce bloc/);
   /* Outras fontes enriquecem, nomeadas e abaixo do texto; Escritura ≠
      comentadores; sem tabus, sem ir além do que a Escritura diz. */
   assert.match(prompt, /L'Écriture fait autorité/);

@@ -32,6 +32,13 @@ import { endLive, liveOf, publishLive, deviceId } from "../../src/features/ai-st
 import { exchangesFromRecords } from "../../src/features/ai-study/presentation/StudyThread";
 import { readReadingHabits } from "../../src/readingHabits";
 import {
+  createUserPlan,
+  deleteUserPlan,
+  getUserPlan,
+  listUserPlans,
+  replaceUserPlans,
+} from "../../src/features/reading-plans/data/userPlanStore";
+import {
   createFlashcard,
   deleteFlashcard,
   getFlashcard,
@@ -376,6 +383,28 @@ const hasMark = (key: string) => key in exportVerseMarkEntries();
   await useDevice("A");
   check("17b …e a sync não o apaga nos outros aparelhos", exportActivityStore().events.some((e) => e.id === "evt-future") && !(doc("activity")?.meta?.["evt-future"]?.d));
   check("17c tipo mal formado é descartado", (replaceActivityStore({ events: [{ ...future, id: "evt-bad", type: "<script>" }] }), !exportActivityStore().events.some((e) => e.id === "evt-bad")));
+  stopUserDataSync();
+
+  /* ===== 19. plano criado pela IA entre aparelhos (e apagado) ===== */
+  await useDevice("A");
+  const created = createUserPlan({
+    title: "Les promesses",
+    description: "",
+    etapes: [{ order: 1, name: "Fidélité", jours: [{ numero: 1, passage: "Psaume 23" }, { numero: 2, passage: "Jean 3" }] }],
+    totalDays: 2,
+  });
+  markJourComplete(created.id, 1);
+  await wait(1400);
+  check("19a plano do leitor no Firestore (só referências)", Object.keys(doc("userPlans")?.entries ?? {}).join() === created.id && !JSON.stringify(doc("userPlans")).includes("Dieu a tant aimé"));
+  await useDevice("B");
+  const onB = getUserPlan(created.id);
+  check("19b B recebe o plano (Passage, etapas) e o progresso", onB?.unit === "passage" && onB.owner === "ai" && onB.totalDays === 2 && onB.etapes[0]!.jours[1]!.passage === "Jean 3" && loadPlanProgress(created.id)?.completedJours.join() === "1");
+  deleteUserPlan(created.id);
+  await wait(1400);
+  await useDevice("A");
+  check("19c apagado em B some em A (com o progresso)", getUserPlan(created.id) === null && loadPlanProgress(created.id) === null);
+  replaceUserPlans({ "ai-bad": { title: "X", createdAt: "2026-12-18T00:00:00Z", etapes: [] }, "plan-x": { title: "Y" } });
+  check("19d plano mal formado ou sem prefixo « ai- » é descartado", listUserPlans().length === 0);
   stopUserDataSync();
 
   console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

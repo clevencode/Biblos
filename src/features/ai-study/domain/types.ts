@@ -29,7 +29,12 @@ export type VerseStudyAnswer = {
   suggestions?: string[];
   /** Cortada no limite de tamanho (« Continuer » gera a suite). */
   truncated?: boolean;
+  /** Plano de leitura criado a pedido (`[[plan: …]]`): cartão « Plan créé ». */
+  plan?: StudyPlanLink;
 };
+
+/** Plano criado por uma resposta (o plano em si vive no ecrã Plans). */
+export type StudyPlanLink = { id: string; title: string; count: number; stages: number };
 
 /**
  * Streaming da resposta: `onText` recebe o texto acumulado (bruto) a cada

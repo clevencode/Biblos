@@ -16507,7 +16507,83 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
 }
 
 /* Chips de referência: controlos, na fonte e no tamanho da interface. */
-.ai-study-answer .ai-study-refs {
+.ai-study-answer /* Plano de leitura criado pela resposta: cartão com « Ouvrir le plan ». */
+.ai-study-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 14px 0 4px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 18px;
+  background: var(--yv-chrome-surface, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent);
+  font-family: var(--font-ui);
+  color: var(--yv-text, var(--text));
+}
+
+.ai-study-plan-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent);
+}
+
+.ai-study-plan-body {
+  /* Sem espaço para o botão ao lado: ele desce para a linha seguinte. */
+  flex: 1 1 170px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ai-study-plan-kicker,
+.ai-study-plan-meta {
+  font-size: 0.8rem;
+  color: var(--muted, color-mix(in srgb, var(--text) 65%, transparent));
+}
+
+.ai-study-plan-kicker {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ai-study-plan-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ai-study-plan-open {
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yv-text, var(--text));
+  color: var(--yv-bg, var(--bg));
+  font: 600 0.86rem/1 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-study-plan-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-study-plan.is-gone {
+  opacity: 0.7;
+}
+
+.ai-study-refs {
   margin-top: 2px;
   font-family: var(--font-ui);
   font-size: 0.9375rem;

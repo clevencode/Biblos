@@ -21,6 +21,8 @@ import {
 } from "./features/reading-plans";
 import type { ReadingPlan } from "./features/reading-plans";
 import { loadPublishedPlansCache } from "./features/reading-plans/data/readingPlansLocalCache";
+import { getUserPlan } from "./features/reading-plans/data/userPlanStore";
+import { onOpenPlanRequest } from "./features/reading-plans/data/openPlanRequest";
 import { usePlanReadingSession } from "./features/reading-plans/presentation/hooks/usePlanReadingSession";
 import { useShellBackHandler } from "./hooks/useShellBackHandler";
 import { recordBibleRead, track } from "./activityLog";
@@ -462,6 +464,20 @@ function BiblosConsumerApp() {
       cancelled = true;
     };
   }, [openPlanWorkspace]);
+
+  /* Cartão « Plan créé » numa resposta da IA → separador Plans, nesse plano. */
+  useEffect(
+    () =>
+      onOpenPlanRequest((id) => {
+        const plan =
+          getUserPlan(id) ?? loadPublishedPlansCache()?.plans.find((p) => p.id === id);
+        if (!plan) return;
+        openPlanWorkspace(plan);
+        setOverlay(null);
+        setTab("plan");
+      }),
+    [openPlanWorkspace],
+  );
 
   /** Botão ✦: abre a IA (a última conversa). */
   const openAi = useCallback(() => {

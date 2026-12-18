@@ -13,8 +13,9 @@ export type PlanExtractionResult = {
 const ETAPE_LINE =
   /^\s*(?:\*{0,2}\s*)?(?:Étape|Etape)\s+(\d+)\s*[:：\-–—]\s*(.+?)(?:\*{0,2})?\s*$/i;
 
+/* « Jour N » (planos publicados) ou « Passage N » (planos criados pela IA). */
 const JOUR_LINE =
-  /^\s*(?:[•*]\s*)?Jour\s+(\d+)\s*(?:[:：\-–—.]|\.)\s*(.+)$/i;
+  /^\s*(?:[•*-]\s*)?(?:Jour|Passage)\s+(\d+)\s*(?:[:：\-–—.]|\.)\s*(.+)$/i;
 
 function cleanLine(line: string): string {
   return line.replace(/\*+/g, "").trim();

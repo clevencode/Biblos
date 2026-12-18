@@ -49,3 +49,8 @@ export function userAiMemoryDoc(uid: string) {
 export function userFlashcardsDoc(uid: string) {
   return `users/${uid}/flashcards/state`;
 }
+
+/** Planos de leitura criados pela IA a pedido do leitor (só referências). */
+export function userPlansDoc(uid: string) {
+  return `users/${uid}/userPlans/state`;
+}

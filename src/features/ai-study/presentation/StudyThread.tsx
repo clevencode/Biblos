@@ -29,6 +29,7 @@ import { bibleVersionTitle } from "../../../bible/bibleVersions";
 import type { UiCopyKey } from "../../../i18n/uiCopy";
 import type {
   StudyErrorCode,
+  StudyPlanLink,
   StudyTurn,
   VerseStudyAnswer,
 } from "../domain/types";
@@ -46,6 +47,8 @@ import { deviceId, liveOf, ownPartial } from "../data/liveGenerations";
 import { StudyLoading } from "./StudyLoading";
 import { YvIcon } from "../../../components/YvIcon";
 import type { VoiceLanguage } from "../domain/voiceText";
+import { useUserPlans } from "../../reading-plans/data/userPlanStore";
+import { requestOpenPlan } from "../../reading-plans/data/openPlanRequest";
 import { AnswerAudio } from "./AnswerAudio";
 import {
   answerSpeechKey,
@@ -632,6 +635,9 @@ const ExchangeItem = memo(
                 ))}
               </ul>
             ) : null}
+            {item.status === "done" && planLink(answer.plan) ? (
+              <PlanCreatedCard link={planLink(answer.plan)!} />
+            ) : null}
             {item.status === "done" || speaking ? (
               <div className="ai-study-answer-foot">
                 {voice ? (
@@ -686,6 +692,60 @@ const ExchangeItem = memo(
     );
   }),
 );
+
+/** Ligação ao plano criado (dados da sync: só a forma esperada). */
+function planLink(value: unknown): StudyPlanLink | null {
+  const v = value as Partial<StudyPlanLink> | null;
+  return v &&
+    typeof v.id === "string" &&
+    v.id.startsWith("ai-") &&
+    typeof v.title === "string" &&
+    typeof v.count === "number" &&
+    typeof v.stages === "number"
+    ? (v as StudyPlanLink)
+    : null;
+}
+
+/**
+ * Plano de leitura criado por esta resposta: cartão com título, tamanho e
+ * « Ouvrir le plan » (separador Plans, nesse plano). Apagado entretanto →
+ * só o aviso.
+ */
+function PlanCreatedCard({ link }: { link: StudyPlanLink }) {
+  const { t } = useUiLocale();
+  const plans = useUserPlans();
+  const exists = plans.some((plan) => plan.id === link.id);
+  return (
+    <div className={`ai-study-plan${exists ? "" : " is-gone"}`} role="group" aria-label={t("study.ai.planCreated")}>
+      <span className="ai-study-plan-icon" aria-hidden="true">
+        <YvIcon name="menu_book" opsz={20} />
+      </span>
+      <span className="ai-study-plan-body">
+        <span className="ai-study-plan-kicker">{t("study.ai.planCreated")}</span>
+        <span className="ai-study-plan-title">{link.title}</span>
+        <span className="ai-study-plan-meta">
+          {exists
+            ? [
+                t("study.ai.planMeta", { count: link.count }),
+                link.stages > 1 ? t("study.ai.planStages", { stages: link.stages }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : t("study.ai.planGone")}
+        </span>
+      </span>
+      {exists ? (
+        <button
+          type="button"
+          className="ai-study-plan-open"
+          onClick={() => requestOpenPlan(link.id)}
+        >
+          {t("study.ai.planOpen")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 /** `ref` aponta para a última troca (a pergunta nova sobe ao topo). */
 export const StudyThread = forwardRef<HTMLLIElement, Props>(

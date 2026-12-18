@@ -6,10 +6,11 @@
  * fim da resposta pelo serviço (só com a personalização ligada).
  * Mesma família: `[[sujet: título curto]]` — a IA detetou que a pergunta
  * abre um assunto sem ligação ao histórico (nó de contexto novo) — e
- * `[[suites: pergunta | pergunta]]`: sugestões de seguimento (pills).
+ * `[[suites: pergunta | pergunta]]`: sugestões de seguimento (pills) — e
+ * `[[plan: …]]`: plano de leitura criado a pedido (`planTag.ts`).
  */
 
-const TAG_RE = /\[\[\s*(m[ée]moire|oublier|sujet|suites)\s*:\s*([\s\S]*?)\]\]/giu;
+const TAG_RE = /\[\[\s*(m[ée]moire|oublier|sujet|suites|plan)\s*:\s*([\s\S]*?)\]\]/giu;
 /** Marca aberta no fim do texto parcial (ou um « [ » que pode abrir uma). */
 const OPEN_TAIL_RE = /\[\[[^\]]*\]?$|\[$/u;
 
@@ -30,7 +31,7 @@ export function readMemoryTags(raw: string): MemoryTags {
   for (const match of raw.matchAll(TAG_RE)) {
     const value = (match[2] ?? "").replace(/\s+/g, " ").trim();
     const kind = match[1]!.toLowerCase();
-    if (!value || kind === "sujet" || kind === "suites") continue;
+    if (!value || kind === "sujet" || kind === "suites" || kind === "plan") continue;
     if (kind === "oublier") {
       forget.push(...value.split(/[\s,;]+/).filter(Boolean));
     } else {

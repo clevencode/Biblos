@@ -1433,5 +1433,24 @@ check(
   check("rótulo da velocidade com vírgula", vp.rateLabel(1) === "1×" && vp.rateLabel(1.25) === "1,25×" && vp.rateLabel(2) === "2×");
 }
 
+{
+  const pt = await import("../src/features/ai-study/domain/planTag");
+  const mt = await import("../src/features/ai-study/domain/memoryTags");
+  const raw = `Voici ton plan.\n\n[[plan: Les promesses de Dieu\nDescription : Dix jours dans les promesses.\nÉtape 1 : La fidélité\nPassage 1 : Lamentations 3:22-24\nPassage 2 : Psaume 23; Psaume 91\nÉtape 2 : L’espérance\nPassage 5 : Romains 8:28-39\nPassage 6 : n’importe quoi\n]]\n[[suites: Et après ? | Pourquoi ?]]`;
+  const plan = pt.readPlanTag(raw);
+  check("plano da IA: título, descrição, etapas", plan?.title === "Les promesses de Dieu" && plan.description === "Dix jours dans les promesses." && plan.etapes.length === 2 && plan.etapes[1]!.name === "L’espérance", JSON.stringify(plan));
+  check("plano da IA: passagens renumeradas 1…N, sem passagem inválida", plan?.totalDays === 3 && plan.etapes.flatMap((e) => e.jours.map((j) => j.numero)).join() === "1,2,3" && plan.etapes[0]!.jours[1]!.passage === "Psaume 23; Psaume 91", JSON.stringify(plan?.etapes));
+  check("marca do plano escondida do texto (completa e a meio do streaming)", !mt.stripMemoryTags(raw).includes("[[") && mt.stripMemoryTags("Voici.\n\n[[plan: Titre\nÉtape 1 : A\nPassage 1 : Jean").trim() === "Voici.");
+  check("sem marca / sem passagem válida → sem plano", pt.readPlanTag("Bonjour") === null && pt.readPlanTag("[[plan: X\nPassage 1 : rien du tout]]") === null && pt.readPlanTag("[[plan: \nPassage 1 : Jean 1]]") === null);
+  check("passagens sem etapa → uma etapa", pt.readPlanTag("[[plan: Jean\nPassage 1 : Jean 1\nPassage 2 : Jean 2]]")?.etapes.length === 1);
+  const many = "[[plan: Long\nÉtape 1 : A\n" + Array.from({ length: 200 }, (_, i) => `Passage ${i + 1} : Psaume ${(i % 150) + 1}`).join("\n") + "]]";
+  check("teto de passagens", pt.readPlanTag(many)?.totalDays === pt.PLAN_MAX_PASSAGES);
+  check("memória ignora a marca do plano", mt.readMemoryTags(raw).remember.length === 0);
+  const core = await import("../api/_lib/bible-study-core.mjs");
+  const example = core.PLAN_RULES.slice(core.PLAN_RULES.indexOf("[[plan:"), core.PLAN_RULES.indexOf("]]") + 2);
+  const fromPrompt = pt.readPlanTag(example);
+  check("o exemplo do prompt é lido pelo cliente (etapas + passagens)", fromPrompt?.etapes.length === 1 && fromPrompt.totalDays === 2 && fromPrompt.etapes[0]!.jours[1]!.passage === "Jean 2:1-25; Psaume 23", JSON.stringify(fromPrompt));
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

@@ -6,8 +6,9 @@
  * remoções incluídas) é feita pelo motor, igual para todos.
  *
  * Nunca textos bíblicos: só dados pessoais (marcas, notas, planos, histórico,
- * conversas com a IA, memória dos hábitos de leitura, o que a IA retém e os
- * cartões de memorização — só referências e repetição espaçada).
+ * conversas com a IA, memória dos hábitos de leitura, o que a IA retém, os
+ * cartões de memorização — só referências e repetição espaçada — e os
+ * planos criados pela IA — só referências).
  */
 
 import {
@@ -74,6 +75,12 @@ import {
   replaceFlashcards,
   subscribeFlashcards,
 } from "../../flashcards/data/flashcardStore";
+import {
+  clearUserPlansLocal,
+  exportUserPlans,
+  replaceUserPlans,
+  subscribeUserPlans,
+} from "../../reading-plans/data/userPlanStore";
 import { combineConversations } from "../../ai-study/data/conversationMerge";
 import {
   metaFromTimes,
@@ -86,6 +93,7 @@ import {
   userAiConversationsDoc,
   userAiMemoryDoc,
   userFlashcardsDoc,
+  userPlansDoc,
   userHighlightsDoc,
   userNotesDoc,
   userPlanProgressDoc,
@@ -102,7 +110,8 @@ export type SyncedStoreId =
   | "aiConversations"
   | "readingHabits"
   | "aiMemory"
-  | "flashcards";
+  | "flashcards"
+  | "userPlans";
 
 export type SyncedStore = {
   id: SyncedStoreId;
@@ -404,6 +413,19 @@ export const SYNCED_STORES: readonly SyncedStore[] = [
     migrateLocal: {
       timeOf: (_key, value) =>
         str((value as { updatedAt?: unknown } | null)?.updatedAt),
+    },
+    legacyRemote: () => ({ entries: {}, meta: {} }),
+  },
+  {
+    /* Um plano por entrada (criado pela IA a pedido do leitor). */
+    id: "userPlans",
+    docPath: userPlansDoc,
+    readEntries: () => exportUserPlans(),
+    writeEntries: (entries) => replaceUserPlans(entries),
+    subscribe: subscribeUserPlans,
+    clearLocal: clearUserPlansLocal,
+    migrateLocal: {
+      timeOf: (_key, value) => str((value as { createdAt?: unknown } | null)?.createdAt),
     },
     legacyRemote: () => ({ entries: {}, meta: {} }),
   },

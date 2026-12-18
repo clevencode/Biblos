@@ -8,6 +8,7 @@ import {
 } from "../domain/planProgress";
 import type { ReadingPlan } from "../domain/types";
 import { useReadingPlansCatalog } from "./hooks/useReadingPlansCatalog";
+import { useUserPlans } from "../data/userPlanStore";
 import { PlanCardRow } from "./PlanCardRow";
 import { PlanWorkspacePanel } from "./PlanWorkspacePanel";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
@@ -49,8 +50,17 @@ export function PlanDiscoverPanel({
   onRestartPlan,
 }: PlanDiscoverPanelProps) {
   const { t } = useUiLocale();
-  const { status, plans, error, isInitialLoading, emptyAfterSync, retry } =
-    useReadingPlansCatalog(active && !workspacePlan);
+  const {
+    status,
+    plans: published,
+    error,
+    isInitialLoading,
+    emptyAfterSync,
+    retry,
+  } = useReadingPlansCatalog(active && !workspacePlan);
+  /* Planos do leitor (criados pela IA) primeiro, depois o catálogo. */
+  const userPlans = useUserPlans();
+  const plans = useMemo(() => [...userPlans, ...published], [userPlans, published]);
   const [progressTick, setProgressTick] = useState(0);
 
   useEffect(() => subscribePlanProgress(() => setProgressTick((n) => n + 1)), []);
@@ -74,11 +84,11 @@ export function PlanDiscoverPanel({
     return [...started, ...rest];
   }, [plans, progressTick]);
 
-  const showList = !isInitialLoading && orderedPlans.length > 0;
-  const showSkeleton = isInitialLoading && plans.length === 0;
+  const showList = orderedPlans.length > 0 && (!isInitialLoading || userPlans.length > 0);
+  const showSkeleton = isInitialLoading && published.length === 0;
   const showEmpty = !isInitialLoading && status === "ready" && plans.length === 0;
   const showError = status === "error" && plans.length === 0;
-  const showUnconfigured = status === "unconfigured";
+  const showUnconfigured = status === "unconfigured" && userPlans.length === 0;
 
   if (workspacePlan) {
     return (

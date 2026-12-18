@@ -138,6 +138,22 @@ export type UiCopyKey =
   | "plan.findPlans"
   | "plan.dayOf"
   | "plan.daysCount"
+  | "plan.passageOf"
+  | "plan.passagesCount"
+  | "plan.passages"
+  | "bible.planPassage"
+  | "plan.passagesToRead"
+  | "plan.nextPassage"
+  | "plan.passageMarkDone"
+  | "plan.passageMarked"
+  | "plan.byAi"
+  | "plan.delete"
+  | "plan.deleteConfirm"
+  | "study.ai.planCreated"
+  | "study.ai.planMeta"
+  | "study.ai.planStages"
+  | "study.ai.planOpen"
+  | "study.ai.planGone"
   | "plan.mineEmpty"
   | "plan.continue"
   | "plan.review"
@@ -738,6 +754,22 @@ const FR: Dict = {
   "plan.findPlans": "Découvrir",
   "plan.dayOf": "Jour {done} sur {total}",
   "plan.daysCount": "{total} jours",
+  "plan.passageOf": "Passage {done} sur {total}",
+  "plan.passagesCount": "{total} passages",
+  "plan.passages": "Passages",
+  "bible.planPassage": "Passage {n}",
+  "plan.passagesToRead": "Passage à lire",
+  "plan.nextPassage": "Passage suivant",
+  "plan.passageMarkDone": "Marquer le passage comme lu",
+  "plan.passageMarked": "Passage marqué comme lu",
+  "plan.byAi": "Créé avec l’IA",
+  "plan.delete": "Supprimer ce plan",
+  "plan.deleteConfirm": "Supprimer « {title} » et sa progression ?",
+  "study.ai.planCreated": "Plan créé",
+  "study.ai.planMeta": "{count} passages",
+  "study.ai.planStages": "{stages} étapes",
+  "study.ai.planOpen": "Ouvrir le plan",
+  "study.ai.planGone": "Ce plan a été supprimé.",
   "plan.mineEmpty": "Vous n’avez pas encore de plan en cours.",
   "plan.continue": "Continuer",
   "plan.review": "Revoir",
@@ -1370,6 +1402,22 @@ const HT: Dict = {
   "plan.findPlans": "Dekouvri",
   "plan.dayOf": "Jou {done} sou {total}",
   "plan.daysCount": "{total} jou",
+  "plan.passageOf": "Pasaj {done} sou {total}",
+  "plan.passagesCount": "{total} pasaj",
+  "plan.passages": "Pasaj",
+  "bible.planPassage": "Pasaj {n}",
+  "plan.passagesToRead": "Pasaj pou li",
+  "plan.nextPassage": "Pasaj swivan",
+  "plan.passageMarkDone": "Make pasaj la li",
+  "plan.passageMarked": "Pasaj la make li",
+  "plan.byAi": "Kreye ak IA",
+  "plan.delete": "Efase plan sa a",
+  "plan.deleteConfirm": "Efase « {title} » ak pwogrè li ?",
+  "study.ai.planCreated": "Plan kreye",
+  "study.ai.planMeta": "{count} pasaj",
+  "study.ai.planStages": "{stages} etap",
+  "study.ai.planOpen": "Louvri plan an",
+  "study.ai.planGone": "Plan sa a efase.",
   "plan.mineEmpty": "Ou poko gen plan an kou.",
   "plan.continue": "Kontinye",
   "plan.review": "Revize",

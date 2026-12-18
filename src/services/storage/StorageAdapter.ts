@@ -185,6 +185,7 @@ export const STORAGE_PREF_KEYS = {
   readingHabits: "biblos-reading-habits-v1",
   aiMemory: "biblos-ai-memory-v1",
   flashcards: "biblos-flashcards-v1",
+  userPlans: "biblos-user-plans-v1",
   readingPlansCatalog: "biblos-reading-plans-catalog-v1",
   lastAccount: "biblos.auth.lastAccount.v1",
   signInPrompt: "biblos.auth.signInPrompt.v1",

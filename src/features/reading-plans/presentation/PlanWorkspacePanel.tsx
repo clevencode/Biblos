@@ -41,6 +41,7 @@ import {
 import { readingDay } from "../../../readingHabits";
 import { PlanDescription } from "./PlanDescription";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
+import { deleteUserPlan } from "../data/userPlanStore";
 
 type PlanWorkspacePanelProps = {
   plan: ReadingPlan;
@@ -80,6 +81,7 @@ function scrollStripChildIntoView(
 function PassageRefsList({
   refs,
   fallback,
+  passageUnit = false,
   className,
   done = false,
   onToggleDone,
@@ -87,11 +89,14 @@ function PassageRefsList({
 }: {
   refs: string[];
   fallback?: string;
+  /** Plano por passagens (criado pela IA): « passage » no lugar de « jour ». */
+  passageUnit?: boolean;
   className?: string;
   done?: boolean;
   onToggleDone?: () => void;
   onOpenRef?: (ref: string) => void;
 }) {
+  const { t } = useUiLocale();
   const items = refs.length ? refs : fallback ? [fallback] : [];
   if (!items.length) return null;
 
@@ -102,7 +107,13 @@ function PassageRefsList({
   return (
     <ul
       className={`plan-yv-ref-list${className ? ` ${className}` : ""}`}
-      aria-label={onToggleDone || onOpenRef ? "Passages du jour" : undefined}
+      aria-label={
+        onToggleDone || onOpenRef
+          ? passageUnit
+            ? t("plan.passagesToRead")
+            : "Passages du jour"
+          : undefined
+      }
     >
       {items.map((ref, index) => (
         <li
@@ -128,8 +139,12 @@ function PassageRefsList({
               aria-pressed={done}
               aria-label={
                 done
-                  ? "Jour marqué comme lu"
-                  : "Marquer le jour comme lu"
+                  ? passageUnit
+                    ? t("plan.passageMarked")
+                    : "Jour marqué comme lu"
+                  : passageUnit
+                    ? t("plan.passageMarkDone")
+                    : "Marquer le jour comme lu"
               }
               disabled={done}
             >
@@ -194,7 +209,10 @@ export function PlanWorkspacePanel({
     () => new Set(progress?.completedJours ?? []),
     [progress?.completedJours],
   );
-  const planJour = calendarPlanJour(plan, progress);
+  /* Plano por passagens (criado pela IA): lê-se ao ritmo do leitor — sem
+     « Aujourd’hui » nem « N jours à rattraper » do calendário. */
+  const passageUnit = plan.unit === "passage";
+  const planJour = passageUnit ? -1 : calendarPlanJour(plan, progress);
   const resumeJour = useMemo(() => {
     const steps = planDaysFromReadingPlan(plan);
     const idx = resumeStepIndex(plan);
@@ -223,9 +241,10 @@ export function PlanWorkspacePanel({
   const nudge = useMemo(() => {
     if (!status || !progress) return null;
     if (sessionNudgePlanId && sessionNudgePlanId !== plan.id) return null;
-    return evaluatePlanNudge(plan.id, status, progress.cu?.lag ?? null, today, loadNudgeHistory());
+    const found = evaluatePlanNudge(plan.id, status, progress.cu?.lag ?? null, today, loadNudgeHistory());
+    return passageUnit && found?.kind === "behind" ? null : found;
     // nudgeDecisionTick: relê o histórico depois de uma decisão
-  }, [plan.id, status, progress, today, nudgeDecisionTick]);
+  }, [plan.id, status, progress, today, nudgeDecisionTick, passageUnit]);
   useEffect(() => {
     if (nudge) sessionNudgePlanId = plan.id;
   }, [nudge, plan.id]);
@@ -478,7 +497,9 @@ export function PlanWorkspacePanel({
   const primaryCtaLabel = planComplete
     ? "Recommencer la lecture"
     : passageRead && nextUnreadDay
-      ? "Jour suivant"
+      ? passageUnit
+        ? t("plan.nextPassage")
+        : "Jour suivant"
       : passageRead
         ? "Relire"
         : hasStartedPlan
@@ -510,6 +531,7 @@ export function PlanWorkspacePanel({
             <aside className="plan-yv-devo-next" aria-label="Lecture du jour">
               <p className="plan-yv-devo-next-kicker">Ensuite</p>
               <PassageRefsList
+                passageUnit={passageUnit}
                 refs={passageRefs}
                 fallback={passageLabel}
                 className="plan-yv-devo-next-ref"
@@ -565,17 +587,35 @@ export function PlanWorkspacePanel({
         className="plan-yv-topbar"
         title={planTitle}
         actions={
-          onLeave ? (
-            <button
-              type="button"
-              className="plan-yv-topbar-close"
-              onClick={() => onLeave?.()}
-              aria-label={t("common.close")}
-              title={t("common.close")}
-            >
-              <YvIcon name="close" className="plan-yv-topbar-close-icon" />
-            </button>
-          ) : null
+          <>
+            {plan.owner === "ai" ? (
+              /* Plano do leitor (criado pela IA): pode apagá-lo. */
+              <button
+                type="button"
+                className="plan-yv-topbar-close"
+                onClick={() => {
+                  if (!window.confirm(t("plan.deleteConfirm", { title: plan.title }))) return;
+                  deleteUserPlan(plan.id);
+                  onLeave?.();
+                }}
+                aria-label={t("plan.delete")}
+                title={t("plan.delete")}
+              >
+                <YvIcon name="delete" className="plan-yv-topbar-close-icon" />
+              </button>
+            ) : null}
+            {onLeave ? (
+              <button
+                type="button"
+                className="plan-yv-topbar-close"
+                onClick={() => onLeave?.()}
+                aria-label={t("common.close")}
+                title={t("common.close")}
+              >
+                <YvIcon name="close" className="plan-yv-topbar-close-icon" />
+              </button>
+            ) : null}
+          </>
         }
       />
       <div className="plan-yv-main">
@@ -640,7 +680,7 @@ export function PlanWorkspacePanel({
       {days.length ? (
         <section
           className={`plan-yv-timeline${hasStages ? " has-stages" : ""}`}
-          aria-label={hasStages ? t("plan.stages") : t("plan.days")}
+          aria-label={hasStages ? t("plan.stages") : t(passageUnit ? "plan.passages" : "plan.days")}
         >
           {hasStages && selectedStage ? (
             <div className="plan-yv-stage-catalog">
@@ -705,7 +745,7 @@ export function PlanWorkspacePanel({
               <p className="plan-yv-section-label" id="plan-yv-days-label">
                 {hasStages && selectedStage?.title
                   ? selectedStage.title
-                  : t("plan.days")}
+                  : t(passageUnit ? "plan.passages" : "plan.days")}
               </p>
               {selectedDay?.jour === planJour ? (
                 <span className="plan-yv-days-today">{t("plan.today")}</span>
@@ -743,8 +783,8 @@ export function PlanWorkspacePanel({
                     }}
                     aria-label={[
                       hasStages && selectedStage
-                        ? `${t("bible.planStage", { n: selectedStage.id })}, ${t("bible.planDay", { n: tileNum })}`
-                        : t("bible.planDay", { n: day.jour }),
+                        ? `${t("bible.planStage", { n: selectedStage.id })}, ${t(passageUnit ? "bible.planPassage" : "bible.planDay", { n: tileNum })}`
+                        : t(passageUnit ? "bible.planPassage" : "bible.planDay", { n: day.jour }),
                       selected ? "sélectionné" : null,
                       isCurrent ? t("plan.today") : null,
                       read ? "terminé" : null,
@@ -785,11 +825,11 @@ export function PlanWorkspacePanel({
           <div className="plan-yv-hero-top">
             <p className="plan-yv-hero-eyebrow">
               {displayJourIndex > 0
-                ? t("plan.dayOf", {
+                ? t(passageUnit ? "plan.passageOf" : "plan.dayOf", {
                     done: displayJourIndex,
                     total: Math.max(displayProgressTotal, displayJourIndex),
                   })
-                : t("plan.dayReading")}
+                : t(passageUnit ? "plan.passagesToRead" : "plan.dayReading")}
               {selectedDay.jour === planJour
                 ? ` · ${t("plan.today")}`
                 : null}
@@ -804,10 +844,11 @@ export function PlanWorkspacePanel({
           ) : null}
           {passageRefs.length > 0 || passageLabel ? (
             <PassageRefsList
+                passageUnit={passageUnit}
               refs={
                 passageRefs.length
                   ? passageRefs
-                  : [passageLabel || t("plan.dayPassage")]
+                  : [passageLabel || t(passageUnit ? "plan.passagesToRead" : "plan.dayPassage")]
               }
               className="plan-yv-hero-title"
               done={passageRead}
@@ -819,7 +860,7 @@ export function PlanWorkspacePanel({
               onOpenRef={canOpenPassage ? openPassageAt : undefined}
             />
           ) : (
-            <h3 className="plan-yv-hero-title">{t("plan.dayPassage")}</h3>
+            <h3 className="plan-yv-hero-title">{t(passageUnit ? "plan.passagesToRead" : "plan.dayPassage")}</h3>
           )}
           {readingMinutes ? (
             <p className="plan-yv-hero-meta">{readingMinutes}</p>

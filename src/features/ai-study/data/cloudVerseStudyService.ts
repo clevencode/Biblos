@@ -25,6 +25,8 @@ import {
 import { studyReferenceLabel } from "./mockVerseStudyService";
 import { AI_STUDY_DEV_OPEN, aiStudyIdToken } from "./aiStudyAccess";
 import { readMemoryTags, readSuggestionTag, readTopicTag } from "../domain/memoryTags";
+import { readPlanTag } from "../domain/planTag";
+import { createUserPlan } from "../../reading-plans/data/userPlanStore";
 import { parseRetryAfter } from "../domain/retryPolicy";
 import { applyMemoryTags } from "./aiMemory";
 import { buildReaderProfile } from "./readerProfile";
@@ -269,6 +271,22 @@ async function postStudy(
     /* Sugestões adaptadas à resposta (pills no fim). */
     const suggestions = done ? readSuggestionTag(raw) : [];
     if (suggestions.length) answer.suggestions = suggestions;
+    /* Plano de leitura pedido pelo leitor: fica no ecrã Plans; a resposta
+       guarda só a ligação (cartão « Plan créé »). */
+    const draft = done ? readPlanTag(raw) : null;
+    if (draft) {
+      try {
+        const plan = createUserPlan(draft);
+        answer.plan = {
+          id: plan.id,
+          title: plan.title,
+          count: plan.totalDays,
+          stages: plan.etapes.length,
+        };
+      } catch {
+        /* sem armazenamento: a resposta segue sem o plano */
+      }
+    }
     /* Memória: o que a IA decidiu reter/esquecer (só com a personalização —
        sem ela, o pedido nem leva as regras da memória). */
     if (readAiPersonalization()) {

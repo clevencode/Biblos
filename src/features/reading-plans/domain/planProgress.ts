@@ -126,6 +126,14 @@ export function resetPlanProgress(planId: string): PlanProgress {
   return created;
 }
 
+/** Plano apagado (plano do leitor): o progresso sai com ele. */
+export function removePlanProgress(planId: string): void {
+  const store = readStore();
+  if (!(planId in store)) return;
+  delete store[planId];
+  writeStore(store);
+}
+
 /**
  * « Reprendre ici » (padrão « Catch Me Up » do YouVersion): o calendário
  * passa a começar de modo que hoje seja o dia seguinte ao último concluído
