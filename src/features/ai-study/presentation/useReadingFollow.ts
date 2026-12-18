@@ -9,6 +9,9 @@
  * Espaço com ele focado) faz o áudio saltar para o início dele
  * (`seekToParagraph`). Toques em referências / botões dentro do bloco e
  * seleção de texto ficam como estavam.
+ *
+ * Sem leitura ativa (`useBlockDoubleTap`): duplo toque num bloco liga o
+ * áudio a partir dele.
  */
 import { useEffect, type RefObject } from "react";
 import { seekToParagraph, subscribeSpeechProgress } from "./answerSpeech";
@@ -104,4 +107,45 @@ export function useReadingFollow(
       current?.classList.remove("is-reading");
     };
   }, [containerRef, speechKey, active]);
+}
+
+/** Dois toques no mesmo bloco dentro deste intervalo = duplo toque. */
+const DOUBLE_TAP_MS = 400;
+
+/**
+ * Duplo toque (ou duplo clique) num bloco `[data-speech]` → `onDouble(índice)`.
+ * Detetado pelos dois `click` (o `dblclick` não chega em todos os telemóveis);
+ * a palavra que o duplo clique seleciona no computador é desmarcada.
+ */
+export function useBlockDoubleTap(
+  containerRef: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  onDouble: (paragraph: number) => void,
+): void {
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!enabled || !container) return;
+    let last: { block: Element; at: number } | null = null;
+    const onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest("button, a, input, textarea")) return;
+      const block = event.target.closest<HTMLElement>("[data-speech]");
+      if (!block || !container.contains(block)) {
+        last = null;
+        return;
+      }
+      const now = event.timeStamp;
+      if (last && last.block === block && now - last.at <= DOUBLE_TAP_MS) {
+        last = null;
+        const index = Number(block.dataset.speech);
+        if (!Number.isInteger(index)) return;
+        window.getSelection?.()?.removeAllRanges();
+        onDouble(index);
+        return;
+      }
+      last = { block, at: now };
+    };
+    container.addEventListener("click", onClick);
+    return () => container.removeEventListener("click", onClick);
+  }, [containerRef, enabled, onDouble]);
 }

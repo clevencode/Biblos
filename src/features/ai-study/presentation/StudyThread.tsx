@@ -52,12 +52,13 @@ import { requestOpenPlan } from "../../reading-plans/data/openPlanRequest";
 import { AnswerAudio } from "./AnswerAudio";
 import {
   answerSpeechKey,
+  playAnswerFrom,
   useAnswerSpeech,
 } from "./answerSpeech";
 import { splitCitations } from "../domain/citations";
 import { answerFromText, scriptureQuote, sectionHeading } from "../domain/answerText";
 import { ScriptureQuote } from "./ScriptureQuote";
-import { useReadingFollow } from "./useReadingFollow";
+import { useBlockDoubleTap, useReadingFollow } from "./useReadingFollow";
 import { withRef } from "../domain/contextNodes";
 import { exchangeVerses } from "../domain/studyScope";
 
@@ -502,6 +503,15 @@ const ExchangeItem = memo(
     /* A ser lida (também enquanto ainda é escrita, na leitura automática). */
     const speaking = Boolean(voice && answer) && speechPhase !== "idle";
     useReadingFollow(answerRef, speechKey, speaking);
+    /* Sem leitura: duplo toque num bloco liga o áudio a partir dele. */
+    const answerText = answer?.text ?? "";
+    const startFrom = useCallback(
+      (paragraph: number) => {
+        if (voice && answerText) playAnswerFrom(speechKey, answerText, voice, paragraph);
+      },
+      [voice, answerText, speechKey],
+    );
+    useBlockDoubleTap(answerRef, Boolean(voice) && !speaking && item.status === "done", startFrom);
     /* A ser lida: cada bloco é um ponto de salto do áudio (toque / Enter). */
     const seekable = speaking ? { tabIndex: 0, title: t("voice.blockHint") } : undefined;
     /* Só na última troca: continuar uma antiga baralharia a conversa. */

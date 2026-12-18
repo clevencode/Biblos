@@ -666,16 +666,19 @@ function startSession(
   final: boolean,
   language: VoiceLanguage,
   voice: string,
+  /** Parágrafo (índice do ecrã) onde começar; omitido = o início. */
+  from?: number,
 ) {
   stopAnswerSpeech();
   player();
+  const paragraphs = speechParagraphs(answer, final);
   session = {
     key,
     language,
     voice,
-    paragraphs: speechParagraphs(answer, final),
+    paragraphs,
     final,
-    cursor: 0,
+    cursor: Math.max(0, from == null ? 0 : paragraphs.findIndex((part) => part.index === from)),
     fresh: true,
     next: null,
     current: null,
@@ -706,6 +709,23 @@ export function toggleAnswerSpeech(
     if (state.phase === "loading") return stopAnswerSpeech();
   }
   startSession(key, answer, true, language, voice);
+}
+
+/**
+ * Duplo toque num bloco de uma resposta sem leitura ativa: liga o áudio e
+ * toca a partir desse parágrafo (índice do ecrã). Se esta resposta já está a
+ * ser lida, só salta para ele.
+ */
+export function playAnswerFrom(
+  key: string,
+  answer: string,
+  language: VoiceLanguage,
+  paragraph: number,
+  voice: string = selectedVoice(readVoicePrefs()),
+): void {
+  ensureGraph();
+  if (state.key === key && session?.key === key) return seekToParagraph(key, paragraph);
+  startSession(key, answer, true, language, voice, paragraph);
 }
 
 /**
