@@ -34,6 +34,7 @@ import {
 import {
   answerAudioBlob,
   setSpeechRate,
+  speechResumePoint,
   stepParagraph,
   stopAnswerSpeech,
   toggleAnswerSpeech,
@@ -155,6 +156,8 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
   ) : null;
 
   if (!active) {
+    /* Parou por falha a meio: « Reprendre » continua no bloco que falhou. */
+    const resume = error ? speechResumePoint(speechKey) != null : false;
     return (
       <>
         <div className="ai-audio-idle">
@@ -163,8 +166,8 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
             className="ai-study-listen is-idle"
             onClick={() => toggleAnswerSpeech(speechKey, text, language)}
           >
-            <YvIcon name="volume_up" opsz={20} />
-            {t("voice.listen")}
+            <YvIcon name={resume ? "play_arrow" : "volume_up"} opsz={20} />
+            {t(resume ? "voice.resume" : "voice.listen")}
           </button>
           {fileActions}
         </div>

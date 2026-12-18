@@ -58,10 +58,7 @@ export function holdAudioFocus(mix: boolean, onChange: (state: FocusChange) => v
   }
   if (!subscribed) {
     subscribed = true;
-    void AudioFocus.addListener("focusChange", ({ state }) => {
-      if (state === "loss") held = false;
-      onChange(state);
-    }).catch(() => {
+    void AudioFocus.addListener("focusChange", ({ state }) => onChange(state)).catch(() => {
       subscribed = false;
     });
   }
@@ -78,6 +75,15 @@ export function holdAudioFocus(mix: boolean, onChange: (state: FocusChange) => v
     .catch(() => {
       held = false;
     });
+}
+
+/**
+ * Outra app tomou o foco de vez (perda aceite pelo leitor): o próximo
+ * « tocar » volta a pedi-lo. Uma perda ignorada (o próprio WebView a pedir o
+ * foco) não passa por aqui — pedir outra vez seria lutar com ele.
+ */
+export function markAudioFocusLost(): void {
+  held = false;
 }
 
 /** A voz parou (fim, parar, pausa longa): devolve o foco aos outros sons. */

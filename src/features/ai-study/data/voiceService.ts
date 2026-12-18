@@ -9,9 +9,21 @@ import type { VoiceErrorCode, VoiceLanguage } from "../domain/voiceText";
 export type { VoiceErrorCode };
 
 export class VoiceError extends Error {
-  constructor(readonly code: VoiceErrorCode) {
+  constructor(
+    readonly code: VoiceErrorCode,
+    /** Espera pedida pelo servidor (`Retry-After`), em ms. */
+    readonly retryAfterMs: number | null = null,
+  ) {
     super(code);
   }
+}
+
+/** Falha passageira (rede, serviço ocupado, erro do servidor): vale tentar outra vez. */
+export function isTransientVoiceError(err: unknown): boolean {
+  return (
+    err instanceof VoiceError &&
+    (err.code === "network" || err.code === "busy" || err.code === "failed")
+  );
 }
 
 async function postVoice(
@@ -39,8 +51,10 @@ async function postVoice(
   if (response.ok) return response;
   if (response.status === 401 || response.status === 403)
     throw new VoiceError("forbidden");
-  if (response.status === 429 || response.status === 503)
-    throw new VoiceError("busy");
+  if (response.status === 429 || response.status === 503) {
+    const seconds = Number(response.headers.get("Retry-After"));
+    throw new VoiceError("busy", Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null);
+  }
   throw new VoiceError("failed");
 }
 
@@ -74,19 +88,52 @@ export async function transcribe(
   return text;
 }
 
-/** Texto → áudio mp3 (voz null = a por omissão do servidor). */
+/** Esperas entre tentativas da voz (backoff), em ms; teto do `Retry-After`. */
+const TTS_RETRY_DELAYS_MS = [800, 2000, 4000];
+const TTS_RETRY_AFTER_MAX_MS = 8000;
+
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException("aborted", "AbortError"));
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(new DOMException("aborted", "AbortError"));
+      },
+      { once: true },
+    );
+  });
+}
+
+/**
+ * Texto → áudio mp3 (voz null = a por omissão do servidor). Falha passageira
+ * (rede, serviço ocupado — p. ex. a parte seguinte pedida logo a seguir à
+ * 1.ª —, erro do servidor) → tenta de novo até 3 vezes, com espera crescente
+ * e o `Retry-After` do servidor; sem acesso / cancelado → falha logo.
+ */
 export async function synthesize(
   text: string,
   language: VoiceLanguage,
   voice: string | null,
   signal?: AbortSignal,
 ): Promise<Blob> {
-  const response = await postVoice(
-    { mode: "tts", text, language, ...(voice ? { voice } : {}) },
-    signal,
-  );
-  const audio = await response.blob();
-  if (!audio.size) throw new VoiceError("failed");
-  return audio.type ? audio : new Blob([audio], { type: "audio/mpeg" });
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const response = await postVoice(
+        { mode: "tts", text, language, ...(voice ? { voice } : {}) },
+        signal,
+      );
+      const audio = await response.blob();
+      if (!audio.size) throw new VoiceError("failed");
+      return audio.type ? audio : new Blob([audio], { type: "audio/mpeg" });
+    } catch (err) {
+      const delay = TTS_RETRY_DELAYS_MS[attempt];
+      if (delay == null || signal?.aborted || !isTransientVoiceError(err)) throw err;
+      const asked = err instanceof VoiceError ? err.retryAfterMs : null;
+      await wait(Math.min(Math.max(delay, asked ?? 0), TTS_RETRY_AFTER_MAX_MS), signal);
+    }
+  }
 }
 

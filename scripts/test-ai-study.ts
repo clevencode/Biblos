@@ -86,6 +86,20 @@ check(
   check("texto à volta preservado", parts.map((p) => p.text).join("") === "Avant Genèse 1.1 après" && parts.length === 3);
 }
 
+/* ——— Voz: falhas passageiras tentam outra vez, sem acesso não ——— */
+{
+  const vs = await import("../src/features/ai-study/data/voiceService");
+  check(
+    "voz: rede / ocupado / erro do servidor tentam de novo; sem acesso e vazio não",
+    vs.isTransientVoiceError(new vs.VoiceError("busy", 1000)) &&
+      vs.isTransientVoiceError(new vs.VoiceError("network")) &&
+      vs.isTransientVoiceError(new vs.VoiceError("failed")) &&
+      !vs.isTransientVoiceError(new vs.VoiceError("forbidden")) &&
+      !vs.isTransientVoiceError(new vs.VoiceError("empty")) &&
+      !vs.isTransientVoiceError(new DOMException("aborted", "AbortError")),
+  );
+}
+
 /* ——— Histórico de conversas (secção IA): gravar, arquivar, apagar, pesquisar ——— */
 {
   const memory = new Map<string, string>();

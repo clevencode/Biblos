@@ -52,7 +52,7 @@ import {
 } from "../domain/voiceText";
 import { selectedVoice } from "../domain/voicePrefs";
 import { readVoicePrefs, setVoicePrefs, subscribeVoicePrefs } from "../data/voiceSettings";
-import { holdAudioFocus, releaseAudioFocus, type FocusChange } from "../data/audioFocus";
+import { holdAudioFocus, markAudioFocusLost, releaseAudioFocus, type FocusChange } from "../data/audioFocus";
 import { joinMp3, MP3_GAIN_STEP_DB, mp3GainSteps } from "../domain/audioJoin";
 import { FILE_PEAK_CEILING, normalizeGain } from "../domain/audioLevel";
 import { reverbImpulse, VOICE_EFFECTS, type VoiceEffectId } from "../domain/voiceEffects";
@@ -105,6 +105,11 @@ const listeners = new Set<() => void>();
 const cache = new Map<string, string>();
 let audio: HTMLAudioElement | null = null;
 let session: Session | null = null;
+/**
+ * Leitura parada por falha da voz a meio: parágrafo (índice do ecrã) onde
+ * retomar — « Reprendre » continua daí em vez de recomeçar do início.
+ */
+let resumePoint: { key: string; paragraph: number } | null = null;
 
 /* Parágrafo a ser lido: para o destaque do texto. */
 type ProgressListener = (key: string, paragraph: number) => void;
@@ -136,7 +141,17 @@ function scheduleFocusRelease(): void {
   }, FOCUS_RELEASE_MS);
 }
 
+/**
+ * O próprio WebView pode pedir o foco ao começar cada parte (o mesmo app):
+ * uma « perda » logo a seguir a a voz arrancar não é outra app — ignorada,
+ * senão a leitura pararia no início da 2.ª parte.
+ */
+const FOCUS_SELF_MS = 2000;
+let ownStartAt = 0;
+
 function onFocusChange(change: FocusChange): void {
+  if ((change === "lossTransient" || change === "loss") && Date.now() - ownStartAt < FOCUS_SELF_MS) return;
+  if (change === "loss") markAudioFocusLost();
   if (change === "lossTransient" || change === "loss") {
     if (audio && !audio.paused && state.key) {
       pausedByFocus = change === "lossTransient";
@@ -412,6 +427,7 @@ function player(): HTMLAudioElement {
   audio.addEventListener("play", () => {
     /* Contexto suspenso pelo sistema (chamada, app em segundo plano). */
     if (graph && graph.ctx.state !== "running") void graph.ctx.resume().catch(() => {});
+    ownStartAt = Date.now();
     if (state.key) {
       pausedByFocus = false;
       keepFocus();
@@ -426,7 +442,7 @@ function player(): HTMLAudioElement {
     /* Só um erro do áudio atual (o de um `src` já trocado vem com
        `audio.error` a null). */
     if (state.key && audio?.error && audio.getAttribute("src"))
-      fail(state.key, new VoiceError("failed"));
+      fail(state.key, new VoiceError("failed"), session?.paragraph);
   });
   return audio;
 }
@@ -538,14 +554,23 @@ function pump() {
   }
 }
 
+/** A voz ainda não chegou depois disto (fim de uma parte) → « Préparation… ». */
+const GAP_LOADING_MS = 250;
+
 async function playNext(s: Session) {
   const pending = s.next;
   if (!pending || s.current) return;
   s.next = null;
   s.current = pending.chunk;
   const seq = s.seq;
+  /* Parte seguinte ainda a ser gerada: o botão mostra a espera, não « Pause ». */
+  const gap = setTimeout(() => {
+    if (session === s && s.seq === seq && state.key === s.key && state.phase !== "loading")
+      set({ key: s.key, phase: "loading", error: null });
+  }, GAP_LOADING_MS);
   try {
     const url = await pending.url;
+    clearTimeout(gap);
     if (session !== s) return;
     /* Guardada por ordem (mesmo que um salto entretanto a tenha passado). */
     const played: Played = { chunk: pending.chunk, url, duration: NaN, from: pending.from, to: pending.to };
@@ -555,8 +580,9 @@ async function playNext(s: Session) {
     /* Já a tocar esta: pede a seguinte. */
     pump();
   } catch (err) {
+    clearTimeout(gap);
     if (session !== s || s.seq !== seq) return;
-    fail(s.key, err);
+    fail(s.key, err, pending.chunk.segments[0]?.paragraph);
   }
 }
 
@@ -602,9 +628,11 @@ function finish(s: Session) {
   scheduleFocusRelease();
 }
 
-function fail(key: string, err: unknown) {
+/** `paragraph`: onde a leitura parou (a parte que falhou) — ponto de retoma. */
+function fail(key: string, err: unknown, paragraph?: number) {
   session?.controller.abort();
   session = null;
+  resumePoint = paragraph != null && paragraph > 0 ? { key, paragraph } : null;
   if (err instanceof DOMException && err.name === "AbortError") return;
   /* Leitura automática bloqueada pelo sistema (sem gesto): sem erro, o
      botão « Écouter » continua lá. */
@@ -651,6 +679,7 @@ export function primeAnswerSpeech(): void {
 export function stopAnswerSpeech(): void {
   session?.controller.abort();
   session = null;
+  resumePoint = null;
   if (audio) {
     audio.pause();
     audio.removeAttribute("src");
@@ -708,7 +737,14 @@ export function toggleAnswerSpeech(
     if (state.phase === "paused") return void audio?.play().catch(() => {});
     if (state.phase === "loading") return stopAnswerSpeech();
   }
-  startSession(key, answer, true, language, voice);
+  /* Parou por falha a meio: retoma no bloco que falhou. */
+  const from = resumePoint?.key === key ? resumePoint.paragraph : undefined;
+  startSession(key, answer, true, language, voice, from);
+}
+
+/** Parágrafo onde « Reprendre » retoma depois de uma falha (null = do início). */
+export function speechResumePoint(key: string): number | null {
+  return resumePoint?.key === key ? resumePoint.paragraph : null;
 }
 
 /**
