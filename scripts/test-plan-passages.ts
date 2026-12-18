@@ -51,5 +51,40 @@ c = planPassageCursor(steps, 0, null);
 check("1.ª passagem do plano: sem ‹", c.prev === null);
 check("foco desconhecido: cai na 1.ª", planPassageCursor(steps, 1, "Marc 1").refIndex === 0);
 
+/* Conjuntos de versículos (« 16, 18, 21 »): um só passo, todos os versículos. */
+{
+  const { passageVerses } = await import("../src/features/reading-plans/domain/passageFocus");
+  const { formatReadingTimeLabel } = await import("../src/features/reading-plans/domain/planReadingEstimates");
+  const { isPassageRef } = await import("../src/youversion/usfm");
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  check(
+    "conjunto do mesmo capítulo fica UMA passagem (não só o 1.º versículo)",
+    same(dayPassageRefs("Jean 3:16, 18, 21"), ["Jean 3:16, 18, 21"]) &&
+      same(dayPassageRefs("Romains 8:28, 31-39"), ["Romains 8:28, 31-39"]) &&
+      same(dayPassageRefs("Matthieu 5:3-12, 14; Psaume 23"), ["Matthieu 5:3-12, 14", "Psaume 23"]),
+  );
+  check(
+    "« ; » e outro capítulo continuam a separar passagens",
+    same(dayPassageRefs("Jean 3:16; 3:18"), ["Jean 3:16", "Jean 3:18"]) &&
+      same(dayPassageRefs("Jean 3:16, 4:2"), ["Jean 3:16", "Jean 4:2"]),
+  );
+  check(
+    "versículos a destacar: plage com « : », conjunto, capítulo inteiro",
+    same(passageVerses("Jean 3:16-18")?.verses, [16, 17, 18]) &&
+      same(passageVerses("Jean 3:16, 18, 21")?.verses, [16, 18, 21]) &&
+      same(passageVerses("Romains 8:28, 31-33")?.verses, [28, 31, 32, 33]) &&
+      passageVerses("Romains 8:28, 31-33")?.start === 28 &&
+      passageVerses("Romains 8:28, 31-33")?.end === 33 &&
+      passageVerses("Psaume 23")?.verses === null &&
+      passageVerses("texte libre") === null,
+  );
+  check(
+    "conjunto é referência válida (abre no leitor) e conta todos os versículos",
+    isPassageRef("Jean 3:16, 18, 21") &&
+      isPassageRef("Romains 8:28, 31-39") &&
+      formatReadingTimeLabel(["Jean 3:16, 18, 21"]) === formatReadingTimeLabel(["Jean 3:16-18"]),
+  );
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

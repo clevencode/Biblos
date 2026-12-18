@@ -78,8 +78,14 @@ export function passageJumpsFromQuery(raw: string): ParsedPassage[] {
 
 /**
  * Développe une chaîne de citations en références atomiques affichables.
+ * `groupVerses` : versets du même chapitre séparés par des virgules restent
+ * UN passage (« Jean 3:16, 18, 21 », « Romains 8:28, 31-39 ») — un même
+ * ensemble se lit d’un trait ; `;` sépare toujours les unités.
  */
-export function expandBibleCitations(raw: string): string[] {
+export function expandBibleCitations(
+  raw: string,
+  options: { groupVerses?: boolean } = {},
+): string[] {
   const text = clean(raw);
   if (!text) return [];
   if (/^(objectif|question|semaine|comment|grande|introduction|defi|défi|texte|jour|day)\b/i.test(text)) {
@@ -92,9 +98,47 @@ export function expandBibleCitations(raw: string): string[] {
   const ctx: Ctx = { book: null, chapter: null, afterVerse: false };
 
   for (const major of majors.length ? majors : [text]) {
-    expandMajor(major, ctx, out, seen);
+    const local: Atom[] = [];
+    expandMajor(major, ctx, local);
+    for (const atom of options.groupVerses ? groupAtoms(local) : local) {
+      add(out, seen, atomLabel(atom));
+    }
   }
   return out;
+}
+
+/** Référence développée : versets (plages [a, b]) ou chapitre entier. */
+type Atom = { book: string; chapter: number; spans: [number, number][] | null };
+
+function atomLabel(atom: Atom): string {
+  if (!atom.spans) return ref(atom.book, atom.chapter);
+  const list = atom.spans.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(", ");
+  return `${atom.book} ${atom.chapter}:${list}`;
+}
+
+/** Versets voisins du même chapitre → un seul passage (ordre conservé). */
+function groupAtoms(atoms: Atom[]): Atom[] {
+  const out: Atom[] = [];
+  for (const atom of atoms) {
+    const last = out[out.length - 1];
+    if (
+      last?.spans &&
+      atom.spans &&
+      last.chapter === atom.chapter &&
+      foldBookKey(last.book) === foldBookKey(atom.book)
+    ) {
+      last.spans = [...last.spans, ...atom.spans];
+    } else {
+      out.push({ ...atom, spans: atom.spans ? [...atom.spans] : null });
+    }
+  }
+  return out;
+}
+
+function atom(book: string, chapter: number, v1?: number | null, v2?: number | null): Atom {
+  if (v1 == null) return { book, chapter, spans: null };
+  const end = v2 ?? v1;
+  return { book, chapter, spans: [[Math.min(v1, end), Math.max(v1, end)]] };
 }
 
 function add(out: string[], seen: Set<string>, label: string): void {
@@ -105,12 +149,7 @@ function add(out: string[], seen: Set<string>, label: string): void {
   out.push(label);
 }
 
-function expandMajor(
-  major: string,
-  ctx: Ctx,
-  out: string[],
-  seen: Set<string>,
-): void {
+function expandMajor(major: string, ctx: Ctx, out: Atom[]): void {
   const parts = clean(major)
     .split(/\s*,\s*/u)
     .map((p) => p.trim())
@@ -119,14 +158,21 @@ function expandMajor(
   for (const part of parts) {
     // « 18 » — verset du même chapitre
     if (/^\d+$/.test(part) && ctx.book && ctx.chapter != null && ctx.afterVerse) {
-      add(out, seen, ref(ctx.book, ctx.chapter, Number(part)));
+      out.push(atom(ctx.book, ctx.chapter, Number(part)));
+      continue;
+    }
+
+    // « 31-39 » — plage de versets du même chapitre (après « Romains 8:28 »)
+    const verseSpan = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (verseSpan && ctx.book && ctx.chapter != null && ctx.afterVerse) {
+      out.push(atom(ctx.book, ctx.chapter, Number(verseSpan[1]), Number(verseSpan[2])));
       continue;
     }
 
     // « 4 » — autre chapitre du même livre (après « Jean 3 »)
     if (/^\d+$/.test(part) && ctx.book && !ctx.afterVerse) {
       ctx.chapter = Number(part);
-      add(out, seen, ref(ctx.book, ctx.chapter));
+      out.push(atom(ctx.book, ctx.chapter));
       continue;
     }
 
@@ -137,7 +183,7 @@ function expandMajor(
       const a = Number(span[2]);
       const b = Number(span[3]);
       if (a >= 1 && b >= a && b - a <= 50) {
-        for (let ch = a; ch <= b; ch += 1) add(out, seen, ref(book, ch));
+        for (let ch = a; ch <= b; ch += 1) out.push(atom(book, ch));
         ctx.book = book;
         ctx.chapter = b;
         ctx.afterVerse = false;
@@ -154,7 +200,7 @@ function expandMajor(
       const chapter = Number(full[2]);
       const v1 = full[3] ? Number(full[3]) : null;
       const v2 = full[4] ? Number(full[4]) : v1;
-      add(out, seen, ref(book, chapter, v1, v2));
+      out.push(atom(book, chapter, v1, v2));
       ctx.book = book;
       ctx.chapter = chapter;
       ctx.afterVerse = v1 != null;
@@ -167,7 +213,7 @@ function expandMajor(
       const chapter = Number(bare[1]);
       const v1 = bare[2] ? Number(bare[2]) : null;
       const v2 = bare[3] ? Number(bare[3]) : v1;
-      add(out, seen, ref(ctx.book, chapter, v1, v2));
+      out.push(atom(ctx.book, chapter, v1, v2));
       ctx.chapter = chapter;
       ctx.afterVerse = v1 != null;
     }

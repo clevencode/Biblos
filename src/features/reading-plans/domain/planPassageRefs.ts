@@ -1,9 +1,13 @@
 import { expandBibleCitations } from "../../../youversion/bibleRefs";
 import { isPassageRef, toUsfm } from "../../../youversion/usfm";
 
-/** Toutes les références bibliques d’une ligne de passage. */
+/**
+ * Toutes les références bibliques d’une ligne de passage. Versets du même
+ * chapitre séparés par des virgules = UN passage (« Jean 3:16, 18, 21 ») : le
+ * lecteur montre l’ensemble, pas seulement le premier verset.
+ */
 export function extractPassageRefs(raw: string): string[] {
-  const expanded = expandBibleCitations(String(raw || "").trim());
+  const expanded = expandBibleCitations(String(raw || "").trim(), { groupVerses: true });
   if (expanded.length) return expanded;
 
   const cleaned = String(raw || "")

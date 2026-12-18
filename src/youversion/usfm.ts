@@ -456,7 +456,7 @@ export function isPassageRef(text: string): boolean {
   if (/^[A-Z0-9]{2,3}\.\d+/i.test(cleaned)) return true;
 
   const withVerse = cleaned.match(
-    /^((?:[123]\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.\-]*(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.\-]*){0,3})\s+\d+([.:]\d+)?(?:\s*[-–—]\s*\d+([.:]\d+)?)?$/u,
+    /^((?:[123]\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.\-]*(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.\-]*){0,3})\s+\d+([.:]\d+)?(?:\s*[-–—]\s*\d+([.:]\d+)?)?(?:\s*,\s*\d+(?:\s*[-–—]\s*\d+)?)*$/u,
   );
   if (!withVerse) return false;
   const code = knownBookCode(withVerse[1]!.trim());

@@ -411,8 +411,8 @@ type BibleVerseButtonProps = {
   deeplinkEnabled: boolean;
   planRangeActive: boolean;
   planVerseRangeFull: boolean;
-  planVerseRangeLo: number | null;
-  planVerseRangeHi: number | null;
+  /** Versets du pas du plan (ensemble « 16, 18, 21 » ou plage). */
+  planVerses: ReadonlySet<number> | null;
   /** Tema para adaptar a cor da marca (selector Zustand por versículo). */
   uiTheme: ResolvedTheme;
   hasFlashcard: boolean;
@@ -541,6 +541,21 @@ function DropCapText({ initial, rest }: { initial: string; rest: string }) {
   );
 }
 
+/** Versets du pas (Set estável par pas — évite de re-rendre chaque verset). */
+const planVerseSets = new WeakMap<object, ReadonlySet<number> | null>();
+function planVerseSet(plan: PlanReadingChrome): ReadonlySet<number> | null {
+  if (planVerseSets.has(plan)) return planVerseSets.get(plan)!;
+  let set: ReadonlySet<number> | null = null;
+  if (plan.verses?.length) set = new Set(plan.verses);
+  else if (plan.verseStart != null) {
+    const lo = Math.min(plan.verseStart, plan.verseEnd ?? plan.verseStart);
+    const hi = Math.max(plan.verseStart, plan.verseEnd ?? plan.verseStart);
+    set = new Set(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
+  }
+  planVerseSets.set(plan, set);
+  return set;
+}
+
 const BibleVerseButton = memo(function BibleVerseButton({
   verse,
   selected,
@@ -553,8 +568,7 @@ const BibleVerseButton = memo(function BibleVerseButton({
   deeplinkEnabled,
   planRangeActive,
   planVerseRangeFull,
-  planVerseRangeLo,
-  planVerseRangeHi,
+  planVerses,
   uiTheme,
   hasFlashcard,
   trailingGap,
@@ -569,11 +583,7 @@ const BibleVerseButton = memo(function BibleVerseButton({
   );
   const inPlanRange = Boolean(
     planRangeActive &&
-      (planVerseRangeFull ||
-        (planVerseRangeLo != null &&
-          planVerseRangeHi != null &&
-          verse.number >= planVerseRangeLo &&
-          verse.number <= planVerseRangeHi)),
+      (planVerseRangeFull || Boolean(planVerses?.has(verse.number))),
   );
   const inDeeplink = Boolean(
     !hasSelection &&
@@ -3470,13 +3480,7 @@ export function BibleReaderView({
           planReading.verseEnd ?? planReading.verseStart,
         )
       : null;
-  const planVerseRangeHi =
-    planReading?.verseStart != null
-      ? Math.max(
-          planReading.verseStart,
-          planReading.verseEnd ?? planReading.verseStart,
-        )
-      : null;
+  const planVerses = planReading ? planVerseSet(planReading) : null;
   const focusVerseLo =
     highlightVerse != null
       ? Math.min(highlightVerse, highlightVerseEnd ?? highlightVerse)
@@ -5821,8 +5825,7 @@ export function BibleReaderView({
                   deeplinkEnabled={deeplinkEnabled}
                   planRangeActive={planRangeActive}
                   planVerseRangeFull={planVerseRangeFull}
-                  planVerseRangeLo={planVerseRangeLo}
-                  planVerseRangeHi={planVerseRangeHi}
+                  planVerses={planVerses}
                   uiTheme={uiTheme}
                   hasFlashcard={chapterCardVerses.has(verse.number)}
                   trailingGap={index < verses.length - 1}

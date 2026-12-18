@@ -158,9 +158,16 @@ const BOOK_PATTERN = [...BOOK_IDS.keys()]
   .map(escapeRegExp)
   .join("|");
 
-/** Livro + capítulo, versículo e fim de intervalo opcionais. */
+/**
+ * Livro + capítulo, versículo e fim de intervalo opcionais, e mais versículos
+ * do mesmo capítulo separados por vírgulas (« Jean 3:16, 18, 21 »,
+ * « Romains 8:28, 31-39 ») — o conjunto é UM link. Um número seguido de « : »
+ * / « . » + número (outro capítulo) ou que começa um livro (« 2 Corinthiens »)
+ * não entra na lista.
+ */
+const VERSE_LIST_ITEM = `\\s*,\\s*(?!(?:${BOOK_PATTERN})(?![\\p{L}]))\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?(?![\\p{L}\\d]|[.:]\\d)`;
 const CITATION_RE = new RegExp(
-  `(?<![\\p{L}\\d])(${BOOK_PATTERN})\\s+(\\d{1,3})(?:[.:,](\\d{1,3})(?:\\s*[-–]\\s*(\\d{1,3}))?)?(?![\\p{L}\\d])`,
+  `(?<![\\p{L}\\d])(${BOOK_PATTERN})\\s+(\\d{1,3})(?:[.:,](\\d{1,3})(?:\\s*[-–]\\s*(\\d{1,3}))?((?:${VERSE_LIST_ITEM})*))?(?![\\p{L}\\d])`,
   "gu",
 );
 
@@ -186,7 +193,13 @@ export function splitCitations(
   const segments: CitationSegment[] = [];
   let last = 0;
   for (const match of text.matchAll(CITATION_RE)) {
-    const [whole, book, chapter, verse, verseEnd] = match;
+    const [whole, book, chapter, verse, rangeEnd, list] = match;
+    /* Conjunto: abre do 1.º ao último versículo (todos à vista). */
+    const listEnd = list
+      ? Math.max(...(list.match(/\d{1,3}/g) ?? []).map(Number))
+      : 0;
+    const verseEnd =
+      listEnd > Number(rangeEnd ?? verse ?? 0) ? String(listEnd) : rangeEnd;
     const bookId = BOOK_IDS.get(book!);
     if (!bookId || Number(chapter) < 1) continue;
     if (!verse && VERSE_REQUIRED.has(book!)) continue;

@@ -15,7 +15,7 @@ import {
   touchPlanJour,
   ensurePlanStart,
 } from "../../domain/planProgress";
-import { parsePassageVerseRange, passageFocusRef } from "../../domain/passageFocus";
+import { passageFocusRef, passageVerses } from "../../domain/passageFocus";
 import type { ReadingPlan } from "../../domain/types";
 
 export type PlanReadingChrome = {
@@ -43,6 +43,8 @@ export type PlanReadingChrome = {
   planProgress: number;
   verseStart?: number | null;
   verseEnd?: number | null;
+  /** Versets do passo (conjunto « 16, 18, 21 » ou plage); null = capítulo inteiro. */
+  verses?: number[] | null;
   onPrev: () => void;
   /** Marque le jour lu. */
   onAdvance: () => void;
@@ -120,7 +122,7 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       focusOverride?.trim() || dayPassageRefs(step.passage)[0]!;
     const lastInDay = cursor.nextInDay == null;
     const parts = parseUsfmParts(focusPassage);
-    const range = parsePassageVerseRange(focusPassage);
+    const range = passageVerses(focusPassage);
     const stageOrders = [
       ...new Set(steps.map((s) => s.etapeOrder)),
     ].sort((a, b) => a - b);
@@ -156,8 +158,9 @@ export function usePlanReadingSession({ onNavigate }: UsePlanReadingSessionOptio
       stepIndex,
       stepCount: steps.length,
       planProgress: counts.total > 0 ? counts.done / counts.total : 0,
-      verseStart: range.verseStart ?? parts.verse ?? null,
-      verseEnd: range.verseEnd ?? range.verseStart ?? parts.verse ?? null,
+      verseStart: range?.start ?? parts.verse ?? null,
+      verseEnd: range?.end ?? range?.start ?? parts.verse ?? null,
+      verses: range?.verses ?? null,
       onNextPassage: cursor.nextInDay
         ? () => goToStep(activePlan, stepIndex, steps, cursor.nextInDay)
         : null,

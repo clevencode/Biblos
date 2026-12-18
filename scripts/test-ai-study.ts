@@ -71,6 +71,17 @@ check(
   check("HT98: Jenèz 1:1 e Sòm 23.1", refsOf("Jenèz 1:1, Sòm 23.1").join("|") === "Jenèz 1:1=GEN.1.1|Sòm 23.1=PSA.23.1");
   check("HT98: palavra corrente sem versículo fica texto", refsOf("nan menm jan 2 moun travay 3 jou").length === 0);
   check("HT98: 1 Jan não vira Jan", refsOf("1 Jan 4.8").join() === "1 Jan 4.8=1JN.4.8");
+  check(
+    "conjunto de versículos do mesmo capítulo = um link do 1.º ao último",
+    refsOf("Lis Jean 3:16, 18, 21 ce soir.").join() === "Jean 3:16, 18, 21=JHN.3.16-21" &&
+      refsOf("Romains 8:28, 31-39.").join() === "Romains 8:28, 31-39=ROM.8.28-39",
+  );
+  check(
+    "conjunto: outro capítulo, outro livro ou capítulos soltos não entram",
+    refsOf("Jean 3:16, 2 Corinthiens 5:17").join("|") === "Jean 3:16=JHN.3.16|2 Corinthiens 5:17=2CO.5.17" &&
+      refsOf("Jean 3:16, 4:2").join() === "Jean 3:16=JHN.3.16" &&
+      refsOf("Ps 23, 24").join() === "Ps 23=PSA.23",
+  );
   const parts = splitCitations("Avant Genèse 1.1 après");
   check("texto à volta preservado", parts.map((p) => p.text).join("") === "Avant Genèse 1.1 après" && parts.length === 3);
 }
