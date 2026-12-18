@@ -534,8 +534,9 @@ export type UiCopyKey =
   | "voice.sample"
   | "voice.rowAuto"
   | "voice.rowManual"
-  | "voice.back10"
-  | "voice.forward10"
+  | "voice.prevBlock"
+  | "voice.nextBlock"
+  | "voice.blockHint"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -1179,8 +1180,9 @@ const FR: Dict = {
   "voice.sample": "Bonjour, je suis {name}. Que la paix du Seigneur soit avec vous.",
   "voice.rowAuto": "Lecture automatique · {name}",
   "voice.rowManual": "Voix : {name}",
-  "voice.back10": "Reculer de 10 secondes",
-  "voice.forward10": "Avancer de 10 secondes",
+  "voice.prevBlock": "Paragraphe précédent",
+  "voice.nextBlock": "Paragraphe suivant",
+  "voice.blockHint": "Écouter à partir d’ici",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -1825,8 +1827,9 @@ const HT: Dict = {
   "voice.sample": "Bonjou, mwen se {name}. Se pou lapè Seyè a avèk ou.",
   "voice.rowAuto": "Lekti otomatik · {name}",
   "voice.rowManual": "Vwa : {name}",
-  "voice.back10": "Retounen 10 segonn",
-  "voice.forward10": "Avanse 10 segonn",
+  "voice.prevBlock": "Paragraf anvan an",
+  "voice.nextBlock": "Paragraf apre a",
+  "voice.blockHint": "Koute apati la a",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",

@@ -4,9 +4,14 @@
  * scroll acompanha-o quando sai da vista. Se o leitor mexer no scroll
  * (dedo, roda, teclado), o acompanhamento espera uns segundos — o destaque
  * continua.
+ *
+ * Navegação por bloco: com a leitura ativa, tocar num parágrafo (ou Enter /
+ * Espaço com ele focado) faz o áudio saltar para o início dele
+ * (`seekToParagraph`). Toques em referências / botões dentro do bloco e
+ * seleção de texto ficam como estavam.
  */
 import { useEffect, type RefObject } from "react";
-import { subscribeSpeechProgress } from "./answerSpeech";
+import { seekToParagraph, subscribeSpeechProgress } from "./answerSpeech";
 
 /** Depois de um scroll do leitor, o texto não é puxado durante… */
 const USER_SCROLL_PAUSE_MS = 4000;
@@ -42,6 +47,34 @@ export function useReadingFollow(
     window.addEventListener("touchmove", pause, { passive: true });
     window.addEventListener("keydown", onKey);
 
+    /* Bloco tocado → o áudio salta para ele. */
+    const blockOf = (target: EventTarget | null): HTMLElement | null => {
+      if (!(target instanceof Element)) return null;
+      if (target.closest("button, a, input, textarea")) return null;
+      const block = target.closest<HTMLElement>("[data-speech]");
+      return block && container.contains(block) ? block : null;
+    };
+    const seek = (block: HTMLElement) => {
+      const index = Number(block.dataset.speech);
+      if (Number.isInteger(index)) seekToParagraph(speechKey, index);
+    };
+    const onClick = (event: MouseEvent) => {
+      const block = blockOf(event.target);
+      if (!block) return;
+      /* Arrastar para selecionar texto não é um toque. */
+      if (window.getSelection?.()?.toString()) return;
+      seek(block);
+    };
+    const onBlockKey = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const block = blockOf(event.target);
+      if (!block || block !== event.target) return;
+      event.preventDefault();
+      seek(block);
+    };
+    container.addEventListener("click", onClick);
+    container.addEventListener("keydown", onBlockKey);
+
     const off = subscribeSpeechProgress((key, index) => {
       if (key !== speechKey || index === currentIndex) return;
       currentIndex = index;
@@ -66,6 +99,8 @@ export function useReadingFollow(
       window.removeEventListener("wheel", pause);
       window.removeEventListener("touchmove", pause);
       window.removeEventListener("keydown", onKey);
+      container.removeEventListener("click", onClick);
+      container.removeEventListener("keydown", onBlockKey);
       current?.classList.remove("is-reading");
     };
   }, [containerRef, speechKey, active]);

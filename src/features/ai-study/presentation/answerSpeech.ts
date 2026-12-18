@@ -9,8 +9,11 @@
  * `subscribeSpeechProgress`.
  *
  * Controlo do leitor (mini-leitor da resposta):
- * - recuar / avançar 10 s (`seekAnswerSpeech`) atravessa as partes: as já
- *   tocadas ficam numa lista (voltar atrás toca a anterior do ponto certo);
+ * - navegação por bloco: tocar num parágrafo da resposta (`seekToParagraph`)
+ *   ou ⏮ / ⏭ (`stepParagraph`) salta para o início desse bloco. As partes já
+ *   tocadas ficam numa lista ordenada (voltar a um bloco ouvido não pede a
+ *   voz outra vez); um bloco ainda não pedido começa uma parte curta nova a
+ *   partir dele, que pára antes da parte seguinte já guardada (sem repetir);
  * - tempo decorrido (e total, quando todas as partes já têm duração) com
  *   `useSpeechClock`;
  * - velocidade (`setSpeechRate`, preferência `rate`: 0,5×–2×, tom mantido);
@@ -41,6 +44,7 @@ import {
 import {
   nextSpeechChunk,
   speechParagraphAt,
+  speechParagraphStart,
   speechParagraphs,
   type SpeechChunk,
   type SpeechParagraph,
@@ -64,7 +68,8 @@ type State = {
 /** Partes com áudio guardado (URLs de blob; as mais antigas saem). */
 const CACHE_MAX = 32;
 
-type Pending = { chunk: SpeechChunk; url: Promise<string> };
+/** `from` / `to`: posições (na lista `paragraphs`) que a parte cobre. */
+type Pending = { chunk: SpeechChunk; url: Promise<string>; from: number; to: number };
 
 /** Leitura em curso de uma resposta (que pode ainda estar a crescer). */
 type Session = {
@@ -76,20 +81,24 @@ type Session = {
   final: boolean;
   /** Próximo parágrafo ainda não pedido à voz. */
   cursor: number;
+  /** A próxima parte a pedir é a 1.ª (curta) — no início ou depois de um salto. */
+  fresh: boolean;
   /** Parte já pedida, à espera de tocar (só uma à frente). */
   next: Pending | null;
   /** Parte a tocar (ou pausada). */
   current: SpeechChunk | null;
-  /** Partes já tocadas (ou a tocar), por ordem: recuar atravessa-as. */
+  /** Partes já tocadas (ou a tocar), ordenadas por `from` (podem ter buracos). */
   history: Played[];
   /** Posição de `current` em `history`. */
   index: number;
-  /** Avanço que passou o fim da parte: a parte nova começa neste ponto (s). */
-  carry: number;
+  /** Parágrafo a ser lido (índice do ecrã): base de ⏮ / ⏭. */
+  paragraph: number;
+  /** Muda a cada salto: uma parte que chega depois já não toca. */
+  seq: number;
   controller: AbortController;
 };
 
-type Played = { chunk: SpeechChunk; url: string; duration: number };
+type Played = { chunk: SpeechChunk; url: string; duration: number; from: number; to: number };
 
 let state: State = { key: null, phase: "idle", error: null };
 const listeners = new Set<() => void>();
@@ -354,6 +363,7 @@ function emitProgress() {
       ? audio.currentTime / audio.duration
       : 0;
   const paragraph = speechParagraphAt(s.current.segments, fraction);
+  s.paragraph = paragraph;
   progressListeners.forEach((listener) => listener(s.key, paragraph));
 }
 
@@ -373,10 +383,18 @@ function player(): HTMLAudioElement {
   audio.addEventListener("ended", () => {
     const s = session;
     if (!s) return;
-    /* Recuou para uma parte anterior: segue para a que já tinha tocado. */
-    if (s.index < s.history.length - 1) {
-      void playEntry(s, s.index + 1, 0, true);
+    const done = s.history[s.index];
+    /* Parte seguinte já guardada e contígua (voltou-se atrás): toca-a. */
+    const after = s.history[s.index + 1];
+    if (done && after && after.from === done.to) {
+      void playEntry(s, s.index + 1, 0, true).then(pump, (err) => fail(s.key, err));
       return;
+    }
+    /* Senão segue do fim desta parte (a pedida à frente, se for essa). */
+    if (done && s.next?.from !== done.to) {
+      dropNext(s);
+      s.cursor = done.to;
+      s.fresh = false;
     }
     s.current = null;
     pump();
@@ -443,6 +461,46 @@ async function chunkAudio(
 }
 
 /**
+ * Guarda uma parte na lista (ordenada por `from`). Se se sobrepõe a partes
+ * guardadas: `replace` tira-as (é a que vai tocar), senão não a guarda (-1).
+ */
+function storePlayed(s: Session, played: Played, replace: boolean): number {
+  const overlaps = (other: Played) => other.from < played.to && played.from < other.to;
+  if (s.history.some(overlaps)) {
+    if (!replace) return -1;
+    const keep = s.history[s.index];
+    s.history = s.history.filter((other) => !overlaps(other));
+    s.index = keep ? s.history.indexOf(keep) : -1;
+  }
+  let at = s.history.findIndex((other) => other.from > played.from);
+  if (at < 0) at = s.history.length;
+  s.history.splice(at, 0, played);
+  if (s.index >= 0 && at <= s.index) s.index += 1;
+  return at;
+}
+
+/** Larga a parte pedida à frente (salto): o áudio, quando chegar, fica guardado. */
+function dropNext(s: Session): void {
+  const pending = s.next;
+  s.next = null;
+  if (!pending) return;
+  pending.url.then(
+    (url) => {
+      if (session === s)
+        storePlayed(s, { chunk: pending.chunk, url, duration: NaN, from: pending.from, to: pending.to }, false);
+    },
+    () => {},
+  );
+}
+
+/** Fim da sequência contígua de partes guardadas a partir de `index`. */
+function runEnd(s: Session, index: number): number {
+  let end = s.history[index].to;
+  for (let i = index + 1; s.history[i]?.from === end; i += 1) end = s.history[i].to;
+  return end;
+}
+
+/**
  * Motor da leitura: pede a próxima parte (uma à frente) e, sem nada a tocar,
  * toca a que estiver pedida. Sem partes e resposta completa → acaba.
  */
@@ -450,16 +508,23 @@ function pump() {
   const s = session;
   if (!s) return;
   if (!s.next) {
-    const taken = nextSpeechChunk(s.paragraphs, s.cursor, s.cursor === 0);
+    /* A tocar uma parte guardada: a próxima a pedir vem depois das que já
+       estão guardadas a seguir. */
+    if (s.current && s.history[s.index]?.chunk === s.current) s.cursor = runEnd(s, s.index);
+    /* Pára antes da próxima parte guardada (sem a repetir). */
+    const limit = s.history.find((played) => played.from > s.cursor)?.from ?? s.paragraphs.length;
+    const taken = nextSpeechChunk(s.paragraphs.slice(0, limit), s.cursor, s.fresh);
     if (taken) {
+      const from = s.cursor;
       s.cursor = taken.next;
+      s.fresh = false;
       const url = chunkAudio(s, taken.chunk);
       /* Erro tratado ao tocar (evita « unhandled rejection » se ficar à
          espera atrás de uma pausa). */
       url.catch(() => {});
       /* Nível medido enquanto a parte atual toca (pronto ao mudar). */
       if (graph?.on) void url.then(levelOf, () => {});
-      s.next = { chunk: taken.chunk, url };
+      s.next = { chunk: taken.chunk, url, from, to: taken.next };
     }
   }
   if (s.current) return;
@@ -478,35 +543,38 @@ async function playNext(s: Session) {
   if (!pending || s.current) return;
   s.next = null;
   s.current = pending.chunk;
+  const seq = s.seq;
   try {
     const url = await pending.url;
     if (session !== s) return;
-    s.history.push({ chunk: pending.chunk, url, duration: NaN });
-    const at = s.carry;
-    s.carry = 0;
-    await playEntry(s, s.history.length - 1, at, true);
+    /* Guardada por ordem (mesmo que um salto entretanto a tenha passado). */
+    const played: Played = { chunk: pending.chunk, url, duration: NaN, from: pending.from, to: pending.to };
+    const at = storePlayed(s, played, s.seq === seq);
+    if (s.seq !== seq || at < 0) return;
+    await playEntry(s, at, 0, true);
     /* Já a tocar esta: pede a seguinte. */
     pump();
   } catch (err) {
-    if (session !== s) return;
+    if (session !== s || s.seq !== seq) return;
     fail(s.key, err);
   }
 }
 
 /**
- * Toca a parte `index` da lista já tocada, a partir de `at` segundos (< 0 =
- * a contar do fim). `resume` false: fica em pausa no ponto (estava pausado).
+ * Toca a parte `index` da lista já tocada, a partir do ponto `fraction`
+ * (0–1) do seu áudio. `resume` false: fica em pausa no ponto.
  */
-async function playEntry(s: Session, index: number, at: number, resume: boolean) {
+async function playEntry(s: Session, index: number, fraction: number, resume: boolean) {
   const played = s.history[index];
   if (!played) return;
+  const seq = s.seq;
   if (graph?.on) {
     /* Ganho da parte antes de tocar (medido de antemão; teto de espera). */
     const gain = await Promise.race([
       levelOf(played.url),
       new Promise<number>((resolve) => setTimeout(() => resolve(NaN), 400)),
     ]);
-    if (session !== s) return;
+    if (session !== s || s.seq !== seq) return;
     if (Number.isFinite(gain)) setLevel(gain);
     else void levelOf(played.url).then((late) => session === s && s.index === index && setLevel(late));
   }
@@ -517,13 +585,10 @@ async function playEntry(s: Session, index: number, at: number, resume: boolean)
   applyRate(el);
   const place = () => {
     const end = Number.isFinite(el.duration) ? el.duration : 0;
-    const target = at < 0 ? end + at : at;
-    if (target > 0) el.currentTime = Math.max(0, Math.min(target, Math.max(0, end - 0.05)));
+    el.currentTime = Math.max(0, Math.min(fraction * end, Math.max(0, end - 0.05)));
   };
-  if (at !== 0) {
-    if (el.readyState >= 1) place();
-    else el.addEventListener("loadedmetadata", place, { once: true });
-  }
+  if (el.readyState >= 1) place();
+  else if (fraction > 0) el.addEventListener("loadedmetadata", place, { once: true });
   emitProgress();
   emitClock();
   if (resume) await el.play();
@@ -611,11 +676,13 @@ function startSession(
     paragraphs: speechParagraphs(answer, final),
     final,
     cursor: 0,
+    fresh: true,
     next: null,
     current: null,
     history: [],
     index: -1,
-    carry: 0,
+    paragraph: -1,
+    seq: 0,
     controller: new AbortController(),
   };
   set({ key, phase: "loading", error: null });
@@ -680,41 +747,48 @@ export function useAnswerSpeech(key: string): {
     : { phase: "idle", error: null };
 }
 
-/** Passo dos botões « recuar / avançar ». */
-export const SEEK_STEP_S = 10;
-
 /**
- * Recua (`delta` < 0) ou avança no áudio da resposta `key`, atravessando as
- * partes: antes do início da parte → a anterior (do ponto certo); depois do
- * fim → a seguinte já tocada, ou o fim desta (a leitura segue para a parte
- * nova). Mantém pausa / leitura como estava.
+ * Salta para o início do parágrafo `paragraph` (índice do ecrã) da resposta
+ * `key` e toca a partir daí: numa parte já guardada, do ponto certo; senão
+ * pede uma parte nova a começar nele (curta, para a voz voltar depressa).
+ * Parágrafo ainda sem texto completo (a ser escrito): nada.
  */
-export function seekAnswerSpeech(key: string, delta: number): void {
+export function seekToParagraph(key: string, paragraph: number): void {
   const s = session;
-  const el = audio;
-  if (!s || s.key !== key || !el || !s.current || s.index < 0) return;
-  const resume = !el.paused;
-  const t = el.currentTime + delta;
-  const duration = Number.isFinite(el.duration) ? el.duration : NaN;
-  if (t < 0) {
-    if (s.index > 0) void playEntry(s, s.index - 1, Math.min(-0.01, t), resume).catch(() => {});
-    else el.currentTime = 0;
+  if (!s || s.key !== key) return;
+  const position = s.paragraphs.findIndex((part) => part.index === paragraph);
+  if (position < 0) return;
+  ensureGraph();
+  s.seq += 1;
+  s.paragraph = paragraph;
+  progressListeners.forEach((listener) => listener(s.key, paragraph));
+  const stored = s.history.findIndex((played) => played.from <= position && position < played.to);
+  if (stored >= 0) {
+    /* A parte pedida à frente deixa de ser a seguinte desta: volta a pedir. */
+    if (s.next && s.next.from !== runEnd(s, stored)) dropNext(s);
+    const fraction = Math.max(0, speechParagraphStart(s.history[stored].chunk.segments, paragraph));
+    void playEntry(s, stored, fraction, true).then(pump, (err) => fail(s.key, err));
     return;
   }
-  if (Number.isFinite(duration) && t >= duration - 0.05) {
-    if (s.index < s.history.length - 1) {
-      void playEntry(s, s.index + 1, t - duration, resume).catch(() => {});
-    } else if (resume) {
-      /* Fim desta parte: « ended » passa à seguinte (ou acaba), que começa
-         no ponto do avanço. */
-      s.carry = Math.max(0, t - duration);
-      el.currentTime = duration;
-    } else {
-      el.currentTime = Math.max(0, duration - 0.05);
-    }
-    return;
+  audio?.pause();
+  s.current = null;
+  if (s.next?.from !== position) {
+    dropNext(s);
+    s.cursor = position;
+    s.fresh = true;
   }
-  el.currentTime = t;
+  set({ key: s.key, phase: "loading", error: null });
+  pump();
+}
+
+/** ⏮ / ⏭: parágrafo anterior (`-1`) ou seguinte (`1`) ao que está a ser lido. */
+export function stepParagraph(key: string, direction: -1 | 1): void {
+  const s = session;
+  if (!s || s.key !== key) return;
+  const position = Math.max(0, s.paragraphs.findIndex((part) => part.index === s.paragraph));
+  const target = s.paragraphs[position + direction];
+  if (target) seekToParagraph(key, target.index);
+  else if (direction < 0 && s.paragraphs[0]) seekToParagraph(key, s.paragraphs[0].index);
 }
 
 /** Tempo decorrido e total (null enquanto houver partes por pedir). */
@@ -725,11 +799,17 @@ function clockOf(key: string): { elapsed: number; total: number | null } | null 
     .slice(0, s.index)
     .reduce((sum, played) => sum + (Number.isFinite(played.duration) ? played.duration : 0), 0);
   const elapsed = before + (audio.currentTime || 0);
+  /* Total só com a resposta toda guardada, sem buracos (depois de saltos
+     pode faltar um troço). */
   const complete =
     s.final &&
-    !s.next &&
-    s.cursor >= s.paragraphs.length &&
-    s.history.every((played) => Number.isFinite(played.duration));
+    s.history.length > 0 &&
+    s.history[0].from === 0 &&
+    s.history.every(
+      (played, i) =>
+        Number.isFinite(played.duration) && (i === 0 || played.from === s.history[i - 1].to),
+    ) &&
+    s.history[s.history.length - 1].to >= s.paragraphs.length;
   const total = complete
     ? s.history.reduce((sum, played) => sum + played.duration, 0)
     : null;

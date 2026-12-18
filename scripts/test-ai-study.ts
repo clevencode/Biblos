@@ -718,6 +718,22 @@ check(
       vt.speechParagraphAt([], 0.5) === -1,
   );
   check(
+    "leitura: tocar num bloco → ponto do áudio onde ele começa (inverso do mapa)",
+    first !== null &&
+      vt.speechParagraphStart(first.chunk.segments, 0) === 0 &&
+      vt.speechParagraphStart(first.chunk.segments, 1) > 0 &&
+      vt.speechParagraphStart(first.chunk.segments, 1) < 1 &&
+      vt.speechParagraphAt(
+        first.chunk.segments,
+        vt.speechParagraphStart(first.chunk.segments, 1) + 0.001,
+      ) === 1 &&
+      vt.speechParagraphAt(
+        first.chunk.segments,
+        vt.speechParagraphStart(first.chunk.segments, 1) - 0.001,
+      ) === 0 &&
+      vt.speechParagraphStart(first.chunk.segments, 4) === -1,
+  );
+  check(
     "ditado: envio automático ao fim de 10 s, contagem 10 … 1 … 0",
     vt.DICTATION_AUTOSEND_MS === 10_000 &&
       vt.autoSendSeconds(10_000, 0) === 10 &&

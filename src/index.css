@@ -16089,6 +16089,24 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   }
 }
 
+/* A ser lida: tocar num bloco salta o áudio para ele. */
+.ai-study-answer.is-seekable [data-speech] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .ai-study-answer.is-seekable [data-speech]:not(.is-reading):hover {
+    background-color: color-mix(in srgb, var(--accent) 6%, transparent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 6%, transparent);
+  }
+}
+
+.ai-study-answer.is-seekable [data-speech]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
 /* Painel « Voix »: uma linha por voz — tocar escolhe e toca o exemplo. */
 .ai-voice-note {
   margin: 0 12px 8px;
@@ -21385,15 +21403,6 @@ button.ai-study-question:focus-visible {
 .ai-audio-icon:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-/* ⟲ 10 / 10 ⟳: o número cola ao ícone. */
-.ai-audio-seek {
-  gap: 1px;
-  padding: 0 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ▶ / ⏸: o controlo principal, preenchido. */

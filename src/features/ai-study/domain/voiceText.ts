@@ -176,6 +176,26 @@ export function speechParagraphAt(
   return segments[segments.length - 1].paragraph;
 }
 
+/**
+ * Inverso de `speechParagraphAt`: ponto (0–1) do áudio de uma parte onde
+ * começa o parágrafo `paragraph` (mesmos pesos). -1 se não estiver na parte.
+ */
+export function speechParagraphStart(
+  segments: readonly SpeechSegment[],
+  paragraph: number,
+): number {
+  const weights = segments.map(
+    (segment) => segment.end - segment.start + PARAGRAPH_PAUSE_CHARS,
+  );
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let before = 0;
+  for (let i = 0; i < segments.length; i += 1) {
+    if (segments[i].paragraph === paragraph) return total ? before / total : 0;
+    before += weights[i];
+  }
+  return -1;
+}
+
 /** Texto ditado sem mudanças durante isto → enviado sozinho. */
 export const DICTATION_AUTOSEND_MS = 10_000;
 

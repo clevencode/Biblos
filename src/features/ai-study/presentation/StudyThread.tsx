@@ -502,6 +502,8 @@ const ExchangeItem = memo(
     /* A ser lida (também enquanto ainda é escrita, na leitura automática). */
     const speaking = Boolean(voice && answer) && speechPhase !== "idle";
     useReadingFollow(answerRef, speechKey, speaking);
+    /* A ser lida: cada bloco é um ponto de salto do áudio (toque / Enter). */
+    const seekable = speaking ? { tabIndex: 0, title: t("voice.blockHint") } : undefined;
     /* Só na última troca: continuar uma antiga baralharia a conversa. */
     const continueButton =
       latest && onContinue && canContinue(item) ? (
@@ -551,6 +553,8 @@ const ExchangeItem = memo(
           <div
             ref={answerRef}
             className={`ai-study-answer${streaming ? " is-streaming" : ""}${
+              speaking ? " is-seekable" : ""
+            }${
               remote ? " is-remote" : ""
             }${
               item.status === "pending" ? " is-retrying" : ""
@@ -561,7 +565,7 @@ const ExchangeItem = memo(
               const quote = scriptureQuote(paragraph);
               if (quote) {
                 return (
-                  <ScriptureQuote key={i} text={quote} speechIndex={i}>
+                  <ScriptureQuote key={i} text={quote} speechIndex={i} seekable={seekable}>
                     {withCitations(quote)}
                   </ScriptureQuote>
                 );
@@ -569,13 +573,13 @@ const ExchangeItem = memo(
               const heading = sectionHeading(paragraph);
               if (heading) {
                 return (
-                  <p key={i} className="ai-study-heading" data-speech={i}>
+                  <p key={i} className="ai-study-heading" data-speech={i} {...seekable}>
                     {withCitations(heading)}
                   </p>
                 );
               }
               return (
-                <p key={i} data-speech={i}>
+                <p key={i} data-speech={i} {...seekable}>
                   {withCitations(paragraph)}
                 </p>
               );

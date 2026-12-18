@@ -3,7 +3,8 @@
  * podcast:
  * - parado: « Écouter » + ⤓ « Télécharger l’audio » (+ ⤴ « Partager »
  *   depois de descarregado);
- * - a tocar / em pausa / a preparar: ⟲10 · ▶/⏸ · 10⟳ · tempo (decorrido /
+ * - a tocar / em pausa / a preparar: ⏮ · ▶/⏸ · ⏭ (bloco anterior /
+ *   seguinte; tocar num parágrafo do texto também salta para ele) · tempo (decorrido /
  *   total quando já se sabe) · ✕ parar; por baixo velocidade (« 1,25× »:
  *   tocar volta a 1× + barra 0,5×–2×) e ⤓ / ⤴. Sem volume na página: o
  *   volume é o do telemóvel.
@@ -31,10 +32,9 @@ import {
   useSavedAudio,
 } from "../data/audioFiles";
 import {
-  SEEK_STEP_S,
   answerAudioBlob,
-  seekAnswerSpeech,
   setSpeechRate,
+  stepParagraph,
   stopAnswerSpeech,
   toggleAnswerSpeech,
   useAnswerSpeech,
@@ -210,14 +210,12 @@ function AnswerPlayer({
       <div className="ai-audio-row">
         <button
           type="button"
-          className="ai-audio-icon ai-audio-seek"
-          aria-label={t("voice.back10")}
-          title={t("voice.back10")}
-          disabled={loading}
-          onClick={() => seekAnswerSpeech(speechKey, -SEEK_STEP_S)}
+          className="ai-audio-icon"
+          aria-label={t("voice.prevBlock")}
+          title={t("voice.prevBlock")}
+          onClick={() => stepParagraph(speechKey, -1)}
         >
-          <YvIcon name="replay_10" opsz={20} />
-          <span aria-hidden="true">{SEEK_STEP_S}</span>
+          <YvIcon name="skip_previous" opsz={20} />
         </button>
         <button
           type="button"
@@ -236,14 +234,12 @@ function AnswerPlayer({
         </button>
         <button
           type="button"
-          className="ai-audio-icon ai-audio-seek"
-          aria-label={t("voice.forward10")}
-          title={t("voice.forward10")}
-          disabled={loading}
-          onClick={() => seekAnswerSpeech(speechKey, SEEK_STEP_S)}
+          className="ai-audio-icon"
+          aria-label={t("voice.nextBlock")}
+          title={t("voice.nextBlock")}
+          onClick={() => stepParagraph(speechKey, 1)}
         >
-          <span aria-hidden="true">{SEEK_STEP_S}</span>
-          <YvIcon name="forward_10" opsz={20} />
+          <YvIcon name="skip_next" opsz={20} />
         </button>
         <span
           className="ai-audio-time"

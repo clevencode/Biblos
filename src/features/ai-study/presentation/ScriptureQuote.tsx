@@ -12,9 +12,11 @@ type Props = {
   text: string;
   /** Índice do parágrafo na resposta (destaque da leitura em voz alta). */
   speechIndex?: number;
+  /** Leitura ativa: o bloco é um ponto de salto do áudio (foco + dica). */
+  seekable?: { tabIndex: number; title: string };
 };
 
-export function ScriptureQuote({ children, text, speechIndex }: Props) {
+export function ScriptureQuote({ children, text, speechIndex, seekable }: Props) {
   const { t } = useUiLocale();
   const ref = useRef<HTMLQuoteElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -28,7 +30,7 @@ export function ScriptureQuote({ children, text, speechIndex }: Props) {
   }, [text, expanded]);
 
   return (
-    <figure className="ai-study-scripture" data-speech={speechIndex}>
+    <figure className="ai-study-scripture" data-speech={speechIndex} {...seekable}>
       <blockquote
         ref={ref}
         className={`ai-study-scripture-text${expanded ? "" : " is-clamped"}`}
