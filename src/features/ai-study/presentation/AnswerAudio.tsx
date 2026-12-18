@@ -10,13 +10,14 @@
  *   volume é o do telemóvel.
  * Descarregar junta as partes da voz num só mp3 (as já ouvidas não se pedem
  * outra vez), com progresso « 2/5 »; só com a resposta completa. Partilhar
- * usa o ficheiro já descarregado (folha do sistema).
+ * usa o ficheiro já descarregado (folha do sistema). 🎬 « Vidéo » abre o
+ * vídeo-letra (Statut) da resposta completa.
  */
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../components/YvIcon";
 import { voiceErrorKey, type VoiceLanguage } from "../domain/voiceText";
-import { audioFileName, formatClock } from "../domain/audioJoin";
+import { formatClock, mediaFileName } from "../domain/audioJoin";
 import {
   RATE_MAX,
   RATE_MIN,
@@ -26,11 +27,11 @@ import {
 } from "../domain/voicePrefs";
 import { readVoicePrefs, useVoicePrefs } from "../data/voiceSettings";
 import {
-  canShareAudio,
-  saveAudioFile,
-  shareAudioFile,
-  useSavedAudio,
-} from "../data/audioFiles";
+  canShareMedia,
+  saveMediaFile,
+  shareMediaFile,
+  useSavedMedia,
+} from "../data/mediaFiles";
 import {
   answerAudioBlob,
   setSpeechRate,
@@ -42,6 +43,11 @@ import {
   useSpeechClock,
 } from "./answerSpeech";
 
+/* WebCodecs + muxer só carregam quando se abre o vídeo. */
+const LyricsVideoModal = lazy(() =>
+  import("./lyricsVideo/LyricsVideoModal").then((m) => ({ default: m.LyricsVideoModal })),
+);
+
 type Props = {
   speechKey: string;
   text: string;
@@ -50,6 +56,8 @@ type Props = {
   complete: boolean;
   /** Título do ficheiro (a pergunta). */
   title: string;
+  /** Referência bíblica da conversa (vídeo-letra). */
+  reference?: string;
 };
 
 type DownloadState =
@@ -58,14 +66,15 @@ type DownloadState =
   | { phase: "done"; place?: string }
   | { phase: "error"; message: "download" | "share" };
 
-export function AnswerAudio({ speechKey, text, language, complete, title }: Props) {
+export function AnswerAudio({ speechKey, text, language, complete, title, reference }: Props) {
   const { t } = useUiLocale();
   const { phase, error } = useAnswerSpeech(speechKey);
   const active = phase === "playing" || phase === "paused" || phase === "loading";
   /* O mesmo texto com a mesma voz = o mesmo ficheiro. */
   const fileKey = `${speechKey}|${selectedVoice(readVoicePrefs())}|${text.length}`;
-  const file = useSavedAudio(fileKey);
+  const file = useSavedMedia(fileKey);
   const [download, setDownload] = useState<DownloadState>({ phase: "idle" });
+  const [videoOpen, setVideoOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -83,7 +92,7 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
         if (!controller.signal.aborted) setDownload({ phase: "working", done, total });
       });
       if (controller.signal.aborted) return;
-      const saved = await saveAudioFile(fileKey, blob, audioFileName(title));
+      const saved = await saveMediaFile(fileKey, blob, mediaFileName(title));
       setDownload({ phase: "done", ...(saved.location ? { place: saved.location } : {}) });
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
@@ -93,7 +102,7 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
 
   async function share() {
     if (!file) return;
-    const result = await shareAudioFile(file, title || "Biblos");
+    const result = await shareMediaFile(file, title || "Biblos");
     if (result === "failed") setDownload({ phase: "error", message: "share" });
   }
 
@@ -118,7 +127,7 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
           <YvIcon name="download" opsz={20} />
         )}
       </button>
-      {file && canShareAudio() ? (
+      {file && canShareMedia() ? (
         <button
           type="button"
           className="ai-audio-icon"
@@ -129,7 +138,29 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
           <YvIcon name="ios_share" opsz={20} />
         </button>
       ) : null}
+      <button
+        type="button"
+        className="ai-audio-icon"
+        aria-label={t("video.title")}
+        title={t("video.open")}
+        aria-haspopup="dialog"
+        onClick={() => setVideoOpen(true)}
+      >
+        <YvIcon name="movie" opsz={20} />
+      </button>
     </>
+  ) : null;
+
+  const video = videoOpen ? (
+    <Suspense fallback={null}>
+      <LyricsVideoModal
+        text={text}
+        language={language}
+        title={title}
+        reference={reference}
+        onClose={() => setVideoOpen(false)}
+      />
+    </Suspense>
   ) : null;
 
   const status =
@@ -173,6 +204,7 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
         </div>
         {status}
         {errorLine}
+        {video}
       </>
     );
   }
@@ -187,6 +219,7 @@ export function AnswerAudio({ speechKey, text, language, complete, title }: Prop
       />
       {status}
       {errorLine}
+      {video}
     </>
   );
 }

@@ -1431,9 +1431,10 @@ check(
     check("juntar aplica o ganho de cada parte", bits8(joinedGain, 73) === 2 && bits8(joinedGain, 417 * 8 + 73) === 0);
   }
   check("relógio: 0:05 · 1:05 · 1:02:03", aj.formatClock(5.9) === "0:05" && aj.formatClock(65) === "1:05" && aj.formatClock(3723) === "1:02:03" && aj.formatClock(NaN) === "0:00");
-  const name = aj.audioFileName('Que dit « Jean 3.16 » ? / "test"', new Date(2026, 11, 17));
+  const name = aj.mediaFileName('Que dit « Jean 3.16 » ? / "test"', "mp3", new Date(2026, 11, 17));
   check("nome do ficheiro seguro (só ASCII), com data", name === "Biblos - Que dit Jean 3.16 test - 2026-12-17.mp3", name);
-  check("acentos tirados; vazio → « Reponse »", aj.audioFileName("Rèl Bondye — été", new Date(2026, 0, 2)) === "Biblos - Rel Bondye - ete - 2026-01-02.mp3" && aj.audioFileName("  ", new Date(2026, 0, 2)) === "Biblos - Reponse - 2026-01-02.mp3");
+  check("acentos tirados; vazio → « Reponse »", aj.mediaFileName("Rèl Bondye — été", "mp3", new Date(2026, 0, 2)) === "Biblos - Rel Bondye - ete - 2026-01-02.mp3" && aj.mediaFileName("  ", "mp3", new Date(2026, 0, 2)) === "Biblos - Reponse - 2026-01-02.mp3");
+  check("nome do vídeo-letra: mesma regra, extensão mp4", aj.mediaFileName("Jean 3", "mp4", new Date(2026, 0, 2)) === "Biblos - Jean 3 - 2026-01-02.mp4");
 }
 
 {
@@ -1491,6 +1492,29 @@ check(
   const example = core.PLAN_RULES.slice(core.PLAN_RULES.indexOf("[[plan:"), core.PLAN_RULES.indexOf("]]") + 2);
   const fromPrompt = pt.readPlanTag(example);
   check("o exemplo do prompt é lido pelo cliente (etapas + passagens)", fromPrompt?.etapes.length === 1 && fromPrompt.totalDays === 2 && fromPrompt.etapes[0]!.jours[1]!.passage === "Jean 2:1-25; Psaume 23", JSON.stringify(fromPrompt));
+}
+
+{
+  /* Vídeo-letra: trecho, marcas → linhas, tempos estimados, linha ativa. */
+  const ly = await import("../src/features/ai-study/domain/lyricsLines");
+  const para = (n: number) => `Phrase ${n} ` + "mot ".repeat(40).trim() + ".";
+  const answer = [1, 2, 3, 4, 5].map(para).join("\n\n");
+  const ex = ly.videoExcerpt(answer);
+  check("trecho: parágrafos inteiros, ≤ máximo, começa no início", ex.length <= ly.VIDEO_TEXT_MAX && ex.startsWith("Phrase 1 ") && ex.endsWith(".") && ex.length < answer.length, ex);
+  const long = "Un. " + "mot ".repeat(400);
+  const cut = ly.videoExcerpt(long, 100);
+  check("trecho: 1.º parágrafo longo cortado (palavra inteira + …)", cut.length <= 101 && cut.endsWith("…") && !/\smo…$/u.test(cut), cut);
+  const text = "Dieu est amour. Il nous garde dans toutes nos voies et pour toujours, amen";
+  let tt = 0;
+  const chars = [...text].map((c) => ({ text: c, start: (tt += 0.05) - 0.05, end: tt }));
+  const lines = ly.parseTimestampsToLines(text, chars, 0);
+  check("marcas por carácter → linhas: quebra no ponto e a ~35 car.", lines[0]!.text === "Dieu est amour." && lines.every((l) => l.text.length <= ly.LINE_MAX_CHARS) && lines.map((l) => l.text).join(" ") === text, JSON.stringify(lines));
+  check("tempos das linhas vêm das marcas e são crescentes", Math.abs(lines[0]!.start) < 1e-9 && Math.abs(lines[0]!.end - 0.75) < 1e-9 && lines.every((l, i) => l.end > l.start && (i === 0 || l.start >= lines[i - 1]!.end - 1e-9)), JSON.stringify(lines));
+  const words = ly.parseTimestampsToLines(text, [{ text: "Dieu", start: 0, end: 0.3 }, { text: "est", start: 0.3, end: 0.5 }, { text: "amour.", start: 0.5, end: 1 }, { text: "Il", start: 1.4, end: 1.5 }], 2);
+  check("marcas por palavra também servem", words.length === 2 && words[0]!.text === "Dieu est amour." && words[1]!.start === 1.4, JSON.stringify(words));
+  const est = ly.parseTimestampsToLines(text, null, 10);
+  check("sem marcas: tempos estimados cobrem a duração", est[0]!.start === 0 && Math.abs(est.at(-1)!.end - 10) < 1e-9 && est.map((l) => l.text).join(" ") === text, JSON.stringify(est));
+  check("linha ativa: -1 antes, a certa a meio, a última no fim", ly.activeLineIndex(est, -0.1) === -1 && ly.activeLineIndex(est, est[1]!.start + 0.01) === 1 && ly.activeLineIndex(est, 99) === est.length - 1);
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");

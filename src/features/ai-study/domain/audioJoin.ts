@@ -148,12 +148,17 @@ export function formatClock(seconds: number): string {
 const NAME_MAX = 60;
 
 /**
- * Nome do ficheiro: « Biblos - <título> - AAAA-MM-DD.mp3 » — só ASCII
+ * Nome do ficheiro: « Biblos - <título> - AAAA-MM-DD.<ext> » (mp3 do áudio,
+ * mp4 / webm do vídeo-letra) — só ASCII
  * (acentos tirados, « » e travessões fora: o Chromium troca um nome com
  * outros caracteres por « download »), aceite em Android/Windows/macOS,
  * numa linha, com teto.
  */
-export function audioFileName(title: string, now = new Date()): string {
+export function mediaFileName(
+  title: string,
+  extension: "mp3" | "mp4" | "webm" = "mp3",
+  now = new Date(),
+): string {
   const clean = title
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -168,5 +173,5 @@ export function audioFileName(title: string, now = new Date()): string {
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
     now.getDate(),
   ).padStart(2, "0")}`;
-  return `Biblos - ${clean || "Reponse"} - ${day}.mp3`;
+  return `Biblos - ${clean || "Reponse"} - ${day}.${extension}`;
 }

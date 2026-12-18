@@ -537,6 +537,21 @@ export type UiCopyKey =
   | "voice.prevBlock"
   | "voice.nextBlock"
   | "voice.blockHint"
+  | "video.open"
+  | "video.title"
+  | "video.close"
+  | "video.preview"
+  | "video.preparing"
+  | "video.retry"
+  | "video.play"
+  | "video.pause"
+  | "video.share"
+  | "video.making"
+  | "video.unsupported"
+  | "video.failed"
+  | "video.shareFailed"
+  | "video.downloaded"
+  | "video.excerpt"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -1183,6 +1198,21 @@ const FR: Dict = {
   "voice.prevBlock": "Paragraphe précédent",
   "voice.nextBlock": "Paragraphe suivant",
   "voice.blockHint": "Écouter à partir d’ici",
+  "video.open": "Vidéo",
+  "video.title": "Vidéo à partager",
+  "video.close": "Fermer",
+  "video.preview": "Aperçu de la vidéo",
+  "video.preparing": "Préparation de la voix…",
+  "video.retry": "Réessayer",
+  "video.play": "Lire l’aperçu",
+  "video.pause": "Pause",
+  "video.share": "Partager la vidéo",
+  "video.making": "Création de la vidéo… {percent} %",
+  "video.unsupported": "Cet appareil ne permet pas de créer la vidéo.",
+  "video.failed": "La vidéo n’a pas pu être créée.",
+  "video.shareFailed": "Le partage n’a pas abouti.",
+  "video.downloaded": "Vidéo téléchargée.",
+  "video.excerpt": "Extrait : le début de la réponse (≈ 1 min, pour le Statut).",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -1830,6 +1860,21 @@ const HT: Dict = {
   "voice.prevBlock": "Paragraf anvan an",
   "voice.nextBlock": "Paragraf apre a",
   "voice.blockHint": "Koute apati la a",
+  "video.open": "Videyo",
+  "video.title": "Videyo pou pataje",
+  "video.close": "Fèmen",
+  "video.preview": "Apèsi videyo a",
+  "video.preparing": "N ap prepare vwa a…",
+  "video.retry": "Eseye ankò",
+  "video.play": "Jwe apèsi a",
+  "video.pause": "Poz",
+  "video.share": "Pataje videyo a",
+  "video.making": "N ap fè videyo a… {percent} %",
+  "video.unsupported": "Aparèy sa a pa ka fè videyo a.",
+  "video.failed": "Nou pa t ka fè videyo a.",
+  "video.shareFailed": "Pataj la pa mache.",
+  "video.downloaded": "Videyo a telechaje.",
+  "video.excerpt": "Ekstrè : kòmansman repons lan (≈ 1 min, pou Estati a).",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",

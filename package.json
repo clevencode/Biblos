@@ -92,6 +92,7 @@
     "@tanstack/react-virtual": "^3.14.28",
     "firebase": "^12.19.0",
     "jose": "^6.3.1",
+    "mp4-muxer": "^5.2.2",
     "openai": "^6.49.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

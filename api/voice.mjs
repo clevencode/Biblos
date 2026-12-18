@@ -28,6 +28,8 @@ import {
   parseSttInput,
   parseTtsInput,
   sttText,
+  timestampMarks,
+  ttsAudioBase64,
 } from "./_lib/voice-core.mjs";
 
 const XAI_BASE_URL = "https://api.x.ai/v1";
@@ -150,7 +152,23 @@ export async function handleVoice(req, res, options = {}) {
   console.info(`[voice] ${mode} uid=${user.uid ?? "?"}`);
 
   try {
-    const upstream =
+    const tts = (withTimestamps) =>
+      fetchImpl(`${XAI_BASE_URL}/tts`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: input.text,
+          voice_id: input.voice,
+          language: input.language,
+          output_format: { codec: "mp3", sample_rate: 24000, bit_rate: 64000 },
+          ...(withTimestamps ? { with_timestamps: true } : {}),
+        }),
+        signal: controller.signal,
+      });
+    let upstream =
       mode === "stt"
         ? await fetchImpl(`${XAI_BASE_URL}/stt`, {
             method: "POST",
@@ -158,20 +176,14 @@ export async function handleVoice(req, res, options = {}) {
             body: sttForm(input),
             signal: controller.signal,
           })
-        : await fetchImpl(`${XAI_BASE_URL}/tts`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              text: input.text,
-              voice_id: input.voice,
-              language: input.language,
-              output_format: { codec: "mp3", sample_rate: 24000, bit_rate: 64000 },
-            }),
-            signal: controller.signal,
-          });
+        : await tts(input.timestamps);
+    /* Marcas de tempo recusadas pela xAI (campo desconhecido): só o áudio —
+       o cliente estima os tempos pelo texto. */
+    if (mode === "tts" && input.timestamps && (upstream.status === 400 || upstream.status === 422)) {
+      const detail = await upstream.text().catch(() => "");
+      console.warn(`[voice] xAI tts sem marcas de tempo (${upstream.status}): ${detail.slice(0, 200)}`);
+      upstream = await tts(false);
+    }
 
     if (!upstream.ok) {
       const detail = await upstream.text().catch(() => "");
@@ -193,6 +205,21 @@ export async function handleVoice(req, res, options = {}) {
         language: typeof data?.language === "string" ? data.language : null,
         duration: typeof data?.duration === "number" ? data.duration : null,
       });
+      return;
+    }
+    if (input.timestamps) {
+      /* Vídeo-letra: JSON { audio (base64), marks (ou null) }. */
+      const isJson = String(upstream.headers.get("content-type") ?? "").includes("json");
+      const data = isJson ? await upstream.json() : null;
+      const audio64 = data ? ttsAudioBase64(data) : Buffer.from(await upstream.arrayBuffer()).toString("base64");
+      if (!audio64) {
+        console.error(`[voice] xAI tts JSON sem áudio: ${Object.keys(data ?? {}).join(",")}`);
+        send(502, { ok: false, error: "Service vocal indisponible." });
+        return;
+      }
+      const marks = data ? timestampMarks(data) : null;
+      if (data && !marks) console.warn(`[voice] marcas de tempo em forma desconhecida: ${Object.keys(data).join(",")}`);
+      send(200, { ok: true, audio: audio64, marks });
       return;
     }
     const audio = Buffer.from(await upstream.arrayBuffer());

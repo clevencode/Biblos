@@ -22262,3 +22262,157 @@ button.ai-study-question:focus-visible {
     animation: none;
   }
 }
+
+/* ── Vídeo-letra (Statut WhatsApp): ecrã único ✕ · pré-visualização 9:16 · CTA ── */
+.lyrics-video {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 16px
+    max(16px, env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  color: var(--text);
+}
+.lyrics-video-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+}
+.lyrics-video-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.lyrics-video-close:hover {
+  background: var(--surface);
+}
+.lyrics-video-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+}
+.lyrics-video-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+/* O maior 9:16 que cabe no palco (largura ou altura, a que mandar). */
+.lyrics-video-frame {
+  position: relative;
+  width: min(100cqw, 100cqh * 9 / 16);
+  aspect-ratio: 9 / 16;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #f8f5ee;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 12px 32px rgb(0 0 0 / 0.14);
+}
+.lyrics-video-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lyrics-video-status {
+  position: absolute;
+  inset: auto 0 18%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  color: #141413;
+  font-size: 0.9375rem;
+}
+.lyrics-video-retry {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(20 20 19 / 0.25);
+  border-radius: 999px;
+  background: #fff;
+  color: #141413;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lyrics-video-play {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: #141413;
+  color: #f8f5ee;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+.lyrics-video-foot {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 480px);
+  margin: 0 auto;
+}
+.lyrics-video-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.lyrics-video-cta {
+  position: relative;
+  overflow: hidden;
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lyrics-video-cta > span {
+  position: relative;
+}
+.lyrics-video-cta:disabled:not(.is-working) {
+  opacity: 0.45;
+  cursor: default;
+}
+.lyrics-video-cta.is-working {
+  cursor: progress;
+}
+.lyrics-video-cta.is-working::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--progress, 0%);
+  background: color-mix(in srgb, var(--bg) 22%, transparent);
+  transition: width 0.2s linear;
+}
+.lyrics-video-close:focus-visible,
+.lyrics-video-play:focus-visible,
+.lyrics-video-retry:focus-visible,
+.lyrics-video-cta:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-video-cta.is-working::before {
+    transition: none;
+  }
+}

@@ -9,6 +9,8 @@ import {
   baseMime,
   parseSttInput,
   parseTtsInput,
+  timestampMarks,
+  ttsAudioBase64,
   sttText,
   DEFAULT_VOICE,
   voiceId,
@@ -72,7 +74,10 @@ await check("TTS: texto limpo, com teto; língua por omissão auto", () => {
     text: "Bonjour le monde",
     language: "auto",
     voice: "altair",
+    timestamps: false,
   });
+  assert.equal(parseTtsInput({ text: "x", timestamps: true }).timestamps, true);
+  assert.equal(parseTtsInput({ text: "x", timestamps: "yes" }).timestamps, false);
   assert.throws(() => parseTtsInput({ text: "   " }), VoiceInputError);
   assert.throws(() => parseTtsInput({ text: "a".repeat(VOICE_LIMITS.ttsTextMax + 1) }), VoiceInputError);
   assert.equal(sttText({ text: "  Qui est   Jean ? " }), "Qui est Jean ?");
@@ -109,6 +114,51 @@ await check("TTS: pede mp3 à voz por omissão e devolve audio/mpeg", async () =
   assert.equal(sent.body.voice_id, "altair");
   assert.equal(sent.body.language, "fr");
   assert.equal(sent.body.output_format.codec, "mp3");
+});
+
+await check("TTS com marcas de tempo (vídeo-letra): pede with_timestamps e devolve JSON normalizado", async () => {
+  let sent;
+  const r = await call({ mode: "tts", text: "Dieu est amour.", timestamps: true }, async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return new Response(
+      JSON.stringify({
+        audio: "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA",
+        alignment: {
+          characters: ["D", "i", "e", "u"],
+          character_start_times_seconds: [0, 0.1, 0.2, 0.3],
+          character_end_times_seconds: [0.1, 0.2, 0.3, 0.4],
+        },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  });
+  assert.equal(r.status, 200);
+  assert.equal(sent.with_timestamps, true);
+  const body = JSON.parse(r.payload);
+  assert.ok(body.audio.startsWith("SUQz"));
+  assert.deepEqual(body.marks[3], { text: "u", start: 0.3, end: 0.4 });
+});
+
+await check("TTS com marcas: xAI recusa o campo (400) → pede só o áudio; marcas null", async () => {
+  const bodies = [];
+  const r = await call({ mode: "tts", text: "Bonjour", timestamps: true }, async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return bodies.length === 1
+      ? new Response("unknown field with_timestamps", { status: 400 })
+      : new Response(new Uint8Array([7, 8, 9]), { status: 200, headers: { "content-type": "audio/mpeg" } });
+  });
+  assert.equal(r.status, 200);
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[1].with_timestamps, undefined);
+  assert.deepEqual(JSON.parse(r.payload), { ok: true, audio: "BwgJ", marks: null });
+});
+
+await check("marcas de tempo: listas de objetos (ms ou s), forma desconhecida → null", async () => {
+  assert.deepEqual(timestampMarks({ words: [{ word: "Dieu", start_ms: 0, end_ms: 400 }] }), [{ text: "Dieu", start: 0, end: 0.4 }]);
+  assert.deepEqual(timestampMarks({ timestamps: [{ text: "a", start: 1, end: 0.5 }] }), [{ text: "a", start: 1, end: 1 }]);
+  assert.equal(timestampMarks({ timestamps: [{ foo: 1 }] }), null);
+  assert.equal(timestampMarks({ other: 1 }), null);
+  assert.equal(ttsAudioBase64({ nothing: true }), null);
 });
 
 await check("erros: modo inválido, origem estranha, xAI ocupado ou em erro (sem detalhes)", async () => {

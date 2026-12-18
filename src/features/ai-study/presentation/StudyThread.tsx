@@ -661,6 +661,7 @@ const ExchangeItem = memo(
                     language={voice}
                     complete={item.status === "done"}
                     title={item.question}
+                    reference={item.ref}
                   />
                 ) : null}
                 {item.status === "done" ? (

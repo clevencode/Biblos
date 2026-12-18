@@ -23,22 +23,23 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Áudio gerado pela IA (mp3): « Télécharger » e « Partager ».
+ * Ficheiros gerados pela IA — áudio (mp3) e vídeo-letra (mp4 / webm):
+ * « Télécharger » e « Partager ».
  * - {@code save}: grava em Téléchargements/Biblos (Android 10+, MediaStore,
- *   sem permissões); antes do Android 10, na pasta de música da própria app
- *   (também sem permissões). Guarda sempre uma cópia em cache/audio para
- *   partilhar (no máximo {@link #CACHE_KEEP} ficheiros).
+ *   sem permissões); antes do Android 10, na pasta de música / filmes da
+ *   própria app (também sem permissões). Guarda sempre uma cópia em
+ *   cache/media para partilhar (no máximo {@link #CACHE_KEEP} ficheiros).
  * - {@code share}: folha de partilha do sistema com a cópia em cache
  *   (FileProvider, leitura temporária só para a app escolhida).
+ * O tipo vem da extensão do nome (só .mp3 / .mp4 / .webm).
  */
-@CapacitorPlugin(name = "AudioFile")
-public class AudioFilePlugin extends Plugin {
+@CapacitorPlugin(name = "MediaFile")
+public class MediaFilePlugin extends Plugin {
 
-  private static final String MIME = "audio/mpeg";
   private static final String FOLDER = "Biblos";
   private static final int CACHE_KEEP = 8;
-  /** ~ 40 min de voz a 64 kbps: acima disso não é uma resposta. */
-  private static final int MAX_BYTES = 25 * 1024 * 1024;
+  /** Vídeo de ~1 min a 3 Mbps ≈ 25 MB; teto com folga. */
+  private static final int MAX_BYTES = 60 * 1024 * 1024;
 
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -85,7 +86,7 @@ public class AudioFilePlugin extends Plugin {
         file
       );
       Intent send = new Intent(Intent.ACTION_SEND);
-      send.setType(MIME);
+      send.setType(mime(name));
       send.putExtra(Intent.EXTRA_STREAM, uri);
       send.putExtra(Intent.EXTRA_TITLE, title);
       send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -98,17 +99,26 @@ public class AudioFilePlugin extends Plugin {
     }
   }
 
-  /** Só o nome (sem pastas), caracteres seguros, terminado em .mp3. */
+  /** Só o nome (sem pastas), caracteres seguros, terminado em .mp3 / .mp4 / .webm. */
   static String safeName(String raw) {
     if (raw == null) return null;
     String name = raw.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", " ").trim();
     if (name.isEmpty() || name.startsWith(".")) return null;
     if (name.length() > 120) name = name.substring(0, 120).trim();
-    return name.toLowerCase().endsWith(".mp3") ? name : name + ".mp3";
+    String lower = name.toLowerCase();
+    if (lower.endsWith(".mp3") || lower.endsWith(".mp4") || lower.endsWith(".webm")) return name;
+    return name + ".mp3";
+  }
+
+  static String mime(String name) {
+    String lower = name.toLowerCase();
+    if (lower.endsWith(".mp4")) return "video/mp4";
+    if (lower.endsWith(".webm")) return "video/webm";
+    return "audio/mpeg";
   }
 
   private File cacheDir() {
-    File dir = new File(getContext().getCacheDir(), "audio");
+    File dir = new File(getContext().getCacheDir(), "media");
     if (!dir.isDirectory()) dir.mkdirs();
     return dir;
   }
@@ -135,7 +145,7 @@ public class AudioFilePlugin extends Plugin {
       ContentResolver resolver = getContext().getContentResolver();
       ContentValues values = new ContentValues();
       values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-      values.put(MediaStore.MediaColumns.MIME_TYPE, MIME);
+      values.put(MediaStore.MediaColumns.MIME_TYPE, mime(name));
       values.put(
         MediaStore.MediaColumns.RELATIVE_PATH,
         Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER
@@ -155,7 +165,11 @@ public class AudioFilePlugin extends Plugin {
       resolver.update(uri, values, null, null);
       return Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER;
     }
-    File dir = getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC);
+    File dir =
+      getContext()
+        .getExternalFilesDir(
+          mime(name).startsWith("video/") ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_MUSIC
+        );
     if (dir == null) return null;
     if (!dir.isDirectory()) dir.mkdirs();
     writeFile(new File(dir, name), bytes);

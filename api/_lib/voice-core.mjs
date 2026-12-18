@@ -103,7 +103,88 @@ export function parseTtsInput(body) {
   if (!text) throw new VoiceInputError("Texte manquant.");
   if (text.length > VOICE_LIMITS.ttsTextMax) throw new VoiceInputError("Texte trop long.");
   const fields = /** @type {Record<string, unknown>} */ (body);
-  return { text, language: language(fields.language), voice: voiceId(fields.voice) };
+  return {
+    text,
+    language: language(fields.language),
+    voice: voiceId(fields.voice),
+    /** Vídeo-letra: pede também as marcas de tempo (resposta em JSON). */
+    timestamps: fields.timestamps === true,
+  };
+}
+
+/** Teto de marcas de tempo devolvidas (texto ≤ 6000 car.). */
+const MARKS_MAX = 8000;
+
+const AUDIO_KEYS = ["audio", "audio_base64", "audio_data", "data"];
+const TIMING_KEYS = ["audio_timestamps", "timestamps", "alignment", "word_timestamps", "words"];
+const TEXT_KEYS = ["text", "word", "char", "character", "token"];
+
+function seconds(entry, names) {
+  for (const name of names) {
+    const value = entry[name];
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      return name.endsWith("_ms") ? value / 1000 : value;
+    }
+  }
+  return null;
+}
+
+/** Áudio (base64) da resposta JSON da voz com marcas de tempo; null se não vier. */
+export function ttsAudioBase64(data) {
+  if (!data || typeof data !== "object") return null;
+  for (const key of AUDIO_KEYS) {
+    const value = data[key];
+    if (typeof value === "string" && value.length > 16 && /^[A-Za-z0-9+/=\s]+$/.test(value.slice(0, 64))) {
+      return value.replace(/\s+/g, "");
+    }
+  }
+  return null;
+}
+
+/**
+ * Marcas de tempo da voz → `[{ text, start, end }]` (segundos), por carácter
+ * ou por palavra, pela ordem. Aceita as formas usuais (listas paralelas
+ * `characters` + `…start_times…` / `…end_times…`, ou lista de objetos com
+ * `text|word|char` + `start|start_time|start_ms` / `end…`); outra forma →
+ * null (o cliente estima os tempos pelo texto).
+ */
+export function timestampMarks(data) {
+  if (!data || typeof data !== "object") return null;
+  for (const key of TIMING_KEYS) {
+    const timing = data[key];
+    if (!timing || typeof timing !== "object") continue;
+    /* Listas paralelas. */
+    if (!Array.isArray(timing)) {
+      const chars = timing.characters ?? timing.chars ?? timing.words;
+      const starts =
+        timing.character_start_times_seconds ?? timing.start_times_seconds ?? timing.start_times ?? timing.starts;
+      const ends =
+        timing.character_end_times_seconds ?? timing.end_times_seconds ?? timing.end_times ?? timing.ends;
+      if (Array.isArray(chars) && Array.isArray(starts) && Array.isArray(ends)) {
+        const marks = [];
+        const count = Math.min(chars.length, starts.length, ends.length, MARKS_MAX);
+        for (let i = 0; i < count; i += 1) {
+          const [text, start, end] = [chars[i], Number(starts[i]), Number(ends[i])];
+          if (typeof text !== "string" || !Number.isFinite(start) || !Number.isFinite(end)) return null;
+          marks.push({ text, start: Math.max(0, start), end: Math.max(start, end) });
+        }
+        return marks.length ? marks : null;
+      }
+      continue;
+    }
+    /* Lista de objetos. */
+    const marks = [];
+    for (const entry of timing.slice(0, MARKS_MAX)) {
+      if (!entry || typeof entry !== "object") return null;
+      const textKey = TEXT_KEYS.find((name) => typeof entry[name] === "string");
+      const start = seconds(entry, ["start", "start_time", "start_s", "start_seconds", "start_ms", "start_time_ms"]);
+      const end = seconds(entry, ["end", "end_time", "end_s", "end_seconds", "end_ms", "end_time_ms"]);
+      if (!textKey || start == null || end == null) return null;
+      marks.push({ text: entry[textKey], start, end: Math.max(start, end) });
+    }
+    return marks.length ? marks : null;
+  }
+  return null;
 }
 
 /** Transcrição do STT → texto limpo (vazio = nada percebido). */

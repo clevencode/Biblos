@@ -113,21 +113,27 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
  * 1.ª —, erro do servidor) → tenta de novo até 3 vezes, com espera crescente
  * e o `Retry-After` do servidor; sem acesso / cancelado → falha logo.
  */
-export async function synthesize(
+export function synthesize(
   text: string,
   language: VoiceLanguage,
   voice: string | null,
   signal?: AbortSignal,
 ): Promise<Blob> {
+  return withRetry(async () => {
+    const response = await postVoice(
+      { mode: "tts", text, language, ...(voice ? { voice } : {}) },
+      signal,
+    );
+    const audio = await response.blob();
+    if (!audio.size) throw new VoiceError("failed");
+    return audio.type ? audio : new Blob([audio], { type: "audio/mpeg" });
+  }, signal);
+}
+
+async function withRetry<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const response = await postVoice(
-        { mode: "tts", text, language, ...(voice ? { voice } : {}) },
-        signal,
-      );
-      const audio = await response.blob();
-      if (!audio.size) throw new VoiceError("failed");
-      return audio.type ? audio : new Blob([audio], { type: "audio/mpeg" });
+      return await run();
     } catch (err) {
       const delay = TTS_RETRY_DELAYS_MS[attempt];
       if (delay == null || signal?.aborted || !isTransientVoiceError(err)) throw err;
@@ -135,5 +141,44 @@ export async function synthesize(
       await wait(Math.min(Math.max(delay, asked ?? 0), TTS_RETRY_AFTER_MAX_MS), signal);
     }
   }
+}
+
+/** Marca de tempo da voz (carácter ou palavra), em segundos. */
+export type VoiceMark = { text: string; start: number; end: number };
+
+/**
+ * Texto → mp3 + marcas de tempo (vídeo-letra). `marks` null: a voz não as
+ * deu — quem chama estima os tempos pelo texto. Mesmas novas tentativas.
+ */
+export function synthesizeTimed(
+  text: string,
+  language: VoiceLanguage,
+  voice: string | null,
+  signal?: AbortSignal,
+): Promise<{ audio: Blob; marks: VoiceMark[] | null }> {
+  return withRetry(async () => {
+    const response = await postVoice(
+      { mode: "tts", text, language, timestamps: true, ...(voice ? { voice } : {}) },
+      signal,
+    );
+    const { data } = await readApiJson<{ audio?: unknown; marks?: unknown }>(response);
+    const audio64 = typeof data?.audio === "string" ? data.audio : "";
+    if (!audio64) throw new VoiceError("failed");
+    const bytes = Uint8Array.from(atob(audio64), (c) => c.charCodeAt(0));
+    if (!bytes.length) throw new VoiceError("failed");
+    const marks = Array.isArray(data?.marks)
+      ? (data.marks as unknown[]).filter(
+          (mark): mark is VoiceMark =>
+            !!mark &&
+            typeof (mark as VoiceMark).text === "string" &&
+            Number.isFinite((mark as VoiceMark).start) &&
+            Number.isFinite((mark as VoiceMark).end),
+        )
+      : null;
+    return {
+      audio: new Blob([bytes], { type: "audio/mpeg" }),
+      marks: marks?.length ? marks : null,
+    };
+  }, signal);
 }
 

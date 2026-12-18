@@ -11,7 +11,7 @@ public class MainActivity extends BridgeActivity {
   public void onCreate(Bundle savedInstanceState) {
     registerPlugin(ApkInstallerPlugin.class);
     registerPlugin(SystemBarsColorPlugin.class);
-    registerPlugin(AudioFilePlugin.class);
+    registerPlugin(MediaFilePlugin.class);
     registerPlugin(AudioFocusPlugin.class);
     super.onCreate(savedInstanceState);
     // Ne pas clearCache à chaque démarrage : cela cassait les requêtes réseau

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Só cache interno: APK OTA (Biblos.apk) e áudio da IA (audio/). Sem external-path amplo. -->
+<!-- Só cache interno: APK OTA (Biblos.apk) e ficheiros da IA (media/: áudio e vídeo). Sem external-path amplo. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="apk_cache" path="." />
-    <!-- Áudio da IA para partilhar: cache/audio (AudioFilePlugin). -->
+    <!-- Áudio / vídeo da IA para partilhar: cache/media (MediaFilePlugin). -->
 </paths>
