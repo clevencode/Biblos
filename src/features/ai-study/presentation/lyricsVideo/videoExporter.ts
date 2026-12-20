@@ -18,10 +18,8 @@ import type { LyricLine } from "../../domain/lyricsLines";
 import { renderLyricsFrame, VIDEO_HEIGHT, VIDEO_WIDTH, type FrameContext } from "./renderLyricsFrame";
 
 export const VIDEO_FPS = 30;
-/* Texto sobre fundo liso: 1 Mbps fica nítido e mantém a resposta inteira
-   leve (5 min ≈ 37 MB). A voz original é mp3 a 64 kbps. */
-const VIDEO_BITRATE = 1_000_000;
-const AUDIO_BITRATE = 64_000;
+const VIDEO_BITRATE = 3_000_000;
+const AUDIO_BITRATE = 96_000;
 const AUDIO_RATE = 48_000;
 const KEYFRAME_EVERY = VIDEO_FPS * 2;
 const AVC_CODECS = ["avc1.640028", "avc1.4d0028", "avc1.420028"];

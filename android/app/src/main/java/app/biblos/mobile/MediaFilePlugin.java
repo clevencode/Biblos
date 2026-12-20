@@ -38,8 +38,8 @@ public class MediaFilePlugin extends Plugin {
 
   private static final String FOLDER = "Biblos";
   private static final int CACHE_KEEP = 8;
-  /** Vídeo da resposta inteira (~5 min ≈ 37 MB); teto com folga para as longas. */
-  private static final int MAX_BYTES = 120 * 1024 * 1024;
+  /** Vídeo de ~1 min a 3 Mbps ≈ 25 MB; teto com folga. */
+  private static final int MAX_BYTES = 60 * 1024 * 1024;
 
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
 

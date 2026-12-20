@@ -1,42 +1,49 @@
 /**
  * Vídeo-letra (Statut WhatsApp): texto narrado → linhas curtas com tempo.
  *
- * - `videoChunks`: a resposta inteira em partes da voz (o vídeo dura o áudio
- *   todo); `shiftLines` põe as linhas de cada parte no tempo do vídeo.
+ * - `videoExcerpt`: o trecho do vídeo — parágrafos inteiros do início da
+ *   resposta até ~1 min de voz (o Statut corta vídeos longos); um 1.º
+ *   parágrafo maior que isso é cortado na última frase que cabe.
  * - `parseTimestampsToLines`: marcas de tempo da voz (por carácter ou por
  *   palavra) → palavras → linhas (quebra em « . : ; ! ? »; frase longa em
  *   linhas equilibradas de ≤ 35 caracteres, boa leitura no telemóvel). Sem marcas, os tempos são estimados pelo
  *   tamanho das palavras (+ pausa nas pontuações) ao longo da duração.
  */
-import { nextSpeechChunk, speechParagraphs } from "./voiceText";
+import { speechParagraphs } from "./voiceText";
 
 export type LyricLine = { text: string; start: number; end: number };
 export type TimedMark = { text: string; start: number; end: number };
 
+/** Caracteres de voz que cabem no vídeo (~14 car./s → ≈ 50 s). */
+export const VIDEO_TEXT_MAX = 700;
 /** Comprimento alvo de uma linha no ecrã do telemóvel. */
 export const LINE_MAX_CHARS = 35;
 
 const LINE_BREAK = /[.:;!?…»"]$/u;
 
-/**
- * Resposta inteira → textos das partes da voz (parágrafos inteiros, até
- * `CHUNK_MAX` cada, como na leitura), pela ordem.
- */
-export function videoChunks(answer: string): string[] {
-  const paragraphs = speechParagraphs(answer, true);
-  const chunks: string[] = [];
-  for (let cursor = 0; ; ) {
-    const taken = nextSpeechChunk(paragraphs, cursor, false);
-    if (!taken) break;
-    chunks.push(taken.chunk.text);
-    cursor = taken.next;
+/** Trecho do vídeo: início da resposta (parágrafos inteiros) até ~1 min. */
+export function videoExcerpt(answer: string, max = VIDEO_TEXT_MAX): string {
+  const parts = speechParagraphs(answer, true).map((part) => part.text);
+  let out = "";
+  for (const part of parts) {
+    const next = out ? `${out} ${part}` : part;
+    if (next.length <= max) {
+      out = next;
+      continue;
+    }
+    if (!out) out = cutAtSentence(part, max);
+    break;
   }
-  return chunks;
+  return out;
 }
 
-/** Linhas de uma parte → tempo do vídeo inteiro (parte começa em `offset`). */
-export function shiftLines(lines: readonly LyricLine[], offset: number): LyricLine[] {
-  return lines.map((line) => ({ ...line, start: line.start + offset, end: line.end + offset }));
+/** Corta na última frase que cabe em `max` (senão na última palavra). */
+function cutAtSentence(text: string, max: number): string {
+  const head = text.slice(0, max);
+  const sentence = head.match(/^[\s\S]*[.!?…](?=\s|$)/u)?.[0];
+  if (sentence && sentence.length >= max * 0.4) return sentence.trim();
+  const word = head.replace(/\s+\S*$/u, "");
+  return `${(word || head).trim()}…`;
 }
 
 type Word = { text: string; start: number; end: number };

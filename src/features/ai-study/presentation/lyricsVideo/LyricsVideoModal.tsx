@@ -7,9 +7,8 @@
  *   abre a partilha do sistema; sem partilha de ficheiros → transferência.
  *   Se o browser exigir um toque recente, o vídeo fica pronto e o mesmo
  *   botão partilha logo.
- * O vídeo cobre a resposta inteira (dura o áudio todo): narrada de novo pela
- * voz escolhida, parte a parte (progresso « 2/5 »), com marcas de tempo
- * quando a voz as dá; as partes juntam-se num só mp3.
+ * O trecho é o início da resposta (≈ 1 min, `videoExcerpt`), narrado de
+ * novo pela voz escolhida, com marcas de tempo quando a voz as dá.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -20,13 +19,8 @@ import { synthesizeTimed, VoiceError } from "../../data/voiceService";
 import { readVoicePrefs } from "../../data/voiceSettings";
 import { selectedVoice } from "../../domain/voicePrefs";
 import { voiceErrorKey, type VoiceLanguage } from "../../domain/voiceText";
-import { joinMp3, mediaFileName } from "../../domain/audioJoin";
-import {
-  parseTimestampsToLines,
-  shiftLines,
-  videoChunks,
-  type LyricLine,
-} from "../../domain/lyricsLines";
+import { mediaFileName } from "../../domain/audioJoin";
+import { parseTimestampsToLines, videoExcerpt, type LyricLine } from "../../domain/lyricsLines";
 import {
   canShareMedia,
   downloadInBrowser,
@@ -46,7 +40,7 @@ import {
 } from "./videoExporter";
 
 type Props = {
-  /** Resposta inteira (o vídeo cobre-a toda). */
+  /** Resposta inteira (o vídeo usa o início). */
   text: string;
   language: VoiceLanguage;
   /** Pergunta (nome do ficheiro). */
@@ -57,7 +51,7 @@ type Props = {
 };
 
 type Voice =
-  | { phase: "preparing"; done: number; total: number }
+  | { phase: "preparing" }
   | { phase: "ready"; url: string; blob: Blob; lines: LyricLine[]; duration: number }
   | { phase: "error"; message: string };
 
@@ -74,8 +68,8 @@ const PREVIEW_H = 1280;
 
 export function LyricsVideoModal({ text, language, title, reference, onClose }: Props) {
   const { t } = useUiLocale();
-  const chunks = useMemo(() => videoChunks(text), [text]);
-  const [voice, setVoice] = useState<Voice>({ phase: "preparing", done: 0, total: 1 });
+  const excerpt = useMemo(() => videoExcerpt(text), [text]);
+  const [voice, setVoice] = useState<Voice>({ phase: "preparing" });
   const [mode, setMode] = useState<VideoExportMode | null | undefined>(undefined);
   const [making, setMaking] = useState<Making>({ phase: "idle" });
   const [playing, setPlaying] = useState(false);
@@ -88,34 +82,27 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
   /* Escape / voltar (Android, navegador) fecham só este ecrã (camada de cima). */
   useBackLayer(true, onClose);
 
-  /* Voz da resposta inteira, parte a parte (marcas de tempo deslocadas pela
-     duração das partes anteriores) + fontes; depois um só mp3. */
+  /* Voz do trecho + marcas de tempo; fontes; caminho de exportação. */
   useEffect(() => {
     const controller = new AbortController();
     let url = "";
-    setVoice({ phase: "preparing", done: 0, total: chunks.length || 1 });
+    setVoice({ phase: "preparing" });
     void (async () => {
       try {
-        if (!chunks.length) throw new VoiceError("empty");
-        const fonts = loadLyricsFonts();
-        const voiceId = selectedVoice(readVoicePrefs());
-        const parts: Uint8Array[] = [];
-        const lines: LyricLine[] = [];
-        let offset = 0;
-        for (const chunk of chunks) {
-          const { audio, marks } = await synthesizeTimed(chunk, language, voiceId, controller.signal);
-          const duration = (await decodeVoice(audio)).duration;
-          if (controller.signal.aborted) return;
-          lines.push(...shiftLines(parseTimestampsToLines(chunk, marks, duration), offset));
-          parts.push(new Uint8Array(await audio.arrayBuffer()));
-          offset += duration;
-          setVoice({ phase: "preparing", done: parts.length, total: chunks.length });
-        }
-        await fonts;
-        const blob = new Blob([joinMp3(parts) as BlobPart], { type: "audio/mpeg" });
+        const [{ audio, marks }] = await Promise.all([
+          synthesizeTimed(excerpt, language, selectedVoice(readVoicePrefs()), controller.signal),
+          loadLyricsFonts(),
+        ]);
+        const decoded = await decodeVoice(audio);
         if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        setVoice({ phase: "ready", url, blob, duration: offset, lines });
+        url = URL.createObjectURL(audio);
+        setVoice({
+          phase: "ready",
+          url,
+          blob: audio,
+          duration: decoded.duration,
+          lines: parseTimestampsToLines(excerpt, marks, decoded.duration),
+        });
       } catch (err) {
         if (controller.signal.aborted) return;
         setVoice({
@@ -128,7 +115,7 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [chunks, language, attempt, t]);
+  }, [excerpt, language, attempt, t]);
 
   useEffect(() => {
     let alive = true;
@@ -242,7 +229,7 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
     })
       .then(async (file) => {
         if (controller.signal.aborted) return;
-        const saved = await saveMediaFile(`video|${title}|${text.length}`, file, name, {
+        const saved = await saveMediaFile(`video|${title}|${excerpt.length}`, file, name, {
           download: false,
         });
         await share(saved);
@@ -264,7 +251,9 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
         ? t("video.unsupported")
         : making.phase === "error" || making.phase === "done"
           ? making.message
-          : null;
+          : excerpt.length < text.trim().length - 40
+            ? t("video.excerpt")
+            : null;
 
   return createPortal(
     <div className="lyrics-video" role="dialog" aria-modal="true" aria-labelledby="lyrics-video-title">
@@ -296,9 +285,7 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
           {voice.phase === "preparing" ? (
             <p className="lyrics-video-status" role="status">
               <span className="ai-study-dictation-spinner" aria-hidden="true" />
-              {voice.total > 1
-                ? t("video.preparingParts", { done: String(voice.done), total: String(voice.total) })
-                : t("video.preparing")}
+              {t("video.preparing")}
             </p>
           ) : voice.phase === "error" ? (
             <div className="lyrics-video-status" role="alert">
