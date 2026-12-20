@@ -58,7 +58,6 @@ import {
 import { splitCitations } from "../domain/citations";
 import {
   answerFromText,
-  headingIcon,
   scriptureQuote,
   sectionHeading,
 } from "../domain/answerText";
@@ -610,14 +609,8 @@ const ExchangeItem = memo(
               }
               const heading = sectionHeading(paragraph);
               if (heading) {
-                const icon = headingIcon(paragraph);
                 return (
                   <p key={i} className="ai-study-heading" data-speech={i} {...seekable}>
-                    {icon ? (
-                      <span className="ai-study-heading-icon" aria-hidden="true">
-                        {icon}
-                      </span>
-                    ) : null}
                     {withCitations(heading)}
                   </p>
                 );

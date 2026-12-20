@@ -16524,27 +16524,6 @@ html[data-keyboard="open"] #panel-ai.account-shell-panel {
   margin-top: 0;
 }
 
-/* Ícone da etapa (« 📖 Lire le texte », « 💡 Interpréter »…): à frente do título,
-   num círculo discreto, alinhado com a 1.ª linha. */
-.ai-study-answer .ai-study-heading:has(.ai-study-heading-icon) {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.ai-study-heading-icon {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 1.75em;
-  height: 1.75em;
-  margin-top: -0.2em;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  font-size: 0.82em;
-  line-height: 1;
-}
-
 /* Grau de certeza da interpretação: etiqueta pequena na linha do texto
    (com a pontuação que a segue, sem quebra entre as duas). */
 .ai-certainty-wrap {

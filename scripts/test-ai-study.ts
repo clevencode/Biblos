@@ -192,21 +192,18 @@ check(
 
 /* ——— Resposta em texto simples: formato da UI e chips pelas citações ——— */
 {
-  const { normalizeAnswerText, answerFromText, sectionHeading, headingIcon } = await import("../src/features/ai-study/domain/answerText");
+  const { normalizeAnswerText, answerFromText, sectionHeading } = await import("../src/features/ai-study/domain/answerText");
   check(
-    "intertítulo: « ## » (com ou sem emoji) e emoji antigo → título sem emoji; o emoji é o ícone",
+    "intertítulo: « ## » (com ou sem emoji, também guardado) e emoji antigo → título sem emoji",
     sectionHeading("## Grammaire et structure") === "Grammaire et structure" &&
       sectionHeading("## 📖 Texte") === "Texte" &&
       sectionHeading("🧩 Grammaire et structure") === "Grammaire et structure" &&
-      sectionHeading("Un paragraphe normal.") === null &&
-      headingIcon("## 🏛️ Contexte") === "🏛️" &&
-      headingIcon("## Contexte") === null &&
-      headingIcon("Un paragraphe normal.") === null,
+      sectionHeading("Un paragraphe normal.") === null,
   );
   check(
-    "parágrafos, listas « • », perguntas « 1. » e intertítulos « ## 📖 Texte » (emoji da secção fica)",
-    normalizeAnswerText("Intro\nqui continue.\n## 📖 Texte\n- un point\n* autre\n📚 Sources\n1. Qui parle ?\n2. À qui ?\n\n**Gras** fin").split("\n\n").join("|") ===
-      "Intro qui continue.|## 📖 Texte|• un point|• autre|## 📚 Sources|1. Qui parle ?|2. À qui ?|Gras fin",
+    "parágrafos, listas « • », perguntas « 1. » e intertítulos « ## » — sem nenhum emoji (títulos e texto)",
+    normalizeAnswerText("Intro 🙏\nqui continue.\n## 📖 Texte\n- un point ✨\n* autre\n📚 Sources\n1. Qui parle ? 👨‍👩‍👧 👍🏽\n2. À qui ?\n\n**Gras** fin ❤️\n\nAmen 🙏. Fin 🙏 ici").split("\n\n").join("|") ===
+      "Intro qui continue.|## Texte|• un point|• autre|## Sources|1. Qui parle ?|2. À qui ?|Gras fin|Amen. Fin ici",
   );
   const cert = await import("../src/features/ai-study/domain/certainty");
   const parts = cert.splitCertainty("Le berger, c’est Dieu [Clair dans le texte]. Le cadre [débattu], la date [Non  défini par le texte] ; [Pa defini nan tèks la] ou [Peut-être].");

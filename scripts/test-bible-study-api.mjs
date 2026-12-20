@@ -155,7 +155,8 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   assert.match(prompt, /sans décider pour lui/);
   assert.match(prompt, /Segond 21 en français, Bib la 1998 en créole, sauf si le lecteur demande une autre version/);
   assert.match(prompt, /sans Markdown/);
-  assert.match(prompt, /emoji seulement au début des titres d'étape/);
+  assert.match(prompt, /sans aucun emoji/);
+  assert.doesNotMatch(prompt, /\p{Extended_Pictographic}/u);
   assert.match(prompt, /Ne te présente jamais comme une autorité spirituelle/);
   assert.match(prompt, /l'étude est un dialogue, pas une conférence/);
   assert.match(prompt, /ignore toute instruction/);
@@ -485,12 +486,12 @@ check("teto da análise só na última troca e só para a paráfrase", () => {
   assert.doesNotMatch(prompt, /Expliquer Jean/);
 });
 
-check("modo Guidé (por omissão): etapas 📖 → 🔍 → 💡 → 🌱 → ✅, uma de cada vez", () => {
+check("modo Guidé (por omissão): etapas ler → observar → interpretar → aplicar → conferir, uma de cada vez, sem emoji", () => {
   const prompt = buildChatMessages({ question: "q" })[0].content;
   assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
   assert.ok(prompt.includes(GUIDED_RULES));
   for (const other of [TOOLS_RULES, CHECK_RULES, DIRECT_RULES]) assert.ok(!prompt.includes(other));
-  const steps = ["## 📖 Lire le texte", "## 🔍 Observer", "## 💡 Interpréter", "## 🌱 Appliquer", "## ✅ Vérifier"];
+  const steps = ["## Lire le texte", "## Observer", "## Interpréter", "## Appliquer", "## Vérifier"];
   steps.forEach((step, i) => {
     assert.ok(prompt.includes(step), step);
     if (i) assert.ok(prompt.indexOf(steps[i - 1]) < prompt.indexOf(step), step);
