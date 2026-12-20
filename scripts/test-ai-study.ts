@@ -192,18 +192,36 @@ check(
 
 /* ——— Resposta em texto simples: formato da UI e chips pelas citações ——— */
 {
-  const { normalizeAnswerText, answerFromText, sectionHeading } = await import("../src/features/ai-study/domain/answerText");
+  const { normalizeAnswerText, answerFromText, sectionHeading, headingIcon } = await import("../src/features/ai-study/domain/answerText");
   check(
-    "intertítulo: « ## » e emoji antigo mostram só o texto",
+    "intertítulo: « ## » (com ou sem emoji) e emoji antigo → título sem emoji; o emoji é o ícone",
     sectionHeading("## Grammaire et structure") === "Grammaire et structure" &&
+      sectionHeading("## 📖 Texte") === "Texte" &&
       sectionHeading("🧩 Grammaire et structure") === "Grammaire et structure" &&
-      sectionHeading("Un paragraphe normal.") === null,
+      sectionHeading("Un paragraphe normal.") === null &&
+      headingIcon("## 🏛️ Contexte") === "🏛️" &&
+      headingIcon("## Contexte") === null &&
+      headingIcon("Un paragraphe normal.") === null,
   );
   check(
-    "parágrafos, listas « • » e intertítulos « ## » (emoji antigo sai)",
-    normalizeAnswerText("Intro\nqui continue.\n## Texte\n- un point\n* autre\n📖 Synthèse\n\n**Gras** fin").split("\n\n").join("|") ===
-      "Intro qui continue.|## Texte|• un point|• autre|## Synthèse|Gras fin",
+    "parágrafos, listas « • », perguntas « 1. » e intertítulos « ## 📖 Texte » (emoji da secção fica)",
+    normalizeAnswerText("Intro\nqui continue.\n## 📖 Texte\n- un point\n* autre\n📚 Sources\n1. Qui parle ?\n2. À qui ?\n\n**Gras** fin").split("\n\n").join("|") ===
+      "Intro qui continue.|## 📖 Texte|• un point|• autre|## 📚 Sources|1. Qui parle ?|2. À qui ?|Gras fin",
   );
+  const cert = await import("../src/features/ai-study/domain/certainty");
+  const parts = cert.splitCertainty("Le berger, c’est Dieu [Clair dans le texte]. Le cadre [débattu], la date [Non  défini par le texte] ; [Pa defini nan tèks la] ou [Peut-être].");
+  const levels = parts.filter((p) => p.kind === "certainty");
+  check(
+    "certeza: [Clair dans le texte] / [Débattu] / [Non défini par le texte] (maiúsculas, espaços, outras línguas); desconhecida fica texto; pontuação colada",
+    levels.map((p) => (p as { level: string }).level).join() === "clear,debated,undefined,undefined" &&
+      parts.map((p) => p.text + (p.kind === "certainty" ? p.trail : "")).join("") === "Le berger, c’est Dieu [Clair dans le texte]. Le cadre [débattu], la date [Non  défini par le texte] ; [Pa defini nan tèks la] ou [Peut-être]." &&
+      levels[0]!.text === "[Clair dans le texte]" && (levels[0] as { trail: string }).trail === "." &&
+      cert.splitCertainty("sans étiquette").length === 1,
+    JSON.stringify(levels),
+  );
+  const vt0 = await import("../src/features/ai-study/domain/voiceText");
+  const spoken = vt0.speechParagraphs("## 💡 Interpréter\n\nDavid est l’auteur [Débattu].\n\n1. Qui parle ?", true).map((p) => p.text);
+  check("voz: título sem emoji, etiqueta lida como palavras, « 1. » sai", spoken.join("|") === "Interpréter.|David est l’auteur débattu.|Qui parle ?", spoken.join("|"));
   check("# curto vira intertítulo, # longo fica texto", normalizeAnswerText("## Titre\nTexte") === "## Titre\n\nTexte" && normalizeAnswerText(`# ${"mot ".repeat(20).trim()}`) === "mot ".repeat(20).trim());
   check("texto parcial (streaming) também formata", normalizeAnswerText("Début du para") === "Début du para");
   const answer = answerFromText("Voir Jean 3.16 et Romains 8.28, puis Jean 3.16 encore.");
@@ -807,16 +825,16 @@ check(
       jump.endHidden(jump.visibleBottom(620, 574), 600) && !jump.endHidden(jump.visibleBottom(620), 600),
   );
 
-  /* Estilo das respostas: « Étude », « Naturel » ou « Sermon », iguais ao servidor. */
+  /* Modo das respostas: os 4 do « Guide d'étude Sola Scriptura », iguais ao servidor. */
   const modeStore = await import("../src/features/ai-study/data/aiChatMode");
   const studyCore = await import("../api/_lib/bible-study-core.mjs");
   check(
-    "estilo: Étude por omissão; study | natural | sermon iguais ao servidor; « conversation » guardado → natural",
-    modeStore.parseAiChatMode(null) === "study" &&
-      modeStore.parseAiChatMode("sermon") === "sermon" &&
-      modeStore.parseAiChatMode("natural") === "natural" &&
-      modeStore.parseAiChatMode("conversation") === "natural" &&
-      modeStore.parseAiChatMode("chat") === "study" &&
+    "modo: Guidé por omissão; 4 modos iguais ao servidor; antigos guardados e desconhecidos → guided (como no servidor)",
+    modeStore.parseAiChatMode(null) === "guided" &&
+      modeStore.parseAiChatMode("check") === "check" &&
+      ["study", "sermon", "natural", "conversation", "chat", "toString"].every(
+        (old) => modeStore.parseAiChatMode(old) === "guided" && studyCore.parseChatMode(old) === "guided",
+      ) &&
       modeStore.AI_CHAT_MODES.join(",") === studyCore.CHAT_MODES.join(","),
   );
 

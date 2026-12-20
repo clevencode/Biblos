@@ -1,7 +1,8 @@
 /**
  * Texto da resposta da IA (texto simples, chega em streaming) → formato da
- * UI: parágrafos separados por linha vazia, cada item « • » na sua linha,
- * intertítulos « ## Texte » (sem emoji) como parágrafo próprio, citações das
+ * UI: parágrafos separados por linha vazia, cada item « • » e cada pergunta
+ * numerada « 1. » na sua linha, intertítulos « ## 📖 Texte » (o emoji fica:
+ * a UI desenha-o como ícone da secção) como parágrafo próprio, citações das
  * Escrituras « > » (uma por parágrafo, as linhas seguidas juntas). Funciona com
  * texto parcial (cada frame do streaming) e com o final. As referências
  * citadas no texto viram os chips da resposta. As marcas de memória
@@ -29,19 +30,30 @@ function cleanLine(value: string): string {
 const SCRIPTURE_PREFIX = "> ";
 /** Prefixo de um intertítulo no texto normalizado. */
 const HEADING_PREFIX = "## ";
+/** Emoji à frente de um título (« 📖 », « 🏛️ »…). */
+const HEADING_EMOJI = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;
 /** Intertítulo das respostas antigas: emoji + texto curto (« 📖 Texte »). */
 const LEGACY_EMOJI_HEADING = /^\p{Extended_Pictographic}\uFE0F?\s*(\S[^\n]{0,46})$/u;
 
 /**
- * Parágrafo que é um intertítulo: « ## Texte », ou (respostas antigas) com
- * emoji à frente. Devolve o título sem marca nem emoji, ou null.
+ * Parágrafo que é um intertítulo: « ## 📖 Texte » / « ## Texte », ou
+ * (respostas antigas) só com emoji à frente. Devolve o título sem marca nem
+ * emoji (o emoji: `headingIcon`), ou null.
  */
 export function sectionHeading(paragraph: string): string | null {
   if (paragraph.startsWith(HEADING_PREFIX)) {
-    return paragraph.slice(HEADING_PREFIX.length).trim() || null;
+    return paragraph.slice(HEADING_PREFIX.length).replace(HEADING_EMOJI, "").trim() || null;
   }
   return LEGACY_EMOJI_HEADING.exec(paragraph)?.[1]?.trim() ?? null;
 }
+
+/** Emoji de um intertítulo (« ## 📖 Texte » → « 📖 »), ou null. */
+export function headingIcon(paragraph: string): string | null {
+  if (!sectionHeading(paragraph)) return null;
+  const body = paragraph.startsWith(HEADING_PREFIX) ? paragraph.slice(HEADING_PREFIX.length) : paragraph;
+  return HEADING_EMOJI.exec(body)?.[1] ?? null;
+}
+
 
 /** Linhas « > » seguidas (citação em várias linhas) → uma só linha. */
 function joinQuoteLines(text: string): string {
@@ -75,20 +87,21 @@ export function normalizeAnswerText(raw: string): string {
       .replace(/\*\*([^*\n]+)\*\*/g, "$1")
       /* Linhas « # » longas não são intertítulos: ficam texto. */
       .replace(/^[ \t]*#{1,6}[ \t]+(?=[^\n]{61,}$)/gm, "")
-      /* Intertítulo « ## Texte » (curto, sozinho na linha) → parágrafo
-         próprio; emoji à frente (pedido antigo) sai. */
+      /* Intertítulo « ## 📖 Texte » (curto, sozinho na linha) → parágrafo
+         próprio; o emoji da secção fica (um espaço depois dele). */
       .replace(
-        /^[ \t]*#{1,6}[ \t]+(?:\p{Extended_Pictographic}\uFE0F?\s*)?([^\n]{1,60}?)[ \t]*$/gmu,
-        `\n\n${HEADING_PREFIX}$1\n\n`,
+        /^[ \t]*#{1,6}[ \t]+(?:(\p{Extended_Pictographic}\uFE0F?)\s*)?([^\n]{1,60}?)[ \t]*$/gmu,
+        (_line, icon: string | undefined, title: string) =>
+          `\n\n${HEADING_PREFIX}${icon ? `${icon} ` : ""}${title}\n\n`,
       )
-      /* Intertítulo com emoji (respostas no formato antigo) → sem emoji. */
+      /* Título só com emoji (sem « ## ») → intertítulo com o emoji. */
       .replace(
-        /^[ \t]*\p{Extended_Pictographic}\uFE0F?[ \t]*([^\n]{1,48}?)[ \t]*$/gmu,
-        `\n\n${HEADING_PREFIX}$1\n\n`,
+        /^[ \t]*(\p{Extended_Pictographic}\uFE0F?)[ \t]*([^\n]{1,48}?)[ \t]*$/gmu,
+        `\n\n${HEADING_PREFIX}$1 $2\n\n`,
       )
-      /* Parágrafos; cada item « • » / « - » / « * » e cada citação « > »
-         fica na sua linha. */
-      .split(/\n{2,}|\n(?=\s*[•*-]\s)|\n(?=\s*>)|(?<=^\s*>[^\n]*)\n/m)
+      /* Parágrafos; cada item « • » / « - » / « * », cada pergunta « 1. » e
+         cada citação « > » fica na sua linha. */
+      .split(/\n{2,}|\n(?=\s*[•*-]\s)|\n(?=\s*\d{1,2}[.)]\s)|\n(?=\s*>)|(?<=^\s*>[^\n]*)\n/m)
       .map((paragraph) =>
         cleanLine(paragraph)
           .replace(/^[-*]\s/, "• ")

@@ -19,7 +19,7 @@
  *   transcrito entra no campo e, se ficar 10 s sem mudanças, é enviado
  *   sozinho — faixa « Envoi dans 8 s » com barra a esvaziar e ✕ que anula o
  *   texto ditado (o campo volta ao que tinha). Escrever recomeça a contagem;
- * - `modeSwitch` (ecrã IA): seletor « Étude / Naturel / Sermon » por cima, à
+ * - `modeSwitch` (ecrã IA): seletor de estilo (6 estilos, lista) por cima, à
  *   direita — escondido enquanto há uma faixa (edição, citação, ditado).
  */
 import {

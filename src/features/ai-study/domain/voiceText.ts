@@ -5,6 +5,7 @@
  */
 import type { UiLocale } from "../../../i18n/uiLocale";
 import { scriptureQuote, sectionHeading } from "./answerText";
+import { speakCertainty } from "./certainty";
 import { MAX_QUESTION_CHARS } from "./selectionAsk";
 
 /** Teto do texto de um pedido à voz (= servidor `VOICE_LIMITS.ttsTextMax`). */
@@ -82,7 +83,8 @@ export const CHUNK_MAX = 1200;
 
 /**
  * Resposta → parágrafos para ler: títulos de secção viram frases, citações
- * das Escrituras ficam com as aspas, sem emojis nem marcas (> * _ •).
+ * das Escrituras ficam com as aspas, sem emojis nem marcas (> * _ •);
+ * etiquetas de certeza lidas só como palavra (« [Débattu] » → « débattu »).
  * Os índices são os do ecrã (`answer.split(/\n{2,}/)`). Com a resposta
  * ainda a ser escrita (`final` falso), o último parágrafo fica de fora — pode
  * estar a meio.
@@ -104,7 +106,7 @@ export function speechParagraphs(
             ? heading
             : `${heading}.`
           : paragraph;
-      const text = raw
+      const text = speakCertainty(raw)
         .replace(/\p{Extended_Pictographic}️?/gu, "")
         .replace(/^[ \t]*(?:>|[-*•]|\d+[.)])[ \t]+/gm, "")
         .replace(/[*_`#]+/g, "")

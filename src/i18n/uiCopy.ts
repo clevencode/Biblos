@@ -498,12 +498,20 @@ export type UiCopyKey =
   | "voice.error.unsupported"
   | "voice.error.failed"
   | "aiChat.mode.label"
-  | "aiChat.mode.study"
-  | "aiChat.mode.natural"
-  | "aiChat.mode.sermon"
-  | "aiChat.mode.studyHint"
-  | "aiChat.mode.naturalHint"
-  | "aiChat.mode.sermonHint"
+  | "aiChat.mode.guided"
+  | "aiChat.mode.tools"
+  | "aiChat.mode.check"
+  | "aiChat.mode.direct"
+  | "aiChat.mode.guidedHint"
+  | "aiChat.mode.toolsHint"
+  | "aiChat.mode.checkHint"
+  | "aiChat.mode.directHint"
+  | "study.ai.certainty.clear"
+  | "study.ai.certainty.debated"
+  | "study.ai.certainty.undefined"
+  | "study.ai.certainty.clearHint"
+  | "study.ai.certainty.debatedHint"
+  | "study.ai.certainty.undefinedHint"
   | "voice.autoSend"
   | "voice.autoSendSr"
   | "voice.discardDictated"
@@ -1158,13 +1166,21 @@ const FR: Dict = {
   "voice.error.denied": "Micro refusé : autorisez-le dans les réglages.",
   "voice.error.unsupported": "Dictée indisponible sur cet appareil.",
   "voice.error.failed": "Voix indisponible pour le moment.",
-  "aiChat.mode.label": "Style de réponse",
-  "aiChat.mode.study": "Étude",
-  "aiChat.mode.natural": "Naturel",
-  "aiChat.mode.sermon": "Sermon",
-  "aiChat.mode.studyHint": "Étude approfondie : observation, contexte, analyse, théologie, application",
-  "aiChat.mode.naturalHint": "Méditation complète et naturelle, comme un moment de dévotion",
-  "aiChat.mode.sermonHint": "Prédication vivante et passionnée, fidèle au texte",
+  "aiChat.mode.label": "Mode d’étude",
+  "aiChat.mode.guided": "Guidé",
+  "aiChat.mode.tools": "Outils",
+  "aiChat.mode.check": "Vérifier ma conclusion",
+  "aiChat.mode.direct": "Réponse directe",
+  "aiChat.mode.guidedHint": "Étape par étape : lire, observer, interpréter, appliquer",
+  "aiChat.mode.toolsHint": "Les données seules : mots originaux, références, traductions",
+  "aiChat.mode.checkHint": "Votre interprétation examinée à la lumière du texte",
+  "aiChat.mode.directHint": "Réponse brève, avec les versets qui la soutiennent",
+  "study.ai.certainty.clear": "Clair dans le texte",
+  "study.ai.certainty.debated": "Débattu",
+  "study.ai.certainty.undefined": "Non défini par le texte",
+  "study.ai.certainty.clearHint": "Le texte le dit clairement",
+  "study.ai.certainty.debatedHint": "Des chrétiens sérieux lisent ce texte autrement",
+  "study.ai.certainty.undefinedHint": "Le texte ne tranche pas cette question",
   "voice.autoSend": "Envoi automatique dans {s} s",
   "voice.autoSendSr": "Texte dicté : envoi automatique dans 10 secondes sans modification.",
   "voice.discardDictated": "Annuler le texte dicté",
@@ -1820,13 +1836,21 @@ const HT: Dict = {
   "voice.error.denied": "Mikwo a refize : otorize l nan paramèt yo.",
   "voice.error.unsupported": "Dikte pa disponib sou aparèy sa a.",
   "voice.error.failed": "Vwa a pa disponib kounye a.",
-  "aiChat.mode.label": "Estil repons",
-  "aiChat.mode.study": "Etid",
-  "aiChat.mode.natural": "Natirèl",
-  "aiChat.mode.sermon": "Prèch",
-  "aiChat.mode.studyHint": "Etid an pwofondè : obsèvasyon, kontèks, analiz, teyoloji, aplikasyon",
-  "aiChat.mode.naturalHint": "Meditasyon konplè e natirèl, tankou yon moman devosyon",
-  "aiChat.mode.sermonHint": "Prèch vivan ak pasyon, fidèl ak tèks la",
+  "aiChat.mode.label": "Mòd etid",
+  "aiChat.mode.guided": "Gide",
+  "aiChat.mode.tools": "Zouti",
+  "aiChat.mode.check": "Verifye konklizyon m",
+  "aiChat.mode.direct": "Repons dirèk",
+  "aiChat.mode.guidedHint": "Etap pa etap : li, obsève, entèprete, aplike",
+  "aiChat.mode.toolsHint": "Done yo sèlman : mo orijinal, referans, tradiksyon",
+  "aiChat.mode.checkHint": "Entèpretasyon ou egzamine dapre tèks la",
+  "aiChat.mode.directHint": "Yon repons kout, ak vèsè ki sipòte l",
+  "study.ai.certainty.clear": "Klè nan tèks la",
+  "study.ai.certainty.debated": "Diskite",
+  "study.ai.certainty.undefined": "Tèks la pa defini l",
+  "study.ai.certainty.clearHint": "Tèks la di l klèman",
+  "study.ai.certainty.debatedHint": "Kretyen serye li tèks sa a yon lòt jan",
+  "study.ai.certainty.undefinedHint": "Tèks la pa tranche kesyon sa a",
   "voice.autoSend": "Voye otomatik nan {s} s",
   "voice.autoSendSr": "Tèks dikte : l ap voye otomatik nan 10 segonn si ou pa chanje anyen.",
   "voice.discardDictated": "Anile tèks ou dikte a",

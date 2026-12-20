@@ -56,7 +56,13 @@ import {
   useAnswerSpeech,
 } from "./answerSpeech";
 import { splitCitations } from "../domain/citations";
-import { answerFromText, scriptureQuote, sectionHeading } from "../domain/answerText";
+import {
+  answerFromText,
+  headingIcon,
+  scriptureQuote,
+  sectionHeading,
+} from "../domain/answerText";
+import { splitCertainty, type CertaintyLevel } from "../domain/certainty";
 import { ScriptureQuote } from "./ScriptureQuote";
 import { useBlockDoubleTap, useReadingFollow } from "./useReadingFollow";
 import { withRef } from "../domain/contextNodes";
@@ -108,6 +114,13 @@ const STUDY_ERROR_COPY: Record<StudyErrorCode, UiCopyKey> = {
   network: "study.ai.err.network",
   forbidden: "study.ai.err.forbidden",
   failed: "study.ai.error",
+};
+
+/** Etiqueta de certeza (« [Débattu] » da IA) na língua do leitor. */
+const CERTAINTY_COPY: Record<CertaintyLevel, { label: UiCopyKey; hint: UiCopyKey }> = {
+  clear: { label: "study.ai.certainty.clear", hint: "study.ai.certainty.clearHint" },
+  debated: { label: "study.ai.certainty.debated", hint: "study.ai.certainty.debatedHint" },
+  undefined: { label: "study.ai.certainty.undefined", hint: "study.ai.certainty.undefinedHint" },
 };
 
 /** Chave da troca guardada (as antigas, sem `key`, pela posição). */
@@ -535,9 +548,10 @@ const ExchangeItem = memo(
       </p>
     );
 
-    /* Texto com as referências citadas clicáveis (→ Bíblia, direto). */
+    /* Texto com as referências citadas clicáveis (→ Bíblia, direto) e as
+       etiquetas de certeza (« [Débattu] ») como etiquetas na língua do leitor. */
     const withCitations = (text: string): ReactNode[] =>
-      splitCitations(text, answer?.refs ?? []).map((segment, j) =>
+      splitCitations(text, answer?.refs ?? []).flatMap((segment, j) =>
         segment.kind === "ref" ? (
           <button
             key={j}
@@ -548,7 +562,21 @@ const ExchangeItem = memo(
             {segment.text}
           </button>
         ) : (
-          segment.text
+          splitCertainty(segment.text).map((part, k) =>
+            part.kind === "certainty" ? (
+              <span key={`${j}-${k}`} className="ai-certainty-wrap">
+                <span
+                  className={`ai-certainty is-${part.level}`}
+                  title={t(CERTAINTY_COPY[part.level].hint)}
+                >
+                  {t(CERTAINTY_COPY[part.level].label)}
+                </span>
+                {part.trail}
+              </span>
+            ) : (
+              part.text
+            ),
+          )
         ),
       );
 
@@ -582,8 +610,14 @@ const ExchangeItem = memo(
               }
               const heading = sectionHeading(paragraph);
               if (heading) {
+                const icon = headingIcon(paragraph);
                 return (
                   <p key={i} className="ai-study-heading" data-speech={i} {...seekable}>
+                    {icon ? (
+                      <span className="ai-study-heading-icon" aria-hidden="true">
+                        {icon}
+                      </span>
+                    ) : null}
                     {withCitations(heading)}
                   </p>
                 );
