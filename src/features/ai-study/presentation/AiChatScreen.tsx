@@ -71,7 +71,6 @@ import {
   useStudyScope,
 } from "../data/studyGeneration";
 import { AiChatDrawer } from "./AiChatDrawer";
-import { AiModeSwitch } from "./AiModeSwitch";
 import {
   StudyThread,
   exchangeAnchor,
@@ -432,12 +431,6 @@ export function AiChatScreen({
     liveSignature,
     live,
     last?.id ?? null,
-    /* O seletor de estilo flutua sobre o fundo da conversa. */
-    () =>
-      bodyRef.current
-        ?.closest(".ai-chat-main")
-        ?.querySelector(".ai-mode-switch")
-        ?.getBoundingClientRect().top ?? Infinity,
   );
   const resetStick = stick.reset;
   useEffect(() => {
@@ -602,7 +595,6 @@ export function AiChatScreen({
           quote={quote}
           onClearQuote={() => setQuote(null)}
           voice={voice}
-          modeSwitch={<AiModeSwitch />}
           busy={generation.generating}
           onStop={() => {
             if (scope) stopGeneration(scope);

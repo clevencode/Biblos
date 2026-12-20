@@ -816,25 +816,6 @@ check(
     jump.endHidden(600, 700) && !jump.endHidden(600, 560) && jump.endHidden(600, 595) && !jump.endHidden(600, 590) &&
       jump.REVEAL_GRACE_MS >= 500 && jump.SHOW_DELAY_MS > 0,
   );
-  check(
-    "« Nouvelle réponse »: texto tapado pelo seletor de estilo não conta como visto",
-    jump.visibleBottom(620, 574) === 574 && jump.visibleBottom(620) === 620 &&
-      jump.endHidden(jump.visibleBottom(620, 574), 600) && !jump.endHidden(jump.visibleBottom(620), 600),
-  );
-
-  /* Modo das respostas: os 4 do « Guide d'étude Sola Scriptura », iguais ao servidor. */
-  const modeStore = await import("../src/features/ai-study/data/aiChatMode");
-  const studyCore = await import("../api/_lib/bible-study-core.mjs");
-  check(
-    "modo: Guidé por omissão; 4 modos iguais ao servidor; antigos guardados e desconhecidos → guided (como no servidor)",
-    modeStore.parseAiChatMode(null) === "guided" &&
-      modeStore.parseAiChatMode("check") === "check" &&
-      ["study", "sermon", "natural", "conversation", "chat", "toString"].every(
-        (old) => modeStore.parseAiChatMode(old) === "guided" && studyCore.parseChatMode(old) === "guided",
-      ) &&
-      modeStore.AI_CHAT_MODES.join(",") === studyCore.CHAT_MODES.join(","),
-  );
-
   /* Painel « Voix »: preferências guardadas e lista de vozes. */
   const vp = await import("../src/features/ai-study/domain/voicePrefs");
   const voiceCore = await import("../api/_lib/voice-core.mjs");

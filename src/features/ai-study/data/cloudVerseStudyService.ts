@@ -36,7 +36,6 @@ import { answerFromText } from "../domain/answerText";
 import { readStudyStream } from "../domain/studyStream";
 import type { StudyRequestIntent } from "../domain/studyIntent";
 import { readUiLocaleFromPrefs } from "../../../i18n/uiLocale";
-import { readAiChatMode } from "./aiChatMode";
 import { NODE_MAX_MESSAGES, SUMMARY_MAX_CHARS, cleanSummary } from "../domain/contextNodes";
 import { currentReadingForAi } from "../../../bible/currentReading";
 
@@ -152,7 +151,6 @@ function conversationBody(
     history: turnsBody(window.turns, intent),
     ...(intent ? { intent, lang: readUiLocaleFromPrefs() } : {}),
     /* Estilo: « Étude », « Naturel » ou « Sermon ». */
-    mode: readAiChatMode(),
   };
 }
 

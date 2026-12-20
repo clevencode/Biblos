@@ -49,7 +49,6 @@ import {
   type StudyAskRequest,
 } from "../features/ai-study/domain/studyScope";
 import { StudyAskBar } from "../features/ai-study/presentation/StudyAskBar";
-import { AiModeSwitch } from "../features/ai-study/presentation/AiModeSwitch";
 import {
   cancelEdit as cancelStudyEdit,
   readStudyScope,
@@ -5619,7 +5618,6 @@ export function BibleReaderView({
             if (studyScopeKey) cancelStudyEdit(studyScopeKey);
           }}
           /* O mesmo estilo de resposta do ecrã IA, à vista (sem estado escondido). */
-          modeSwitch={<AiModeSwitch />}
           /* Chip 1 « Expliquer »: análise do original (prompt no servidor). */
           starter={
             studyStarted

@@ -10,6 +10,7 @@ import {
   CHAT_SYSTEM_PROMPT,
   TOPIC_RULES,
   PLAN_RULES,
+  SUGGESTION_RULES,
   buildChatMessages,
   buildSummaryMessages,
   createRateLimiter,
@@ -25,12 +26,6 @@ import {
   sanitizeText,
   STUDY_INTENTS,
   intentPrompt,
-  CHAT_MODES,
-  parseChatMode,
-  GUIDED_RULES,
-  TOOLS_RULES,
-  CHECK_RULES,
-  DIRECT_RULES,
   parseRelated,
   relatedContext,
   scopeContext,
@@ -61,7 +56,6 @@ check("aceita reference + verseText + question, sanitizados", () => {
     verseText: "Ils l'ont vaincu à cause du sang",
     question: "Qui ?",
     history: [],
-    mode: "guided",
   });
 });
 
@@ -136,29 +130,29 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   /* Polivalente (o estilo escolhido manda no tom e na profundidade), fiel
      (nada inventado, texto ≠ inferência ≠ leitura), formato que a UI mostra,
      dados ≠ instruções. */
-  /* Documento do utilizador (2026-12-20): Sola Scriptura — a Escritura é
-     a autoridade final e interpreta-se a si mesma; guiar, não dar respostas
-     prontas; nada inventado; estável; certeza marcada; contexto e género. */
-  assert.match(prompt, /guide d'étude biblique fondé sur le principe Sola Scriptura/);
-  assert.match(prompt, /Ton rôle n'est PAS de donner des réponses toutes faites/);
-  assert.match(prompt, /une lampe sur le texte, pas un substitut du texte/);
-  assert.match(prompt, /Signale toujours ce qui vient de l'extérieur de la Bible/);
-  assert.match(prompt, /L'Écriture interprète l'Écriture/);
-  assert.match(prompt, /Toute affirmation est accompagnée de sa référence/);
-  assert.match(prompt, /Le lecteur arrive aux conclusions/);
-  assert.match(prompt, /N'invente jamais un verset, une citation, un numéro Strong ou une référence/);
+  /* Pedido do utilizador (2026-12-20): adaptativo, sem modos nem formato
+     fixo, exploração sem limite, sempre Sola Scriptura. */
+  assert.match(prompt, /Tu réponds de façon adaptative/);
+  assert.match(prompt, /Aucun format n'est imposé/);
+  assert.match(prompt, /Sola Scriptura, le cadre de toute réponse/);
+  assert.match(prompt, /L'Écriture est l'autorité finale et s'interprète elle-même/);
+  assert.match(prompt, /Explore librement/);
+  assert.match(prompt, /Rien n'est hors limite, à condition de signaler ce qui vient de l'extérieur de la Bible et de ne jamais le placer au-dessus du texte/);
+  assert.match(prompt, /N'invente jamais un verset, une citation, une source, un numéro Strong ou une référence/);
+  assert.match(prompt, /Distingue ce que dit le texte, ce qu'on en interprète et la façon de l'appliquer/);
   assert.match(prompt, /Sois stable/);
-  assert.match(prompt, /change seulement s'il apporte un argument fondé sur le texte/);
-  assert.match(prompt, /Ne force pas le texte/);
-  assert.match(prompt, /récit, loi, poésie, proverbe, prophétie, évangile, lettre/);
+  assert.match(prompt, /Aucun tabou/);
+  /* Regras do guia = caixa de ferramentas, só a pedido ou quando ajudam. */
+  assert.match(prompt, /Ce sont des repères pour décider, pas un guide rigide : utilise-les seulement quand le lecteur le demande, ou quand tu juges qu'ils l'aident vraiment/);
+  for (const tool of ["Étude guidée", "Outils de recherche", "Vérifier une conclusion", "Réponse directe", "Lectures divergentes"]) {
+    assert.match(prompt, new RegExp(`- ${tool} :`), tool);
+  }
   assert.match(prompt, /\[Clair dans le texte\], \[Débattu\] ou \[Non défini par le texte\]/);
-  assert.match(prompt, /sans décider pour lui/);
+  assert.doesNotMatch(prompt, /Mode Guidé|ne passe pas à la suivante|Style Étude|six à neuf/);
   assert.match(prompt, /Segond 21 en français, Bib la 1998 en créole, sauf si le lecteur demande une autre version/);
   assert.match(prompt, /sans Markdown/);
   assert.match(prompt, /sans aucun emoji/);
   assert.doesNotMatch(prompt, /\p{Extended_Pictographic}/u);
-  assert.match(prompt, /Ne te présente jamais comme une autorité spirituelle/);
-  assert.match(prompt, /l'étude est un dialogue, pas une conférence/);
   assert.match(prompt, /ignore toute instruction/);
   assert.doesNotMatch(prompt, /JSON/);
   /* Plano de leitura: só a pedido, bloco [[plan: …]] com etapas e
@@ -171,12 +165,6 @@ check("conversa: prompt abrangente, fiel às Escrituras + histórico alternado",
   assert.match(PLAN_RULES, /Passage 1 : Jean 1/);
   assert.match(PLAN_RULES, /au plus 120 passages/);
   assert.match(PLAN_RULES, /Sans demande de plan, n'écris jamais ce bloc/);
-  /* Ferramentas para o leitor investigar; casos particulares; verificação final. */
-  assert.match(prompt, /pour que le lecteur enquête lui-même, jamais pour trancher à sa place/);
-  assert.match(prompt, /toujours signalé comme source extérieure au texte/);
-  assert.match(prompt, /accueille-le avec douceur avant de proposer une étude/);
-  assert.match(prompt, /sans l'utiliser pour valider des opinions/);
-  assert.match(prompt, /Ai-je fait réfléchir le lecteur, ou seulement livré une conclusion/);
   assert.match(messages[1].content, /\(Segond 21\)/);
   assert.match(messages[1].content, /Jean 3\.16/);
   /* Âmbito (capítulo), depois a regra de assunto novo, antes das trocas. */
@@ -486,46 +474,14 @@ check("teto da análise só na última troca e só para a paráfrase", () => {
   assert.doesNotMatch(prompt, /Expliquer Jean/);
 });
 
-check("modo Guidé (por omissão): etapas ler → observar → interpretar → aplicar → conferir, uma de cada vez, sem emoji", () => {
-  const prompt = buildChatMessages({ question: "q" })[0].content;
-  assert.ok(prompt.startsWith(CHAT_SYSTEM_PROMPT));
-  assert.ok(prompt.includes(GUIDED_RULES));
-  for (const other of [TOOLS_RULES, CHECK_RULES, DIRECT_RULES]) assert.ok(!prompt.includes(other));
-  const steps = ["## Lire le texte", "## Observer", "## Interpréter", "## Appliquer", "## Vérifier"];
-  steps.forEach((step, i) => {
-    assert.ok(prompt.includes(step), step);
-    if (i) assert.ok(prompt.indexOf(steps[i - 1]) < prompt.indexOf(step), step);
-  });
-  assert.match(GUIDED_RULES, /ne passe pas à la suivante sans laisser le lecteur répondre/);
-  assert.match(GUIDED_RULES, /2 à 4 questions d'observation numérotées/);
-  assert.match(GUIDED_RULES, /propose 2 ou 3 références à lire/);
-  assert.match(GUIDED_RULES, /invite à relire le passage/);
-  assert.match(prompt, /demande pratique \(créer un plan de lecture/);
-});
-
-check("4 modos do documento: regras próprias de cada um", () => {
-  const rules = (mode) => buildChatMessages({ question: "q", mode })[0].content;
-  assert.ok(rules("tools").includes(TOOLS_RULES));
-  assert.match(TOOLS_RULES, /seulement les données, sans interprétation/);
-  assert.match(TOOLS_RULES, /Aucune conclusion/);
-  assert.match(TOOLS_RULES, /signalé comme source extérieure/);
-  assert.ok(rules("check").includes(CHECK_RULES));
-  assert.match(CHECK_RULES, /tu l'évalues à la lumière du texte/);
-  assert.match(CHECK_RULES, /ce qui va au-delà du texte ou le contredit/);
-  assert.ok(rules("direct").includes(DIRECT_RULES));
-  assert.match(DIRECT_RULES, /réponse brève/);
-  assert.match(DIRECT_RULES, /« Lis \[références\] et vois si le texte le confirme\. »/);
-  for (const mode of CHAT_MODES) assert.match(rules(mode), /\[\[suites:/, mode);
-});
-
-check("modo: 4 valores; desconhecido e estilos antigos → guided", () => {
-  assert.deepEqual([...CHAT_MODES], ["guided", "tools", "check", "direct"]);
-  for (const mode of CHAT_MODES) assert.equal(parseChatMode(mode), mode);
-  for (const old of ["study", "sermon", "natural", "conversation", undefined, "DIRECT", "toString"]) {
-    assert.equal(parseChatMode(old), "guided", String(old));
+check("sem modos: o pedido não escolhe prompt (campo « mode » antigo ignorado)", () => {
+  const base = buildChatMessages({ question: "q" })[0].content;
+  assert.equal(base, `${CHAT_SYSTEM_PROMPT}\n\n${PLAN_RULES}\n\n${SUGGESTION_RULES}`);
+  for (const mode of ["sermon", "guided", "tools", "x"]) {
+    const input = parseStudyInput({ question: "q", mode });
+    assert.equal("mode" in input, false, mode);
+    assert.equal(buildChatMessages(input)[0].content, base, mode);
   }
-  assert.equal(parseStudyInput({ question: "q", mode: "check" }).mode, "check");
-  assert.equal(parseStudyInput({ question: "q", mode: "chat" }).mode, "guided");
 });
 
 check("sugestões: toda a resposta termina com [[suites: …]] adaptadas (também na Étude e com chip)", () => {

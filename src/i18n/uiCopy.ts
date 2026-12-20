@@ -497,15 +497,6 @@ export type UiCopyKey =
   | "voice.error.denied"
   | "voice.error.unsupported"
   | "voice.error.failed"
-  | "aiChat.mode.label"
-  | "aiChat.mode.guided"
-  | "aiChat.mode.tools"
-  | "aiChat.mode.check"
-  | "aiChat.mode.direct"
-  | "aiChat.mode.guidedHint"
-  | "aiChat.mode.toolsHint"
-  | "aiChat.mode.checkHint"
-  | "aiChat.mode.directHint"
   | "study.ai.certainty.clear"
   | "study.ai.certainty.debated"
   | "study.ai.certainty.undefined"
@@ -1166,15 +1157,6 @@ const FR: Dict = {
   "voice.error.denied": "Micro refusé : autorisez-le dans les réglages.",
   "voice.error.unsupported": "Dictée indisponible sur cet appareil.",
   "voice.error.failed": "Voix indisponible pour le moment.",
-  "aiChat.mode.label": "Mode d’étude",
-  "aiChat.mode.guided": "Guidé",
-  "aiChat.mode.tools": "Outils",
-  "aiChat.mode.check": "Vérifier ma conclusion",
-  "aiChat.mode.direct": "Réponse directe",
-  "aiChat.mode.guidedHint": "Étape par étape : lire, observer, interpréter, appliquer",
-  "aiChat.mode.toolsHint": "Les données seules : mots originaux, références, traductions",
-  "aiChat.mode.checkHint": "Votre interprétation examinée à la lumière du texte",
-  "aiChat.mode.directHint": "Réponse brève, avec les versets qui la soutiennent",
   "study.ai.certainty.clear": "Clair dans le texte",
   "study.ai.certainty.debated": "Débattu",
   "study.ai.certainty.undefined": "Non défini par le texte",
@@ -1836,15 +1818,6 @@ const HT: Dict = {
   "voice.error.denied": "Mikwo a refize : otorize l nan paramèt yo.",
   "voice.error.unsupported": "Dikte pa disponib sou aparèy sa a.",
   "voice.error.failed": "Vwa a pa disponib kounye a.",
-  "aiChat.mode.label": "Mòd etid",
-  "aiChat.mode.guided": "Gide",
-  "aiChat.mode.tools": "Zouti",
-  "aiChat.mode.check": "Verifye konklizyon m",
-  "aiChat.mode.direct": "Repons dirèk",
-  "aiChat.mode.guidedHint": "Etap pa etap : li, obsève, entèprete, aplike",
-  "aiChat.mode.toolsHint": "Done yo sèlman : mo orijinal, referans, tradiksyon",
-  "aiChat.mode.checkHint": "Entèpretasyon ou egzamine dapre tèks la",
-  "aiChat.mode.directHint": "Yon repons kout, ak vèsè ki sipòte l",
   "study.ai.certainty.clear": "Klè nan tèks la",
   "study.ai.certainty.debated": "Diskite",
   "study.ai.certainty.undefined": "Tèks la pa defini l",
