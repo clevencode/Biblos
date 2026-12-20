@@ -1495,15 +1495,15 @@ check(
 }
 
 {
-  /* Vídeo-letra: trecho, marcas → linhas, tempos estimados, linha ativa. */
+  /* Vídeo-letra: partes da resposta inteira, marcas → linhas, tempos estimados, linha ativa. */
   const ly = await import("../src/features/ai-study/domain/lyricsLines");
   const para = (n: number) => `Phrase ${n} ` + "mot ".repeat(40).trim() + ".";
-  const answer = [1, 2, 3, 4, 5].map(para).join("\n\n");
-  const ex = ly.videoExcerpt(answer);
-  check("trecho: parágrafos inteiros, ≤ máximo, começa no início", ex.length <= ly.VIDEO_TEXT_MAX && ex.startsWith("Phrase 1 ") && ex.endsWith(".") && ex.length < answer.length, ex);
-  const long = "Un. " + "mot ".repeat(400);
-  const cut = ly.videoExcerpt(long, 100);
-  check("trecho: 1.º parágrafo longo cortado (palavra inteira + …)", cut.length <= 101 && cut.endsWith("…") && !/\smo…$/u.test(cut), cut);
+  const longAnswer = Array.from({ length: 12 }, (_, i) => para(i + 1)).join("\n\n");
+  const parts = ly.videoChunks(longAnswer);
+  const flat = (value: string) => value.replace(/\s+/gu, " ").trim();
+  check("vídeo cobre a resposta inteira: todas as partes, pela ordem, ≤ CHUNK_MAX", parts.length >= 2 && flat(parts.join(" ")) === flat(longAnswer) && parts.every((part) => part.length <= 1200) && parts[0]!.startsWith("Phrase 1 ") && parts.at(-1)!.endsWith("."), JSON.stringify(parts.map((part) => part.length)));
+  const shifted = ly.shiftLines([{ text: "a", start: 0, end: 1 }, { text: "b", start: 1, end: 2.5 }], 10);
+  check("linhas da parte seguinte deslocadas pela duração anterior", shifted[0]!.start === 10 && shifted[1]!.end === 12.5 && shifted[1]!.text === "b");
   const text = "Dieu est amour. Il nous garde dans toutes nos voies et pour toujours, amen";
   let tt = 0;
   const chars = [...text].map((c) => ({ text: c, start: (tt += 0.05) - 0.05, end: tt }));

@@ -551,7 +551,7 @@ export type UiCopyKey =
   | "video.failed"
   | "video.shareFailed"
   | "video.downloaded"
-  | "video.excerpt"
+  | "video.preparingParts"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -1212,7 +1212,7 @@ const FR: Dict = {
   "video.failed": "La vidéo n’a pas pu être créée.",
   "video.shareFailed": "Le partage n’a pas abouti.",
   "video.downloaded": "Vidéo téléchargée.",
-  "video.excerpt": "Extrait : le début de la réponse (≈ 1 min, pour le Statut).",
+  "video.preparingParts": "Préparation de la voix… {done}/{total}",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -1874,7 +1874,7 @@ const HT: Dict = {
   "video.failed": "Nou pa t ka fè videyo a.",
   "video.shareFailed": "Pataj la pa mache.",
   "video.downloaded": "Videyo a telechaje.",
-  "video.excerpt": "Ekstrè : kòmansman repons lan (≈ 1 min, pou Estati a).",
+  "video.preparingParts": "N ap prepare vwa a… {done}/{total}",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",
