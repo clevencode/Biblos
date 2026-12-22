@@ -551,6 +551,10 @@ export type UiCopyKey =
   | "video.shareFailed"
   | "video.downloaded"
   | "video.preparingParts"
+  | "video.create"
+  | "video.download"
+  | "video.downloadedIn"
+  | "video.ready"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -1211,6 +1215,10 @@ const FR: Dict = {
   "video.shareFailed": "Le partage n’a pas abouti.",
   "video.downloaded": "Vidéo téléchargée.",
   "video.preparingParts": "Préparation de la voix… {done}/{total}",
+  "video.create": "Créer la vidéo",
+  "video.download": "Télécharger",
+  "video.downloadedIn": "Vidéo enregistrée dans {place}",
+  "video.ready": "Vidéo prête · {quality}",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -1872,6 +1880,10 @@ const HT: Dict = {
   "video.shareFailed": "Pataj la pa mache.",
   "video.downloaded": "Videyo a telechaje.",
   "video.preparingParts": "N ap prepare vwa a… {done}/{total}",
+  "video.create": "Fè videyo a",
+  "video.download": "Telechaje",
+  "video.downloadedIn": "Videyo a anrejistre nan {place}",
+  "video.ready": "Videyo a pare · {quality}",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",
