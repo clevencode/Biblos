@@ -150,7 +150,6 @@ function conversationBody(
     ...(window.summary ? { summary: window.summary.slice(0, SUMMARY_MAX_CHARS) } : {}),
     history: turnsBody(window.turns, intent),
     ...(intent ? { intent, lang: readUiLocaleFromPrefs() } : {}),
-    /* Estilo: « Étude », « Naturel » ou « Sermon ». */
   };
 }
 
@@ -163,6 +162,24 @@ function streamingFetch(): typeof fetch {
   const webFetch = (globalThis as { CapacitorWebFetch?: typeof fetch })
     .CapacitorWebFetch;
   return webFetch ?? fetch;
+}
+
+/** Aquecimento no máximo uma vez neste intervalo (a instância fica acordada). */
+export const WARM_EVERY_MS = 4 * 60 * 1000;
+let warmedAt = -Infinity;
+
+/**
+ * Acorda a função da IA antes de a pergunta sair (barra de pergunta aberta
+ * ou tocada): `GET /api/bible-study` → 204, sem dados do leitor. O pedido a
+ * seguir encontra a instância quente e as chaves do login já em cache.
+ */
+export function warmAiStudy(now = Date.now()): boolean {
+  if (now - warmedAt < WARM_EVERY_MS) return false;
+  warmedAt = now;
+  void streamingFetch()(apiUrl("/api/bible-study"), { method: "GET", cache: "no-store" }).catch(
+    () => {},
+  );
+  return true;
 }
 
 /** Sem bytes novos durante este tempo: ligação presa → erro de rede. */

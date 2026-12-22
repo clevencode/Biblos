@@ -29,6 +29,8 @@ import {
   parseRelated,
   relatedContext,
   scopeContext,
+  answerTier,
+  conversationCacheId,
 } from "../api/_lib/bible-study-core.mjs";
 import {
   AdminAuthError,
@@ -593,7 +595,7 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   chat: {
     completions: {
       async create(params, opts) {
-        onSignal?.(opts?.signal, params);
+        onSignal?.(opts?.signal, params, opts);
         if (failWith) throw failWith;
         return (async function* () {
           for (const part of parts) {
@@ -725,6 +727,52 @@ const fakeClient = (parts, { onSignal, failWith } = {}) => ({
   assert.equal(failing.statusCode, 502);
   passed += 1;
   console.log("PASS resumo: JSON ≤ 3 linhas sem streaming; falha do xAI → 502");
+}
+{
+  /* GET = aquecimento: 204 sem corpo nem chamada à IA. */
+  const res = streamRes();
+  let called = false;
+  await handleBibleStudy(Object.assign(Readable.from([]), { method: "GET", headers: {} }), res, {
+    env: keyEnv,
+    devAuthBypass: true,
+    client: { chat: { completions: { async create() { called = true; } } } },
+  });
+  assert.equal(res.statusCode, 204);
+  assert.equal(called, false);
+  passed += 1;
+  console.log("PASS aquecimento: GET → 204, sem chamar a IA");
+}
+{
+  /* Pedido: x-grok-conv-id para a cache; « quick » → XAI_FAST_MODEL só se existir. */
+  let params;
+  let opts;
+  const quickReq = () =>
+    Object.assign(Readable.from([Buffer.from(JSON.stringify({ question: "Qui était Ruth ?" }))]), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      socket: { remoteAddress: "10.0.0.9" },
+    });
+  await handleBibleStudy(quickReq(), streamRes(), {
+    env: { ...keyEnv, XAI_FAST_MODEL: "fast-model" },
+    devAuthBypass: true,
+    client: fakeClient(["ok"], { onSignal: (_s, p, o) => ((params = p), (opts = o)) }),
+  });
+  assert.equal(params.model, "fast-model");
+  assert.match(opts.headers["x-grok-conv-id"], /^[0-9a-f]{32}$/);
+  await handleBibleStudy(quickReq(), streamRes(), {
+    env: keyEnv,
+    devAuthBypass: true,
+    client: fakeClient(["ok"], { onSignal: (_s, p) => (params = p) }),
+  });
+  assert.notEqual(params.model, "fast-model");
+  await handleBibleStudy(streamReq(), streamRes(), {
+    env: { ...keyEnv, XAI_FAST_MODEL: "fast-model" },
+    devAuthBypass: true,
+    client: fakeClient(["ok"], { onSignal: (_s, p) => (params = p) }),
+  });
+  assert.notEqual(params.model, "fast-model");
+  passed += 1;
+  console.log("PASS pedido: ID de cache no cabeçalho; modelo rápido só para « quick » e só se configurado");
 }
 {
   /* Ciclo do cliente: pedidos seguidos do mesmo utilizador → 429 no mesmo minuto. */
@@ -900,5 +948,28 @@ check("conversa vizinha: só as últimas perguntas, como contexto (nunca o assun
   assert.equal(msgs.at(-1).content, "Et ici ?");
   assert.equal("related" in parseStudyInput({ question: "q", related: { scope: "x" } }), false);
 });
+
+check("qualidade adaptativa: só perguntas curtas de facto são « quick »; na dúvida « full »", () => {
+  assert.equal(answerTier({ question: "Qui était Melchisédek ?" }), "quick");
+  assert.equal(answerTier({ question: "Que signifie Emmanuel ?" }), "quick");
+  assert.equal(answerTier({ question: "Kilè Jezi te fèt ?" }), "quick");
+  assert.equal(answerTier({ question: "Pourquoi Jésus pleure-t-il ?" }), "full");
+  assert.equal(answerTier({ question: "Qui est Jésus ? Explique en détail sa mission." }), "full");
+  assert.equal(answerTier({ question: "Le pardon selon Matthieu 6" }), "full");
+  assert.equal(answerTier({ question: "Qui ?", intent: "explain" }), "full");
+  assert.equal(answerTier({ question: "Qui ?", history: Array(7).fill({}) }), "full");
+  assert.equal(answerTier({ question: `Qui ${"x".repeat(100)}` }), "full");
+});
+
+check("cache de prompt: ID opaco, estável por leitor e passagem", () => {
+  const a = conversationCacheId("uid-1", "Jean 3");
+  assert.match(a, /^[0-9a-f]{32}$/);
+  assert.equal(a, conversationCacheId("uid-1", "Jean 3"));
+  assert.notEqual(a, conversationCacheId("uid-2", "Jean 3"));
+  assert.notEqual(a, conversationCacheId("uid-1", "Jean 4"));
+  assert.equal(conversationCacheId("uid-1", ""), conversationCacheId("uid-1", null));
+  assert.ok(!a.includes("uid"));
+});
+
 
 console.log(`\nTODOS OK (${passed})`);

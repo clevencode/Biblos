@@ -7,6 +7,7 @@
  * as referências clicáveis tratam-se no cliente (src/features/ai-study/domain).
  * Pasta `_lib`: a Vercel não a expõe como função (prefixo `_`).
  */
+import { createHash } from "node:crypto";
 
 /** Limites de entrada: travam abuso de tokens antes de chamar a API. */
 export const LIMITS = Object.freeze({
@@ -462,6 +463,38 @@ const EXPLAIN_REQUEST = `Explique ce verset simplement, de façon claire et viva
 
 /** Passo da paráfrase (« Paraphraser » sem a explicação no contexto). */
 const PARAPHRASE_STEP = (language) => `Termine par une paraphrase fidèle du verset : réécris-le en ${language} clair et naturel, en préservant le sens des mots du texte original ; juste en dessous, explique en 2 ou 3 lignes les choix de la paraphrase (pourquoi tel mot pour traduire tel terme). La paraphrase doit éclairer le texte, non l'étendre : n'ajoute ni idées, ni doctrines, ni applications que le texte original ne soutient pas.`;
+
+/**
+ * Qualidade adaptativa: pergunta curta de facto (quem, onde, quando, quanto,
+ * o que significa…) sem pedido de explicação nem histórico longo → « quick »
+ * (pode ir para um modelo rápido, `XAI_FAST_MODEL`); o resto → « full ». Na
+ * dúvida, « full » — a qualidade não se arrisca.
+ */
+const QUICK_QUESTION_MAX = 90;
+const QUICK_PATTERN =
+  /^(qui|où|quand|combien|quel(le)?s?\b|que (signifie|veut dire)|c'est quoi|qu'est-ce qu|définition|ki moun|ki kote|kilè|konbyen|kisa|sa .{1,30} vle di)/iu;
+const DEEP_PATTERN =
+  /(pourquoi|comment|expliqu|étudi|analys|approfond|détail|compar|médit|prêch|sermon|application|poukisa|kijan|eksplike|etidye|konpare|medite)/iu;
+
+/** @param {{ question: string, intent?: string | null, history?: unknown[] }} input */
+export function answerTier({ question, intent, history = [] }) {
+  if (intent) return "full";
+  const q = String(question ?? "").trim();
+  if (!q || q.length > QUICK_QUESTION_MAX || history.length > 6) return "full";
+  return QUICK_PATTERN.test(q) && !DEEP_PATTERN.test(q) ? "quick" : "full";
+}
+
+/**
+ * ID de conversa para a cache de prompt do xAI (`x-grok-conv-id`: pedidos
+ * com o mesmo ID vão ao mesmo servidor, onde o início do prompt já está em
+ * cache). Opaco (hash), estável por leitor e passagem — sem dados pessoais.
+ */
+export function conversationCacheId(uid, reference) {
+  return createHash("sha256")
+    .update(`biblos|${uid}|${reference || "general"}`)
+    .digest("hex")
+    .slice(0, 32);
+}
 
 /**
  * Prompt da pergunta guiada (`intent`), montado com a passagem já validada.

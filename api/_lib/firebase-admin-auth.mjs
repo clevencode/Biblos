@@ -39,6 +39,16 @@ export function assertAdminClaims(payload) {
 }
 
 /**
+ * Aquecimento (GET da função): busca já as chaves públicas da Google, para
+ * o 1.º pedido do leitor não esperar por elas. Falhas ignoradas.
+ */
+export async function warmAdminAuth() {
+  jwks ??= createRemoteJWKSet(JWKS_URL);
+  if (jwks.fresh) return;
+  await jwks.reload().catch(() => {});
+}
+
+/**
  * @param {string | undefined} authorization cabeçalho Authorization
  * @param {Record<string, string | undefined>} env FIREBASE_PROJECT_ID (ou VITE_FIREBASE_PROJECT_ID)
  * @returns {Promise<{ uid: string }>}
