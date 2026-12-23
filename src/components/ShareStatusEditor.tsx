@@ -11,7 +11,8 @@
  * « Partager l’image ». A cor abre a mesma roda de cores das marcas
  * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
  * fica com ela, ✕ / Escape / voltar repõem a anterior.
- * O texto encolhe sozinho quando não cabe. O último estilo fica lembrado.
+ * As margens adaptam-se: largas com texto curto, estreitas com texto longo; só
+ * depois é que o texto encolhe para caber. O último estilo fica lembrado.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,13 +27,11 @@ import {
   layoutStatusText,
   nextOf,
   STATUS_ALIGNS,
-  STATUS_ANCHOR_GAP,
   STATUS_ANCHORS,
   STATUS_BADGE,
   STATUS_CATEGORY_MAX,
   STATUS_FONTS,
   STATUS_H,
-  STATUS_INNER_W,
   STATUS_MARKERS,
   STATUS_MAX_CHARS,
   STATUS_MAX_TEXT_H,
@@ -202,7 +201,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
     }
-  }, [headingOn, heading, text, layout.px, layout.gutter, scale, style.font, style.align]);
+  }, [headingOn, heading, text, layout.px, layout.innerW, layout.gutter, scale, style.font, style.align]);
 
   const update = (patch: Partial<StatusStyle>) => {
     setMsg(null);
@@ -330,14 +329,14 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             style={{
               top: pct(STATUS_PAD_TOP, STATUS_H),
               height: pct(STATUS_MAX_TEXT_H, STATUS_H),
-              width: pct(STATUS_INNER_W, STATUS_W),
+              width: pct(layout.innerW, STATUS_W),
             }}
           >
             <div className="share-status-block">
               {anchor !== "none" ? (
                 <div
                   className={`share-status-anchor is-${style.align}`}
-                  style={{ marginBottom: `${STATUS_ANCHOR_GAP * scale}px` }}
+                  style={{ marginBottom: `${layout.anchorGap * scale}px` }}
                 >
                   {anchor === "quote" ? (
                     <svg
@@ -423,7 +422,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                 {marks.length ? (
                   <svg
                     className="share-status-marks"
-                    viewBox={`0 0 ${STATUS_INNER_W} ${layout.lines.length * lineH}`}
+                    viewBox={`0 0 ${layout.innerW} ${layout.lines.length * lineH}`}
                     aria-hidden="true"
                   >
                     {marks.map((mark, i) =>

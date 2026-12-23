@@ -7,13 +7,10 @@ import {
   DEFAULT_STATUS_STYLE,
   layoutStatusText,
   parseStatusStyle,
-  STATUS_ANCHOR_GAP,
   STATUS_BADGE,
   STATUS_H,
-  STATUS_INNER_W,
   STATUS_MAX_TEXT_H,
   STATUS_PAD_TOP,
-  STATUS_PAD_X,
   STATUS_QUOTE,
   STATUS_W,
   statusFont,
@@ -99,6 +96,7 @@ export async function renderStatusImage(content: StatusContent, style: StatusSty
 
   // Âncora + título + texto centrados na vertical dentro da caixa.
   const lh = layout.px * font.lineHeight;
+  const { padX, innerW } = layout;
   const blockH = Math.min(layout.height, STATUS_MAX_TEXT_H);
   let top = STATUS_PAD_TOP + (STATUS_MAX_TEXT_H - blockH) / 2;
   ctx.save();
@@ -111,14 +109,14 @@ export async function renderStatusImage(content: StatusContent, style: StatusSty
   ctx.textAlign = style.align;
   /* Texto alinhado entre `left` e a margem direita. */
   const xFrom = (left: number) => {
-    const right = STATUS_PAD_X + STATUS_INNER_W;
+    const right = padX + innerW;
     return style.align === "center" ? (left + right) / 2 : style.align === "right" ? right : left;
   };
 
   if (layout.anchor) {
     const { width, height } = layout.anchor;
-    const free = STATUS_INNER_W - width;
-    const left = STATUS_PAD_X + (style.align === "center" ? free / 2 : style.align === "right" ? free : 0);
+    const free = innerW - width;
+    const left = padX + (style.align === "center" ? free / 2 : style.align === "right" ? free : 0);
     if (content.anchor === "quote") {
       ctx.save();
       ctx.translate(left, top);
@@ -142,23 +140,23 @@ export async function renderStatusImage(content: StatusContent, style: StatusSty
       ctx.fillText(content.category.trim(), left + width / 2, top + r);
       ctx.restore();
     }
-    top += height + STATUS_ANCHOR_GAP;
+    top += height + layout.anchorGap;
   }
 
   ctx.font = statusFontSpec(titleFont, layout.titlePx);
   const titleLh = layout.titlePx * titleFont.lineHeight;
   for (const line of layout.titleLines) {
-    ctx.fillText(line, xFrom(STATUS_PAD_X), top + titleLh / 2);
+    ctx.fillText(line, xFrom(padX), top + titleLh / 2);
     top += titleLh;
   }
   top += layout.gap;
 
   ctx.font = statusFontSpec(font, layout.px);
   layout.lines.forEach((line, i) => {
-    if (line.text) ctx.fillText(line.text, xFrom(STATUS_PAD_X + layout.gutter), top + (i + 0.5) * lh);
+    if (line.text) ctx.fillText(line.text, xFrom(padX + layout.gutter), top + (i + 0.5) * lh);
   });
 
-  ctx.translate(STATUS_PAD_X, top);
+  ctx.translate(padX, top);
   ctx.textAlign = "left";
   ctx.lineCap = "round";
   ctx.lineJoin = "round";

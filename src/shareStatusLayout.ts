@@ -8,10 +8,20 @@
 export const STATUS_W = 1080;
 export const STATUS_H = 1920;
 /** Margens do texto (a 1080). */
-export const STATUS_PAD_X = 96;
+/**
+ * Margem lateral: larga com texto curto (mais ar), estreita com texto longo
+ * (a letra só encolhe depois de a margem chegar ao mínimo).
+ */
+export const STATUS_PAD_X_MAX = 160;
+export const STATUS_PAD_X_MIN = 80;
+const PAD_X_STEP = 8;
+/** Margem de cima e de baixo que se tenta guardar por cada px lateral a mais. */
+const PAD_Y_RATIO = 1.5;
+/** Mínimo em cima e em baixo: fora da barra e da resposta do WhatsApp. */
 export const STATUS_PAD_TOP = 220;
 export const STATUS_PAD_BOTTOM = 220;
-export const STATUS_INNER_W = STATUS_W - STATUS_PAD_X * 2;
+/** Largura e altura máximas do texto (margens mínimas). */
+export const STATUS_INNER_W = STATUS_W - STATUS_PAD_X_MIN * 2;
 export const STATUS_MAX_TEXT_H = STATUS_H - STATUS_PAD_TOP - STATUS_PAD_BOTTOM;
 
 /** Tamanho escolhido (px a 1080); o texto encolhe sozinho se não couber. */
@@ -35,8 +45,9 @@ export const STATUS_MARKERS: readonly StatusMarker[] = ["none", "bullet", "dash"
 export type StatusAnchor = "none" | "quote" | "line" | "badge";
 export const STATUS_ANCHORS: readonly StatusAnchor[] = ["none", "quote", "line", "badge"];
 export const STATUS_CATEGORY_MAX = 20;
+/** Espaço por baixo da âncora: segue o tamanho do texto, entre dois limites. */
+const ANCHOR_GAP = { scale: 0.65, min: 32, max: 72 };
 /** Medidas fixas (px a 1080): a âncora não cresce nem encolhe com o texto. */
-export const STATUS_ANCHOR_GAP = 48;
 export const STATUS_QUOTE = {
   width: 140,
   height: 100,
@@ -227,6 +238,11 @@ export type StatusLine = {
 export type StatusLayout = {
   /** Caixa da âncora no topo do bloco (null = sem âncora). */
   anchor: { width: number; height: number } | null;
+  /** Espaço entre a âncora e o que vem a seguir. */
+  anchorGap: number;
+  /** Margem lateral escolhida e largura que sobra para o bloco. */
+  padX: number;
+  innerW: number;
   /** Tamanho final (px a 1080): o escolhido, ou menor se não couber. */
   px: number;
   lines: StatusLine[];
@@ -264,7 +280,11 @@ function anchorBox({ anchor, category }: StatusContent, measureTitle: StatusMeas
   return { width: measureTitle(label, STATUS_BADGE.px) + STATUS_BADGE.padX * 2, height: STATUS_BADGE.height };
 }
 
-/** Âncora + título + texto no tamanho escolhido; encolhe de 2 em 2 px até caber. */
+/**
+ * Âncora + título + texto no tamanho escolhido, com a margem mais larga em que
+ * tudo cabe sem partir palavras. Se nem com a margem mínima couber, a letra
+ * encolhe de 2 em 2 px.
+ */
 export function layoutStatusText(
   content: StatusContent,
   type: StatusTypography,
@@ -275,27 +295,48 @@ export function layoutStatusText(
   const paras = text.replace(/\r/g, "").split("\n");
   const items = paras.filter((para) => para.trim()).length;
   const heading = title.trim();
-  let px = Math.max(STATUS_FIT_MIN, Math.round(size));
-  for (;;) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const titleWords = heading.split(/\s+/).filter(Boolean);
+
+  const at = (px: number, padX: number) => {
+    const innerW = STATUS_W - padX * 2;
     const gutter = items ? gutterFor(marker, items, type.measure, px) : 0;
     const lines: StatusLine[] = [];
     let item = 0;
     for (const para of paras) {
       const starts = para.trim() ? ++item : null;
-      wrapStatusText(para, type.measure, px, STATUS_INNER_W - gutter).forEach((line, i) =>
+      wrapStatusText(para, type.measure, px, innerW - gutter).forEach((line, i) =>
         lines.push({ text: line, item: i === 0 ? starts : null }),
       );
     }
     const titlePx = Math.round(px * TITLE_SCALE);
-    const titleLines = heading ? wrapStatusText(heading, type.measureTitle, titlePx, STATUS_INNER_W) : [];
+    const titleLines = heading ? wrapStatusText(heading, type.measureTitle, titlePx, innerW) : [];
     const gap = titleLines.length && items ? px * TITLE_GAP : 0;
+    const anchorGap = Math.min(ANCHOR_GAP.max, Math.max(ANCHOR_GAP.min, px * ANCHOR_GAP.scale));
     const height =
-      (anchor ? anchor.height + STATUS_ANCHOR_GAP : 0) +
+      (anchor ? anchor.height + anchorGap : 0) +
       titleLines.length * titlePx * type.titleLineHeight +
       gap +
       (items || !titleLines.length ? lines.length * px * type.lineHeight : 0);
     const fits = height <= STATUS_MAX_TEXT_H;
-    if (fits || px <= STATUS_FIT_MIN) return { anchor, px, lines, gutter, titlePx, titleLines, gap, height, fits };
+    return { anchor, anchorGap, padX, innerW, px, lines, gutter, titlePx, titleLines, gap, height, fits };
+  };
+
+  let px = Math.max(STATUS_FIT_MIN, Math.round(size));
+  const longest = Math.max(0, ...words.map((word) => type.measure(word, px)));
+  const longestTitle = Math.max(
+    0,
+    ...titleWords.map((word) => type.measureTitle(word, Math.round(px * TITLE_SCALE))),
+  );
+  for (let padX = STATUS_PAD_X_MAX; padX > STATUS_PAD_X_MIN; padX -= PAD_X_STEP) {
+    const airy = at(px, padX);
+    const roomY = STATUS_MAX_TEXT_H - (padX - STATUS_PAD_X_MIN) * PAD_Y_RATIO * 2;
+    const whole = longest <= airy.innerW - airy.gutter && longestTitle <= airy.innerW;
+    if (whole && airy.height <= roomY) return airy;
+  }
+  for (;;) {
+    const tight = at(px, STATUS_PAD_X_MIN);
+    if (tight.fits || px <= STATUS_FIT_MIN) return tight;
     px = Math.max(STATUS_FIT_MIN, px - 2);
   }
 }
@@ -318,10 +359,10 @@ export function statusMarks(
   align: StatusAlign,
   { measure, lineHeight }: Pick<StatusTypography, "measure" | "lineHeight">,
 ): StatusMark[] {
-  const { px, gutter, lines } = layout;
+  const { px, gutter, lines, innerW } = layout;
   if (marker === "none" || !gutter) return [];
   const lh = px * lineHeight;
-  const room = STATUS_INNER_W - gutter;
+  const room = innerW - gutter;
   const startOf = (text: string) => {
     const free = align === "left" ? 0 : Math.max(0, room - measure(text, px));
     return gutter + (align === "center" ? free / 2 : free);

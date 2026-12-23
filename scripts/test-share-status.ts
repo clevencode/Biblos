@@ -11,7 +11,6 @@ import {
   nextOf,
   parseStatusStyle,
   STATUS_ALIGNS,
-  STATUS_ANCHOR_GAP,
   STATUS_ANCHORS,
   STATUS_CATEGORY_MAX,
   STATUS_DEFAULT_BG,
@@ -20,6 +19,8 @@ import {
   STATUS_INNER_W,
   STATUS_MARKERS,
   STATUS_MAX_TEXT_H,
+  STATUS_PAD_X_MAX,
+  STATUS_PAD_X_MIN,
   STATUS_SIZE_MAX,
   STATUS_SIZE_MIN,
   statusMarks,
@@ -87,8 +88,8 @@ const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ an
   assert.equal(bare.anchor, null);
   for (const anchor of STATUS_ANCHORS.filter((a) => a !== "none")) {
     const l = layoutStatusText({ ...plain("Dieu est amour."), anchor, category: "M".repeat(STATUS_CATEGORY_MAX) }, type, 80);
-    assert.ok(l.anchor && l.anchor.width <= STATUS_INNER_W, `${anchor}: largo demais`);
-    assert.ok(Math.abs(l.height - bare.height - l.anchor!.height - STATUS_ANCHOR_GAP) < 0.01, anchor);
+    assert.ok(l.anchor && l.anchor.width <= l.innerW, `${anchor}: largo demais`);
+    assert.ok(Math.abs(l.height - bare.height - l.anchor!.height - l.anchorGap) < 0.01, anchor);
     const full = layoutStatusText({ ...plain("mot ".repeat(170), "bullet", "Titre"), anchor, category: "Foi" }, type, 120);
     assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, `${anchor}: conta no ajuste`);
   }
@@ -103,15 +104,35 @@ const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ an
       const l = layoutStatusText(plain(text, marker), type, 80);
       const marks = statusMarks(l, marker, align, type);
       assert.equal(marks.length, marker === "none" ? 0 : marker === "quote" ? 1 : 3, `${marker} ${align}`);
-      for (const line of l.lines) assert.ok(measure(line.text, l.px) <= STATUS_INNER_W - l.gutter + 0.01);
+      for (const line of l.lines) assert.ok(measure(line.text, l.px) <= l.innerW - l.gutter + 0.01);
       for (const m of marks) {
         const xs = m.kind === "stroke" ? m.points.map((p) => p[0]) : [m.x];
-        assert.ok(xs.every((x) => x >= 0 && x <= STATUS_INNER_W), `${marker} ${align}: fora da caixa`);
+        assert.ok(xs.every((x) => x >= 0 && x <= l.innerW), `${marker} ${align}: fora da caixa`);
       }
     }
   const numbers = statusMarks(layoutStatusText(plain(text, "number"), type, 80), "number", "left", type);
   assert.deepEqual(numbers.map((m) => (m.kind === "number" ? m.text : "")), ["1.", "2.", "3."]);
   assert.deepEqual(statusMarks(layoutStatusText(plain("  \n", "quote"), type, 80), "quote", "left", type), []);
+}
+
+// Margens: largas com pouco texto, estreitam à medida que cresce (nunca o
+// contrário), a letra só encolhe na margem mínima e palavras não se partem.
+{
+  const at = (n: number, size = 76) => layoutStatusText(plain("mot ".repeat(n).trim()), type, size);
+  assert.equal(at(3).padX, STATUS_PAD_X_MAX);
+  let last = Infinity;
+  const seen = new Set<number>();
+  for (let n = 1; n <= 170; n++) {
+    const l = at(n);
+    assert.ok(l.padX <= last && l.padX >= STATUS_PAD_X_MIN, `${n} palavras: margem voltou a alargar`);
+    assert.ok(l.px === 76 || l.padX === STATUS_PAD_X_MIN, `${n} palavras: encolheu cedo demais`);
+    last = l.padX;
+    seen.add(l.padX);
+  }
+  assert.ok(seen.size > 3, "adapta-se por passos");
+  const word = "x".repeat(14); // 14 × 60 = 840: não cabe em 760, cabe em 920
+  const l = layoutStatusText(plain(word), type, 120);
+  assert.ok(l.padX < STATUS_PAD_X_MAX && l.lines.length === 1, "palavra comprida inteira");
 }
 
 // Cor do texto: branco ou tinta, o de maior contraste, para qualquer fundo da
