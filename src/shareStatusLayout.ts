@@ -7,14 +7,13 @@
 
 export const STATUS_W = 1080;
 export const STATUS_H = 1920;
-/** Margens do texto (a 1080). */
 /**
- * Margem lateral: larga com texto curto (mais ar), estreita com texto longo
+ * Margem lateral do texto (a 1080), sem cartão: larga com texto curto (mais ar), estreita com texto longo
  * (a letra só encolhe depois de a margem chegar ao mínimo).
  */
 export const STATUS_PAD_X_MAX = 160;
 export const STATUS_PAD_X_MIN = 80;
-const PAD_X_STEP = 8;
+const PAD_X_STEPS = 10;
 /** Margem de cima e de baixo que se tenta guardar por cada px lateral a mais. */
 const PAD_Y_RATIO = 1.5;
 /** Mínimo em cima e em baixo: fora da barra e da resposta do WhatsApp. */
@@ -23,6 +22,13 @@ export const STATUS_PAD_BOTTOM = 220;
 /** Largura e altura máximas do texto (margens mínimas). */
 export const STATUS_INNER_W = STATUS_W - STATUS_PAD_X_MIN * 2;
 export const STATUS_MAX_TEXT_H = STATUS_H - STATUS_PAD_TOP - STATUS_PAD_BOTTOM;
+
+/** Cartão atrás do texto: cantos (px a 1080) e tamanho (% da imagem). */
+export const STATUS_CARD_RADIUS_MAX = 160;
+export const STATUS_CARD_SIZE_MIN = 76;
+export const STATUS_CARD_SIZE_MAX = 94;
+/** Margem mínima entre o texto e a borda do cartão. */
+export const STATUS_CARD_PAD = 64;
 
 /** Tamanho escolhido (px a 1080); o texto encolhe sozinho se não couber. */
 export const STATUS_SIZE_MIN = 44;
@@ -106,6 +112,10 @@ export type StatusStyle = {
   font: StatusFontId;
   size: number;
   align: StatusAlign;
+  /** Fundo em cartão: a cor do texto no cartão, a do fundo no texto. */
+  card: boolean;
+  cardRadius: number;
+  cardSize: number;
 };
 
 export const DEFAULT_STATUS_STYLE: StatusStyle = {
@@ -113,6 +123,9 @@ export const DEFAULT_STATUS_STYLE: StatusStyle = {
   font: "fraunces",
   size: STATUS_SIZE_DEFAULT,
   align: "center",
+  card: false,
+  cardRadius: 56,
+  cardSize: 84,
 };
 
 export function statusFont(id: StatusFontId): StatusFont {
@@ -132,15 +145,22 @@ export function nextOf<T>(list: readonly T[], current: T): T {
   return list[(i + 1) % list.length]!;
 }
 
+function clampedInt(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  return Math.round(Math.min(max, Math.max(min, n)));
+}
+
 /** Estilo guardado → estilo válido (valores estranhos voltam ao padrão). */
 export function parseStatusStyle(raw: unknown): StatusStyle {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const color = typeof o.color === "string" && HEX_RE.test(o.color) ? o.color.toUpperCase() : DEFAULT_STATUS_STYLE.color;
   const font = STATUS_FONTS.some((f) => f.id === o.font) ? (o.font as StatusFontId) : DEFAULT_STATUS_STYLE.font;
   const align = STATUS_ALIGNS.includes(o.align as StatusAlign) ? (o.align as StatusAlign) : DEFAULT_STATUS_STYLE.align;
-  const n = typeof o.size === "number" && Number.isFinite(o.size) ? o.size : DEFAULT_STATUS_STYLE.size;
-  const size = Math.round(Math.min(STATUS_SIZE_MAX, Math.max(STATUS_SIZE_MIN, n)));
-  return { color, font, size, align };
+  const size = clampedInt(o.size, STATUS_SIZE_MIN, STATUS_SIZE_MAX, DEFAULT_STATUS_STYLE.size);
+  const card = o.card === true;
+  const cardRadius = clampedInt(o.cardRadius, 0, STATUS_CARD_RADIUS_MAX, DEFAULT_STATUS_STYLE.cardRadius);
+  const cardSize = clampedInt(o.cardSize, STATUS_CARD_SIZE_MIN, STATUS_CARD_SIZE_MAX, DEFAULT_STATUS_STYLE.cardSize);
+  return { color, font, size, align, card, cardRadius, cardSize };
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +257,7 @@ export type StatusLine = {
 
 export type StatusLayout = {
   /** Caixa da âncora no topo do bloco (null = sem âncora). */
-  anchor: { width: number; height: number } | null;
+  anchor: { width: number; height: number; /** Letra do selo. */ px: number } | null;
   /** Espaço entre a âncora e o que vem a seguir. */
   anchorGap: number;
   /** Margem lateral escolhida e largura que sobra para o bloco. */
@@ -266,32 +286,68 @@ export type StatusTypography = {
   titleLineHeight: number;
 };
 
+/** Até onde a letra encolhe só para não partir uma palavra. */
+const WORD_FIT_MIN = 0.6;
+
 function gutterFor(marker: StatusMarker, items: number, measure: StatusMeasure, px: number): number {
   if (marker === "none") return 0;
   if (marker === "number") return measure(`${"0".repeat(String(items).length)}.`, px) + px * 0.35;
   return px * (marker === "quote" ? 0.6 : 0.95);
 }
 
-function anchorBox({ anchor, category }: StatusContent, measureTitle: StatusMeasure): StatusLayout["anchor"] {
-  if (anchor === "quote") return { width: STATUS_QUOTE.width, height: STATUS_QUOTE.height };
-  if (anchor === "line") return { width: STATUS_RULE.width, height: STATUS_RULE.height };
+function anchorBox(
+  { anchor, category }: StatusContent,
+  measureTitle: StatusMeasure,
+  innerW: number,
+): StatusLayout["anchor"] {
+  const px = STATUS_BADGE.px;
+  if (anchor === "quote") return { width: STATUS_QUOTE.width, height: STATUS_QUOTE.height, px };
+  if (anchor === "line") return { width: STATUS_RULE.width, height: STATUS_RULE.height, px };
   const label = category.trim();
   if (anchor === "none" || !label) return null;
-  return { width: measureTitle(label, STATUS_BADGE.px) + STATUS_BADGE.padX * 2, height: STATUS_BADGE.height };
+  /* Categoria comprida num cartão estreito: a letra do selo encolhe. */
+  const width = measureTitle(label, px) + STATUS_BADGE.padX * 2;
+  const fit = Math.min(1, innerW / width);
+  return { width: width * fit, height: STATUS_BADGE.height, px: px * fit };
+}
+
+type CardStyle = Pick<StatusStyle, "card" | "cardRadius" | "cardSize">;
+
+export type StatusCard = { x: number; y: number; width: number; height: number; radius: number };
+
+/**
+ * Cartão centrado (px a 1080×1920) à volta de um bloco com `contentH` de
+ * altura: no tamanho mínimo abraça o texto; ao aumentar alarga e cresce até
+ * quase encher a imagem. null = sem cartão.
+ */
+export function statusCard({ card, cardRadius, cardSize }: CardStyle, contentH: number): StatusCard | null {
+  if (!card) return null;
+  const width = (STATUS_W * cardSize) / 100;
+  const grow = (cardSize - STATUS_CARD_SIZE_MIN) / (STATUS_CARD_SIZE_MAX - STATUS_CARD_SIZE_MIN);
+  const tallest = (STATUS_H * STATUS_CARD_SIZE_MAX) / 100;
+  const hug = Math.min(contentH, STATUS_MAX_TEXT_H) + STATUS_CARD_PAD * 2;
+  const height = Math.max(hug, tallest * grow);
+  return {
+    x: (STATUS_W - width) / 2,
+    y: (STATUS_H - height) / 2,
+    width,
+    height,
+    radius: Math.min(cardRadius, width / 2, height / 2),
+  };
 }
 
 /**
  * Âncora + título + texto no tamanho escolhido, com a margem mais larga em que
  * tudo cabe sem partir palavras. Se nem com a margem mínima couber, a letra
- * encolhe de 2 em 2 px.
+ * encolhe de 2 em 2 px (por uma palavra comprida, só até 60 % do tamanho: daí
+ * em diante parte-se). Com cartão, as margens contam a partir da borda dele.
  */
 export function layoutStatusText(
   content: StatusContent,
   type: StatusTypography,
-  size: number,
+  { size, ...card }: CardStyle & Pick<StatusStyle, "size">,
 ): StatusLayout {
   const { title, text, marker } = content;
-  const anchor = anchorBox(content, type.measureTitle);
   const paras = text.replace(/\r/g, "").split("\n");
   const items = paras.filter((para) => para.trim()).length;
   const heading = title.trim();
@@ -300,6 +356,7 @@ export function layoutStatusText(
 
   const at = (px: number, padX: number) => {
     const innerW = STATUS_W - padX * 2;
+    const anchor = anchorBox(content, type.measureTitle, innerW);
     const gutter = items ? gutterFor(marker, items, type.measure, px) : 0;
     const lines: StatusLine[] = [];
     let item = 0;
@@ -322,21 +379,29 @@ export function layoutStatusText(
     return { anchor, anchorGap, padX, innerW, px, lines, gutter, titlePx, titleLines, gap, height, fits };
   };
 
-  let px = Math.max(STATUS_FIT_MIN, Math.round(size));
+  const edge = statusCard(card, 0)?.x;
+  const padMin = edge == null ? STATUS_PAD_X_MIN : edge + STATUS_CARD_PAD;
+  const padMax = padMin + (edge == null ? STATUS_PAD_X_MAX - STATUS_PAD_X_MIN : STATUS_CARD_PAD / 2);
+  const full = Math.max(STATUS_FIT_MIN, Math.round(size));
+  let px = full;
   const longest = Math.max(0, ...words.map((word) => type.measure(word, px)));
   const longestTitle = Math.max(
     0,
     ...titleWords.map((word) => type.measureTitle(word, Math.round(px * TITLE_SCALE))),
   );
-  for (let padX = STATUS_PAD_X_MAX; padX > STATUS_PAD_X_MIN; padX -= PAD_X_STEP) {
+  /** Palavras inteiras com a letra a `k` × o tamanho escolhido. */
+  const whole = (l: StatusLayout, k: number) =>
+    longest * k <= l.innerW - l.gutter && longestTitle * k <= l.innerW;
+  for (let step = PAD_X_STEPS; step > 0; step--) {
+    const padX = padMin + ((padMax - padMin) * step) / PAD_X_STEPS;
     const airy = at(px, padX);
-    const roomY = STATUS_MAX_TEXT_H - (padX - STATUS_PAD_X_MIN) * PAD_Y_RATIO * 2;
-    const whole = longest <= airy.innerW - airy.gutter && longestTitle <= airy.innerW;
-    if (whole && airy.height <= roomY) return airy;
+    const roomY = STATUS_MAX_TEXT_H - (padX - padMin) * PAD_Y_RATIO * 2;
+    if (whole(airy, 1) && airy.height <= roomY) return airy;
   }
+  const keepWords = whole(at(Math.max(STATUS_FIT_MIN, full * WORD_FIT_MIN), padMin), WORD_FIT_MIN);
   for (;;) {
-    const tight = at(px, STATUS_PAD_X_MIN);
-    if (tight.fits || px <= STATUS_FIT_MIN) return tight;
+    const tight = at(px, padMin);
+    if ((tight.fits && (!keepWords || whole(tight, px / full))) || px <= STATUS_FIT_MIN) return tight;
     px = Math.max(STATUS_FIT_MIN, px - 2);
   }
 }
