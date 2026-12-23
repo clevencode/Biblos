@@ -22459,13 +22459,15 @@ button.ai-study-question:focus-visible {
 .share-status-tool.is-color.is-on {
   background: color-mix(in srgb, var(--status-fg) 28%, transparent);
 }
-/* A mesma roda de cores das marcas, embutida no rodapé e nas cores do ecrã. */
+/* A mesma roda de cores das marcas, embutida no rodapé num cartão com a
+   superfície neutra do tema (como na folha do leitor): os intervalos da
+   colmeia e o disco não se misturam com o fundo que se está a escolher. */
 .share-status-wheel {
-  --text: var(--status-fg);
-  --yv-text: var(--status-fg);
-  --bible-nav-surface: var(--status-bg);
-  --yv-chrome-hover: color-mix(in srgb, var(--status-fg) 12%, transparent);
-  color: var(--status-fg);
+  padding: 16px 14px 14px;
+  border-radius: 28px;
+  background: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
+  color: var(--yv-text, var(--text));
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
 }
 .share-status-wheel .circular-color-panel {
   display: grid;
