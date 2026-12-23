@@ -94,14 +94,14 @@ export type StatusContent = {
 export type StatusAlign = "center" | "left" | "right";
 export const STATUS_ALIGNS: readonly StatusAlign[] = ["center", "left", "right"];
 
-export type StatusFontId = "fraunces" | "lora" | "dm-serif" | "montserrat" | "oswald" | "caveat";
+export type StatusFontId = "fraunces" | "outfit";
 
 export type StatusFont = {
   id: StatusFontId;
   label: string;
   family: string;
   weight: number;
-  /** Peso do título (a DM Serif Display só tem um corte). */
+  /** Peso do título. */
   titleWeight: number;
   lineHeight: number;
 };
@@ -109,11 +109,7 @@ export type StatusFont = {
 /** Fontes recomendadas para citações (@font-face em typography/statusFonts.css). */
 export const STATUS_FONTS: readonly StatusFont[] = [
   { id: "fraunces", label: "Fraunces", family: '"Status Fraunces", Georgia, serif', weight: 500, titleWeight: 700, lineHeight: 1.3 },
-  { id: "lora", label: "Lora", family: '"Status Lora", Georgia, serif', weight: 500, titleWeight: 700, lineHeight: 1.34 },
-  { id: "dm-serif", label: "DM Serif Display", family: '"Status DM Serif Display", Georgia, serif', weight: 400, titleWeight: 400, lineHeight: 1.24 },
-  { id: "montserrat", label: "Montserrat", family: '"Status Montserrat", Arial, sans-serif', weight: 600, titleWeight: 800, lineHeight: 1.28 },
-  { id: "oswald", label: "Oswald", family: '"Status Oswald", "Arial Narrow", sans-serif', weight: 500, titleWeight: 700, lineHeight: 1.3 },
-  { id: "caveat", label: "Caveat", family: '"Status Caveat", cursive', weight: 600, titleWeight: 700, lineHeight: 1.16 },
+  { id: "outfit", label: "Outfit", family: '"Status Outfit", Arial, sans-serif', weight: 500, titleWeight: 700, lineHeight: 1.28 },
 ];
 
 /** Fundo por omissão (até o utilizador escolher na roda de cores). */

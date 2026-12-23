@@ -172,9 +172,9 @@ assert.deepEqual(parseStatusStyle(null), DEFAULT_STATUS_STYLE);
 assert.deepEqual(parseStatusStyle({ color: "nope", font: "comic", align: "justify", size: "x" }), DEFAULT_STATUS_STYLE);
 // Cores antigas por nome (1.ª versão, paleta fixa) → fundo por omissão.
 assert.equal(parseStatusStyle({ color: "wine" }).color, STATUS_DEFAULT_BG);
-assert.deepEqual(parseStatusStyle({ color: "#a1b2c3", font: "oswald", align: "left", size: 999 }), {
+assert.deepEqual(parseStatusStyle({ color: "#a1b2c3", font: "outfit", align: "left", size: 999 }), {
   color: "#A1B2C3",
-  font: "oswald",
+  font: "outfit",
   align: "left",
 });
 
@@ -185,7 +185,7 @@ assert.equal(new Set(STATUS_FONTS.map((f) => f.id)).size, STATUS_FONTS.length);
 
 // Fontes: retirada (guardada no aparelho) → Fraunces; cada uma tem a sua face
 // e o ficheiro existe; a Fraunces não usa o eixo óptico (pernas finas).
-for (const old of ["literata", "playfair", "azurio", "sans", "display"])
+for (const old of ["literata", "playfair", "sans", "lora", "dm-serif", "montserrat", "oswald", "caveat", "righteous", "yeseva", "syne"])
   assert.equal(parseStatusStyle({ font: old }).font, "fraunces");
 {
   const css = readFileSync(new URL("../src/typography/statusFonts.css", import.meta.url), "utf8");
