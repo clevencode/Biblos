@@ -584,9 +584,6 @@ export type UiCopyKey =
   | "status.colors"
   | "status.colorOk"
   | "status.size"
-  | "status.card"
-  | "status.cardRadius"
-  | "status.cardSize"
   | "status.share"
   | "status.making"
   | "status.failed"
@@ -1286,9 +1283,6 @@ const FR: Dict = {
   "status.colors": "Couleur du fond",
   "status.colorOk": "OK",
   "status.size": "Taille du texte",
-  "status.card": "Fond en carte",
-  "status.cardRadius": "Arrondi",
-  "status.cardSize": "Taille",
   "status.share": "Partager l’image",
   "status.making": "Création de l’image…",
   "status.failed": "L’image n’a pas pu être partagée.",
@@ -1989,9 +1983,6 @@ const HT: Dict = {
   "status.colors": "Koulè fon an",
   "status.colorOk": "OK",
   "status.size": "Gwosè tèks la",
-  "status.card": "Fon an kat",
-  "status.cardRadius": "Kwen won",
-  "status.cardSize": "Gwosè",
   "status.share": "Pataje imaj la",
   "status.making": "N ap fè imaj la…",
   "status.failed": "Nou pa t ka pataje imaj la.",

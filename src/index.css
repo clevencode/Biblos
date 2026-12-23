@@ -22640,62 +22640,6 @@ button.ai-study-question:focus-visible {
   width: 100%;
   margin: auto 0;
 }
-/* Cartão atrás do texto: na cor do texto, que passa à cor do fundo. */
-.share-status-card {
-  position: absolute;
-  background: var(--status-fg);
-}
-.share-status-text.is-on-card {
-  color: var(--status-fg);
-}
-.share-status-actions {
-  display: flex;
-  gap: 8px;
-}
-.share-status-actions .share-status-tool {
-  flex: 0 0 50px;
-  height: 50px;
-}
-.share-status-actions .share-status-cta {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.share-status-card-panel {
-  display: grid;
-  gap: 6px;
-  font-family: var(--font-ui);
-}
-.share-status-card-row {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 0 14px;
-}
-.share-status-card-row input {
-  width: 100%;
-  min-width: 0;
-  accent-color: currentColor;
-}
-.share-status-card-row:has(input:disabled) {
-  opacity: 0.45;
-}
-.share-status-card-ok {
-  height: 48px;
-  margin-top: 4px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--yv-text, var(--text));
-  color: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.share-status-card-ok:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -5px;
-}
 /* Âncora visual do topo: aspas, linha fina ou selo de categoria. */
 .share-status-anchor {
   display: flex;

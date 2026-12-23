@@ -11,8 +11,6 @@
  * « Partager l’image ». A cor abre a mesma roda de cores das marcas
  * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
  * fica com ela, ✕ / Escape / voltar repõem a anterior.
- * « Carte », junto a Partager, põe um cartão atrás do texto (cores trocadas) e
- * abre no rodapé os seus cantos e tamanho.
  * As margens adaptam-se: largas com texto curto, estreitas com texto longo; só
  * depois é que o texto encolhe para caber. O último estilo fica lembrado.
  */
@@ -31,9 +29,6 @@ import {
   STATUS_ALIGNS,
   STATUS_ANCHORS,
   STATUS_BADGE,
-  STATUS_CARD_RADIUS_MAX,
-  STATUS_CARD_SIZE_MAX,
-  STATUS_CARD_SIZE_MIN,
   STATUS_CATEGORY_MAX,
   STATUS_FONTS,
   STATUS_H,
@@ -47,7 +42,6 @@ import {
   STATUS_SIZE_MIN,
   STATUS_TITLE_MAX,
   STATUS_W,
-  statusCard,
   statusFont,
   statusMarks,
   statusTextColor,
@@ -104,8 +98,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   /** Roda de cores aberta: cor em pré-visualização (o estilo só muda no OK). */
   const [wheel, setWheel] = useState<string | null>(null);
-  /** Controlos do cartão abertos no rodapé (exclusivo com a roda). */
-  const [cardOpen, setCardOpen] = useState(false);
   const uiTheme = useResolvedUiTheme();
   /** Lista aberta (modal por cima de tudo): fontes, âncora, ou título e marcadores. */
   const [list, setList] = useState<"fonts" | "anchor" | "elements" | null>(null);
@@ -122,7 +114,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const fontBtnRef = useRef<HTMLButtonElement>(null);
   const anchorBtnRef = useRef<HTMLButtonElement>(null);
   const elementsBtnRef = useRef<HTMLButtonElement>(null);
-  const cardSwitchRef = useRef<HTMLButtonElement>(null);
   const categoryRef = useRef<HTMLInputElement>(null);
 
   const closeList = () => {
@@ -134,7 +125,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   useBackLayer(true, onClose);
   /* Por cima do editor: a roda fecha primeiro (repõe a cor). */
   useBackLayer(wheel != null, () => setWheel(null));
-  useBackLayer(cardOpen, () => setCardOpen(false));
   useBackLayer(list != null, closeList);
 
   const font = statusFont(style.font);
@@ -157,10 +147,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   useEffect(() => {
     if (list === "fonts") STATUS_FONTS.forEach((option) => void loadStatusFont(option));
   }, [list]);
-
-  useEffect(() => {
-    if (cardOpen) cardSwitchRef.current?.focus({ preventScroll: true });
-  }, [cardOpen]);
 
   /* Título acabado de ligar: escreve-se logo. */
   useEffect(() => {
@@ -198,21 +184,15 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const empty = !content.title.trim() && !text.trim();
   const { layout, marks } = useMemo(
     () => {
-      const next = layoutStatusText(content, type, style);
+      const next = layoutStatusText(content, type, style.size);
       return { layout: next, marks: statusMarks(next, marker, style.align, type) };
     },
     // fontTick: medir de novo quando a fonte acaba de carregar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [content, marker, type, style.size, style.align, style.card, style.cardSize, fontTick],
+    [content, marker, type, style.size, style.align, fontTick],
   );
   const scale = boxW / STATUS_W;
   const lineH = layout.px * font.lineHeight;
-  /* Título ou selo ainda por escrever: o cartão já lhes dá lugar. */
-  const pendingH =
-    (headingOn && !heading.trim() ? layout.titlePx * titleFont.lineHeight + layout.px * 0.5 : 0) +
-    (anchor === "badge" && !category.trim() ? STATUS_BADGE.height + layout.anchorGap : 0);
-  const card = statusCard(style, layout.height + pendingH);
-  const badgePx = layout.anchor?.px ?? STATUS_BADGE.px;
 
   /* Altura dos campos = conteúdo (o bloco fica centrado na caixa). */
   useLayoutEffect(() => {
@@ -268,7 +248,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           e.preventDefault();
           if (list) closeList();
           else if (wheel != null) setWheel(null);
-          else if (cardOpen) setCardOpen(false);
           else onClose();
         }
       }}
@@ -283,10 +262,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             className={`share-status-tool is-color${wheel != null ? " is-on" : ""}`}
             aria-label={t("status.colors")}
             aria-expanded={wheel != null}
-            onClick={() => {
-              setCardOpen(false);
-              setWheel((w) => (w == null ? style.color : null));
-            }}
+            onClick={() => setWheel((w) => (w == null ? style.color : null))}
           >
             <span className="share-status-color-dot" aria-hidden="true" />
           </button>
@@ -348,24 +324,9 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
         }}
       >
         <div ref={boxRef} className="share-status-box">
-          {card ? (
-            <div
-              className="share-status-card"
-              aria-hidden="true"
-              style={{
-                left: card.x * scale,
-                top: card.y * scale,
-                width: card.width * scale,
-                height: card.height * scale,
-                borderRadius: card.radius * scale,
-              }}
-            />
-          ) : null}
           <div
-            className={`share-status-text${card ? " is-on-card" : ""}`}
+            className="share-status-text"
             style={{
-              /* No cartão as cores trocam (texto, marcas e selo). */
-              ...(card ? { ["--status-bg" as string]: fg, ["--status-fg" as string]: bg } : null),
               top: pct(STATUS_PAD_TOP, STATUS_H),
               height: pct(STATUS_MAX_TEXT_H, STATUS_H),
               width: pct(layout.innerW, STATUS_W),
@@ -404,14 +365,14 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                       style={{
                         /* Vazio: largura do texto de ajuda. +2: espaço do cursor. */
                         width:
-                          (layout.anchor?.width ??
-                            type.measureTitle(t("status.category"), badgePx) + STATUS_BADGE.padX * 2) *
+                          (type.measureTitle(category || t("status.category"), STATUS_BADGE.px) +
+                            STATUS_BADGE.padX * 2) *
                             scale +
                           2,
                         height: STATUS_BADGE.height * scale,
                         fontFamily: titleFont.family,
                         fontWeight: titleFont.weight,
-                        fontSize: `${badgePx * scale}px`,
+                        fontSize: `${STATUS_BADGE.px * scale}px`,
                       }}
                       onKeyDown={(e) => {
                         if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
@@ -545,46 +506,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
               }}
             />
           </div>
-        ) : cardOpen ? (
-          <div className="share-status-wheel share-status-card-panel">
-            <button
-              ref={cardSwitchRef}
-              type="button"
-              role="switch"
-              aria-checked={style.card}
-              className="status-list-option status-list-switch"
-              onClick={() => update({ card: !style.card })}
-            >
-              <span className="status-list-name">{t("status.card")}</span>
-              <span className="status-list-toggle" aria-hidden="true" />
-            </button>
-            <label className="share-status-card-row">
-              <span>{t("status.cardRadius")}</span>
-              <input
-                type="range"
-                min={0}
-                max={STATUS_CARD_RADIUS_MAX}
-                step={4}
-                value={style.cardRadius}
-                disabled={!style.card}
-                onChange={(e) => update({ cardRadius: Number(e.target.value) })}
-              />
-            </label>
-            <label className="share-status-card-row">
-              <span>{t("status.cardSize")}</span>
-              <input
-                type="range"
-                min={STATUS_CARD_SIZE_MIN}
-                max={STATUS_CARD_SIZE_MAX}
-                value={style.cardSize}
-                disabled={!style.card}
-                onChange={(e) => update({ cardSize: Number(e.target.value) })}
-              />
-            </label>
-            <button type="button" className="share-status-card-ok" onClick={() => setCardOpen(false)}>
-              {t("status.colorOk")}
-            </button>
-          </div>
         ) : (
           <>
         <label className="share-status-size">
@@ -613,34 +534,16 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             {t("status.tooLong")}
           </p>
         ) : null}
-        <div className="share-status-actions">
-          <button
-            type="button"
-            className={`share-status-tool${style.card ? " is-on" : ""}`}
-            aria-label={t("status.card")}
-            title={t("status.card")}
-            onClick={() => {
-              /* Desligado: um toque já o mostra; desliga-se no painel. */
-              update({ card: true });
-              setCardOpen(true);
-            }}
-          >
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" strokeWidth="2" />
-              <rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="share-status-cta"
-            disabled={busy || empty}
-            aria-busy={busy || undefined}
-            onClick={() => void share()}
-          >
-            <YvIcon name="ios_share" opsz={20} />
-            <span>{busy ? t("status.making") : t("status.share")}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          className="share-status-cta"
+          disabled={busy || empty}
+          aria-busy={busy || undefined}
+          onClick={() => void share()}
+        >
+          <YvIcon name="ios_share" opsz={20} />
+          <span>{busy ? t("status.making") : t("status.share")}</span>
+        </button>
           </>
         )}
       </footer>

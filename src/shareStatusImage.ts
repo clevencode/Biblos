@@ -1,5 +1,5 @@
 /**
- * Imagem 1080×1920 do texto em estatuto (canvas), só fundo, cartão, âncora,
+ * Imagem 1080×1920 do texto em estatuto (canvas), só fundo, âncora,
  * título, texto e marcadores (sem marca), + estilo lembrado no aparelho.
  * Layout em shareStatusLayout.ts (o mesmo do editor).
  */
@@ -7,12 +7,12 @@ import {
   DEFAULT_STATUS_STYLE,
   layoutStatusText,
   parseStatusStyle,
+  STATUS_BADGE,
   STATUS_H,
   STATUS_MAX_TEXT_H,
   STATUS_PAD_TOP,
   STATUS_QUOTE,
   STATUS_W,
-  statusCard,
   statusFont,
   statusMarks,
   statusTextColor,
@@ -76,24 +76,14 @@ export function canvasStatusTypography(font: StatusFont): StatusTypography {
   };
 }
 
-/** Retângulo de cantos redondos cheio (sem ctx.roundRect, que falta em WebViews antigas). */
-function fillRounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-  ctx.fill();
-}
-
 export async function renderStatusImage(content: StatusContent, style: StatusStyle): Promise<Blob> {
   const font = statusFont(style.font);
   const titleFont = statusTitleFont(font);
   await Promise.all([loadStatusFont(font), loadStatusFont(titleFont)]);
+  const bg = style.color;
+  const fg = statusTextColor(bg);
   const type = canvasStatusTypography(font);
-  const layout = layoutStatusText(content, type, style);
+  const layout = layoutStatusText(content, type, style.size);
 
   const canvas = document.createElement("canvas");
   canvas.width = STATUS_W;
@@ -101,16 +91,8 @@ export async function renderStatusImage(content: StatusContent, style: StatusSty
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas indisponible");
 
-  ctx.fillStyle = style.color;
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, STATUS_W, STATUS_H);
-  const contrast = statusTextColor(style.color);
-  const card = statusCard(style, layout.height);
-  if (card) {
-    ctx.fillStyle = contrast;
-    fillRounded(ctx, card.x, card.y, card.width, card.height, card.radius);
-  }
-  /* No cartão as cores trocam: mesmo contraste. */
-  const [bg, fg] = card ? [contrast, style.color] : [style.color, contrast];
 
   // Âncora + título + texto centrados na vertical dentro da caixa.
   const lh = layout.px * font.lineHeight;
@@ -146,12 +128,16 @@ export async function renderStatusImage(content: StatusContent, style: StatusSty
       ctx.fillRect(left, top, width, height);
     } else {
       /* Selo: pílula na cor do texto, com o nome na cor do fundo. */
-      fillRounded(ctx, left, top, width, height, height / 2);
+      const r = height / 2;
+      ctx.beginPath();
+      ctx.arc(left + r, top + r, r, Math.PI / 2, Math.PI * 1.5);
+      ctx.arc(left + width - r, top + r, r, Math.PI * 1.5, Math.PI / 2);
+      ctx.fill();
       ctx.save();
       ctx.fillStyle = bg;
       ctx.textAlign = "center";
-      ctx.font = statusFontSpec(titleFont, layout.anchor.px);
-      ctx.fillText(content.category.trim(), left + width / 2, top + height / 2);
+      ctx.font = statusFontSpec(titleFont, STATUS_BADGE.px);
+      ctx.fillText(content.category.trim(), left + width / 2, top + r);
       ctx.restore();
     }
     top += height + layout.anchorGap;
