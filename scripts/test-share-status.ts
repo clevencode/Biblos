@@ -16,14 +16,17 @@ import {
   STATUS_DEFAULT_BG,
   STATUS_FIT_MIN,
   STATUS_FONTS,
+  STATUS_H,
   STATUS_INNER_W,
   STATUS_MARKERS,
   STATUS_MAX_TEXT_H,
   STATUS_PAD_X_MAX,
   STATUS_PAD_X_MIN,
-  STATUS_SIZE_MAX,
-  STATUS_SIZE_MIN,
+  STATUS_PHOTO_H,
+  STATUS_W,
   statusMarks,
+  statusPhotoCrop,
+  statusTextArea,
   statusTextColor,
   type StatusMarker,
   statusTextFromVerses,
@@ -135,6 +138,24 @@ const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ an
   assert.ok(l.padX < STATUS_PAD_X_MAX && l.lines.length === 1, "palavra comprida inteira");
 }
 
+// Foto (metade de cima): o texto fica todo abaixo dela e ajusta-se à metade.
+{
+  const area = statusTextArea(true);
+  assert.ok(area.top > STATUS_PHOTO_H && area.top + area.height < STATUS_H);
+  const short = layoutStatusText(plain("Dieu est amour."), type, 76, area.height);
+  assert.ok(short.px === 76 && short.fits);
+  const long = layoutStatusText(plain("mot ".repeat(170), "bullet", "Titre"), type, 76, area.height);
+  assert.ok(long.fits && long.height <= area.height && long.px < 76, "encolhe para a metade");
+}
+// Recorte: proporções da caixa, sempre dentro da foto, de ponta a ponta.
+for (const [w, h] of [[4000, 3000], [3000, 4000], [1080, 1920], [500, 5000]] as const)
+  for (const focus of [0, 0.5, 1]) {
+    const box = { width: STATUS_W, height: STATUS_PHOTO_H };
+    const c = statusPhotoCrop({ width: w, height: h }, box, focus);
+    assert.ok(Math.abs(c.width / c.height - box.width / box.height) < 1e-9, "deformada");
+    assert.ok(c.x >= -1e-6 && c.y >= -1e-6 && c.x + c.width <= w + 1e-6 && c.y + c.height <= h + 1e-6, "fora da foto");
+  }
+
 // Cor do texto: branco ou tinta, o de maior contraste, para qualquer fundo da
 // roda (matiz × saturação × claridade). O pior caso possível (fundo de
 // claridade média) é ≈ 4,3:1 — acima do 3:1 do WCAG para texto grande, que é
@@ -158,7 +179,7 @@ for (let h = 0; h < 360; h += 15)
 assert.equal(statusTextColor("#F8F5EE"), "#141413");
 assert.equal(statusTextColor("#141413"), "#FFFFFF");
 
-// Estilo guardado: válido passa, estranho volta ao padrão, tamanho limitado.
+// Estilo guardado: válido passa, estranho volta ao padrão, tamanho antigo cai.
 assert.deepEqual(parseStatusStyle(null), DEFAULT_STATUS_STYLE);
 assert.deepEqual(parseStatusStyle({ color: "nope", font: "comic", align: "justify", size: "x" }), DEFAULT_STATUS_STYLE);
 // Cores antigas por nome (1.ª versão, paleta fixa) → fundo por omissão.
@@ -167,9 +188,7 @@ assert.deepEqual(parseStatusStyle({ color: "#a1b2c3", font: "oswald", align: "le
   color: "#A1B2C3",
   font: "oswald",
   align: "left",
-  size: STATUS_SIZE_MAX,
 });
-assert.equal(parseStatusStyle({ size: 1 }).size, STATUS_SIZE_MIN);
 
 // Toque cíclico (alinhamento); lista de fontes sem repetidas.
 assert.equal(nextOf(STATUS_ALIGNS, "center"), "left");

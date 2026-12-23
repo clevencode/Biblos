@@ -1,5 +1,5 @@
 /**
- * Imagem 1080×1920 do texto em estatuto (canvas), só fundo, âncora,
+ * Imagem 1080×1920 do texto em estatuto (canvas), só fundo, foto, âncora,
  * título, texto e marcadores (sem marca), + estilo lembrado no aparelho.
  * Layout em shareStatusLayout.ts (o mesmo do editor).
  */
@@ -9,12 +9,14 @@ import {
   parseStatusStyle,
   STATUS_BADGE,
   STATUS_H,
-  STATUS_MAX_TEXT_H,
-  STATUS_PAD_TOP,
+  STATUS_PHOTO_H,
   STATUS_QUOTE,
+  STATUS_SIZE,
   STATUS_W,
   statusFont,
   statusMarks,
+  statusPhotoCrop,
+  statusTextArea,
   statusTextColor,
   statusTitleFont,
   type StatusContent,
@@ -23,6 +25,8 @@ import {
   type StatusStyle,
   type StatusTypography,
 } from "./shareStatusLayout";
+
+import type { StatusPhoto } from "./shareStatusPhoto";
 
 const STYLE_KEY = "biblos.statusStyle";
 
@@ -76,14 +80,22 @@ export function canvasStatusTypography(font: StatusFont): StatusTypography {
   };
 }
 
-export async function renderStatusImage(content: StatusContent, style: StatusStyle): Promise<Blob> {
+/** Foto escolhida e parte à vista (0–1). */
+export type StatusPhotoChoice = { photo: StatusPhoto; focus: number };
+
+export async function renderStatusImage(
+  content: StatusContent,
+  style: StatusStyle,
+  photo: StatusPhotoChoice | null = null,
+): Promise<Blob> {
   const font = statusFont(style.font);
   const titleFont = statusTitleFont(font);
   await Promise.all([loadStatusFont(font), loadStatusFont(titleFont)]);
   const bg = style.color;
   const fg = statusTextColor(bg);
+  const area = statusTextArea(photo != null);
   const type = canvasStatusTypography(font);
-  const layout = layoutStatusText(content, type, style.size);
+  const layout = layoutStatusText(content, type, STATUS_SIZE, area.height);
 
   const canvas = document.createElement("canvas");
   canvas.width = STATUS_W;
@@ -93,15 +105,22 @@ export async function renderStatusImage(content: StatusContent, style: StatusSty
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, STATUS_W, STATUS_H);
+  if (photo) {
+    const { image } = photo.photo;
+    const box = { width: STATUS_W, height: STATUS_PHOTO_H };
+    const crop = statusPhotoCrop({ width: image.naturalWidth, height: image.naturalHeight }, box, photo.focus);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, box.width, box.height);
+  }
 
   // Âncora + título + texto centrados na vertical dentro da caixa.
   const lh = layout.px * font.lineHeight;
   const { padX, innerW } = layout;
-  const blockH = Math.min(layout.height, STATUS_MAX_TEXT_H);
-  let top = STATUS_PAD_TOP + (STATUS_MAX_TEXT_H - blockH) / 2;
+  const blockH = Math.min(layout.height, area.height);
+  let top = area.top + (area.height - blockH) / 2;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, STATUS_PAD_TOP, STATUS_W, STATUS_MAX_TEXT_H);
+  ctx.rect(0, area.top, STATUS_W, area.height);
   ctx.clip();
   ctx.fillStyle = fg;
   ctx.strokeStyle = fg;

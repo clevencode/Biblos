@@ -24,10 +24,34 @@ export const STATUS_PAD_BOTTOM = 220;
 export const STATUS_INNER_W = STATUS_W - STATUS_PAD_X_MIN * 2;
 export const STATUS_MAX_TEXT_H = STATUS_H - STATUS_PAD_TOP - STATUS_PAD_BOTTOM;
 
-/** Tamanho escolhido (px a 1080); o texto encolhe sozinho se não couber. */
-export const STATUS_SIZE_MIN = 44;
-export const STATUS_SIZE_MAX = 132;
-export const STATUS_SIZE_DEFAULT = 76;
+/** Foto (px a 1080×1920): metade de cima; o texto fica na de baixo. */
+export const STATUS_PHOTO_H = STATUS_H / 2;
+
+/** Zona do texto na vertical: a imagem toda, ou a metade de baixo com foto. */
+export function statusTextArea(withPhoto: boolean): { top: number; height: number } {
+  if (!withPhoto) return { top: STATUS_PAD_TOP, height: STATUS_MAX_TEXT_H };
+  const top = STATUS_PHOTO_H + 72;
+  return { top, height: STATUS_H - STATUS_PAD_BOTTOM - top };
+}
+
+/**
+ * Recorte da foto que enche a caixa sem a deformar. `focus` (0–1) escolhe a
+ * parte à vista no eixo que sobra — igual a `object-fit: cover` com
+ * `object-position` no editor.
+ */
+export function statusPhotoCrop(
+  photo: { width: number; height: number },
+  box: { width: number; height: number },
+  focus: number,
+): { x: number; y: number; width: number; height: number } {
+  const scale = Math.max(box.width / photo.width, box.height / photo.height);
+  const width = box.width / scale;
+  const height = box.height / scale;
+  return { x: (photo.width - width) * focus, y: (photo.height - height) * focus, width, height };
+}
+
+/** Tamanho do texto (px a 1080); encolhe sozinho se não couber. */
+export const STATUS_SIZE = 76;
 /** Limite do encolhimento automático. */
 export const STATUS_FIT_MIN = 28;
 export const STATUS_MAX_CHARS = 700;
@@ -104,14 +128,12 @@ export type StatusStyle = {
   /** Fundo « #rrggbb » escolhido na roda de cores do app. */
   color: string;
   font: StatusFontId;
-  size: number;
   align: StatusAlign;
 };
 
 export const DEFAULT_STATUS_STYLE: StatusStyle = {
   color: STATUS_DEFAULT_BG,
   font: "fraunces",
-  size: STATUS_SIZE_DEFAULT,
   align: "center",
 };
 
@@ -138,9 +160,7 @@ export function parseStatusStyle(raw: unknown): StatusStyle {
   const color = typeof o.color === "string" && HEX_RE.test(o.color) ? o.color.toUpperCase() : DEFAULT_STATUS_STYLE.color;
   const font = STATUS_FONTS.some((f) => f.id === o.font) ? (o.font as StatusFontId) : DEFAULT_STATUS_STYLE.font;
   const align = STATUS_ALIGNS.includes(o.align as StatusAlign) ? (o.align as StatusAlign) : DEFAULT_STATUS_STYLE.align;
-  const n = typeof o.size === "number" && Number.isFinite(o.size) ? o.size : DEFAULT_STATUS_STYLE.size;
-  const size = Math.round(Math.min(STATUS_SIZE_MAX, Math.max(STATUS_SIZE_MIN, n)));
-  return { color, font, size, align };
+  return { color, font, align };
 }
 
 // ---------------------------------------------------------------------------
@@ -243,7 +263,7 @@ export type StatusLayout = {
   /** Margem lateral escolhida e largura que sobra para o bloco. */
   padX: number;
   innerW: number;
-  /** Tamanho final (px a 1080): o escolhido, ou menor se não couber. */
+  /** Tamanho final (px a 1080): o pedido, ou menor se não couber. */
   px: number;
   lines: StatusLine[];
   /** Espaço à esquerda do texto para o marcador (px a 1080). */
@@ -281,7 +301,7 @@ function anchorBox({ anchor, category }: StatusContent, measureTitle: StatusMeas
 }
 
 /**
- * Âncora + título + texto no tamanho escolhido, com a margem mais larga em que
+ * Âncora + título + texto no tamanho pedido, com a margem mais larga em que
  * tudo cabe sem partir palavras. Se nem com a margem mínima couber, a letra
  * encolhe de 2 em 2 px.
  */
@@ -289,6 +309,8 @@ export function layoutStatusText(
   content: StatusContent,
   type: StatusTypography,
   size: number,
+  /** Altura disponível (statusTextArea). */
+  maxHeight: number = STATUS_MAX_TEXT_H,
 ): StatusLayout {
   const { title, text, marker } = content;
   const anchor = anchorBox(content, type.measureTitle);
@@ -318,7 +340,7 @@ export function layoutStatusText(
       titleLines.length * titlePx * type.titleLineHeight +
       gap +
       (items || !titleLines.length ? lines.length * px * type.lineHeight : 0);
-    const fits = height <= STATUS_MAX_TEXT_H;
+    const fits = height <= maxHeight;
     return { anchor, anchorGap, padX, innerW, px, lines, gutter, titlePx, titleLines, gap, height, fits };
   };
 
@@ -330,7 +352,7 @@ export function layoutStatusText(
   );
   for (let padX = STATUS_PAD_X_MAX; padX > STATUS_PAD_X_MIN; padX -= PAD_X_STEP) {
     const airy = at(px, padX);
-    const roomY = STATUS_MAX_TEXT_H - (padX - STATUS_PAD_X_MIN) * PAD_Y_RATIO * 2;
+    const roomY = maxHeight - (padX - STATUS_PAD_X_MIN) * PAD_Y_RATIO * 2;
     const whole = longest <= airy.innerW - airy.gutter && longestTitle <= airy.innerW;
     if (whole && airy.height <= roomY) return airy;
   }

@@ -7,10 +7,13 @@
  * botão « “ » escolhe a âncora visual do topo (aspas, linha fina ou selo com a
  * categoria escrita no próprio selo). O título é um campo por cima do texto;
  * os marcadores (pontos, traços, vistos, números, barra de citação) desenham-se por parágrafo, em SVG, com as mesmas
- * formas da imagem. São deste texto: não ficam lembrados. Baixo: tamanho e
+ * formas da imagem. São deste texto: não ficam lembrados. Baixo: foto e
  * « Partager l’image ». A cor abre a mesma roda de cores das marcas
  * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
  * fica com ela, ✕ / Escape / voltar repõem a anterior.
+ * O botão da foto (junto a Partager) escolhe uma imagem do aparelho
+ * para a metade de cima, com enquadramento; o texto fica em baixo, sobre a cor.
+ * A foto não sai do aparelho nem fica lembrada.
  * As margens adaptam-se: largas com texto curto, estreitas com texto longo; só
  * depois é que o texto encolhe para caber. O último estilo fica lembrado.
  */
@@ -20,6 +23,7 @@ import { useUiLocale } from "../i18n/UiLocaleContext";
 import { useBackLayer } from "../hooks/useBackLayer";
 import { useResolvedUiTheme } from "../hooks/useResolvedUiTheme";
 import { CircularColorEditor } from "./CircularColorEditor";
+import { loadStatusPhoto, type StatusPhoto } from "../shareStatusPhoto";
 import { StatusListModal } from "./StatusListModal";
 import { YvIcon } from "./YvIcon";
 import { shareVersePayload } from "../shareVerse";
@@ -34,16 +38,16 @@ import {
   STATUS_H,
   STATUS_MARKERS,
   STATUS_MAX_CHARS,
-  STATUS_MAX_TEXT_H,
-  STATUS_PAD_TOP,
+  STATUS_PHOTO_H,
   STATUS_QUOTE,
   STATUS_RULE,
-  STATUS_SIZE_MAX,
-  STATUS_SIZE_MIN,
+  STATUS_SIZE,
   STATUS_TITLE_MAX,
   STATUS_W,
   statusFont,
   statusMarks,
+  statusPhotoCrop,
+  statusTextArea,
   statusTextColor,
   statusTitleFont,
   type StatusAlign,
@@ -98,6 +102,10 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   /** Roda de cores aberta: cor em pré-visualização (o estilo só muda no OK). */
   const [wheel, setWheel] = useState<string | null>(null);
+  /** Foto do fundo; os controlos abrem no rodapé (exclusivos com a roda). */
+  const [photo, setPhoto] = useState<StatusPhoto | null>(null);
+  const [focus, setFocus] = useState(0.5);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const uiTheme = useResolvedUiTheme();
   /** Lista aberta (modal por cima de tudo): fontes, âncora, ou título e marcadores. */
   const [list, setList] = useState<"fonts" | "anchor" | "elements" | null>(null);
@@ -114,6 +122,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const fontBtnRef = useRef<HTMLButtonElement>(null);
   const anchorBtnRef = useRef<HTMLButtonElement>(null);
   const elementsBtnRef = useRef<HTMLButtonElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLInputElement>(null);
 
   const closeList = () => {
@@ -125,6 +134,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   useBackLayer(true, onClose);
   /* Por cima do editor: a roda fecha primeiro (repõe a cor). */
   useBackLayer(wheel != null, () => setWheel(null));
+  useBackLayer(photoOpen, () => setPhotoOpen(false));
   useBackLayer(list != null, closeList);
 
   const font = statusFont(style.font);
@@ -147,6 +157,11 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   useEffect(() => {
     if (list === "fonts") STATUS_FONTS.forEach((option) => void loadStatusFont(option));
   }, [list]);
+
+  /* Foto trocada, tirada ou editor fechado: liberta a anterior. */
+  useEffect(() => {
+    if (photo) return () => URL.revokeObjectURL(photo.url);
+  }, [photo]);
 
   /* Título acabado de ligar: escreve-se logo. */
   useEffect(() => {
@@ -182,17 +197,22 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     [anchor, category, headingOn, heading, text, marker],
   );
   const empty = !content.title.trim() && !text.trim();
+  const area = statusTextArea(photo != null);
   const { layout, marks } = useMemo(
     () => {
-      const next = layoutStatusText(content, type, style.size);
+      const next = layoutStatusText(content, type, STATUS_SIZE, area.height);
       return { layout: next, marks: statusMarks(next, marker, style.align, type) };
     },
     // fontTick: medir de novo quando a fonte acaba de carregar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [content, marker, type, style.size, style.align, fontTick],
+    [content, marker, type, style.align, area.height, fontTick],
   );
   const scale = boxW / STATUS_W;
   const lineH = layout.px * font.lineHeight;
+  const photoSize = photo ? { width: photo.image.naturalWidth, height: photo.image.naturalHeight } : null;
+  /* Foto já nas proporções da caixa: não há nada para enquadrar. */
+  const crop = photoSize && statusPhotoCrop(photoSize, { width: STATUS_W, height: STATUS_PHOTO_H }, 1);
+  const canFrame = !!crop && crop.x + crop.y > 1;
 
   /* Altura dos campos = conteúdo (o bloco fica centrado na caixa). */
   useLayoutEffect(() => {
@@ -208,12 +228,26 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     setStyle((s) => ({ ...s, ...patch }));
   };
 
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setMsg(null);
+    try {
+      setPhoto(await loadStatusPhoto(file));
+      setFocus(0.5);
+      setWheel(null);
+      setPhotoOpen(true);
+    } catch {
+      setPhotoOpen(false);
+      setMsg({ text: t("status.photoFailed"), error: true });
+    }
+  }
+
   async function share() {
     if (busy || empty) return;
     setBusy(true);
     setMsg(null);
     try {
-      const blob = await renderStatusImage(content, style);
+      const blob = await renderStatusImage(content, style, photo && { photo, focus });
       const file = new File([blob], "biblos-statut.png", { type: "image/png" });
       const result = await shareVersePayload({ title: title.trim() || "Biblos", file });
       if (result.ok) {
@@ -248,6 +282,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           e.preventDefault();
           if (list) closeList();
           else if (wheel != null) setWheel(null);
+          else if (photoOpen) setPhotoOpen(false);
           else onClose();
         }
       }}
@@ -262,7 +297,10 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             className={`share-status-tool is-color${wheel != null ? " is-on" : ""}`}
             aria-label={t("status.colors")}
             aria-expanded={wheel != null}
-            onClick={() => setWheel((w) => (w == null ? style.color : null))}
+            onClick={() => {
+              setPhotoOpen(false);
+              setWheel((w) => (w == null ? style.color : null));
+            }}
           >
             <span className="share-status-color-dot" aria-hidden="true" />
           </button>
@@ -324,11 +362,16 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
         }}
       >
         <div ref={boxRef} className="share-status-box">
+          {photo ? (
+            <div className="share-status-photo" style={{ height: pct(STATUS_PHOTO_H, STATUS_H) }} aria-hidden="true">
+              <img src={photo.url} alt="" style={{ objectPosition: `${focus * 100}% ${focus * 100}%` }} />
+            </div>
+          ) : null}
           <div
             className="share-status-text"
             style={{
-              top: pct(STATUS_PAD_TOP, STATUS_H),
-              height: pct(STATUS_MAX_TEXT_H, STATUS_H),
+              top: pct(area.top, STATUS_H),
+              height: pct(area.height, STATUS_H),
               width: pct(layout.innerW, STATUS_W),
             }}
           >
@@ -506,25 +549,39 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
               }}
             />
           </div>
+        ) : photo && photoOpen ? (
+          <div className="share-status-wheel share-status-photo-panel">
+            <label className="share-status-framing">
+              <span>{t("status.photoFrame")}</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(focus * 100)}
+                disabled={!canFrame}
+                onChange={(e) => setFocus(Number(e.target.value) / 100)}
+              />
+            </label>
+            <div className="share-status-photo-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setPhotoOpen(false);
+                  setPhoto(null);
+                }}
+              >
+                {t("status.photoRemove")}
+              </button>
+              <button type="button" onClick={() => fileRef.current?.click()}>
+                {t("status.photoChange")}
+              </button>
+              <button type="button" className="is-main" onClick={() => setPhotoOpen(false)}>
+                {t("status.colorOk")}
+              </button>
+            </div>
+          </div>
         ) : (
           <>
-        <label className="share-status-size">
-          <span className="share-status-size-a is-small" aria-hidden="true">
-            A
-          </span>
-          <input
-            type="range"
-            min={STATUS_SIZE_MIN}
-            max={STATUS_SIZE_MAX}
-            step={2}
-            value={style.size}
-            aria-label={t("status.size")}
-            onChange={(e) => update({ size: Number(e.target.value) })}
-          />
-          <span className="share-status-size-a" aria-hidden="true">
-            A
-          </span>
-        </label>
         {msg ? (
           <p className="share-status-msg" role={msg.error ? "alert" : "status"}>
             {msg.text}
@@ -534,18 +591,45 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             {t("status.tooLong")}
           </p>
         ) : null}
-        <button
-          type="button"
-          className="share-status-cta"
-          disabled={busy || empty}
-          aria-busy={busy || undefined}
-          onClick={() => void share()}
-        >
-          <YvIcon name="ios_share" opsz={20} />
-          <span>{busy ? t("status.making") : t("status.share")}</span>
-        </button>
+        <div className="share-status-actions">
+          <button
+            type="button"
+            className={`share-status-tool${photo ? " is-on" : ""}`}
+            aria-label={t("status.photo")}
+            title={t("status.photo")}
+            onClick={() => (photo ? setPhotoOpen(true) : fileRef.current?.click())}
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <circle cx="8.5" cy="9.5" r="1.5" />
+              <path d="m4 18 5-4.500 3 2.500 4-4 5 4.500" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="share-status-cta"
+            disabled={busy || empty}
+            aria-busy={busy || undefined}
+            onClick={() => void share()}
+          >
+            <YvIcon name="ios_share" opsz={20} />
+            <span>{busy ? t("status.making") : t("status.share")}</span>
+          </button>
+        </div>
           </>
         )}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            /* Permite voltar a escolher a mesma foto. */
+            e.target.value = "";
+            void pickPhoto(file);
+          }}
+        />
       </footer>
       {list === "fonts" ? (
         <StatusListModal

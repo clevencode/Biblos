@@ -583,7 +583,11 @@ export type UiCopyKey =
   | "status.align.right"
   | "status.colors"
   | "status.colorOk"
-  | "status.size"
+  | "status.photo"
+  | "status.photoFrame"
+  | "status.photoChange"
+  | "status.photoRemove"
+  | "status.photoFailed"
   | "status.share"
   | "status.making"
   | "status.failed"
@@ -1282,7 +1286,11 @@ const FR: Dict = {
   "status.align.right": "Aligné à droite",
   "status.colors": "Couleur du fond",
   "status.colorOk": "OK",
-  "status.size": "Taille du texte",
+  "status.photo": "Photo",
+  "status.photoFrame": "Cadrage",
+  "status.photoChange": "Changer",
+  "status.photoRemove": "Retirer",
+  "status.photoFailed": "Cette photo n’a pas pu être ouverte.",
   "status.share": "Partager l’image",
   "status.making": "Création de l’image…",
   "status.failed": "L’image n’a pas pu être partagée.",
@@ -1982,7 +1990,11 @@ const HT: Dict = {
   "status.align.right": "Aliyen adwat",
   "status.colors": "Koulè fon an",
   "status.colorOk": "OK",
-  "status.size": "Gwosè tèks la",
+  "status.photo": "Foto",
+  "status.photoFrame": "Kadraj",
+  "status.photoChange": "Chanje",
+  "status.photoRemove": "Retire",
+  "status.photoFailed": "Nou pa t ka louvri foto sa a.",
   "status.share": "Pataje imaj la",
   "status.making": "N ap fè imaj la…",
   "status.failed": "Nou pa t ka pataje imaj la.",

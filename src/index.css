@@ -22627,6 +22627,75 @@ button.ai-study-question:focus-visible {
   width: min(100cqw, 100cqh * 9 / 16);
   aspect-ratio: 9 / 16;
 }
+/* Foto na metade de cima; o texto fica por baixo, sobre a cor. */
+.share-status-photo {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+}
+.share-status-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.share-status-actions {
+  display: flex;
+  gap: 8px;
+}
+.share-status-actions .share-status-tool {
+  flex: 0 0 50px;
+  height: 50px;
+}
+.share-status-actions .share-status-cta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.share-status-photo-panel {
+  display: grid;
+  gap: 8px;
+  font-family: var(--font-ui);
+}
+.share-status-photo-actions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.share-status-framing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+}
+.share-status-framing input {
+  width: 100%;
+  min-width: 0;
+  accent-color: currentColor;
+}
+.share-status-framing:has(input:disabled) {
+  opacity: 0.45;
+}
+.share-status-photo-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.share-status-photo-actions button {
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.share-status-photo-actions .is-main {
+  background: var(--yv-text, var(--text));
+  color: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
+}
 .share-status-text {
   position: absolute;
   left: 50%;
@@ -22714,25 +22783,6 @@ button.ai-study-question:focus-visible {
   gap: 10px;
   width: min(100%, 480px);
   justify-self: center;
-}
-.share-status-size {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.share-status-size input {
-  flex: 1 1 auto;
-  min-width: 0;
-  accent-color: var(--status-fg);
-}
-.share-status-size-a {
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 1.2rem;
-  line-height: 1;
-}
-.share-status-size-a.is-small {
-  font-size: 0.8rem;
 }
 .share-status-msg {
   margin: 0;
