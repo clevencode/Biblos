@@ -22435,6 +22435,12 @@ button.ai-study-question:focus-visible {
   gap: 8px;
   min-width: 0;
 }
+@media (max-width: 359px) {
+  .share-status-head,
+  .share-status-tools {
+    gap: 4px;
+  }
+}
 .share-status-tool {
   display: inline-flex;
   align-items: center;
@@ -22495,8 +22501,7 @@ button.ai-study-question:focus-visible {
   flex: 1 1 auto;
 }
 .share-status-tool.is-font {
-  padding: 0 14px;
-  font-size: 1rem;
+  font-size: 1.1rem;
   white-space: nowrap;
 }
 /* Fontes, título e marcadores: modal ao centro, no cartão neutro do tema; a lista rola por dentro. */
@@ -22635,6 +22640,38 @@ button.ai-study-question:focus-visible {
   width: 100%;
   margin: auto 0;
 }
+/* Âncora visual do topo: aspas, linha fina ou selo de categoria. */
+.share-status-anchor {
+  display: flex;
+  justify-content: center;
+}
+.share-status-anchor.is-left {
+  justify-content: flex-start;
+}
+.share-status-anchor.is-right {
+  justify-content: flex-end;
+}
+.share-status-rule {
+  background: currentColor;
+}
+.share-status-badge {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: var(--status-fg);
+  color: var(--status-bg);
+  caret-color: currentColor;
+  letter-spacing: 0;
+  text-align: center;
+}
+.share-status-badge::placeholder {
+  color: inherit;
+  opacity: 0.65;
+}
 .share-status-body {
   position: relative;
 }
@@ -22727,227 +22764,4 @@ button.ai-study-question:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Texto em estatuto: « IA » ao lado de Partager; painel da IA no rodapé, no
-   mesmo cartão neutro do tema da roda de cores (rola por dentro). */
-.share-status-actions {
-  display: flex;
-  gap: 8px;
-}
-.share-status-actions .share-status-cta {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.share-status-ai {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 50px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--status-fg) 16%, transparent);
-  color: var(--status-fg);
-  font-family: var(--font-ui);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.share-status-ai:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.share-status-ai:focus-visible {
-  outline: 2px solid var(--status-fg);
-  outline-offset: 2px;
-}
-.share-status-undo {
-  margin-left: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.status-assist {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  max-height: min(58dvh, 520px);
-  padding: 12px 14px 14px;
-  border-radius: 28px;
-  background: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
-  color: var(--yv-text, var(--text));
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
-  font-family: var(--font-ui);
-}
-.status-assist-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.status-assist-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: 1rem;
-}
-.status-assist-close,
-.status-assist-send {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 8%, transparent);
-  color: inherit;
-  cursor: pointer;
-}
-.status-assist-send {
-  flex: none;
-  background: var(--yv-text, var(--text));
-  color: var(--bible-nav-surface, var(--bg));
-}
-.status-assist-send:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.status-assist-body {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: grid;
-  align-content: start;
-  gap: 14px;
-}
-.status-assist-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 6px 0;
-  font-size: 0.95rem;
-}
-.status-assist-retry {
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--yv-text, var(--text));
-  color: var(--bible-nav-surface, var(--bg));
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.status-assist-block {
-  display: grid;
-  gap: 6px;
-}
-.status-assist-label {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--yv-muted, color-mix(in srgb, var(--text) 60%, transparent));
-}
-.status-assist-meaning {
-  margin: 0;
-  font-family: var(--font-bible, Georgia, serif);
-  font-style: italic;
-  font-size: 1rem;
-  line-height: 1.45;
-}
-.status-assist-muted {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--yv-muted, color-mix(in srgb, var(--text) 60%, transparent));
-}
-.status-assist-notes {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding-left: 1.1em;
-  font-size: 0.92rem;
-  line-height: 1.4;
-}
-.status-assist-suggestions {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.status-assist-suggestion {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--yv-text, var(--text)) 14%, transparent);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--yv-text, var(--text)) 4%, transparent);
-  color: inherit;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-.status-assist-suggestion:disabled {
-  cursor: default;
-  opacity: 0.7;
-}
-.status-assist-suggestion:focus-visible,
-.status-assist-close:focus-visible,
-.status-assist-send:focus-visible,
-.status-assist-retry:focus-visible {
-  outline: 2px solid var(--yv-text, var(--text));
-  outline-offset: 2px;
-}
-.status-assist-suggestion-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.status-assist-suggestion-cta {
-  color: var(--yv-muted, color-mix(in srgb, var(--text) 60%, transparent));
-}
-.status-assist-suggestion:not(:disabled) .status-assist-suggestion-cta {
-  color: inherit;
-  text-decoration: underline;
-}
-.status-assist-suggestion-text {
-  font-family: var(--font-bible, Georgia, serif);
-  font-size: 0.98rem;
-  line-height: 1.4;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.status-assist-ask {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.status-assist-ask input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 44px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--yv-text, var(--text)) 18%, transparent);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.95rem;
-}
-.status-assist-ask input:focus-visible {
-  outline: 2px solid var(--yv-text, var(--text));
-  outline-offset: 1px;
 }

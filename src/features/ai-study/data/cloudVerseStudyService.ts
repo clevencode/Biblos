@@ -56,7 +56,7 @@ function codeForStatus(status: number, retryAfter?: number): StudyErrorCode {
 }
 
 /** Resposta de erro → StudyServiceError com o código e o `Retry-After`. */
-export async function studyErrorFromResponse(response: Response): Promise<StudyServiceError> {
+async function errorFromResponse(response: Response): Promise<StudyServiceError> {
   const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
   const { data } = await readApiJson<{ error?: string }>(response).catch(() => ({
     data: null,
@@ -263,7 +263,7 @@ async function postStudy(
       return fail(error);
     }
 
-    if (!response.ok) throw await studyErrorFromResponse(response);
+    if (!response.ok) throw await errorFromResponse(response);
 
     let result: Awaited<ReturnType<typeof readStudyStream>>;
     try {
@@ -352,7 +352,7 @@ async function postSummary(
       }),
       signal: controller.signal,
     });
-    if (!response.ok) throw await studyErrorFromResponse(response);
+    if (!response.ok) throw await errorFromResponse(response);
     const { data } = await readApiJson<{ summary?: string; error?: string }>(
       response,
     );

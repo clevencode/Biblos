@@ -31,8 +31,35 @@ const TITLE_GAP = 0.5;
 export type StatusMarker = "none" | "bullet" | "dash" | "check" | "number" | "quote";
 export const STATUS_MARKERS: readonly StatusMarker[] = ["none", "bullet", "dash", "check", "number", "quote"];
 
-/** O que se escreve: título (vazio = sem título), texto e marcador. */
-export type StatusContent = { title: string; text: string; marker: StatusMarker };
+/** Âncora visual no topo do cartão: aspas, linha fina ou selo de categoria. */
+export type StatusAnchor = "none" | "quote" | "line" | "badge";
+export const STATUS_ANCHORS: readonly StatusAnchor[] = ["none", "quote", "line", "badge"];
+export const STATUS_CATEGORY_MAX = 20;
+/** Medidas fixas (px a 1080): a âncora não cresce nem encolhe com o texto. */
+export const STATUS_ANCHOR_GAP = 48;
+export const STATUS_QUOTE = {
+  width: 140,
+  height: 100,
+  scale: 10,
+  /** Canto da forma nas unidades do caminho. */
+  x: 5,
+  y: 7,
+  path: "M10 7H7L5 11v6h6v-6H8zM18 7h-3l-2 4v6h6v-6h-3z",
+} as const;
+export const STATUS_RULE = { width: 160, height: 6 } as const;
+export const STATUS_BADGE = { height: 80, px: 38, padX: 36 } as const;
+
+/**
+ * O que se escreve: âncora (e a categoria do selo), título, texto e marcador.
+ * Título ou categoria vazios não se desenham.
+ */
+export type StatusContent = {
+  anchor: StatusAnchor;
+  category: string;
+  title: string;
+  text: string;
+  marker: StatusMarker;
+};
 
 export type StatusAlign = "center" | "left" | "right";
 export const STATUS_ALIGNS: readonly StatusAlign[] = ["center", "left", "right"];
@@ -198,6 +225,8 @@ export type StatusLine = {
 };
 
 export type StatusLayout = {
+  /** Caixa da âncora no topo do bloco (null = sem âncora). */
+  anchor: { width: number; height: number } | null;
   /** Tamanho final (px a 1080): o escolhido, ou menor se não couber. */
   px: number;
   lines: StatusLine[];
@@ -207,7 +236,7 @@ export type StatusLayout = {
   titleLines: string[];
   /** Espaço entre título e texto (0 sem título ou sem texto). */
   gap: number;
-  /** Altura do bloco inteiro, título incluído (px a 1080). */
+  /** Altura do bloco inteiro, âncora e título incluídos (px a 1080). */
   height: number;
   /** false = nem no tamanho mínimo cabe (texto cortado). */
   fits: boolean;
@@ -227,12 +256,22 @@ function gutterFor(marker: StatusMarker, items: number, measure: StatusMeasure, 
   return px * (marker === "quote" ? 0.6 : 0.95);
 }
 
-/** Título + texto no tamanho escolhido; encolhe de 2 em 2 px até caber. */
+function anchorBox({ anchor, category }: StatusContent, measureTitle: StatusMeasure): StatusLayout["anchor"] {
+  if (anchor === "quote") return { width: STATUS_QUOTE.width, height: STATUS_QUOTE.height };
+  if (anchor === "line") return { width: STATUS_RULE.width, height: STATUS_RULE.height };
+  const label = category.trim();
+  if (anchor === "none" || !label) return null;
+  return { width: measureTitle(label, STATUS_BADGE.px) + STATUS_BADGE.padX * 2, height: STATUS_BADGE.height };
+}
+
+/** Âncora + título + texto no tamanho escolhido; encolhe de 2 em 2 px até caber. */
 export function layoutStatusText(
-  { title, text, marker }: StatusContent,
+  content: StatusContent,
   type: StatusTypography,
   size: number,
 ): StatusLayout {
+  const { title, text, marker } = content;
+  const anchor = anchorBox(content, type.measureTitle);
   const paras = text.replace(/\r/g, "").split("\n");
   const items = paras.filter((para) => para.trim()).length;
   const heading = title.trim();
@@ -251,11 +290,12 @@ export function layoutStatusText(
     const titleLines = heading ? wrapStatusText(heading, type.measureTitle, titlePx, STATUS_INNER_W) : [];
     const gap = titleLines.length && items ? px * TITLE_GAP : 0;
     const height =
+      (anchor ? anchor.height + STATUS_ANCHOR_GAP : 0) +
       titleLines.length * titlePx * type.titleLineHeight +
       gap +
       (items || !titleLines.length ? lines.length * px * type.lineHeight : 0);
     const fits = height <= STATUS_MAX_TEXT_H;
-    if (fits || px <= STATUS_FIT_MIN) return { px, lines, gutter, titlePx, titleLines, gap, height, fits };
+    if (fits || px <= STATUS_FIT_MIN) return { anchor, px, lines, gutter, titlePx, titleLines, gap, height, fits };
     px = Math.max(STATUS_FIT_MIN, px - 2);
   }
 }

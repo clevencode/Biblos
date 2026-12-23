@@ -18,10 +18,6 @@
  * nó atual (janela deslizante); `mode: "summarize"` resume um nó completo
  * em ≤ 3 linhas (JSON, sem streaming).
  *
- * Texto em estatuto: `mode: "text"` lê o texto que o leitor escreveu no
- * editor e devolve o que entendeu, notas de correção e versões prontas a
- * aplicar (JSON, sem streaming, limite próprio).
- *
  * Proteções: só POST + JSON, corpo ≤ 32 KB, campos validados/sanitizados,
  * limite por utilizador (por minuto e por 10 min; resumos à parte), Origin conhecida, timeout 45 s, max_tokens 2400, raciocínio
  * "low" (custo e latência), pedido ao xAI cancelado quando o cliente fecha,
@@ -45,14 +41,11 @@ import {
   StudyInputError,
   buildChatMessages,
   buildSummaryMessages,
-  buildTextAssistMessages,
   answerTier,
   conversationCacheId,
   createRateLimiter,
   parseStudyInput,
   parseSummaryInput,
-  parseTextAssistInput,
-  parseTextAssistOutput,
 } from "./_lib/bible-study-core.mjs";
 import { AdminAuthError, verifyAdminRequest, warmAdminAuth } from "./_lib/firebase-admin-auth.mjs";
 import {
@@ -88,9 +81,6 @@ const XAI_BUSY_RETRY_S = 3;
 /** Resumo de um nó (≤ 3 linhas): curto, sem streaming. */
 const SUMMARY_MAX_TOKENS = 300;
 const SUMMARY_TIMEOUT_MS = 20_000;
-/** Texto em estatuto: 3 versões de ≤ 700 caracteres + notas (com raciocínio). */
-const TEXT_MAX_TOKENS = 1800;
-const TEXT_TIMEOUT_MS = 30_000;
 
 /* Um cliente por chave e timeout, reutilizado pela instância (keep-alive). */
 const clients = new Map();
@@ -112,9 +102,6 @@ function xaiClient(apiKey, timeout) {
 const allowPerMinute = createRateLimiter({ max: 8, windowMs: 60 * 1000 });
 const allowRequest = createRateLimiter({ max: 20, windowMs: 10 * 60 * 1000 });
 const allowSummary = createRateLimiter({ max: 3, windowMs: 60 * 1000 });
-/* Texto em estatuto: limite à parte (não gasta as perguntas do chat). */
-const allowTextPerMinute = createRateLimiter({ max: 6, windowMs: 60 * 1000 });
-const allowText = createRateLimiter({ max: 30, windowMs: 10 * 60 * 1000 });
 
 /**
  * @param {import("node:http").IncomingMessage & { body?: unknown }} req
@@ -191,13 +178,8 @@ export async function handleBibleStudy(req, res, options = {}) {
   }
   const body = parsed.value;
   const summarize = body?.mode === "summarize";
-  const textAssist = body?.mode === "text";
   const who = user.uid || clientIp(req);
-  const limiters = summarize
-    ? [allowSummary]
-    : textAssist
-      ? [allowTextPerMinute, allowText]
-      : [allowPerMinute, allowRequest];
+  const limiters = summarize ? [allowSummary] : [allowPerMinute, allowRequest];
   const blocked = limiters.find((allow) => !allow(who));
   if (blocked) {
     /* Quando a janela abre: o cliente espera sozinho se for curto (≤ 20 s)
@@ -210,11 +192,7 @@ export async function handleBibleStudy(req, res, options = {}) {
 
   let input;
   try {
-    input = summarize
-      ? parseSummaryInput(body)
-      : textAssist
-        ? parseTextAssistInput(body)
-        : parseStudyInput(body);
+    input = summarize ? parseSummaryInput(body) : parseStudyInput(body);
   } catch (err) {
     const message =
       err instanceof StudyInputError ? err.message : "Requête invalide.";
@@ -231,10 +209,6 @@ export async function handleBibleStudy(req, res, options = {}) {
 
   if (summarize) {
     await summarizeNode(input, { env, apiKey, user, send, client: options.client });
-    return;
-  }
-  if (textAssist) {
-    await assistText(input, { env, apiKey, user, send, res, client: options.client });
     return;
   }
 
@@ -404,55 +378,6 @@ async function summarizeNode(input, { env, apiKey, user, send, client: injected 
     console.info("[bible-study] audit résumé", {
       uid: user.uid,
       historyTurns: input.history.length,
-      ok,
-      tokens,
-      ms: Date.now() - startedAt,
-    });
-  }
-}
-
-/**
- * Texto em estatuto: o que a IA entendeu, notas e versões prontas a aplicar —
- * JSON `{ ok, meaning, notes, suggestions }`. Sem JSON utilizável → 502.
- */
-async function assistText(input, { env, apiKey, user, send, res, client: injected }) {
-  const startedAt = Date.now();
-  let tokens;
-  let ok = false;
-  try {
-    const client = injected ?? xaiClient(apiKey, TEXT_TIMEOUT_MS);
-    const completion = await client.chat.completions.create({
-      model: env.XAI_MODEL || DEFAULT_MODEL,
-      max_tokens: TEXT_MAX_TOKENS,
-      reasoning_effort: REASONING_EFFORT,
-      /* Correções estáveis; as versões alternativas ainda variam um pouco. */
-      temperature: 0.3,
-      messages: buildTextAssistMessages(input),
-    });
-    tokens = completion?.usage?.total_tokens;
-    const result = parseTextAssistOutput(completion?.choices?.[0]?.message?.content);
-    if (!result) {
-      console.error("[bible-study] texte : réponse illisible");
-      send(502, { ok: false, error: "La réponse de l'IA est illisible. Réessayez." });
-      return;
-    }
-    ok = true;
-    send(200, { ok: true, ...result });
-  } catch (err) {
-    const status = err instanceof OpenAI.APIError ? err.status : undefined;
-    console.error("[bible-study] échec texte", { status, name: err?.name });
-    if (status === 429 || status === 503) {
-      res.setHeader("Retry-After", String(XAI_BUSY_RETRY_S));
-      send(503, { ok: false, error: "Le service est très sollicité : réessayez bientôt." });
-      return;
-    }
-    send(502, { ok: false, error: "La réponse n'a pas pu être générée. Réessayez." });
-  } finally {
-    /* Auditoria sem conteúdo. */
-    console.info("[bible-study] audit texte", {
-      uid: user.uid,
-      textChars: input.text.length,
-      request: Boolean(input.request),
       ok,
       tokens,
       ms: Date.now() - startedAt,

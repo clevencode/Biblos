@@ -1550,31 +1550,5 @@ check(
   check("linha ativa: -1 antes, a certa a meio, a última no fim", ly.activeLineIndex(est, -0.1) === -1 && ly.activeLineIndex(est, est[1]!.start + 0.01) === 1 && ly.activeLineIndex(est, 99) === est.length - 1);
 }
 
-{
-  /* IA do texto em estatuto: resposta do servidor lida de forma defensiva. */
-  const ta = await import("../src/features/ai-study/domain/textAssist");
-  const r = ta.readTextAssist({
-    meaning: " M ",
-    notes: ["n1", 3, " ", "n2"],
-    suggestions: [{ label: " A ", text: " x " }, { text: "y" }, { label: "sem texto" }, null, { text: "  " }],
-  });
-  check(
-    "texto em estatuto: resposta lida (campos estranhos caem, rótulo opcional)",
-    JSON.stringify(r) === JSON.stringify({ meaning: "M", notes: ["n1", "n2"], suggestions: [{ label: "A", text: "x" }, { label: "", text: "y" }] }),
-    JSON.stringify(r),
-  );
-  check(
-    "texto em estatuto: resposta vazia ou não-objeto → null (o painel mostra erro)",
-    ta.readTextAssist({}) === null && ta.readTextAssist(null) === null && ta.readTextAssist("x") === null && ta.readTextAssist({ notes: [], suggestions: [] }) === null,
-  );
-  const core = await import("../api/_lib/bible-study-core.mjs");
-  check(
-    "texto em estatuto: tetos do cliente = servidor",
-    ta.TEXT_ASSIST_MAX === core.TEXT_ASSIST_MAX && ta.TEXT_ASSIST_REQUEST_MAX === core.TEXT_ASSIST_REQUEST_MAX,
-  );
-  const layout = await import("../src/shareStatusLayout");
-  check("texto em estatuto: teto da IA = teto do editor", ta.TEXT_ASSIST_MAX === layout.STATUS_MAX_CHARS);
-}
-
 console.log(fails ? `\n${fails} FAIL` : "\nTODOS OK");
 process.exit(fails ? 1 : 0);

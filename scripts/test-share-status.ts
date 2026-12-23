@@ -11,6 +11,9 @@ import {
   nextOf,
   parseStatusStyle,
   STATUS_ALIGNS,
+  STATUS_ANCHOR_GAP,
+  STATUS_ANCHORS,
+  STATUS_CATEGORY_MAX,
   STATUS_DEFAULT_BG,
   STATUS_FIT_MIN,
   STATUS_FONTS,
@@ -30,7 +33,7 @@ import {
 const measure = (text: string, px: number) => Array.from(text).length * px * 0.5;
 
 const type = { measure, lineHeight: 1.3, measureTitle: measure, titleLineHeight: 1.15 };
-const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ title, text, marker });
+const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ anchor: "none" as const, category: "", title, text, marker });
 
 // Quebra: respeita mudanças de linha e linhas vazias; nunca passa da largura.
 {
@@ -76,6 +79,20 @@ const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ ti
   assert.ok(Math.abs(only.height - only.titlePx * 1.15) < 0.01, "só título: centrado sozinho");
   const full = layoutStatusText(plain("mot ".repeat(170), "check", "Titre ".repeat(12)), type, 120);
   assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, "título e marcadores contam no ajuste");
+}
+
+// Âncora no topo: conta na altura e cabe na caixa; selo vazio não se desenha.
+{
+  const bare = layoutStatusText(plain("Dieu est amour."), type, 80);
+  assert.equal(bare.anchor, null);
+  for (const anchor of STATUS_ANCHORS.filter((a) => a !== "none")) {
+    const l = layoutStatusText({ ...plain("Dieu est amour."), anchor, category: "M".repeat(STATUS_CATEGORY_MAX) }, type, 80);
+    assert.ok(l.anchor && l.anchor.width <= STATUS_INNER_W, `${anchor}: largo demais`);
+    assert.ok(Math.abs(l.height - bare.height - l.anchor!.height - STATUS_ANCHOR_GAP) < 0.01, anchor);
+    const full = layoutStatusText({ ...plain("mot ".repeat(170), "bullet", "Titre"), anchor, category: "Foi" }, type, 120);
+    assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, `${anchor}: conta no ajuste`);
+  }
+  assert.deepEqual(layoutStatusText({ ...plain("Dieu est amour."), anchor: "badge", category: "  " }, type, 80), bare);
 }
 
 // Marcadores: um por parágrafo com texto, antes da 1.ª linha, dentro da caixa.
