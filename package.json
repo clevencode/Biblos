@@ -58,6 +58,7 @@
     "test:s21-search": "tsx scripts/test-s21-search-engine.ts",
     "test:version-switch": "tsx scripts/test-version-switch.ts",
     "test:share-card-layout": "tsx scripts/test-share-card-layout.ts",
+    "test:share-status": "tsx scripts/test-share-status.ts",
     "dict:import": "node scripts/import-dicvilsen.mjs",
     "dict:rebuild": "tsx scripts/dict-rebuild-from-creo.ts",
     "test:dict-rebuild": "tsx scripts/test-dict-rebuild.ts",

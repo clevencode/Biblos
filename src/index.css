@@ -22387,3 +22387,180 @@ button.ai-study-question:focus-visible {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Texto em estatuto (folha Partager → « Texte »): ecrã inteiro na cor de
+   fundo; caixa 9:16 com as medidas da imagem 1080×1920.
+--------------------------------------------------------------------------- */
+.share-status {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top, 0px)) 16px max(14px, env(safe-area-inset-bottom, 0px));
+  background: var(--status-bg);
+  color: var(--status-fg);
+  transition: background-color 0.2s ease;
+}
+.share-status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.share-status-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.share-status-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-fg) 14%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+.share-status-tool.is-font {
+  padding: 0 16px;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.share-status-tool:focus-visible,
+.share-status-swatch:focus-visible,
+.share-status-cta:focus-visible {
+  outline: 2px solid var(--status-fg);
+  outline-offset: 2px;
+}
+.share-status-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+.share-status-box {
+  position: relative;
+  /* O maior 9:16 que cabe no palco. */
+  width: min(100cqw, 100cqh * 9 / 16);
+  aspect-ratio: 9 / 16;
+}
+.share-status-text {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.share-status-area {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: inherit;
+  caret-color: currentColor;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.share-status-area::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
+.share-status-brand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.share-status-foot {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 480px);
+  justify-self: center;
+}
+.share-status-colors {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.share-status-swatch {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--status-fg) 45%, transparent);
+  cursor: pointer;
+}
+.share-status-swatch.is-on {
+  border-color: var(--status-fg);
+  box-shadow: 0 0 0 2px var(--status-bg), 0 0 0 4px var(--status-fg);
+}
+.share-status-size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.share-status-size input {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--status-fg);
+}
+.share-status-size-a {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.share-status-size-a.is-small {
+  font-size: 0.8rem;
+}
+.share-status-msg {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.share-status-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--status-fg);
+  color: var(--status-bg);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.share-status-cta:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.bible-share-sheet-copy > span,
+.bible-share-sheet-share > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

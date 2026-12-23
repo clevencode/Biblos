@@ -551,6 +551,23 @@ export type UiCopyKey =
   | "video.shareFailed"
   | "video.downloaded"
   | "video.preparingParts"
+  | "status.open"
+  | "status.title"
+  | "status.close"
+  | "status.placeholder"
+  | "status.font"
+  | "status.align.center"
+  | "status.align.left"
+  | "status.align.right"
+  | "status.colors"
+  | "status.color"
+  | "status.size"
+  | "status.share"
+  | "status.making"
+  | "status.failed"
+  | "status.copied"
+  | "status.downloaded"
+  | "status.tooLong"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -1211,6 +1228,23 @@ const FR: Dict = {
   "video.shareFailed": "Le partage n’a pas abouti.",
   "video.downloaded": "Vidéo téléchargée.",
   "video.preparingParts": "Préparation de la voix… {done}/{total}",
+  "status.open": "Texte",
+  "status.title": "Texte en statut",
+  "status.close": "Fermer",
+  "status.placeholder": "Écris ton texte…",
+  "status.font": "Police : {font}",
+  "status.align.center": "Centré",
+  "status.align.left": "Aligné à gauche",
+  "status.align.right": "Aligné à droite",
+  "status.colors": "Couleur de fond",
+  "status.color": "Couleur {n}",
+  "status.size": "Taille du texte",
+  "status.share": "Partager l’image",
+  "status.making": "Création de l’image…",
+  "status.failed": "L’image n’a pas pu être partagée.",
+  "status.copied": "Image copiée.",
+  "status.downloaded": "Image téléchargée.",
+  "status.tooLong": "Texte trop long : la fin sera coupée.",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -1872,6 +1906,23 @@ const HT: Dict = {
   "video.shareFailed": "Pataj la pa mache.",
   "video.downloaded": "Videyo a telechaje.",
   "video.preparingParts": "N ap prepare vwa a… {done}/{total}",
+  "status.open": "Tèks",
+  "status.title": "Tèks an estati",
+  "status.close": "Fèmen",
+  "status.placeholder": "Ekri tèks ou…",
+  "status.font": "Polis: {font}",
+  "status.align.center": "Nan mitan",
+  "status.align.left": "Aliyen agoch",
+  "status.align.right": "Aliyen adwat",
+  "status.colors": "Koulè fon an",
+  "status.color": "Koulè {n}",
+  "status.size": "Gwosè tèks la",
+  "status.share": "Pataje imaj la",
+  "status.making": "N ap fè imaj la…",
+  "status.failed": "Nou pa t ka pataje imaj la.",
+  "status.copied": "Imaj la kopye.",
+  "status.downloaded": "Imaj la telechaje.",
+  "status.tooLong": "Tèks la twò long: fen an ap koupe.",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",

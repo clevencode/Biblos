@@ -81,7 +81,7 @@ export const AREAS = [
     tags: [],
     match: [/^src\/bible\/(verseSearch|localVerseSearch|searchTestament|wordSearch|verseIndexCache)/, /^src\/components\/(SearchBooks|BiblePassageWordSearch)/],
   },
-  { id: "partilha", label: "Partilha de versículos", level: "Média", tags: [], match: [/^src\/shareVerse/, /^src\/components\/BibleShareSheet/] },
+  { id: "partilha", label: "Partilha de versículos", level: "Média", tags: ["partilha"], match: [/^src\/share(Verse|Status)/, /^src\/components\/(BibleShareSheet|ShareStatusEditor)/] },
   { id: "arranque", label: "Arranque", level: "Alta", tags: ["boot"], match: [/^src\/boot\//, /^src\/main\.tsx$/, /^src\/swUpdateManager\.ts$/, /^index\.html$/] },
   {
     id: "leitor",

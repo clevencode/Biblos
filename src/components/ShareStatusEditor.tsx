@@ -1,0 +1,296 @@
+/**
+ * Texto em estatuto (estilo Status do WhatsApp), aberto pela folha Partager.
+ * Ecrã inteiro na cor de fundo; o texto escreve-se no meio, numa caixa 9:16
+ * com as mesmas medidas da imagem (1080×1920), portanto o que se vê é o que
+ * se partilha. Cima: ✕, fonte (toque troca, como o « T » do WhatsApp) e
+ * alinhamento. Baixo: cores, tamanho e « Partager l’image ».
+ * O texto encolhe sozinho quando não cabe. O último estilo fica lembrado.
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useUiLocale } from "../i18n/UiLocaleContext";
+import { useBackLayer } from "../hooks/useBackLayer";
+import { YvIcon } from "./YvIcon";
+import { shareVersePayload } from "../shareVerse";
+import {
+  layoutStatusText,
+  nextOf,
+  STATUS_ALIGNS,
+  STATUS_BRAND_BOTTOM,
+  STATUS_BRAND_FONT,
+  STATUS_BRAND_PX,
+  STATUS_COLORS,
+  STATUS_FONTS,
+  STATUS_H,
+  STATUS_INNER_W,
+  STATUS_MAX_CHARS,
+  STATUS_MAX_TEXT_H,
+  STATUS_PAD_TOP,
+  STATUS_SIZE_MAX,
+  STATUS_SIZE_MIN,
+  STATUS_W,
+  statusColor,
+  statusFont,
+  statusTextColor,
+  type StatusAlign,
+  type StatusStyle,
+} from "../shareStatusLayout";
+import {
+  canvasStatusMeasure,
+  loadStatusFont,
+  readStatusStyle,
+  renderStatusImage,
+  writeStatusStyle,
+} from "../shareStatusImage";
+
+type Props = {
+  initialText: string;
+  /** Referência (título da partilha). */
+  title: string;
+  onClose: () => void;
+};
+
+const ALIGN_ICON: Record<StatusAlign, "text_align_center" | "text_align_left" | "text_align_right"> = {
+  center: "text_align_center",
+  left: "text_align_left",
+  right: "text_align_right",
+};
+
+export function ShareStatusEditor({ initialText, title, onClose }: Props) {
+  const { t } = useUiLocale();
+  const [text, setText] = useState(initialText);
+  const [style, setStyle] = useState<StatusStyle>(() => readStatusStyle());
+  const [fontTick, setFontTick] = useState(0);
+  const [boxW, setBoxW] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+
+  useBackLayer(true, onClose);
+
+  const font = statusFont(style.font);
+  const bg = statusColor(style.color).bg;
+  const fg = statusTextColor(bg);
+
+  useEffect(() => writeStatusStyle(style), [style]);
+
+  /* Medidas só são certas com a fonte carregada: volta a medir depois. */
+  useEffect(() => {
+    let alive = true;
+    void loadStatusFont(font).then(() => alive && setFontTick((n) => n + 1));
+    return () => {
+      alive = false;
+    };
+  }, [font]);
+
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const apply = () => setBoxW(el.clientWidth);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  /* Foco no texto com o cursor no fim (como ao abrir o Status). */
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+
+  const measure = useMemo(() => canvasStatusMeasure(font), [font]);
+  const layout = useMemo(
+    () => layoutStatusText(text, measure, style.size, font.lineHeight),
+    // fontTick: medir de novo quando a fonte acaba de carregar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [text, measure, style.size, font.lineHeight, fontTick],
+  );
+  const scale = boxW / STATUS_W;
+
+  /* Altura do campo = conteúdo (fica centrado na caixa). */
+  useLayoutEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text, layout.px, scale, style.font, style.align]);
+
+  const update = (patch: Partial<StatusStyle>) => {
+    setMsg(null);
+    setStyle((s) => ({ ...s, ...patch }));
+  };
+
+  async function share() {
+    if (busy || !text.trim()) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const blob = await renderStatusImage(text, style);
+      const file = new File([blob], "biblos-statut.png", { type: "image/png" });
+      const result = await shareVersePayload({ title: title.trim() || "Biblos", file });
+      if (result.ok) {
+        if (result.method === "clipboard") setMsg({ text: t("status.copied") });
+        else if (result.method === "download") setMsg({ text: t("status.downloaded") });
+      } else if (!result.cancelled) {
+        setMsg({ text: t("status.failed"), error: true });
+      }
+    } catch {
+      setMsg({ text: t("status.failed"), error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const alignLabel = t(`status.align.${style.align}`);
+  const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+
+  return createPortal(
+    <div
+      className="share-status"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("status.title")}
+      style={{ ["--status-bg" as string]: bg, ["--status-fg" as string]: fg }}
+      onKeyDown={(e) => {
+        /* O portal sobe pela árvore React até ao leitor (setas, Escape no
+           campo fecharia a folha também): as teclas ficam aqui; Escape fecha
+           só este ecrã. */
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      <header className="share-status-head">
+        <button type="button" className="share-status-tool" aria-label={t("status.close")} onClick={onClose}>
+          <YvIcon name="close" opsz={24} />
+        </button>
+        <div className="share-status-tools">
+          <button
+            type="button"
+            className="share-status-tool is-font"
+            aria-label={t("status.font", { font: font.label })}
+            style={{ fontFamily: font.family, fontWeight: font.weight }}
+            onClick={() => update({ font: nextOf(STATUS_FONTS, font).id })}
+          >
+            {font.label}
+          </button>
+          <button
+            type="button"
+            className="share-status-tool"
+            aria-label={alignLabel}
+            title={alignLabel}
+            onClick={() => update({ align: nextOf(STATUS_ALIGNS, style.align) })}
+          >
+            <YvIcon name={ALIGN_ICON[style.align]} opsz={24} />
+          </button>
+        </div>
+      </header>
+
+      <div className="share-status-stage" onClick={() => areaRef.current?.focus()}>
+        <div ref={boxRef} className="share-status-box">
+          <div
+            className="share-status-text"
+            style={{
+              top: pct(STATUS_PAD_TOP, STATUS_H),
+              height: pct(STATUS_MAX_TEXT_H, STATUS_H),
+              width: pct(STATUS_INNER_W, STATUS_W),
+            }}
+          >
+            <textarea
+              ref={areaRef}
+              className="share-status-area"
+              value={text}
+              rows={1}
+              maxLength={STATUS_MAX_CHARS}
+              placeholder={t("status.placeholder")}
+              aria-label={t("status.placeholder")}
+              spellCheck
+              style={{
+                fontFamily: font.family,
+                fontWeight: font.weight,
+                fontSize: `${layout.px * scale}px`,
+                lineHeight: font.lineHeight,
+                textAlign: style.align,
+              }}
+              onChange={(e) => {
+                setMsg(null);
+                setText(e.target.value);
+              }}
+            />
+          </div>
+          <span
+            className="share-status-brand"
+            aria-hidden="true"
+            style={{
+              fontFamily: STATUS_BRAND_FONT,
+              fontSize: `${STATUS_BRAND_PX * scale}px`,
+              bottom: pct(STATUS_BRAND_BOTTOM, STATUS_H),
+            }}
+          >
+            BIBLOS
+          </span>
+        </div>
+      </div>
+
+      <footer className="share-status-foot">
+        <div className="share-status-colors" role="radiogroup" aria-label={t("status.colors")}>
+          {STATUS_COLORS.map((c, i) => (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={c.id === style.color}
+              aria-label={t("status.color", { n: String(i + 1) })}
+              className={`share-status-swatch${c.id === style.color ? " is-on" : ""}`}
+              style={{ background: c.bg }}
+              onClick={() => update({ color: c.id })}
+            />
+          ))}
+        </div>
+        <label className="share-status-size">
+          <span className="share-status-size-a is-small" aria-hidden="true">
+            A
+          </span>
+          <input
+            type="range"
+            min={STATUS_SIZE_MIN}
+            max={STATUS_SIZE_MAX}
+            step={2}
+            value={style.size}
+            aria-label={t("status.size")}
+            onChange={(e) => update({ size: Number(e.target.value) })}
+          />
+          <span className="share-status-size-a" aria-hidden="true">
+            A
+          </span>
+        </label>
+        {msg ? (
+          <p className="share-status-msg" role={msg.error ? "alert" : "status"}>
+            {msg.text}
+          </p>
+        ) : !layout.fits ? (
+          <p className="share-status-msg" role="status">
+            {t("status.tooLong")}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="share-status-cta"
+          disabled={busy || !text.trim()}
+          aria-busy={busy || undefined}
+          onClick={() => void share()}
+        >
+          <YvIcon name="ios_share" opsz={20} />
+          <span>{busy ? t("status.making") : t("status.share")}</span>
+        </button>
+      </footer>
+    </div>,
+    document.body,
+  );
+}
