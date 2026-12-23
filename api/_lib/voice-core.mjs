@@ -155,6 +155,19 @@ export function timestampMarks(data) {
     if (!timing || typeof timing !== "object") continue;
     /* Listas paralelas. */
     if (!Array.isArray(timing)) {
+      /* Forma do xAI: `graph_chars` + `graph_times` ([início, fim] por carácter). */
+      if (Array.isArray(timing.graph_chars) && Array.isArray(timing.graph_times)) {
+        const marks = [];
+        const count = Math.min(timing.graph_chars.length, timing.graph_times.length, MARKS_MAX);
+        for (let i = 0; i < count; i += 1) {
+          const text = timing.graph_chars[i];
+          const pair = timing.graph_times[i];
+          const [start, end] = Array.isArray(pair) ? pair.map(Number) : [NaN, NaN];
+          if (typeof text !== "string" || !Number.isFinite(start) || !Number.isFinite(end)) return null;
+          marks.push({ text, start: Math.max(0, start), end: Math.max(start, end) });
+        }
+        return marks.length ? marks : null;
+      }
       const chars = timing.characters ?? timing.chars ?? timing.words;
       const starts =
         timing.character_start_times_seconds ?? timing.start_times_seconds ?? timing.start_times ?? timing.starts;

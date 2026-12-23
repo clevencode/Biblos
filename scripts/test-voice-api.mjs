@@ -158,6 +158,12 @@ await check("marcas de tempo: listas de objetos (ms ou s), forma desconhecida â†
   assert.deepEqual(timestampMarks({ timestamps: [{ text: "a", start: 1, end: 0.5 }] }), [{ text: "a", start: 1, end: 1 }]);
   assert.equal(timestampMarks({ timestamps: [{ foo: 1 }] }), null);
   assert.equal(timestampMarks({ other: 1 }), null);
+  /* Forma real do xAI (graph_chars + graph_times). */
+  assert.deepEqual(
+    timestampMarks({ audio_timestamps: { graph_chars: ["A", "u"], graph_times: [[0.08, 0.1], [0.1, 0.14]] } }),
+    [{ text: "A", start: 0.08, end: 0.1 }, { text: "u", start: 0.1, end: 0.14 }],
+  );
+  assert.equal(timestampMarks({ audio_timestamps: { graph_chars: ["A"], graph_times: [["x"]] } }), null);
   assert.equal(ttsAudioBase64({ nothing: true }), null);
 });
 
