@@ -91,6 +91,12 @@ const FlashcardsScreen = lazy(() =>
     default: m.FlashcardsScreen,
   })),
 );
+/* Texto em estatuto a partir do menu (texto livre). */
+const ShareStatusEditor = lazy(() =>
+  import("./components/ShareStatusEditor").then((m) => ({
+    default: m.ShareStatusEditor,
+  })),
+);
 /* Secção IA (histórico e dados): só para quem tem acesso à IA. */
 const AiChatScreen = lazy(
   () => import("./features/ai-study/presentation/AiChatScreen"),
@@ -181,7 +187,10 @@ function BiblosConsumerApp() {
   const aiOpen = overlay === "ai";
   const adminOpen = overlay === "admin";
   const cardsOpen = overlay === "cards";
-  const overlayOpen = overlay !== null;
+  /* « Texte » (editor em estatuto) abre por cima do ecrã atual, que fica
+     visível e montado por baixo: não conta como ecrã do menu aberto. */
+  const statusOpen = overlay === "status";
+  const overlayOpen = overlay !== null && !statusOpen;
   const aiStudyAllowed = useAiStudyAccess();
   /** Abrir uma conversa do histórico IA: versículos a selecionar (aba Étude). */
   const [bibleFocusStudyVerses, setBibleFocusStudyVerses] = useState<
@@ -392,6 +401,7 @@ function BiblosConsumerApp() {
   const availableOverlays = useMemo<ShellOverlay[]>(
     () => [
       "cards",
+      "status",
       "account",
       ...(showAdminNav ? (["admin"] as const) : []),
     ],
@@ -905,6 +915,15 @@ function BiblosConsumerApp() {
           overlay !== "ai" &&
           !(bibleMode && !overlayOpen && navHidden) ? (
             <AiFab onOpen={openAi} />
+          ) : null}
+          {statusOpen ? (
+            <Suspense fallback={null}>
+              <ShareStatusEditor
+                initialText=""
+                title="Biblos"
+                onClose={() => setOverlay(null)}
+              />
+            </Suspense>
           ) : null}
         </div>
       </main>

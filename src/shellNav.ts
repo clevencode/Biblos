@@ -15,7 +15,8 @@ export const SHELL_TABS: readonly ShellTabDef[] = [
 export const DEFAULT_SHELL_TAB: ShellTab = "bible";
 
 /** Ecrãs por cima das abas, abertos a partir do menu (um de cada vez). */
-export type ShellOverlay = "account" | "ai" | "cards" | "admin";
+/** `status`: editor « texte en statut » (por cima do ecrã atual, que fica). */
+export type ShellOverlay = "account" | "ai" | "cards" | "status" | "admin";
 
 const UI_KEY = "biblos-ui";
 

@@ -13,6 +13,7 @@ export type UiCopyKey =
   | "shell.admin"
   | "shell.ai"
   | "shell.cards"
+  | "shell.status"
   | "cards.title"
   | "cards.create"
   | "cards.remove"
@@ -664,6 +665,7 @@ const FR: Dict = {
   "shell.admin": "Admin",
   "shell.ai": "IA",
   "shell.cards": "Cartes",
+  "shell.status": "Texte",
   "cards.title": "Cartes",
   "cards.create": "Créer une carte",
   "cards.remove": "Retirer la carte",
@@ -1348,6 +1350,7 @@ const HT: Dict = {
   "shell.admin": "Admin",
   "shell.ai": "IA",
   "shell.cards": "Kat",
+  "shell.status": "Tèks",
   "cards.title": "Kat",
   "cards.create": "Kreye yon kat",
   "cards.remove": "Retire kat la",
