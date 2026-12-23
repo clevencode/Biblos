@@ -5,6 +5,16 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
+  addScreen,
+  createDeck,
+  currentScreen,
+  isScreenEmpty,
+  patchScreen,
+  removeScreen,
+  restoreScreen,
+  STATUS_SCREENS_MAX,
+} from "../src/shareStatusScreens";
+import {
   contrastRatio,
   DEFAULT_STATUS_STYLE,
   layoutStatusText,
@@ -219,5 +229,45 @@ assert.equal(
   "Car Dieu a tant aimé le monde afin que\n\nJean 3.16-17",
 );
 assert.equal(statusTextFromVerses([], ""), "");
+
+// Telas: nova a seguir à atual, com o mesmo aspeto e em branco; tirar passa à
+// vizinha e nunca deixa a lista vazia; « Annuler » repõe no mesmo lugar.
+{
+  let deck = createDeck("Um", { ...DEFAULT_STATUS_STYLE, color: "#112233" });
+  const first = deck.current;
+  assert.equal(removeScreen(deck, first), deck);
+  deck = patchScreen(deck, first, { headingOn: true, heading: "T", anchor: "line", marker: "dash", focus: 0.2 });
+  deck = addScreen(deck);
+  const second = currentScreen(deck);
+  assert.notEqual(second.id, first);
+  assert.deepEqual(
+    [second.text, second.heading, second.photo, second.anchor, second.marker, second.style.color],
+    ["", "", null, "line", "dash", "#112233"],
+  );
+  assert.ok(isScreenEmpty(second) && !isScreenEmpty(deck.screens[0]!));
+  deck = patchScreen(deck, second.id, { text: "Dois" });
+  assert.deepEqual(deck.screens.map((s) => s.text), ["Um", "Dois"]);
+
+  deck = addScreen({ ...deck, current: first });
+  const middle = currentScreen(deck);
+  assert.deepEqual(deck.screens.map((s) => s.id), [first, middle.id, second.id]);
+  const less = removeScreen(deck, middle.id);
+  assert.equal(less.current, second.id);
+  assert.equal(removeScreen({ ...deck, current: second.id }, second.id).current, middle.id);
+  assert.equal(removeScreen({ ...deck, current: first }, second.id).current, first);
+  assert.deepEqual(restoreScreen(less, middle, 1), deck);
+
+  // Título desligado não conta: a tela está vazia.
+  assert.ok(isScreenEmpty({ ...second, headingOn: false, heading: "T" }));
+  while (deck.screens.length < STATUS_SCREENS_MAX) deck = addScreen(deck);
+  assert.equal(addScreen(deck), deck);
+  assert.equal(new Set(deck.screens.map((s) => s.id)).size, STATUS_SCREENS_MAX);
+  // O plugin Android aceita o mesmo número de imagens.
+  const java = readFileSync(
+    new URL("../android/app/src/main/java/app/biblos/mobile/ShareImagesPlugin.java", import.meta.url),
+    "utf8",
+  );
+  assert.equal(Number(/MAX_IMAGES = (\d+)/.exec(java)![1]), STATUS_SCREENS_MAX);
+}
 
 console.log("TODOS OK");

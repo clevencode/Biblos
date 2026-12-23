@@ -83,26 +83,29 @@ export function canvasStatusTypography(font: StatusFont): StatusTypography {
 /** Foto escolhida e parte à vista (0–1). */
 export type StatusPhotoChoice = { photo: StatusPhoto; focus: number };
 
-export async function renderStatusImage(
+/** Desenha a tela em `canvas`, no tamanho que ele já tiver (imagem ou miniatura). */
+export async function drawStatus(
+  canvas: HTMLCanvasElement,
   content: StatusContent,
   style: StatusStyle,
-  photo: StatusPhotoChoice | null = null,
-): Promise<Blob> {
+  photo: StatusPhotoChoice | null,
+  /** Miniatura já desatualizada quando a fonte chega: não desenha. */
+  stillWanted: () => boolean = () => true,
+): Promise<void> {
   const font = statusFont(style.font);
   const titleFont = statusTitleFont(font);
   await Promise.all([loadStatusFont(font), loadStatusFont(titleFont)]);
+  if (!stillWanted()) return;
   const bg = style.color;
   const fg = statusTextColor(bg);
   const area = statusTextArea(photo != null);
   const type = canvasStatusTypography(font);
   const layout = layoutStatusText(content, type, STATUS_SIZE, area.height);
 
-  const canvas = document.createElement("canvas");
-  canvas.width = STATUS_W;
-  canvas.height = STATUS_H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas indisponible");
 
+  ctx.setTransform(canvas.width / STATUS_W, 0, 0, canvas.height / STATUS_H, 0, 0);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, STATUS_W, STATUS_H);
   if (photo) {
@@ -195,7 +198,17 @@ export async function renderStatusImage(
     }
   }
   ctx.restore();
+}
 
+export async function renderStatusImage(
+  content: StatusContent,
+  style: StatusStyle,
+  photo: StatusPhotoChoice | null,
+): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = STATUS_W;
+  canvas.height = STATUS_H;
+  await drawStatus(canvas, content, style, photo);
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("Échec de l’export PNG"))),

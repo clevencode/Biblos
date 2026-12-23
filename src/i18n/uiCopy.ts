@@ -594,6 +594,16 @@ export type UiCopyKey =
   | "status.copied"
   | "status.downloaded"
   | "status.tooLong"
+  | "status.shareMany"
+  | "status.makingMany"
+  | "status.failedMany"
+  | "status.downloadedMany"
+  | "status.screens"
+  | "status.screen"
+  | "status.screenAdd"
+  | "status.screenRemove"
+  | "status.screenRemoved"
+  | "status.undo"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -1297,6 +1307,16 @@ const FR: Dict = {
   "status.copied": "Image copiée.",
   "status.downloaded": "Image téléchargée.",
   "status.tooLong": "Texte trop long : la fin sera coupée.",
+  "status.shareMany": "Partager {n} images",
+  "status.makingMany": "Création de {n} images…",
+  "status.failedMany": "Les images n’ont pas pu être partagées.",
+  "status.downloadedMany": "Images téléchargées.",
+  "status.screens": "Écrans",
+  "status.screen": "Écran {n}",
+  "status.screenAdd": "Nouvel écran",
+  "status.screenRemove": "Supprimer l’écran {n}",
+  "status.screenRemoved": "Écran supprimé.",
+  "status.undo": "Annuler",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -2001,6 +2021,16 @@ const HT: Dict = {
   "status.copied": "Imaj la kopye.",
   "status.downloaded": "Imaj la telechaje.",
   "status.tooLong": "Tèks la twò long: fen an ap koupe.",
+  "status.shareMany": "Pataje {n} imaj",
+  "status.makingMany": "N ap fè {n} imaj…",
+  "status.failedMany": "Nou pa t ka pataje imaj yo.",
+  "status.downloadedMany": "Imaj yo telechaje.",
+  "status.screens": "Ekran yo",
+  "status.screen": "Ekran {n}",
+  "status.screenAdd": "Nouvo ekran",
+  "status.screenRemove": "Efase ekran {n}",
+  "status.screenRemoved": "Ekran efase.",
+  "status.undo": "Anile",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",

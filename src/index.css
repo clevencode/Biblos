@@ -22611,6 +22611,9 @@ button.ai-study-question:focus-visible {
   outline-offset: -2px;
 }
 .share-status-tool:focus-visible,
+.share-status-undo:focus-visible,
+.share-status-screen-pick:focus-visible,
+.share-status-screen-remove:focus-visible,
 .share-status-cta:focus-visible {
   outline: 2px solid var(--status-fg);
   outline-offset: 2px;
@@ -22780,6 +22783,7 @@ button.ai-study-question:focus-visible {
 }
 .share-status-foot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   width: min(100%, 480px);
   justify-self: center;
@@ -22789,6 +22793,88 @@ button.ai-study-question:focus-visible {
   font-family: var(--font-ui);
   font-size: 0.85rem;
   text-align: center;
+}
+.share-status-undo {
+  margin-left: 4px;
+  padding: 10px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* Telas em miniatura (2 ou mais): ao centro, rolam de lado se não couberem. */
+.share-status-screens {
+  display: flex;
+  gap: 10px;
+  /* Folga para o ✕ e o contorno não ficarem cortados pela rolagem. */
+  padding: 10px 12px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.share-status-screens::-webkit-scrollbar {
+  display: none;
+}
+.share-status-screen {
+  position: relative;
+  flex: none;
+}
+.share-status-screen:first-child {
+  margin-left: auto;
+}
+.share-status-screen:last-child {
+  margin-right: auto;
+}
+.share-status-screen-pick {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  background: none;
+  /* Contorno fino: a miniatura pode ter a cor do próprio fundo. */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--status-fg) 35%, transparent);
+  cursor: pointer;
+}
+.share-status-screen.is-on .share-status-screen-pick {
+  box-shadow: 0 0 0 2px var(--status-bg), 0 0 0 4px var(--status-fg);
+}
+.share-status-screen-pick canvas {
+  display: block;
+  width: 36px;
+  height: 64px;
+}
+.share-status-screen-remove {
+  position: absolute;
+  top: -9px;
+  right: -11px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--status-fg);
+  color: var(--status-bg);
+  cursor: pointer;
+}
+/* Alvo de toque maior do que o círculo. */
+.share-status-screen-remove::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+.share-status-screen-remove svg {
+  width: 14px;
+  height: 14px;
+}
+.share-status-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .share-status-cta {
   display: inline-flex;

@@ -14,6 +14,9 @@
  * O botão da foto (junto a Partager) escolhe uma imagem do aparelho
  * para a metade de cima, com enquadramento; o texto fica em baixo, sobre a cor.
  * A foto não sai do aparelho nem fica lembrada.
+ * « + » abre outra tela de citação, com o mesmo aspeto e em branco; com duas
+ * ou mais, uma faixa de miniaturas (StatusScreensBar) deixa mudar de tela e
+ * tirar a atual (com « Annuler »). Partager envia todas as que têm texto.
  * As margens adaptam-se: largas com texto curto, estreitas com texto longo; só
  * depois é que o texto encolhe para caber. O último estilo fica lembrado.
  */
@@ -23,10 +26,11 @@ import { useUiLocale } from "../i18n/UiLocaleContext";
 import { useBackLayer } from "../hooks/useBackLayer";
 import { useResolvedUiTheme } from "../hooks/useResolvedUiTheme";
 import { CircularColorEditor } from "./CircularColorEditor";
-import { loadStatusPhoto, type StatusPhoto } from "../shareStatusPhoto";
+import { loadStatusPhoto } from "../shareStatusPhoto";
 import { StatusListModal } from "./StatusListModal";
+import { StatusScreensBar } from "./StatusScreensBar";
 import { YvIcon } from "./YvIcon";
-import { shareVersePayload } from "../shareVerse";
+import { shareImages } from "../shareImages";
 import {
   layoutStatusText,
   nextOf,
@@ -62,6 +66,17 @@ import {
   renderStatusImage,
   writeStatusStyle,
 } from "../shareStatusImage";
+import {
+  addScreen,
+  createDeck,
+  currentScreen,
+  isScreenEmpty,
+  patchScreen,
+  removeScreen,
+  restoreScreen,
+  screenContent,
+  STATUS_SCREENS_MAX,
+} from "../shareStatusScreens";
 
 type Props = {
   initialText: string;
@@ -94,28 +109,21 @@ const ANCHOR_SIGN: Record<StatusAnchor, string> = {
 
 export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const { t } = useUiLocale();
-  const [text, setText] = useState(initialText);
-  const [style, setStyle] = useState<StatusStyle>(() => readStatusStyle());
+  /** Telas de citação e a que está à vista. */
+  const [deck, setDeck] = useState(() => createDeck(initialText, readStatusStyle()));
+  const screen = currentScreen(deck);
+  const { text, style, photo, focus, anchor, category, headingOn, heading, marker } = screen;
   const [fontTick, setFontTick] = useState(0);
   const [boxW, setBoxW] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean; undo?: () => void } | null>(null);
   /** Roda de cores aberta: cor em pré-visualização (o estilo só muda no OK). */
   const [wheel, setWheel] = useState<string | null>(null);
-  /** Foto do fundo; os controlos abrem no rodapé (exclusivos com a roda). */
-  const [photo, setPhoto] = useState<StatusPhoto | null>(null);
-  const [focus, setFocus] = useState(0.5);
+  /** Controlos da foto no rodapé (exclusivos com a roda). */
   const [photoOpen, setPhotoOpen] = useState(false);
   const uiTheme = useResolvedUiTheme();
   /** Lista aberta (modal por cima de tudo): fontes, âncora, ou título e marcadores. */
   const [list, setList] = useState<"fonts" | "anchor" | "elements" | null>(null);
-  /** Âncora visual do topo; a categoria guarda-se ao trocar de âncora. */
-  const [anchor, setAnchor] = useState<StatusAnchor>("none");
-  const [category, setCategory] = useState("");
-  /** Título: desligar esconde-o sem apagar o que lá está. */
-  const [headingOn, setHeadingOn] = useState(false);
-  const [heading, setHeading] = useState("");
-  const [marker, setMarker] = useState<StatusMarker>("none");
   const boxRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLTextAreaElement>(null);
@@ -124,6 +132,15 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const elementsBtnRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLInputElement>(null);
+  /** Campo a focar assim que aparecer (tela nova, título ou selo ligados). */
+  const focusNext = useRef<"text" | "heading" | "category" | null>("text");
+  /** Fotos abertas aqui: ficam até fechar o editor (« Annuler » repõe-nas). */
+  const photoUrls = useRef(new Set<string>());
+
+  const patch = (change: Parameters<typeof patchScreen>[2], id = deck.current) => {
+    setMsg(null);
+    setDeck((d) => patchScreen(d, id, change));
+  };
 
   const closeList = () => {
     const opener = list === "fonts" ? fontBtnRef : list === "anchor" ? anchorBtnRef : elementsBtnRef;
@@ -158,20 +175,13 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     if (list === "fonts") STATUS_FONTS.forEach((option) => void loadStatusFont(option));
   }, [list]);
 
-  /* Foto trocada, tirada ou editor fechado: liberta a anterior. */
   useEffect(() => {
-    if (photo) return () => URL.revokeObjectURL(photo.url);
-  }, [photo]);
-
-  /* Título acabado de ligar: escreve-se logo. */
-  useEffect(() => {
-    if (headingOn) headingRef.current?.focus({ preventScroll: true });
-  }, [headingOn]);
-
-  /* Selo acabado de escolher: escreve-se logo a categoria. */
-  useEffect(() => {
-    if (anchor === "badge") categoryRef.current?.focus({ preventScroll: true });
-  }, [anchor]);
+    const urls = photoUrls.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -183,20 +193,19 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  /* Foco no texto com o cursor no fim (como ao abrir o Status). */
+  /* Cursor no fim, como ao abrir o Status. Mudar de tela não abre o teclado. */
   useEffect(() => {
-    const el = areaRef.current;
+    const target = focusNext.current;
+    focusNext.current = null;
+    const el = target === "text" ? areaRef.current : target === "heading" ? headingRef.current : target ? categoryRef.current : null;
     if (!el) return;
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
-  }, []);
+  }, [deck.current, headingOn, anchor]);
 
   const type = useMemo(() => canvasStatusTypography(font), [font]);
-  const content = useMemo(
-    () => ({ anchor, category, title: headingOn ? heading : "", text, marker }),
-    [anchor, category, headingOn, heading, text, marker],
-  );
-  const empty = !content.title.trim() && !text.trim();
+  const content = useMemo(() => screenContent(screen), [screen]);
+  const toShare = deck.screens.filter((s) => !isScreenEmpty(s));
   const area = statusTextArea(photo != null);
   const { layout, marks } = useMemo(
     () => {
@@ -223,17 +232,35 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     }
   }, [headingOn, heading, text, layout.px, layout.innerW, layout.gutter, scale, style.font, style.align]);
 
-  const update = (patch: Partial<StatusStyle>) => {
+  const update = (change: Partial<StatusStyle>) => patch({ style: { ...style, ...change } });
+
+  function openNewScreen() {
     setMsg(null);
-    setStyle((s) => ({ ...s, ...patch }));
-  };
+    focusNext.current = "text";
+    setDeck(addScreen);
+  }
+
+  function dropScreen(id: number) {
+    const at = deck.screens.findIndex((s) => s.id === id);
+    const removed = deck.screens[at];
+    if (!removed) return;
+    setDeck((d) => removeScreen(d, id));
+    setMsg({
+      text: t("status.screenRemoved"),
+      undo: () => {
+        setMsg(null);
+        setDeck((d) => restoreScreen(d, removed, at));
+      },
+    });
+  }
 
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     setMsg(null);
     try {
-      setPhoto(await loadStatusPhoto(file));
-      setFocus(0.5);
+      const photo = await loadStatusPhoto(file);
+      photoUrls.current.add(photo.url);
+      patch({ photo, focus: 0.5 });
       setWheel(null);
       setPhotoOpen(true);
     } catch {
@@ -243,21 +270,25 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   }
 
   async function share() {
-    if (busy || empty) return;
+    if (busy || !toShare.length) return;
+    const many = toShare.length > 1;
+    const failed = { text: t(many ? "status.failedMany" : "status.failed"), error: true };
     setBusy(true);
     setMsg(null);
     try {
-      const blob = await renderStatusImage(content, style, photo && { photo, focus });
-      const file = new File([blob], "biblos-statut.png", { type: "image/png" });
-      const result = await shareVersePayload({ title: title.trim() || "Biblos", file });
+      const images: Blob[] = [];
+      for (const s of toShare) {
+        images.push(await renderStatusImage(screenContent(s), s.style, s.photo && { photo: s.photo, focus: s.focus }));
+      }
+      const result = await shareImages(title.trim() || "Biblos", images);
       if (result.ok) {
         if (result.method === "clipboard") setMsg({ text: t("status.copied") });
-        else if (result.method === "download") setMsg({ text: t("status.downloaded") });
+        else if (result.method === "download") setMsg({ text: t(many ? "status.downloadedMany" : "status.downloaded") });
       } else if (!result.cancelled) {
-        setMsg({ text: t("status.failed"), error: true });
+        setMsg(failed);
       }
     } catch {
-      setMsg({ text: t("status.failed"), error: true });
+      setMsg(failed);
     } finally {
       setBusy(false);
     }
@@ -422,10 +453,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                         e.preventDefault();
                         (headingRef.current ?? areaRef.current)?.focus();
                       }}
-                      onChange={(e) => {
-                        setMsg(null);
-                        setCategory(e.target.value);
-                      }}
+                      onChange={(e) => patch({ category: e.target.value })}
                     />
                   )}
                 </div>
@@ -455,10 +483,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                     e.preventDefault();
                     areaRef.current?.focus();
                   }}
-                  onChange={(e) => {
-                    setMsg(null);
-                    setHeading(e.target.value.replace(/\s*\n\s*/g, " "));
-                  }}
+                  onChange={(e) => patch({ heading: e.target.value.replace(/\s*\n\s*/g, " ") })}
                 />
               ) : null}
               <div className="share-status-body">
@@ -522,10 +547,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                     textAlign: style.align,
                     paddingLeft: `${layout.gutter * scale}px`,
                   }}
-                  onChange={(e) => {
-                    setMsg(null);
-                    setText(e.target.value);
-                  }}
+                  onChange={(e) => patch({ text: e.target.value })}
                 />
               </div>
             </div>
@@ -559,7 +581,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                 max={100}
                 value={Math.round(focus * 100)}
                 disabled={!canFrame}
-                onChange={(e) => setFocus(Number(e.target.value) / 100)}
+                onChange={(e) => patch({ focus: Number(e.target.value) / 100 })}
               />
             </label>
             <div className="share-status-photo-actions">
@@ -567,7 +589,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                 type="button"
                 onClick={() => {
                   setPhotoOpen(false);
-                  setPhoto(null);
+                  patch({ photo: null });
                 }}
               >
                 {t("status.photoRemove")}
@@ -585,11 +607,27 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
         {msg ? (
           <p className="share-status-msg" role={msg.error ? "alert" : "status"}>
             {msg.text}
+            {msg.undo ? (
+              <button type="button" className="share-status-undo" onClick={msg.undo}>
+                {t("status.undo")}
+              </button>
+            ) : null}
           </p>
         ) : !layout.fits ? (
           <p className="share-status-msg" role="status">
             {t("status.tooLong")}
           </p>
+        ) : null}
+        {deck.screens.length > 1 ? (
+          <StatusScreensBar
+            screens={deck.screens}
+            current={deck.current}
+            onSelect={(id) => {
+              setMsg(null);
+              setDeck((d) => ({ ...d, current: id }));
+            }}
+            onRemove={dropScreen}
+          />
         ) : null}
         <div className="share-status-actions">
           <button
@@ -607,13 +645,27 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           </button>
           <button
             type="button"
+            className="share-status-tool"
+            aria-label={t("status.screenAdd")}
+            title={t("status.screenAdd")}
+            disabled={deck.screens.length >= STATUS_SCREENS_MAX}
+            onClick={openNewScreen}
+          >
+            <YvIcon name="add" opsz={24} />
+          </button>
+          <button
+            type="button"
             className="share-status-cta"
-            disabled={busy || empty}
+            disabled={busy || !toShare.length}
             aria-busy={busy || undefined}
             onClick={() => void share()}
           >
             <YvIcon name="ios_share" opsz={20} />
-            <span>{busy ? t("status.making") : t("status.share")}</span>
+            <span>
+              {toShare.length > 1
+                ? t(busy ? "status.makingMany" : "status.shareMany", { n: toShare.length })
+                : t(busy ? "status.making" : "status.share")}
+            </span>
           </button>
         </div>
           </>
@@ -659,8 +711,8 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           }))}
           value={anchor}
           onPick={(id) => {
-            setMsg(null);
-            setAnchor(id);
+            if (id === "badge") focusNext.current = "category";
+            patch({ anchor: id });
             closeList();
           }}
           onClose={closeList}
@@ -676,8 +728,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           }))}
           value={marker}
           onPick={(id) => {
-            setMsg(null);
-            setMarker(id);
+            patch({ marker: id });
             closeList();
           }}
           onClose={closeList}
@@ -688,9 +739,9 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             aria-checked={headingOn}
             className="status-list-option status-list-switch"
             onClick={() => {
-              setMsg(null);
               closeList();
-              setHeadingOn(!headingOn);
+              if (!headingOn) focusNext.current = "heading";
+              patch({ headingOn: !headingOn });
             }}
           >
             <span className="status-list-sign" aria-hidden="true">
