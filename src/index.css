@@ -22429,13 +22429,56 @@ button.ai-study-question:focus-visible {
   color: inherit;
   cursor: pointer;
 }
+/* Cor: mini círculo cromático (abre a roda); aberto = realce. */
+.share-status-color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(#e85d5d, #e8c35d, #6ad46a, #5dd4d4, #5d7be8, #c35de8, #e85d5d);
+  box-shadow: 0 0 0 2px var(--status-fg);
+}
+.share-status-tool.is-color.is-on {
+  background: color-mix(in srgb, var(--status-fg) 28%, transparent);
+}
+/* A mesma roda de cores das marcas, embutida no rodapé e nas cores do ecrã. */
+.share-status-wheel {
+  --text: var(--status-fg);
+  --yv-text: var(--status-fg);
+  --bible-nav-surface: var(--status-bg);
+  --yv-chrome-hover: color-mix(in srgb, var(--status-fg) 12%, transparent);
+  color: var(--status-fg);
+}
+.share-status-wheel .circular-color-panel {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.share-status-wheel .circular-color-stage {
+  width: min(100%, 230px);
+  gap: 10px;
+}
+.share-status-wheel .hdr-trigger {
+  color: inherit;
+}
+.share-status-wheel .bible-sheet-band {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  background: transparent;
+}
+.share-status-wheel .circular-color-actions {
+  width: 100%;
+}
+.share-status-wheel .circular-color-apply {
+  flex: 1 1 auto;
+}
 .share-status-tool.is-font {
   padding: 0 16px;
   font-size: 1rem;
   white-space: nowrap;
 }
 .share-status-tool:focus-visible,
-.share-status-swatch:focus-visible,
 .share-status-cta:focus-visible {
   outline: 2px solid var(--status-fg);
   outline-offset: 2px;
@@ -22480,39 +22523,11 @@ button.ai-study-question:focus-visible {
   color: inherit;
   opacity: 0.55;
 }
-.share-status-brand {
-  position: absolute;
-  left: 0;
-  right: 0;
-  font-weight: 900;
-  line-height: 1;
-  text-align: center;
-  opacity: 0.55;
-  pointer-events: none;
-}
 .share-status-foot {
   display: grid;
   gap: 10px;
   width: min(100%, 480px);
   justify-self: center;
-}
-.share-status-colors {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-.share-status-swatch {
-  flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--status-fg) 45%, transparent);
-  cursor: pointer;
-}
-.share-status-swatch.is-on {
-  border-color: var(--status-fg);
-  box-shadow: 0 0 0 2px var(--status-bg), 0 0 0 4px var(--status-fg);
 }
 .share-status-size {
   display: flex;

@@ -560,7 +560,7 @@ export type UiCopyKey =
   | "status.align.left"
   | "status.align.right"
   | "status.colors"
-  | "status.color"
+  | "status.colorOk"
   | "status.size"
   | "status.share"
   | "status.making"
@@ -1236,8 +1236,8 @@ const FR: Dict = {
   "status.align.center": "Centré",
   "status.align.left": "Aligné à gauche",
   "status.align.right": "Aligné à droite",
-  "status.colors": "Couleur de fond",
-  "status.color": "Couleur {n}",
+  "status.colors": "Couleur du fond",
+  "status.colorOk": "OK",
   "status.size": "Taille du texte",
   "status.share": "Partager l’image",
   "status.making": "Création de l’image…",
@@ -1915,7 +1915,7 @@ const HT: Dict = {
   "status.align.left": "Aliyen agoch",
   "status.align.right": "Aliyen adwat",
   "status.colors": "Koulè fon an",
-  "status.color": "Koulè {n}",
+  "status.colorOk": "OK",
   "status.size": "Gwosè tèks la",
   "status.share": "Pataje imaj la",
   "status.making": "N ap fè imaj la…",

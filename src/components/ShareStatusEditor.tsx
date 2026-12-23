@@ -2,24 +2,25 @@
  * Texto em estatuto (estilo Status do WhatsApp), aberto pela folha Partager.
  * Ecrã inteiro na cor de fundo; o texto escreve-se no meio, numa caixa 9:16
  * com as mesmas medidas da imagem (1080×1920), portanto o que se vê é o que
- * se partilha. Cima: ✕, fonte (toque troca, como o « T » do WhatsApp) e
- * alinhamento. Baixo: cores, tamanho e « Partager l’image ».
+ * se partilha (só fundo e texto, sem marca). Cima: ✕, cor, fonte (toque
+ * troca, como o « T » do WhatsApp) e alinhamento. Baixo: tamanho e
+ * « Partager l’image ». A cor abre a mesma roda de cores das marcas
+ * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
+ * fica com ela, ✕ / Escape / voltar repõem a anterior.
  * O texto encolhe sozinho quando não cabe. O último estilo fica lembrado.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useUiLocale } from "../i18n/UiLocaleContext";
 import { useBackLayer } from "../hooks/useBackLayer";
+import { useResolvedUiTheme } from "../hooks/useResolvedUiTheme";
+import { CircularColorEditor } from "./CircularColorEditor";
 import { YvIcon } from "./YvIcon";
 import { shareVersePayload } from "../shareVerse";
 import {
   layoutStatusText,
   nextOf,
   STATUS_ALIGNS,
-  STATUS_BRAND_BOTTOM,
-  STATUS_BRAND_FONT,
-  STATUS_BRAND_PX,
-  STATUS_COLORS,
   STATUS_FONTS,
   STATUS_H,
   STATUS_INNER_W,
@@ -29,7 +30,6 @@ import {
   STATUS_SIZE_MAX,
   STATUS_SIZE_MIN,
   STATUS_W,
-  statusColor,
   statusFont,
   statusTextColor,
   type StatusAlign,
@@ -64,13 +64,18 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const [boxW, setBoxW] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  /** Roda de cores aberta: cor em pré-visualização (o estilo só muda no OK). */
+  const [wheel, setWheel] = useState<string | null>(null);
+  const uiTheme = useResolvedUiTheme();
   const boxRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
   useBackLayer(true, onClose);
+  /* Por cima do editor: a roda fecha primeiro (repõe a cor). */
+  useBackLayer(wheel != null, () => setWheel(null));
 
   const font = statusFont(style.font);
-  const bg = statusColor(style.color).bg;
+  const bg = wheel ?? style.color;
   const fg = statusTextColor(bg);
 
   useEffect(() => writeStatusStyle(style), [style]);
@@ -162,7 +167,8 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
         e.stopPropagation();
         if (e.key === "Escape") {
           e.preventDefault();
-          onClose();
+          if (wheel != null) setWheel(null);
+          else onClose();
         }
       }}
     >
@@ -171,6 +177,15 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           <YvIcon name="close" opsz={24} />
         </button>
         <div className="share-status-tools">
+          <button
+            type="button"
+            className={`share-status-tool is-color${wheel != null ? " is-on" : ""}`}
+            aria-label={t("status.colors")}
+            aria-expanded={wheel != null}
+            onClick={() => setWheel((w) => (w == null ? style.color : null))}
+          >
+            <span className="share-status-color-dot" aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="share-status-tool is-font"
@@ -224,35 +239,27 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
               }}
             />
           </div>
-          <span
-            className="share-status-brand"
-            aria-hidden="true"
-            style={{
-              fontFamily: STATUS_BRAND_FONT,
-              fontSize: `${STATUS_BRAND_PX * scale}px`,
-              bottom: pct(STATUS_BRAND_BOTTOM, STATUS_H),
-            }}
-          >
-            BIBLOS
-          </span>
         </div>
       </div>
 
       <footer className="share-status-foot">
-        <div className="share-status-colors" role="radiogroup" aria-label={t("status.colors")}>
-          {STATUS_COLORS.map((c, i) => (
-            <button
-              key={c.id}
-              type="button"
-              role="radio"
-              aria-checked={c.id === style.color}
-              aria-label={t("status.color", { n: String(i + 1) })}
-              className={`share-status-swatch${c.id === style.color ? " is-on" : ""}`}
-              style={{ background: c.bg }}
-              onClick={() => update({ color: c.id })}
+        {wheel != null ? (
+          <div className="share-status-wheel">
+            <CircularColorEditor
+              open
+              variant="panel"
+              initialHex={style.color}
+              theme={uiTheme}
+              applyLabel={t("status.colorOk")}
+              onPreview={setWheel}
+              onConfirm={(hex) => {
+                update({ color: hex.toUpperCase() });
+                setWheel(null);
+              }}
             />
-          ))}
-        </div>
+          </div>
+        ) : (
+          <>
         <label className="share-status-size">
           <span className="share-status-size-a is-small" aria-hidden="true">
             A
@@ -289,6 +296,8 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           <YvIcon name="ios_share" opsz={20} />
           <span>{busy ? t("status.making") : t("status.share")}</span>
         </button>
+          </>
+        )}
       </footer>
     </div>,
     document.body,

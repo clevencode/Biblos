@@ -12,13 +12,10 @@ export const STATUS_H = 1920;
 /** Margens do texto (a 1080). */
 export const STATUS_PAD_X = 96;
 export const STATUS_PAD_TOP = 220;
-export const STATUS_PAD_BOTTOM = 300;
+export const STATUS_PAD_BOTTOM = 220;
 export const STATUS_INNER_W = STATUS_W - STATUS_PAD_X * 2;
 export const STATUS_MAX_TEXT_H = STATUS_H - STATUS_PAD_TOP - STATUS_PAD_BOTTOM;
-/** Marca « BIBLOS » no fundo. */
-export const STATUS_BRAND_PX = 40;
-export const STATUS_BRAND_BOTTOM = 120;
-export const STATUS_BRAND_FONT = 'Unbounded, "Archivo Black", "Arial Black", sans-serif';
+const DISPLAY_FONT = 'Unbounded, "Archivo Black", "Arial Black", sans-serif';
 
 /** Tamanho escolhido (px a 1080); o texto encolhe sozinho se não couber. */
 export const STATUS_SIZE_MIN = 44;
@@ -47,26 +44,14 @@ export const STATUS_FONTS: readonly StatusFont[] = [
   { id: "playfair", label: "Playfair", family: bibleFontOption("playfair").cssFamily, weight: 500, lineHeight: 1.28 },
   { id: "azurio", label: "Azurio", family: bibleFontOption("azurio").cssFamily, weight: 400, lineHeight: 1.3 },
   { id: "sans", label: "Sans", family: UI_FONT_STACK, weight: 600, lineHeight: 1.25 },
-  { id: "display", label: "Display", family: STATUS_BRAND_FONT, weight: 900, lineHeight: 1.22 },
+  { id: "display", label: "Display", family: DISPLAY_FONT, weight: 900, lineHeight: 1.22 },
 ];
 
-export type StatusColor = { id: string; bg: string };
-
-/** Fundos (a cor do texto escolhe-se sozinha pelo melhor contraste). */
-export const STATUS_COLORS: readonly StatusColor[] = [
-  { id: "forest", bg: "#1F5C4A" },
-  { id: "ink", bg: "#141413" },
-  { id: "cream", bg: "#F8F5EE" },
-  { id: "teal", bg: "#0E6E78" },
-  { id: "navy", bg: "#23407F" },
-  { id: "violet", bg: "#5B3E96" },
-  { id: "wine", bg: "#8E2C48" },
-  { id: "terracotta", bg: "#B9523A" },
-  { id: "ochre", bg: "#C9962B" },
-  { id: "slate", bg: "#46505C" },
-];
+/** Fundo por omissão (até o utilizador escolher na roda de cores). */
+export const STATUS_DEFAULT_BG = "#1F5C4A";
 
 export type StatusStyle = {
+  /** Fundo « #rrggbb » escolhido na roda de cores do app. */
   color: string;
   font: StatusFontId;
   size: number;
@@ -74,7 +59,7 @@ export type StatusStyle = {
 };
 
 export const DEFAULT_STATUS_STYLE: StatusStyle = {
-  color: STATUS_COLORS[0]!.id,
+  color: STATUS_DEFAULT_BG,
   font: "fraunces",
   size: STATUS_SIZE_DEFAULT,
   align: "center",
@@ -84,9 +69,7 @@ export function statusFont(id: StatusFontId): StatusFont {
   return STATUS_FONTS.find((f) => f.id === id) ?? STATUS_FONTS[0]!;
 }
 
-export function statusColor(id: string): StatusColor {
-  return STATUS_COLORS.find((c) => c.id === id) ?? STATUS_COLORS[0]!;
-}
+const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 /** Próximo valor de uma lista (cíclico), como o botão « T » do WhatsApp. */
 export function nextOf<T>(list: readonly T[], current: T): T {
@@ -97,7 +80,7 @@ export function nextOf<T>(list: readonly T[], current: T): T {
 /** Estilo guardado → estilo válido (valores estranhos voltam ao padrão). */
 export function parseStatusStyle(raw: unknown): StatusStyle {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const color = STATUS_COLORS.some((c) => c.id === o.color) ? (o.color as string) : DEFAULT_STATUS_STYLE.color;
+  const color = typeof o.color === "string" && HEX_RE.test(o.color) ? o.color.toUpperCase() : DEFAULT_STATUS_STYLE.color;
   const font = STATUS_FONTS.some((f) => f.id === o.font) ? (o.font as StatusFontId) : DEFAULT_STATUS_STYLE.font;
   const align = STATUS_ALIGNS.includes(o.align as StatusAlign) ? (o.align as StatusAlign) : DEFAULT_STATUS_STYLE.align;
   const n = typeof o.size === "number" && Number.isFinite(o.size) ? o.size : DEFAULT_STATUS_STYLE.size;

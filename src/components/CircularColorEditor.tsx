@@ -86,6 +86,16 @@ export type CircularColorEditorProps = {
    */
   mode?: "apply" | "edit";
   onRemove?: () => void;
+  /**
+   * `sheet` (default): folha do leitor (marcas, cores rápidas gravadas).
+   * `panel`: a mesma roda embutida noutro ecrã (texto em estatuto) — sem
+   * cores rápidas (não mexe nas das marcas), abre em `initialHex`.
+   */
+  variant?: "sheet" | "panel";
+  /** Cor do disco a cada mudança (pré-visualização ao vivo). */
+  onPreview?: (hex: string) => void;
+  /** Texto do botão primário (por omissão « Appliquer » / « Modifier »). */
+  applyLabel?: string;
 };
 
 function clamp01(n: number) {
@@ -287,7 +297,11 @@ export const CircularColorEditor = memo(function CircularColorEditor({
   onConfirm,
   mode = "apply",
   onRemove,
+  variant = "sheet",
+  onPreview,
+  applyLabel,
 }: CircularColorEditorProps) {
+  const isPanel = variant === "panel";
   const { t } = useUiLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wheelRef = useRef<HTMLDivElement | null>(null);
@@ -429,10 +443,13 @@ export const CircularColorEditor = memo(function CircularColorEditor({
     if (!open) return;
     setZoomTo(1, true);
     shownCenterRef.current = { x: C, y: C };
-    const loaded = loadVerseColorSlots();
+    const loaded = isPanel ? [] : loadVerseColorSlots();
     setSlots(loaded);
     setOpenMode(mode);
-    if (mode === "edit") {
+    if (isPanel) {
+      setActiveSlot(null);
+      selectHex(initialHex);
+    } else if (mode === "edit") {
       /* Editar: o disco abre na cor da marca e nenhuma cor rápida fica activa —
        * Modifier muda a marca, não grava por cima de uma cor rápida (só se o
        * utilizador tocar numa). */
@@ -696,6 +713,12 @@ export const CircularColorEditor = memo(function CircularColorEditor({
     [colorAt, effectivePoint, sel, zoom],
   );
 
+  const onPreviewRef = useRef(onPreview);
+  onPreviewRef.current = onPreview;
+  useEffect(() => {
+    if (open) onPreviewRef.current?.(hex);
+  }, [open, hex]);
+
   /* Nível 3: vibração subtil a cada mudança de célula. */
   useEffect(() => {
     if (zoom < MICRO_ZOOM) {
@@ -934,9 +957,9 @@ export const CircularColorEditor = memo(function CircularColorEditor({
 
   return (
     <section
-      className="bible-color-sheet top-floating-sheet is-open"
-      role="dialog"
-      aria-modal="false"
+      className={isPanel ? "circular-color-panel" : "bible-color-sheet top-floating-sheet is-open"}
+      role={isPanel ? "group" : "dialog"}
+      aria-modal={isPanel ? undefined : "false"}
       aria-label={t("color.title")}
     >
       <div className="bible-color-sheet-body">
@@ -1035,6 +1058,7 @@ export const CircularColorEditor = memo(function CircularColorEditor({
       </div>
 
       <div className="bible-sheet-band circular-color-band">
+        {isPanel ? null : (
         <div
           className="circular-color-slots"
           role="radiogroup"
@@ -1070,6 +1094,7 @@ export const CircularColorEditor = memo(function CircularColorEditor({
             );
           })}
         </div>
+        )}
         <div className="circular-color-actions">
           {openMode === "edit" && onRemove ? (
             <button
@@ -1083,7 +1108,7 @@ export const CircularColorEditor = memo(function CircularColorEditor({
             </button>
           ) : null}
           <button type="button" className="circular-color-apply" onClick={apply}>
-            {openMode === "edit" ? t("color.modify") : t("color.apply")}
+            {applyLabel ?? (openMode === "edit" ? t("color.modify") : t("color.apply"))}
           </button>
         </div>
       </div>

@@ -10,7 +10,7 @@ import {
   nextOf,
   parseStatusStyle,
   STATUS_ALIGNS,
-  STATUS_COLORS,
+  STATUS_DEFAULT_BG,
   STATUS_FIT_MIN,
   STATUS_FONTS,
   STATUS_INNER_W,
@@ -56,19 +56,36 @@ const measure = (text: string, px: number) => Array.from(text).length * px * 0.5
   assert.equal(tooLong.fits, false);
 }
 
-// Cor do texto: o melhor contraste, sempre ≥ 4,5 (legível) com a paleta.
-for (const c of STATUS_COLORS) {
-  const fg = statusTextColor(c.bg);
-  assert.ok(contrastRatio(c.bg, fg) >= 4.5, `${c.id}: contraste ${contrastRatio(c.bg, fg).toFixed(2)}`);
-}
+// Cor do texto: branco ou tinta, o de maior contraste, para qualquer fundo da
+// roda (matiz × saturação × claridade). O pior caso possível (fundo de
+// claridade média) é ≈ 4,3:1 — acima do 3:1 do WCAG para texto grande, que é
+// sempre o caso aqui (≥ 28 px a 1080).
+const hsvHex = (h: number, s: number, v: number) => {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+  };
+  return `#${[f(5), f(3), f(1)].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+};
+for (let h = 0; h < 360; h += 15)
+  for (const sat of [0, 0.3, 0.65, 1])
+    for (const v of [0.2, 0.5, 0.72, 0.9, 1]) {
+      const bg = hsvHex(h, sat, v);
+      const fg = statusTextColor(bg);
+      const other = fg === "#FFFFFF" ? "#141413" : "#FFFFFF";
+      assert.ok(contrastRatio(bg, fg) >= contrastRatio(bg, other), `${bg}: escolheu o pior`);
+      assert.ok(contrastRatio(bg, fg) >= 4.2, `${bg}: contraste ${contrastRatio(bg, fg).toFixed(2)}`);
+    }
 assert.equal(statusTextColor("#F8F5EE"), "#141413");
 assert.equal(statusTextColor("#141413"), "#FFFFFF");
 
 // Estilo guardado: válido passa, estranho volta ao padrão, tamanho limitado.
 assert.deepEqual(parseStatusStyle(null), DEFAULT_STATUS_STYLE);
 assert.deepEqual(parseStatusStyle({ color: "nope", font: "comic", align: "justify", size: "x" }), DEFAULT_STATUS_STYLE);
-assert.deepEqual(parseStatusStyle({ color: "wine", font: "display", align: "left", size: 999 }), {
-  color: "wine",
+// Cores antigas por nome (1.ª versão, paleta fixa) → fundo por omissão.
+assert.equal(parseStatusStyle({ color: "wine" }).color, STATUS_DEFAULT_BG);
+assert.deepEqual(parseStatusStyle({ color: "#a1b2c3", font: "display", align: "left", size: 999 }), {
+  color: "#A1B2C3",
   font: "display",
   align: "left",
   size: STATUS_SIZE_MAX,
