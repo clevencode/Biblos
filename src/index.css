@@ -22504,7 +22504,7 @@ button.ai-study-question:focus-visible {
   font-size: 1.1rem;
   white-space: nowrap;
 }
-/* Fontes, título e marcadores: modal ao centro, no cartão neutro do tema; a lista rola por dentro. */
+/* Fontes e âncora: modal ao centro, no cartão neutro do tema; a lista rola por dentro. */
 .status-list-modal {
   position: fixed;
   inset: 0;
@@ -22591,19 +22591,6 @@ button.ai-study-question:focus-visible {
   font-size: 0.85rem;
   font-weight: 600;
   opacity: 0.7;
-}
-.status-list-toggle {
-  flex: 0 0 44px;
-  height: 26px;
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 13px 50%, var(--bible-nav-surface, var(--yv-bg, var(--bg))) 9.5px, transparent 10px)
-    color-mix(in srgb, currentColor 35%, transparent);
-}
-.status-list-switch[aria-checked="true"] .status-list-toggle {
-  background:
-    radial-gradient(circle at calc(100% - 13px) 50%, var(--bible-nav-surface, var(--yv-bg, var(--bg))) 9.5px, transparent 10px)
-    currentColor;
 }
 .status-list-option:focus-visible,
 .status-list-close:focus-visible {
@@ -22743,23 +22730,6 @@ button.ai-study-question:focus-visible {
 .share-status-badge::placeholder {
   color: inherit;
   opacity: 0.65;
-}
-.share-status-body {
-  position: relative;
-}
-.share-status-marks {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: auto;
-  pointer-events: none;
-}
-.share-status-number {
-  position: absolute;
-  white-space: nowrap;
-  letter-spacing: 0;
-  pointer-events: none;
 }
 .share-status-area {
   display: block;

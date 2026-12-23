@@ -2,7 +2,7 @@
  * Várias telas de citação no mesmo editor (como áreas de trabalho): cada uma
  * tem o seu texto, estilo e foto. Só a lista e a tela à vista, sem interface.
  */
-import type { StatusAnchor, StatusContent, StatusMarker, StatusStyle } from "./shareStatusLayout";
+import type { StatusAnchor, StatusContent, StatusStyle } from "./shareStatusLayout";
 import type { StatusPhoto } from "./shareStatusPhoto";
 
 /** Teto = ficheiros que o Chrome aceita numa só partilha. */
@@ -21,7 +21,6 @@ export type StatusScreen = {
   /** Título: desligar esconde-o sem apagar o que lá está. */
   headingOn: boolean;
   heading: string;
-  marker: StatusMarker;
 };
 
 export type StatusDeck = {
@@ -48,7 +47,6 @@ export function createDeck(text: string, style: StatusStyle): StatusDeck {
     category: "",
     headingOn: false,
     heading: "",
-    marker: "none",
   };
   return { screens: [screen], current: screen.id };
 }
@@ -85,7 +83,7 @@ export function restoreScreen(deck: StatusDeck, screen: StatusScreen, at: number
 }
 
 export function screenContent(s: StatusScreen): StatusContent {
-  return { anchor: s.anchor, category: s.category, title: s.headingOn ? s.heading : "", text: s.text, marker: s.marker };
+  return { anchor: s.anchor, category: s.category, title: s.headingOn ? s.heading : "", text: s.text };
 }
 
 /** Sem título nem texto: não se partilha. */

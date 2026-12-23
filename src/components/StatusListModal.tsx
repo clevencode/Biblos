@@ -1,6 +1,6 @@
 /**
- * Escolha em lista do editor de texto em estatuto (fontes; título e
- * marcadores): modal ao centro com ✓ na opção atual. Tocar numa escolhe;
+ * Escolha em lista do editor de texto em estatuto (fontes; âncora
+ * visual): modal ao centro com ✓ na opção atual. Tocar numa escolhe;
  * ✕ ou tocar fora fecham sem mudar (Escape / voltar: no editor). Setas,
  * Início e Fim percorrem a lista; Tab fica dentro do modal.
  * `children`: controlos próprios entre o cabeçalho e a lista.

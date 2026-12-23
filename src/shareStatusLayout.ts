@@ -61,10 +61,6 @@ const TITLE_SCALE = 1.4;
 /** Espaço entre o título e o texto (× tamanho do texto). */
 const TITLE_GAP = 0.5;
 
-/** Marcadores visuais: um por parágrafo, ou uma barra ao lado (« quote »). */
-export type StatusMarker = "none" | "bullet" | "dash" | "check" | "number" | "quote";
-export const STATUS_MARKERS: readonly StatusMarker[] = ["none", "bullet", "dash", "check", "number", "quote"];
-
 /** Âncora visual no topo do cartão: aspas, linha fina ou selo de categoria. */
 export type StatusAnchor = "none" | "quote" | "line" | "badge";
 export const STATUS_ANCHORS: readonly StatusAnchor[] = ["none", "quote", "line", "badge"];
@@ -85,7 +81,7 @@ export const STATUS_RULE = { width: 160, height: 6 } as const;
 export const STATUS_BADGE = { height: 80, px: 38, padX: 36 } as const;
 
 /**
- * O que se escreve: âncora (e a categoria do selo), título, texto e marcador.
+ * O que se escreve: âncora (e a categoria do selo), título e texto.
  * Título ou categoria vazios não se desenham.
  */
 export type StatusContent = {
@@ -93,7 +89,6 @@ export type StatusContent = {
   category: string;
   title: string;
   text: string;
-  marker: StatusMarker;
 };
 
 export type StatusAlign = "center" | "left" | "right";
@@ -249,12 +244,6 @@ function splitWord(word: string, measure: StatusMeasure, px: number, width: numb
   return parts;
 }
 
-export type StatusLine = {
-  text: string;
-  /** N.º do parágrafo se a linha o começa (leva o marcador); senão null. */
-  item: number | null;
-};
-
 export type StatusLayout = {
   /** Caixa da âncora no topo do bloco (null = sem âncora). */
   anchor: { width: number; height: number } | null;
@@ -265,9 +254,7 @@ export type StatusLayout = {
   innerW: number;
   /** Tamanho final (px a 1080): o pedido, ou menor se não couber. */
   px: number;
-  lines: StatusLine[];
-  /** Espaço à esquerda do texto para o marcador (px a 1080). */
-  gutter: number;
+  lines: string[];
   titlePx: number;
   titleLines: string[];
   /** Espaço entre título e texto (0 sem título ou sem texto). */
@@ -285,12 +272,6 @@ export type StatusTypography = {
   measureTitle: StatusMeasure;
   titleLineHeight: number;
 };
-
-function gutterFor(marker: StatusMarker, items: number, measure: StatusMeasure, px: number): number {
-  if (marker === "none") return 0;
-  if (marker === "number") return measure(`${"0".repeat(String(items).length)}.`, px) + px * 0.35;
-  return px * (marker === "quote" ? 0.6 : 0.95);
-}
 
 function anchorBox({ anchor, category }: StatusContent, measureTitle: StatusMeasure): StatusLayout["anchor"] {
   if (anchor === "quote") return { width: STATUS_QUOTE.width, height: STATUS_QUOTE.height };
@@ -312,36 +293,26 @@ export function layoutStatusText(
   /** Altura disponível (statusTextArea). */
   maxHeight: number = STATUS_MAX_TEXT_H,
 ): StatusLayout {
-  const { title, text, marker } = content;
+  const { title, text } = content;
   const anchor = anchorBox(content, type.measureTitle);
-  const paras = text.replace(/\r/g, "").split("\n");
-  const items = paras.filter((para) => para.trim()).length;
   const heading = title.trim();
   const words = text.split(/\s+/).filter(Boolean);
   const titleWords = heading.split(/\s+/).filter(Boolean);
 
   const at = (px: number, padX: number) => {
     const innerW = STATUS_W - padX * 2;
-    const gutter = items ? gutterFor(marker, items, type.measure, px) : 0;
-    const lines: StatusLine[] = [];
-    let item = 0;
-    for (const para of paras) {
-      const starts = para.trim() ? ++item : null;
-      wrapStatusText(para, type.measure, px, innerW - gutter).forEach((line, i) =>
-        lines.push({ text: line, item: i === 0 ? starts : null }),
-      );
-    }
+    const lines = wrapStatusText(text, type.measure, px, innerW);
     const titlePx = Math.round(px * TITLE_SCALE);
     const titleLines = heading ? wrapStatusText(heading, type.measureTitle, titlePx, innerW) : [];
-    const gap = titleLines.length && items ? px * TITLE_GAP : 0;
+    const gap = titleLines.length && words.length ? px * TITLE_GAP : 0;
     const anchorGap = Math.min(ANCHOR_GAP.max, Math.max(ANCHOR_GAP.min, px * ANCHOR_GAP.scale));
     const height =
       (anchor ? anchor.height + anchorGap : 0) +
       titleLines.length * titlePx * type.titleLineHeight +
       gap +
-      (items || !titleLines.length ? lines.length * px * type.lineHeight : 0);
+      (words.length || !titleLines.length ? lines.length * px * type.lineHeight : 0);
     const fits = height <= maxHeight;
-    return { anchor, anchorGap, padX, innerW, px, lines, gutter, titlePx, titleLines, gap, height, fits };
+    return { anchor, anchorGap, padX, innerW, px, lines, titlePx, titleLines, gap, height, fits };
   };
 
   let px = Math.max(STATUS_FIT_MIN, Math.round(size));
@@ -353,7 +324,7 @@ export function layoutStatusText(
   for (let padX = STATUS_PAD_X_MAX; padX > STATUS_PAD_X_MIN; padX -= PAD_X_STEP) {
     const airy = at(px, padX);
     const roomY = maxHeight - (padX - STATUS_PAD_X_MIN) * PAD_Y_RATIO * 2;
-    const whole = longest <= airy.innerW - airy.gutter && longestTitle <= airy.innerW;
+    const whole = longest <= airy.innerW && longestTitle <= airy.innerW;
     if (whole && airy.height <= roomY) return airy;
   }
   for (;;) {
@@ -361,55 +332,6 @@ export function layoutStatusText(
     if (tight.fits || px <= STATUS_FIT_MIN) return tight;
     px = Math.max(STATUS_FIT_MIN, px - 2);
   }
-}
-
-/** Desenho de um marcador, em px a 1080 a partir do canto do bloco de texto. */
-export type StatusMark =
-  | { kind: "dot"; x: number; y: number; r: number }
-  | { kind: "stroke"; points: [number, number][]; width: number }
-  | { kind: "number"; text: string; x: number; y: number };
-
-/**
- * Marcadores como formas (e não letras: ✓ falta em várias fontes), iguais no
- * editor (SVG) e na imagem (canvas). Ficam logo antes do início da 1.ª linha
- * de cada parágrafo, também com o texto centrado ou à direita; a barra da
- * citação acompanha o bloco todo, ao lado da linha mais larga.
- */
-export function statusMarks(
-  layout: StatusLayout,
-  marker: StatusMarker,
-  align: StatusAlign,
-  { measure, lineHeight }: Pick<StatusTypography, "measure" | "lineHeight">,
-): StatusMark[] {
-  const { px, gutter, lines, innerW } = layout;
-  if (marker === "none" || !gutter) return [];
-  const lh = px * lineHeight;
-  const room = innerW - gutter;
-  const startOf = (text: string) => {
-    const free = align === "left" ? 0 : Math.max(0, room - measure(text, px));
-    return gutter + (align === "center" ? free / 2 : free);
-  };
-  if (marker === "quote") {
-    const used = lines.flatMap((line, i) => (line.text ? [i] : []));
-    const x = Math.min(...used.map((i) => startOf(lines[i]!.text))) - gutter + px * 0.05;
-    const top = used[0]! * lh + px * 0.15;
-    const bottom = (used.at(-1)! + 1) * lh - px * 0.15;
-    return [{ kind: "stroke", points: [[x, top], [x, bottom]], width: px * 0.1 }];
-  }
-  return lines.flatMap((line, i): StatusMark[] => {
-    if (line.item == null) return [];
-    const x = startOf(line.text) - gutter;
-    const y = (i + 0.5) * lh;
-    if (marker === "bullet") return [{ kind: "dot", x: x + px * 0.3, y, r: px * 0.13 }];
-    if (marker === "dash") {
-      return [{ kind: "stroke", points: [[x + px * 0.08, y], [x + px * 0.58, y]], width: px * 0.09 }];
-    }
-    if (marker === "check") {
-      const at = (dx: number, dy: number): [number, number] => [x + px * dx, y + px * dy];
-      return [{ kind: "stroke", points: [at(0.06, 0.02), at(0.24, 0.2), at(0.6, -0.22)], width: px * 0.1 }];
-    }
-    return [{ kind: "number", text: `${line.item}.`, x, y }];
-  });
 }
 
 /** Texto inicial a partir dos versículos: texto corrido + referência. */

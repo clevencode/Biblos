@@ -3,11 +3,10 @@
  * Ecrã inteiro na cor de fundo; o texto escreve-se no meio, numa caixa 9:16
  * com as mesmas medidas da imagem (1080×1920), portanto o que se vê é o que
  * se partilha (só fundo e texto, sem marca). Cima: ✕, cor, fonte (abre a
- * lista num modal), título e marcadores (outro modal) e alinhamento. O
+ * lista num modal), título (liga e desliga) e alinhamento. O
  * botão « “ » escolhe a âncora visual do topo (aspas, linha fina ou selo com a
- * categoria escrita no próprio selo). O título é um campo por cima do texto;
- * os marcadores (pontos, traços, vistos, números, barra de citação) desenham-se por parágrafo, em SVG, com as mesmas
- * formas da imagem. São deste texto: não ficam lembrados. Baixo: foto e
+ * categoria escrita no próprio selo). O título é um
+ * campo por cima do texto. São de cada tela: não ficam lembrados. Baixo: foto e
  * « Partager l’image ». A cor abre a mesma roda de cores das marcas
  * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
  * fica com ela, ✕ / Escape / voltar repõem a anterior.
@@ -40,7 +39,6 @@ import {
   STATUS_CATEGORY_MAX,
   STATUS_FONTS,
   STATUS_H,
-  STATUS_MARKERS,
   STATUS_MAX_CHARS,
   STATUS_PHOTO_H,
   STATUS_QUOTE,
@@ -49,14 +47,12 @@ import {
   STATUS_TITLE_MAX,
   STATUS_W,
   statusFont,
-  statusMarks,
   statusPhotoCrop,
   statusTextArea,
   statusTextColor,
   statusTitleFont,
   type StatusAlign,
   type StatusAnchor,
-  type StatusMarker,
   type StatusStyle,
 } from "../shareStatusLayout";
 import {
@@ -91,15 +87,6 @@ const ALIGN_ICON: Record<StatusAlign, "text_align_center" | "text_align_left" | 
   right: "text_align_right",
 };
 
-const MARKER_SIGN: Record<StatusMarker, string> = {
-  none: "",
-  bullet: "•",
-  dash: "–",
-  check: "✓",
-  number: "1.",
-  quote: "▎",
-};
-
 const ANCHOR_SIGN: Record<StatusAnchor, string> = {
   none: "",
   quote: "“",
@@ -112,7 +99,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   /** Telas de citação e a que está à vista. */
   const [deck, setDeck] = useState(() => createDeck(initialText, readStatusStyle()));
   const screen = currentScreen(deck);
-  const { text, style, photo, focus, anchor, category, headingOn, heading, marker } = screen;
+  const { text, style, photo, focus, anchor, category, headingOn, heading } = screen;
   const [fontTick, setFontTick] = useState(0);
   const [boxW, setBoxW] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -122,14 +109,13 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   /** Controlos da foto no rodapé (exclusivos com a roda). */
   const [photoOpen, setPhotoOpen] = useState(false);
   const uiTheme = useResolvedUiTheme();
-  /** Lista aberta (modal por cima de tudo): fontes, âncora, ou título e marcadores. */
-  const [list, setList] = useState<"fonts" | "anchor" | "elements" | null>(null);
+  /** Lista aberta (modal por cima de tudo): fontes ou âncora. */
+  const [list, setList] = useState<"fonts" | "anchor" | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLTextAreaElement>(null);
   const fontBtnRef = useRef<HTMLButtonElement>(null);
   const anchorBtnRef = useRef<HTMLButtonElement>(null);
-  const elementsBtnRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLInputElement>(null);
   /** Campo a focar assim que aparecer (tela nova, título ou selo ligados). */
@@ -143,7 +129,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   };
 
   const closeList = () => {
-    const opener = list === "fonts" ? fontBtnRef : list === "anchor" ? anchorBtnRef : elementsBtnRef;
+    const opener = list === "fonts" ? fontBtnRef : anchorBtnRef;
     opener.current?.focus({ preventScroll: true });
     setList(null);
   };
@@ -207,17 +193,13 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const content = useMemo(() => screenContent(screen), [screen]);
   const toShare = deck.screens.filter((s) => !isScreenEmpty(s));
   const area = statusTextArea(photo != null);
-  const { layout, marks } = useMemo(
-    () => {
-      const next = layoutStatusText(content, type, STATUS_SIZE, area.height);
-      return { layout: next, marks: statusMarks(next, marker, style.align, type) };
-    },
+  const layout = useMemo(
+    () => layoutStatusText(content, type, STATUS_SIZE, area.height),
     // fontTick: medir de novo quando a fonte acaba de carregar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [content, marker, type, style.align, area.height, fontTick],
+    [content, type, area.height, fontTick],
   );
   const scale = boxW / STATUS_W;
-  const lineH = layout.px * font.lineHeight;
   const photoSize = photo ? { width: photo.image.naturalWidth, height: photo.image.naturalHeight } : null;
   /* Foto já nas proporções da caixa: não há nada para enquadrar. */
   const crop = photoSize && statusPhotoCrop(photoSize, { width: STATUS_W, height: STATUS_PHOTO_H }, 1);
@@ -230,7 +212,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
     }
-  }, [headingOn, heading, text, layout.px, layout.innerW, layout.gutter, scale, style.font, style.align]);
+  }, [headingOn, heading, text, layout.px, layout.innerW, scale, style.font, style.align]);
 
   const update = (change: Partial<StatusStyle>) => patch({ style: { ...style, ...change } });
 
@@ -362,16 +344,17 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             </svg>
           </button>
           <button
-            ref={elementsBtnRef}
             type="button"
-            className={`share-status-tool${headingOn || marker !== "none" ? " is-on" : ""}`}
-            aria-haspopup="dialog"
-            aria-expanded={list === "elements"}
-            aria-label={t("status.elements")}
-            title={t("status.elements")}
-            onClick={() => setList("elements")}
+            className={`share-status-tool${headingOn ? " is-on" : ""}`}
+            aria-pressed={headingOn}
+            aria-label={t("status.heading")}
+            title={t("status.heading")}
+            onClick={() => {
+              if (!headingOn) focusNext.current = "heading";
+              patch({ headingOn: !headingOn });
+            }}
           >
-            <YvIcon name="format_list_numbered" opsz={24} />
+            <YvIcon name="text_fields" opsz={24} />
           </button>
           <button
             type="button"
@@ -486,70 +469,24 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
                   onChange={(e) => patch({ heading: e.target.value.replace(/\s*\n\s*/g, " ") })}
                 />
               ) : null}
-              <div className="share-status-body">
-                {marks.length ? (
-                  <svg
-                    className="share-status-marks"
-                    viewBox={`0 0 ${layout.innerW} ${layout.lines.length * lineH}`}
-                    aria-hidden="true"
-                  >
-                    {marks.map((mark, i) =>
-                      mark.kind === "dot" ? (
-                        <circle key={i} cx={mark.x} cy={mark.y} r={mark.r} fill="currentColor" />
-                      ) : mark.kind === "stroke" ? (
-                        <polyline
-                          key={i}
-                          points={mark.points.join(" ")}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={mark.width}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      ) : null,
-                    )}
-                  </svg>
-                ) : null}
-                {marks.map((mark, i) =>
-                  /* Número: texto na mesma linha de base do parágrafo. */
-                  mark.kind === "number" ? (
-                    <span
-                      key={i}
-                      className="share-status-number"
-                      aria-hidden="true"
-                      style={{
-                        left: `${mark.x * scale}px`,
-                        top: `${(mark.y - lineH / 2) * scale}px`,
-                        fontFamily: font.family,
-                        fontWeight: font.weight,
-                        fontSize: `${layout.px * scale}px`,
-                        lineHeight: font.lineHeight,
-                      }}
-                    >
-                      {mark.text}
-                    </span>
-                  ) : null,
-                )}
-                <textarea
-                  ref={areaRef}
-                  className="share-status-area"
-                  value={text}
-                  rows={1}
-                  maxLength={STATUS_MAX_CHARS}
-                  placeholder={t("status.placeholder")}
-                  aria-label={t("status.placeholder")}
-                  spellCheck
-                  style={{
-                    fontFamily: font.family,
-                    fontWeight: font.weight,
-                    fontSize: `${layout.px * scale}px`,
-                    lineHeight: font.lineHeight,
-                    textAlign: style.align,
-                    paddingLeft: `${layout.gutter * scale}px`,
-                  }}
-                  onChange={(e) => patch({ text: e.target.value })}
-                />
-              </div>
+              <textarea
+                ref={areaRef}
+                className="share-status-area"
+                value={text}
+                rows={1}
+                maxLength={STATUS_MAX_CHARS}
+                placeholder={t("status.placeholder")}
+                aria-label={t("status.placeholder")}
+                spellCheck
+                style={{
+                  fontFamily: font.family,
+                  fontWeight: font.weight,
+                  fontSize: `${layout.px * scale}px`,
+                  lineHeight: font.lineHeight,
+                  textAlign: style.align,
+                }}
+                onChange={(e) => patch({ text: e.target.value })}
+              />
             </div>
           </div>
         </div>
@@ -717,41 +654,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           }}
           onClose={closeList}
         />
-      ) : list === "elements" ? (
-        <StatusListModal
-          title={t("status.elements")}
-          listLabel={t("status.markers")}
-          options={STATUS_MARKERS.map((id) => ({
-            id,
-            label: t(`status.marker.${id}`),
-            sign: MARKER_SIGN[id],
-          }))}
-          value={marker}
-          onPick={(id) => {
-            patch({ marker: id });
-            closeList();
-          }}
-          onClose={closeList}
-        >
-          <button
-            type="button"
-            role="switch"
-            aria-checked={headingOn}
-            className="status-list-option status-list-switch"
-            onClick={() => {
-              closeList();
-              if (!headingOn) focusNext.current = "heading";
-              patch({ headingOn: !headingOn });
-            }}
-          >
-            <span className="status-list-sign" aria-hidden="true">
-              T
-            </span>
-            <span className="status-list-name">{t("status.heading")}</span>
-            <span className="status-list-toggle" aria-hidden="true" />
-          </button>
-          <p className="status-list-label">{t("status.markers")}</p>
-        </StatusListModal>
       ) : null}
     </div>,
     document.body,

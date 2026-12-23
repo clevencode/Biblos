@@ -28,17 +28,14 @@ import {
   STATUS_FONTS,
   STATUS_H,
   STATUS_INNER_W,
-  STATUS_MARKERS,
   STATUS_MAX_TEXT_H,
   STATUS_PAD_X_MAX,
   STATUS_PAD_X_MIN,
   STATUS_PHOTO_H,
   STATUS_W,
-  statusMarks,
   statusPhotoCrop,
   statusTextArea,
   statusTextColor,
-  type StatusMarker,
   statusTextFromVerses,
   wrapStatusText,
 } from "../src/shareStatusLayout.ts";
@@ -47,7 +44,7 @@ import {
 const measure = (text: string, px: number) => Array.from(text).length * px * 0.5;
 
 const type = { measure, lineHeight: 1.3, measureTitle: measure, titleLineHeight: 1.15 };
-const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ anchor: "none" as const, category: "", title, text, marker });
+const plain = (text: string, title = "") => ({ anchor: "none" as const, category: "", title, text });
 
 // Quebra: respeita mudanças de linha e linhas vazias; nunca passa da largura.
 {
@@ -83,16 +80,16 @@ const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ an
 // Título: maior que o texto, conta na altura; sem título nada muda.
 {
   const bare = layoutStatusText(plain("Dieu est amour."), type, 80);
-  assert.deepEqual([bare.titleLines, bare.gap, bare.gutter], [[], 0, 0]);
-  const both = layoutStatusText(plain("Dieu est amour.", "none", " La grâce "), type, 80);
+  assert.deepEqual([bare.titleLines, bare.gap], [[], 0]);
+  const both = layoutStatusText(plain("Dieu est amour.", " La grâce "), type, 80);
   assert.deepEqual(both.titleLines, ["La grâce"]);
   assert.ok(both.titlePx > both.px);
   assert.ok(Math.abs(both.height - (bare.height + both.titlePx * 1.15 + both.gap)) < 0.01);
-  const only = layoutStatusText(plain("", "bullet", "La grâce"), type, 80);
+  const only = layoutStatusText(plain("", "La grâce"), type, 80);
   assert.equal(only.gap, 0);
   assert.ok(Math.abs(only.height - only.titlePx * 1.15) < 0.01, "só título: centrado sozinho");
-  const full = layoutStatusText(plain("mot ".repeat(170), "check", "Titre ".repeat(12)), type, 120);
-  assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, "título e marcadores contam no ajuste");
+  const full = layoutStatusText(plain("mot ".repeat(170), "Titre ".repeat(12)), type, 120);
+  assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, "título conta no ajuste");
 }
 
 // Âncora no topo: conta na altura e cabe na caixa; selo vazio não se desenha.
@@ -103,29 +100,10 @@ const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ an
     const l = layoutStatusText({ ...plain("Dieu est amour."), anchor, category: "M".repeat(STATUS_CATEGORY_MAX) }, type, 80);
     assert.ok(l.anchor && l.anchor.width <= l.innerW, `${anchor}: largo demais`);
     assert.ok(Math.abs(l.height - bare.height - l.anchor!.height - l.anchorGap) < 0.01, anchor);
-    const full = layoutStatusText({ ...plain("mot ".repeat(170), "bullet", "Titre"), anchor, category: "Foi" }, type, 120);
+    const full = layoutStatusText({ ...plain("mot ".repeat(170), "Titre"), anchor, category: "Foi" }, type, 120);
     assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, `${anchor}: conta no ajuste`);
   }
   assert.deepEqual(layoutStatusText({ ...plain("Dieu est amour."), anchor: "badge", category: "  " }, type, 80), bare);
-}
-
-// Marcadores: um por parágrafo com texto, antes da 1.ª linha, dentro da caixa.
-{
-  const text = "Un\n\n" + "mot ".repeat(30).trim() + "\nTrois";
-  for (const marker of STATUS_MARKERS)
-    for (const align of STATUS_ALIGNS) {
-      const l = layoutStatusText(plain(text, marker), type, 80);
-      const marks = statusMarks(l, marker, align, type);
-      assert.equal(marks.length, marker === "none" ? 0 : marker === "quote" ? 1 : 3, `${marker} ${align}`);
-      for (const line of l.lines) assert.ok(measure(line.text, l.px) <= l.innerW - l.gutter + 0.01);
-      for (const m of marks) {
-        const xs = m.kind === "stroke" ? m.points.map((p) => p[0]) : [m.x];
-        assert.ok(xs.every((x) => x >= 0 && x <= l.innerW), `${marker} ${align}: fora da caixa`);
-      }
-    }
-  const numbers = statusMarks(layoutStatusText(plain(text, "number"), type, 80), "number", "left", type);
-  assert.deepEqual(numbers.map((m) => (m.kind === "number" ? m.text : "")), ["1.", "2.", "3."]);
-  assert.deepEqual(statusMarks(layoutStatusText(plain("  \n", "quote"), type, 80), "quote", "left", type), []);
 }
 
 // Margens: largas com pouco texto, estreitam à medida que cresce (nunca o
@@ -154,7 +132,7 @@ const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ an
   assert.ok(area.top > STATUS_PHOTO_H && area.top + area.height < STATUS_H);
   const short = layoutStatusText(plain("Dieu est amour."), type, 76, area.height);
   assert.ok(short.px === 76 && short.fits);
-  const long = layoutStatusText(plain("mot ".repeat(170), "bullet", "Titre"), type, 76, area.height);
+  const long = layoutStatusText(plain("mot ".repeat(170), "Titre"), type, 76, area.height);
   assert.ok(long.fits && long.height <= area.height && long.px < 76, "encolhe para a metade");
 }
 // Recorte: proporções da caixa, sempre dentro da foto, de ponta a ponta.
@@ -236,13 +214,13 @@ assert.equal(statusTextFromVerses([], ""), "");
   let deck = createDeck("Um", { ...DEFAULT_STATUS_STYLE, color: "#112233" });
   const first = deck.current;
   assert.equal(removeScreen(deck, first), deck);
-  deck = patchScreen(deck, first, { headingOn: true, heading: "T", anchor: "line", marker: "dash", focus: 0.2 });
+  deck = patchScreen(deck, first, { headingOn: true, heading: "T", anchor: "line", focus: 0.2 });
   deck = addScreen(deck);
   const second = currentScreen(deck);
   assert.notEqual(second.id, first);
   assert.deepEqual(
-    [second.text, second.heading, second.photo, second.anchor, second.marker, second.style.color],
-    ["", "", null, "line", "dash", "#112233"],
+    [second.text, second.heading, second.photo, second.anchor, second.style.color],
+    ["", "", null, "line", "#112233"],
   );
   assert.ok(isScreenEmpty(second) && !isScreenEmpty(deck.screens[0]!));
   deck = patchScreen(deck, second.id, { text: "Dois" });

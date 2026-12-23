@@ -1,6 +1,6 @@
 /**
  * Imagem 1080×1920 do texto em estatuto (canvas), só fundo, foto, âncora,
- * título, texto e marcadores (sem marca), + estilo lembrado no aparelho.
+ * título e texto (sem marca), + estilo lembrado no aparelho.
  * Layout em shareStatusLayout.ts (o mesmo do editor).
  */
 import {
@@ -14,7 +14,6 @@ import {
   STATUS_SIZE,
   STATUS_W,
   statusFont,
-  statusMarks,
   statusPhotoCrop,
   statusTextArea,
   statusTextColor,
@@ -126,14 +125,10 @@ export async function drawStatus(
   ctx.rect(0, area.top, STATUS_W, area.height);
   ctx.clip();
   ctx.fillStyle = fg;
-  ctx.strokeStyle = fg;
   ctx.textBaseline = "middle";
   ctx.textAlign = style.align;
-  /* Texto alinhado entre `left` e a margem direita. */
-  const xFrom = (left: number) => {
-    const right = padX + innerW;
-    return style.align === "center" ? (left + right) / 2 : style.align === "right" ? right : left;
-  };
+  /* Texto alinhado na largura do bloco. */
+  const x = padX + (style.align === "center" ? innerW / 2 : style.align === "right" ? innerW : 0);
 
   if (layout.anchor) {
     const { width, height } = layout.anchor;
@@ -168,35 +163,15 @@ export async function drawStatus(
   ctx.font = statusFontSpec(titleFont, layout.titlePx);
   const titleLh = layout.titlePx * titleFont.lineHeight;
   for (const line of layout.titleLines) {
-    ctx.fillText(line, xFrom(padX), top + titleLh / 2);
+    ctx.fillText(line, x, top + titleLh / 2);
     top += titleLh;
   }
   top += layout.gap;
 
   ctx.font = statusFontSpec(font, layout.px);
   layout.lines.forEach((line, i) => {
-    if (line.text) ctx.fillText(line.text, xFrom(padX + layout.gutter), top + (i + 0.5) * lh);
+    if (line) ctx.fillText(line, x, top + (i + 0.5) * lh);
   });
-
-  ctx.translate(padX, top);
-  ctx.textAlign = "left";
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const mark of statusMarks(layout, content.marker, style.align, type)) {
-    if (mark.kind === "number") {
-      ctx.fillText(mark.text, mark.x, mark.y);
-      continue;
-    }
-    ctx.beginPath();
-    if (mark.kind === "dot") {
-      ctx.arc(mark.x, mark.y, mark.r, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      mark.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.lineWidth = mark.width;
-      ctx.stroke();
-    }
-  }
   ctx.restore();
 }
 

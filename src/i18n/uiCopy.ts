@@ -563,7 +563,6 @@ export type UiCopyKey =
   | "status.font"
   | "status.fontTitle"
   | "status.fontGroup"
-  | "status.elements"
   | "status.anchor"
   | "status.anchor.none"
   | "status.anchor.quote"
@@ -571,13 +570,6 @@ export type UiCopyKey =
   | "status.anchor.badge"
   | "status.category"
   | "status.heading"
-  | "status.markers"
-  | "status.marker.none"
-  | "status.marker.bullet"
-  | "status.marker.dash"
-  | "status.marker.check"
-  | "status.marker.number"
-  | "status.marker.quote"
   | "status.align.center"
   | "status.align.left"
   | "status.align.right"
@@ -1276,7 +1268,6 @@ const FR: Dict = {
   "status.font": "Police : {font}",
   "status.fontTitle": "Police",
   "status.fontGroup": "Recommandées pour les citations",
-  "status.elements": "Titre et marqueurs",
   "status.anchor": "Repère visuel",
   "status.anchor.none": "Aucun",
   "status.anchor.quote": "Guillemets",
@@ -1284,13 +1275,6 @@ const FR: Dict = {
   "status.anchor.badge": "Étiquette de catégorie",
   "status.category": "Catégorie",
   "status.heading": "Titre",
-  "status.markers": "Marqueurs",
-  "status.marker.none": "Aucun",
-  "status.marker.bullet": "Puces",
-  "status.marker.dash": "Tirets",
-  "status.marker.check": "Coches",
-  "status.marker.number": "Numéros",
-  "status.marker.quote": "Citation",
   "status.align.center": "Centré",
   "status.align.left": "Aligné à gauche",
   "status.align.right": "Aligné à droite",
@@ -1990,7 +1974,6 @@ const HT: Dict = {
   "status.font": "Polis: {font}",
   "status.fontTitle": "Polis",
   "status.fontGroup": "Rekòmande pou sitasyon",
-  "status.elements": "Tit ak makè",
   "status.anchor": "Repè vizyèl",
   "status.anchor.none": "Okenn",
   "status.anchor.quote": "Gimè",
@@ -1998,13 +1981,6 @@ const HT: Dict = {
   "status.anchor.badge": "Etikèt kategori",
   "status.category": "Kategori",
   "status.heading": "Tit",
-  "status.markers": "Makè",
-  "status.marker.none": "Okenn",
-  "status.marker.bullet": "Pwen",
-  "status.marker.dash": "Tirè",
-  "status.marker.check": "Tchèk",
-  "status.marker.number": "Nimewo",
-  "status.marker.quote": "Sitasyon",
   "status.align.center": "Nan mitan",
   "status.align.left": "Aliyen agoch",
   "status.align.right": "Aliyen adwat",
