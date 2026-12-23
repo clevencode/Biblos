@@ -4,8 +4,6 @@
  * medidas a 1080×1920, por isso o que se vê ao escrever é o que se partilha.
  * Sem DOM: o medidor de texto é passado de fora (canvas no app, falso nos testes).
  */
-import { bibleFontOption } from "./typography/bibleFonts";
-import { UI_FONT_STACK } from "./typography/uiFont";
 
 export const STATUS_W = 1080;
 export const STATUS_H = 1920;
@@ -15,7 +13,6 @@ export const STATUS_PAD_TOP = 220;
 export const STATUS_PAD_BOTTOM = 220;
 export const STATUS_INNER_W = STATUS_W - STATUS_PAD_X * 2;
 export const STATUS_MAX_TEXT_H = STATUS_H - STATUS_PAD_TOP - STATUS_PAD_BOTTOM;
-const DISPLAY_FONT = 'Unbounded, "Archivo Black", "Arial Black", sans-serif';
 
 /** Tamanho escolhido (px a 1080); o texto encolhe sozinho se não couber. */
 export const STATUS_SIZE_MIN = 44;
@@ -40,23 +37,26 @@ export type StatusContent = { title: string; text: string; marker: StatusMarker 
 export type StatusAlign = "center" | "left" | "right";
 export const STATUS_ALIGNS: readonly StatusAlign[] = ["center", "left", "right"];
 
-export type StatusFontId = "literata" | "fraunces" | "playfair" | "azurio" | "sans" | "display";
+export type StatusFontId = "fraunces" | "lora" | "dm-serif" | "montserrat" | "oswald" | "caveat";
 
 export type StatusFont = {
   id: StatusFontId;
   label: string;
   family: string;
   weight: number;
+  /** Peso do título (a DM Serif Display só tem um corte). */
+  titleWeight: number;
   lineHeight: number;
 };
 
+/** Fontes recomendadas para citações (@font-face em typography/statusFonts.css). */
 export const STATUS_FONTS: readonly StatusFont[] = [
-  { id: "fraunces", label: "Fraunces", family: bibleFontOption("fraunces").cssFamily, weight: 500, lineHeight: 1.3 },
-  { id: "literata", label: "Literata", family: bibleFontOption("literata").cssFamily, weight: 500, lineHeight: 1.32 },
-  { id: "playfair", label: "Playfair", family: bibleFontOption("playfair").cssFamily, weight: 500, lineHeight: 1.28 },
-  { id: "azurio", label: "Azurio", family: bibleFontOption("azurio").cssFamily, weight: 400, lineHeight: 1.3 },
-  { id: "sans", label: "Sans", family: UI_FONT_STACK, weight: 600, lineHeight: 1.25 },
-  { id: "display", label: "Display", family: DISPLAY_FONT, weight: 900, lineHeight: 1.22 },
+  { id: "fraunces", label: "Fraunces", family: '"Status Fraunces", Georgia, serif', weight: 500, titleWeight: 700, lineHeight: 1.3 },
+  { id: "lora", label: "Lora", family: '"Status Lora", Georgia, serif', weight: 500, titleWeight: 700, lineHeight: 1.34 },
+  { id: "dm-serif", label: "DM Serif Display", family: '"Status DM Serif Display", Georgia, serif', weight: 400, titleWeight: 400, lineHeight: 1.24 },
+  { id: "montserrat", label: "Montserrat", family: '"Status Montserrat", Arial, sans-serif', weight: 600, titleWeight: 800, lineHeight: 1.28 },
+  { id: "oswald", label: "Oswald", family: '"Status Oswald", "Arial Narrow", sans-serif', weight: 500, titleWeight: 700, lineHeight: 1.3 },
+  { id: "caveat", label: "Caveat", family: '"Status Caveat", cursive', weight: 600, titleWeight: 700, lineHeight: 1.16 },
 ];
 
 /** Fundo por omissão (até o utilizador escolher na roda de cores). */
@@ -83,7 +83,7 @@ export function statusFont(id: StatusFontId): StatusFont {
 
 /** A mesma fonte para o título: mais forte e com linhas mais juntas. */
 export function statusTitleFont(font: StatusFont): StatusFont {
-  return { ...font, weight: Math.max(700, font.weight), lineHeight: 1.15 };
+  return { ...font, weight: font.titleWeight, lineHeight: 1.15 };
 }
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;

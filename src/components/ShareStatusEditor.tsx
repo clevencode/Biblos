@@ -514,6 +514,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
       {list === "fonts" ? (
         <StatusListModal
           title={t("status.fontTitle")}
+          listLabel={t("status.fontGroup")}
           options={STATUS_FONTS.map((option) => ({
             id: option.id,
             label: option.label,
@@ -525,7 +526,9 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             closeList();
           }}
           onClose={closeList}
-        />
+        >
+          <p className="status-list-label">{t("status.fontGroup")}</p>
+        </StatusListModal>
       ) : list === "elements" ? (
         <StatusListModal
           title={t("status.elements")}

@@ -3,6 +3,7 @@
  * Usage: npm run test:share-status
  */
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import {
   contrastRatio,
   DEFAULT_STATUS_STYLE,
@@ -124,9 +125,9 @@ assert.deepEqual(parseStatusStyle(null), DEFAULT_STATUS_STYLE);
 assert.deepEqual(parseStatusStyle({ color: "nope", font: "comic", align: "justify", size: "x" }), DEFAULT_STATUS_STYLE);
 // Cores antigas por nome (1.ª versão, paleta fixa) → fundo por omissão.
 assert.equal(parseStatusStyle({ color: "wine" }).color, STATUS_DEFAULT_BG);
-assert.deepEqual(parseStatusStyle({ color: "#a1b2c3", font: "display", align: "left", size: 999 }), {
+assert.deepEqual(parseStatusStyle({ color: "#a1b2c3", font: "oswald", align: "left", size: 999 }), {
   color: "#A1B2C3",
-  font: "display",
+  font: "oswald",
   align: "left",
   size: STATUS_SIZE_MAX,
 });
@@ -136,6 +137,24 @@ assert.equal(parseStatusStyle({ size: 1 }).size, STATUS_SIZE_MIN);
 assert.equal(nextOf(STATUS_ALIGNS, "center"), "left");
 assert.equal(nextOf(STATUS_ALIGNS, "right"), "center");
 assert.equal(new Set(STATUS_FONTS.map((f) => f.id)).size, STATUS_FONTS.length);
+
+// Fontes: retirada (guardada no aparelho) → Fraunces; cada uma tem a sua face
+// e o ficheiro existe; a Fraunces não usa o eixo óptico (pernas finas).
+for (const old of ["literata", "playfair", "azurio", "sans", "display"])
+  assert.equal(parseStatusStyle({ font: old }).font, "fraunces");
+{
+  const css = readFileSync(new URL("../src/typography/statusFonts.css", import.meta.url), "utf8");
+  for (const f of STATUS_FONTS) {
+    const face = css.split("@font-face").find((b) => b.includes(`font-family: ${f.family.split(",")[0]};`));
+    assert.ok(face, `${f.id}: sem @font-face`);
+    const file = /url\("([^"]+)"\)/.exec(face)![1]!;
+    assert.ok(existsSync(new URL(`../node_modules/${file}`, import.meta.url)), file);
+    const range = /font-weight: (\d+)(?: (\d+))?;/.exec(face)!;
+    for (const w of [f.weight, f.titleWeight])
+      assert.ok(w >= Number(range[1]) && w <= Number(range[2] ?? range[1]), `${f.id}: peso ${w} inventado`);
+    if (f.id === "fraunces") assert.ok(!file.includes("opsz") && !file.includes("full"));
+  }
+}
 
 // Texto inicial: versículos corridos + referência; vazio sem versículos.
 assert.equal(

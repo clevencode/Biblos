@@ -3,7 +3,6 @@
  * marcadores (sem marca), + estilo lembrado no aparelho.
  * Layout em shareStatusLayout.ts (o mesmo do editor).
  */
-import { ensureBibleFontLoaded, isBibleFontId } from "./typography/bibleFonts";
 import {
   DEFAULT_STATUS_STYLE,
   layoutStatusText,
@@ -51,7 +50,7 @@ export function statusFontSpec(font: StatusFont, px: number): string {
 
 /** Carrega a fonte escolhida antes de medir ou desenhar. */
 export async function loadStatusFont(font: StatusFont): Promise<void> {
-  if (isBibleFontId(font.id)) await ensureBibleFontLoaded(font.id);
+  await import("./typography/statusFonts.css").catch(() => undefined);
   if (typeof document === "undefined" || !document.fonts) return;
   await document.fonts.load(statusFontSpec(font, 60)).catch(() => undefined);
 }

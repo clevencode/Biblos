@@ -562,6 +562,7 @@ export type UiCopyKey =
   | "status.placeholder"
   | "status.font"
   | "status.fontTitle"
+  | "status.fontGroup"
   | "status.elements"
   | "status.heading"
   | "status.markers"
@@ -1270,6 +1271,7 @@ const FR: Dict = {
   "status.placeholder": "Écris ton texte…",
   "status.font": "Police : {font}",
   "status.fontTitle": "Police",
+  "status.fontGroup": "Recommandées pour les citations",
   "status.elements": "Titre et marqueurs",
   "status.heading": "Titre",
   "status.markers": "Marqueurs",
@@ -1979,6 +1981,7 @@ const HT: Dict = {
   "status.placeholder": "Ekri tèks ou…",
   "status.font": "Polis: {font}",
   "status.fontTitle": "Polis",
+  "status.fontGroup": "Rekòmande pou sitasyon",
   "status.elements": "Tit ak makè",
   "status.heading": "Tit",
   "status.markers": "Makè",
