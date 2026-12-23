@@ -22,6 +22,18 @@
  * limite por utilizador (por minuto e por 10 min; resumos à parte), Origin conhecida, timeout 45 s, max_tokens 2400, raciocínio
  * "low" (custo e latência), pedido ao xAI cancelado quando o cliente fecha,
  * erros genéricos (detalhes só no log do servidor, nunca a chave).
+ *
+ * Tempo de resposta (sem mexer na qualidade):
+ * - cliente xAI reutilizado entre pedidos da mesma instância (ligação
+ *   keep-alive: sem novo aperto TLS a cada pergunta);
+ * - cache de prompt do xAI: início do prompt estável + `x-grok-conv-id` por
+ *   leitor e passagem (as perguntas seguintes da conversa leem o início da
+ *   cache — menos tempo até à 1.ª palavra); `cachedTokens` no log;
+ * - verificação do login e leitura do corpo em paralelo;
+ * - `GET` = aquecimento: o app chama-o ao abrir a barra de pergunta — a
+ *   função acorda e as chaves do login já estão em cache quando se envia;
+ * - qualidade adaptativa: pergunta simples de facto (`answerTier` « quick »)
+ *   vai para `XAI_FAST_MODEL`, se configurado (senão, o modelo de sempre).
  */
 import OpenAI from "openai";
 import {
@@ -29,11 +41,13 @@ import {
   StudyInputError,
   buildChatMessages,
   buildSummaryMessages,
+  answerTier,
+  conversationCacheId,
   createRateLimiter,
   parseStudyInput,
   parseSummaryInput,
 } from "./_lib/bible-study-core.mjs";
-import { AdminAuthError, verifyAdminRequest } from "./_lib/firebase-admin-auth.mjs";
+import { AdminAuthError, verifyAdminRequest, warmAdminAuth } from "./_lib/firebase-admin-auth.mjs";
 import {
   BodyTooLargeError,
   allowedOrigins,
@@ -67,6 +81,18 @@ const XAI_BUSY_RETRY_S = 3;
 /** Resumo de um nó (≤ 3 linhas): curto, sem streaming. */
 const SUMMARY_MAX_TOKENS = 300;
 const SUMMARY_TIMEOUT_MS = 20_000;
+
+/* Um cliente por chave e timeout, reutilizado pela instância (keep-alive). */
+const clients = new Map();
+function xaiClient(apiKey, timeout) {
+  const key = `${timeout}|${apiKey}`;
+  let client = clients.get(key);
+  if (!client) {
+    client = new OpenAI({ apiKey, baseURL: XAI_BASE_URL, timeout, maxRetries: 0 });
+    clients.set(key, client);
+  }
+  return client;
+}
 
 /*
  * Limites por utilizador (memória da instância): por minuto trava ciclos
@@ -102,6 +128,14 @@ export async function handleBibleStudy(req, res, options = {}) {
     res.end();
     return;
   }
+  /* Aquecimento: acorda a instância e prepara as chaves do login. */
+  if (req.method === "GET" || req.method === "HEAD") {
+    if (!devAuthBypass) await warmAdminAuth();
+    res.statusCode = 204;
+    res.setHeader("Cache-Control", "no-store");
+    res.end();
+    return;
+  }
   if (req.method !== "POST") {
     send(405, { ok: false, error: "Méthode non autorisée." });
     return;
@@ -120,25 +154,29 @@ export async function handleBibleStudy(req, res, options = {}) {
     send(413, { ok: false, error: "Requête trop volumineuse." });
     return;
   }
-  let user;
-  try {
-    user = devAuthBypass
-      ? { uid: "dev-local" }
-      : await verifyAdminRequest(req.headers.authorization, env);
-  } catch (err) {
+  /* Login e corpo em paralelo (o login decide primeiro o erro). */
+  const [auth, parsed] = await Promise.allSettled([
+    devAuthBypass
+      ? Promise.resolve({ uid: "dev-local" })
+      : verifyAdminRequest(req.headers.authorization, env),
+    readJsonBody(req, LIMITS.bodyBytesMax),
+  ]);
+  if (auth.status === "rejected") {
+    const err = auth.reason;
     const status = err instanceof AdminAuthError ? err.status : 401;
     send(status, { ok: false, error: err instanceof AdminAuthError ? err.message : "Connexion requise." });
     return;
   }
-  let body;
-  try {
-    body = await readJsonBody(req, LIMITS.bodyBytesMax);
-  } catch (err) {
+  const user = auth.value;
+  if (parsed.status === "rejected") {
     const message =
-      err instanceof BodyTooLargeError ? err.message : "Requête invalide : JSON mal formé.";
+      parsed.reason instanceof BodyTooLargeError
+        ? parsed.reason.message
+        : "Requête invalide : JSON mal formé.";
     send(400, { ok: false, error: message });
     return;
   }
+  const body = parsed.value;
   const summarize = body?.mode === "summarize";
   const who = user.uid || clientIp(req);
   const limiters = summarize ? [allowSummary] : [allowPerMinute, allowRequest];
@@ -184,18 +222,14 @@ export async function handleBibleStudy(req, res, options = {}) {
 
   let stream;
   const startedAt = Date.now();
+  const tier = answerTier(input);
+  const model =
+    (tier === "quick" && env.XAI_FAST_MODEL) || env.XAI_MODEL || DEFAULT_MODEL;
   try {
-    const client =
-      options.client ??
-      new OpenAI({
-        apiKey,
-        baseURL: XAI_BASE_URL,
-        timeout: XAI_TIMEOUT_MS,
-        maxRetries: 0,
-      });
+    const client = options.client ?? xaiClient(apiKey, XAI_TIMEOUT_MS);
     stream = await client.chat.completions.create(
       {
-        model: env.XAI_MODEL || DEFAULT_MODEL,
+        model,
         max_tokens: MAX_TOKENS,
         reasoning_effort: REASONING_EFFORT,
         /* Fiel ao texto sem perder o tom natural. */
@@ -204,7 +238,10 @@ export async function handleBibleStudy(req, res, options = {}) {
         stream_options: { include_usage: true },
         messages: buildChatMessages(input),
       },
-      { signal: upstream.signal },
+      {
+        signal: upstream.signal,
+        headers: { "x-grok-conv-id": conversationCacheId(user.uid, input.reference) },
+      },
     );
   } catch (err) {
     res.off("close", onClose);
@@ -231,6 +268,7 @@ export async function handleBibleStudy(req, res, options = {}) {
   let chars = 0;
   let tokens;
   let reasoningTokens;
+  let cachedTokens;
   let finish;
   /* Tempo até à 1.ª palavra (o que o leitor sente como espera). */
   let firstTextMs;
@@ -257,6 +295,7 @@ export async function handleBibleStudy(req, res, options = {}) {
       if (chunk.usage) {
         tokens = chunk.usage.total_tokens;
         reasoningTokens = chunk.usage.completion_tokens_details?.reasoning_tokens;
+        cachedTokens = chunk.usage.prompt_tokens_details?.cached_tokens;
       }
     }
     if (!chars) {
@@ -288,8 +327,11 @@ export async function handleBibleStudy(req, res, options = {}) {
         : 0,
       answerChars: chars,
       stopped: upstream.signal.aborted,
+      tier,
+      model,
       tokens,
       reasoningTokens,
+      cachedTokens,
       firstTextMs,
       ms: Date.now() - startedAt,
     });
@@ -306,14 +348,7 @@ async function summarizeNode(input, { env, apiKey, user, send, client: injected 
   let tokens;
   let ok = false;
   try {
-    const client =
-      injected ??
-      new OpenAI({
-        apiKey,
-        baseURL: XAI_BASE_URL,
-        timeout: SUMMARY_TIMEOUT_MS,
-        maxRetries: 0,
-      });
+    const client = injected ?? xaiClient(apiKey, SUMMARY_TIMEOUT_MS);
     const completion = await client.chat.completions.create({
       model: env.XAI_MODEL || DEFAULT_MODEL,
       max_tokens: SUMMARY_MAX_TOKENS,

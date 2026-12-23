@@ -7,6 +7,9 @@
  * (negrito, opacidade 1, entra em 0,25 s), anterior e seguinte suavizadas
  * (0,35); pílula com a referência no topo (se houver) e « Biblos IA » no
  * rodapé.
+ *
+ * `lyricsFrameKey`: duas imagens com a mesma chave são idênticas (mesma frase
+ * atual, mesma opacidade) — a exportação codifica só as imagens que mudam.
  */
 import { activeLineIndex, type LyricLine } from "../../domain/lyricsLines";
 
@@ -59,7 +62,13 @@ function roundRect(ctx: FrameContext, x: number, y: number, w: number, h: number
   ctx.closePath();
 }
 
-type Block = { lines: string[]; font: string; lineHeight: number; alpha: number };
+type Layout = { lines: string[]; font: string; lineHeight: number };
+type Block = Layout & { alpha: number };
+
+/* Paginação de cada frase calculada uma vez (medir texto é o mais caro do
+   desenho; `measureText` não depende da escala do contexto). */
+const LAYOUT_CACHE_MAX = 256;
+const layouts = new Map<string, Layout>();
 
 /** Bloco de texto; com `minSize`, encolhe até caber numa só linha antes de quebrar. */
 function block(
@@ -70,15 +79,41 @@ function block(
   alpha: number,
   minSize = size,
 ): Block {
-  let fontSize = size;
-  let font = `${weight} ${fontSize}px ${SERIF}`;
-  ctx.font = font;
-  while (fontSize > minSize && ctx.measureText(text).width > TEXT_WIDTH) {
-    fontSize -= 2;
-    font = `${weight} ${fontSize}px ${SERIF}`;
+  const key = `${weight}|${size}|${minSize}|${text}`;
+  let layout = layouts.get(key);
+  if (!layout) {
+    let fontSize = size;
+    let font = `${weight} ${fontSize}px ${SERIF}`;
     ctx.font = font;
+    while (fontSize > minSize && ctx.measureText(text).width > TEXT_WIDTH) {
+      fontSize -= 2;
+      font = `${weight} ${fontSize}px ${SERIF}`;
+      ctx.font = font;
+    }
+    layout = { lines: wrap(ctx, text, TEXT_WIDTH), font, lineHeight: fontSize * 1.28 };
+    if (layouts.size >= LAYOUT_CACHE_MAX) layouts.delete(layouts.keys().next().value!);
+    layouts.set(key, layout);
   }
-  return { lines: wrap(ctx, text, TEXT_WIDTH), font, lineHeight: fontSize * 1.28, alpha };
+  return { ...layout, alpha };
+}
+
+/** Frase atual e a sua opacidade (quantizada a 1/255: o que se vê). */
+export function lyricsFrameState(
+  currentTime: number,
+  lines: readonly LyricLine[],
+): { index: number; alpha: number } | null {
+  if (!lines.length) return null;
+  const index = Math.max(0, activeLineIndex(lines, currentTime));
+  const line = lines[index]!;
+  const enter = Math.min(1, Math.max(0, (currentTime - line.start) / FADE_S));
+  const alpha = index === 0 && currentTime < line.start ? 1 : DIM + (1 - DIM) * enter;
+  return { index, alpha: Math.round(alpha * 255) / 255 };
+}
+
+/** Chave da imagem: igual → imagem idêntica (pode repetir-se sem a redesenhar). */
+export function lyricsFrameKey(currentTime: number, lines: readonly LyricLine[]): string {
+  const state = lyricsFrameState(currentTime, lines);
+  return state ? `${state.index}:${Math.round(state.alpha * 255)}` : "-";
 }
 
 function drawBlock(ctx: FrameContext, b: Block, top: number) {
@@ -124,12 +159,10 @@ export function renderLyricsFrame(
   }
 
   /* Frases: anterior · atual · seguinte, centradas no ecrã. */
-  if (lines.length) {
-    const index = Math.max(0, activeLineIndex(lines, currentTime));
-    const line = lines[index]!;
-    const enter = Math.min(1, Math.max(0, (currentTime - line.start) / FADE_S));
-    const alpha = index === 0 && currentTime < line.start ? 1 : DIM + (1 - DIM) * enter;
-    const current = block(ctx, line.text, 76, 700, alpha, 58);
+  const state = lyricsFrameState(currentTime, lines);
+  if (state) {
+    const { index, alpha } = state;
+    const current = block(ctx, lines[index]!.text, 76, 700, alpha, 58);
     const prev = index > 0 ? block(ctx, lines[index - 1]!.text, 52, 400, DIM) : null;
     const next = index < lines.length - 1 ? block(ctx, lines[index + 1]!.text, 52, 400, DIM) : null;
     const gap = 64;

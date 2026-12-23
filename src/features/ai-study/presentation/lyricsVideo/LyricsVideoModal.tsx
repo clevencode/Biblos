@@ -3,16 +3,20 @@
  * - Cabeçalho: ✕ + título.
  * - Pré-visualização 9:16 (canvas ligado a um <audio> escondido, desenhada a
  *   cada imagem com `renderLyricsFrame`) com um só botão ▶/⏸ no canto.
- * - « Partager la vidéo »: gera o vídeo no aparelho (progresso no botão) e
- *   abre a partilha do sistema; sem partilha de ficheiros → transferência.
- *   Se o browser exigir um toque recente, o vídeo fica pronto e o mesmo
- *   botão partilha logo.
+ * - O vídeo gera-se sozinho assim que a voz está pronta (WebCodecs; o
+ *   caminho por gravador precisa de um toque: « Créer la vidéo »), com o
+ *   progresso no botão — enquanto se vê a pré-visualização.
+ * - Pronto: « Partager la vidéo » (folha do sistema, onde houver) e
+ *   « Télécharger » (APK: Téléchargements/Biblos; web: transferência), com a
+ *   qualidade usada (« Vidéo prête · 1080p »; aparelho lento → 720p).
  * O vídeo cobre a resposta inteira (dura o áudio todo): narrada de novo pela
- * voz escolhida, parte a parte (progresso « 2/5 »), com marcas de tempo
- * quando a voz as dá; as partes juntam-se num só mp3.
+ * voz escolhida, `VOICE_PARALLEL` partes ao mesmo tempo (progresso « 2/5 »),
+ * com marcas de tempo quando a voz as dá; as partes juntam-se, pela ordem,
+ * num só mp3.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Capacitor } from "@capacitor/core";
 import { useUiLocale } from "../../../../i18n/UiLocaleContext";
 import { YvIcon } from "../../../../components/YvIcon";
 import { useBackLayer } from "../../../../hooks/useBackLayer";
@@ -40,6 +44,7 @@ import { loadLyricsFonts, renderLyricsFrame } from "./renderLyricsFrame";
 import {
   decodeVoice,
   exportLyricsVideo,
+  needsGesture,
   videoExportMode,
   videoExtension,
   type VideoExportMode,
@@ -64,9 +69,11 @@ type Voice =
 type Making =
   | { phase: "idle" }
   | { phase: "working"; progress: number }
-  | { phase: "ready"; file: SavedMedia }
-  | { phase: "done"; message: string }
+  | { phase: "ready"; file: File; quality: number; saved: SavedMedia | null; message?: string }
   | { phase: "error"; message: string };
+
+/** Partes da voz pedidas ao mesmo tempo (limite do servidor: 40 / min). */
+export const VOICE_PARALLEL = 3;
 
 /** Resolução interna da pré-visualização (CSS escala para o ecrã). */
 const PREVIEW_W = 720;
@@ -99,17 +106,34 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
         if (!chunks.length) throw new VoiceError("empty");
         const fonts = loadLyricsFonts();
         const voiceId = selectedVoice(readVoicePrefs());
+        /* Várias partes ao mesmo tempo; juntam-se depois pela ordem. */
+        const results: { audio: Blob; marks: Parameters<typeof parseTimestampsToLines>[1]; duration: number }[] = [];
+        let next = 0;
+        let done = 0;
+        let failed = false;
+        const worker = async () => {
+          while (!failed && !controller.signal.aborted && next < chunks.length) {
+            const index = next++;
+            try {
+              const { audio, marks } = await synthesizeTimed(chunks[index]!, language, voiceId, controller.signal);
+              results[index] = { audio, marks, duration: (await decodeVoice(audio)).duration };
+            } catch (err) {
+              failed = true;
+              throw err;
+            }
+            done += 1;
+            if (!controller.signal.aborted) setVoice({ phase: "preparing", done, total: chunks.length });
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(VOICE_PARALLEL, chunks.length) }, worker));
+        if (controller.signal.aborted) return;
         const parts: Uint8Array[] = [];
         const lines: LyricLine[] = [];
         let offset = 0;
-        for (const chunk of chunks) {
-          const { audio, marks } = await synthesizeTimed(chunk, language, voiceId, controller.signal);
-          const duration = (await decodeVoice(audio)).duration;
-          if (controller.signal.aborted) return;
-          lines.push(...shiftLines(parseTimestampsToLines(chunk, marks, duration), offset));
-          parts.push(new Uint8Array(await audio.arrayBuffer()));
-          offset += duration;
-          setVoice({ phase: "preparing", done: parts.length, total: chunks.length });
+        for (const [index, part] of results.entries()) {
+          lines.push(...shiftLines(parseTimestampsToLines(chunks[index]!, part.marks, part.duration), offset));
+          parts.push(new Uint8Array(await part.audio.arrayBuffer()));
+          offset += part.duration;
         }
         await fonts;
         const blob = new Blob([joinMp3(parts) as BlobPart], { type: "audio/mpeg" });
@@ -207,24 +231,51 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
     }
   }
 
-  async function share(file: SavedMedia) {
-    const type = mediaType(file.name);
-    if (!canShareMedia(type)) {
-      downloadInBrowser(file.blob, file.name);
-      setMaking({ phase: "done", message: t("video.downloaded") });
+  /* Ficheiro gravado uma só vez (APK: Téléchargements/Biblos + cópia para
+     partilhar; web: só em memória — a transferência é pedida à parte). */
+  async function savedFile(ready: Extract<Making, { phase: "ready" }>): Promise<SavedMedia> {
+    if (ready.saved) return ready.saved;
+    const saved = await saveMediaFile(`video|${title}|${text.length}`, ready.file, ready.file.name, {
+      download: false,
+    });
+    setMaking({ ...ready, saved });
+    return saved;
+  }
+
+  async function share() {
+    if (making.phase !== "ready") return;
+    const ready = making;
+    const saved = await savedFile(ready);
+    const result = await shareMediaFile(saved, title || "Biblos");
+    setMaking({
+      ...ready,
+      saved,
+      ...(result === "failed" ? { message: t("video.shareFailed") } : {}),
+    });
+  }
+
+  async function download() {
+    if (making.phase !== "ready") return;
+    const ready = making;
+    if (Capacitor.isNativePlatform()) {
+      const saved = await savedFile(ready);
+      const place = saved.location;
+      setMaking({
+        ...ready,
+        saved,
+        message: place ? t("video.downloadedIn", { place }) : t("video.downloaded"),
+      });
       return;
     }
-    const result = await shareMediaFile(file, title || "Biblos");
-    if (result === "not-allowed") setMaking({ phase: "ready", file });
-    else if (result === "failed") setMaking({ phase: "error", message: t("video.shareFailed") });
-    else setMaking({ phase: "ready", file });
+    downloadInBrowser(ready.file, ready.file.name);
+    setMaking({ ...ready, message: t("video.downloaded") });
   }
 
   function startExport() {
-    if (making.phase === "ready") return void share(making.file);
-    if (voice.phase !== "ready" || !mode || making.phase === "working") return;
+    if (voice.phase !== "ready" || !mode || making.phase === "working" || making.phase === "ready") return;
     audioRef.current?.pause();
     const controller = new AbortController();
+    exportAbort.current?.abort();
     exportAbort.current = controller;
     const name = mediaFileName(title, videoExtension(mode));
     setMaking({ phase: "working", progress: 0 });
@@ -240,12 +291,9 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
         if (!controller.signal.aborted) setMaking({ phase: "working", progress: fraction });
       },
     })
-      .then(async (file) => {
+      .then(({ file, quality }) => {
         if (controller.signal.aborted) return;
-        const saved = await saveMediaFile(`video|${title}|${text.length}`, file, name, {
-          download: false,
-        });
-        await share(saved);
+        setMaking({ phase: "ready", file, quality, saved: null });
       })
       .catch((err) => {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
@@ -253,18 +301,30 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
       });
   }
 
+  /* Voz pronta → o vídeo gera-se logo (sem toque), se o caminho o permitir. */
+  const autoStart = voice.phase === "ready" && !!mode && !needsGesture(mode);
+  useEffect(() => {
+    if (autoStart && making.phase === "idle") startExport();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao ficar pronto
+  }, [autoStart, voice]);
+
   const working = making.phase === "working";
+  const ready = making.phase === "ready" ? making : null;
   const percent = working ? Math.round(making.progress * 100) : 0;
   const unsupported = mode === null;
-  const ctaLabel = working ? t("video.making", { percent: String(percent) }) : t("video.share");
+  const shareable = ready ? canShareMedia(mediaType(ready.file.name)) : false;
+  /* Antes de pronto, o botão só cria (ou recria, depois de um erro). */
+  const ctaLabel = working ? t("video.making", { percent: String(percent) }) : t("video.create");
   const note =
     voice.phase === "error"
       ? voice.message
       : unsupported
         ? t("video.unsupported")
-        : making.phase === "error" || making.phase === "done"
+        : making.phase === "error"
           ? making.message
-          : null;
+          : ready
+            ? (ready.message ?? t("video.ready", { quality: `${ready.quality}p` }))
+            : null;
 
   return createPortal(
     <div className="lyrics-video" role="dialog" aria-modal="true" aria-labelledby="lyrics-video-title">
@@ -321,20 +381,42 @@ export function LyricsVideoModal({ text, language, title, reference, onClose }: 
 
       <footer className="lyrics-video-foot">
         {note ? (
-          <p className="lyrics-video-note" role={making.phase === "error" ? "alert" : undefined}>
+          <p
+            className="lyrics-video-note"
+            role={making.phase === "error" ? "alert" : ready ? "status" : undefined}
+          >
             {note}
           </p>
         ) : null}
-        <button
-          type="button"
-          className={`lyrics-video-cta${working ? " is-working" : ""}`}
-          style={working ? { ["--progress" as string]: `${percent}%` } : undefined}
-          disabled={voice.phase !== "ready" || mode === undefined || unsupported || working}
-          aria-busy={working || undefined}
-          onClick={startExport}
-        >
-          <span>{ctaLabel}</span>
-        </button>
+        {ready ? (
+          <div className="lyrics-video-actions">
+            {shareable ? (
+              <button type="button" className="lyrics-video-cta" onClick={() => void share()}>
+                <YvIcon name="ios_share" opsz={20} />
+                <span>{t("video.share")}</span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`lyrics-video-cta${shareable ? " is-secondary" : ""}`}
+              onClick={() => void download()}
+            >
+              <YvIcon name="download" opsz={20} />
+              <span>{t("video.download")}</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={`lyrics-video-cta${working ? " is-working" : ""}`}
+            style={working ? { ["--progress" as string]: `${percent}%` } : undefined}
+            disabled={voice.phase !== "ready" || mode === undefined || unsupported || working}
+            aria-busy={working || undefined}
+            onClick={startExport}
+          >
+            <span>{ctaLabel}</span>
+          </button>
+        )}
       </footer>
     </div>,
     document.body,

@@ -1491,6 +1491,43 @@ check(
 }
 
 {
+  /* Vídeo-letra rápido: só as imagens que mudam; chave igual = imagem igual; qualidade adaptativa. */
+  const frame = await import("../src/features/ai-study/presentation/lyricsVideo/renderLyricsFrame");
+  const exp = await import("../src/features/ai-study/presentation/lyricsVideo/videoExporter");
+  const lines = [
+    { text: "Un", start: 0, end: 2 },
+    { text: "Deux", start: 2, end: 4 },
+  ];
+  const key = (t: number) => frame.lyricsFrameKey(t, lines);
+  check(
+    "vídeo: chave só muda na frase nova e durante o fade (0,25 s)",
+    key(0.5) === key(1.9) && key(2.0) !== key(2.1) && key(2.1) !== key(2.3) && key(2.3) === key(3.9) &&
+      key(0.5) !== key(3) && frame.lyricsFrameKey(1, []) === "-",
+  );
+  const total = 4 * exp.VIDEO_FPS;
+  const plan = exp.plannedFrames(total, (i) => key(i / exp.VIDEO_FPS), exp.VIDEO_FPS * 2);
+  const indexes = plan.map((p) => p.index);
+  const keys = plan.filter((p) => p.keyFrame).map((p) => p.index);
+  const sameAsPrev = (i: number) => i > 0 && key(i / exp.VIDEO_FPS) === key((i - 1) / exp.VIDEO_FPS);
+  const skippedChanges = Array.from({ length: total }, (_, i) => i).filter(
+    (i) => !sameAsPrev(i) && !indexes.includes(i),
+  );
+  check(
+    "vídeo: codifica só as imagens que mudam (+ 1.ª, última e uma imagem-chave a cada 2 s)",
+    plan.length < total / 4 && skippedChanges.length === 0 && indexes[0] === 0 &&
+      indexes.at(-1) === total - 1 && keys.join(",") === "0,60" &&
+      indexes.every((i, n) => n === 0 || i > indexes[n - 1]!),
+    `${plan.length}/${total} ${keys.join(",")}`,
+  );
+  check(
+    "vídeo: qualidade adaptativa — 1080p primeiro, 720p se o ritmo previsto passar o limite",
+    exp.VIDEO_TIERS[0].height === 1920 && exp.VIDEO_TIERS[1].height === 1280 &&
+      exp.projectedMs(1000, 0.5) === null && exp.projectedMs(2000, 0) === null &&
+      exp.projectedMs(2000, 0.02)! > exp.ADAPT_BUDGET_MS && exp.projectedMs(2000, 0.2)! < exp.ADAPT_BUDGET_MS,
+  );
+}
+
+{
   /* Vídeo-letra: partes da resposta inteira, marcas → linhas, tempos estimados, linha ativa. */
   const ly = await import("../src/features/ai-study/domain/lyricsLines");
   const para = (n: number) => `Phrase ${n} ` + "mot ".repeat(40).trim() + ".";

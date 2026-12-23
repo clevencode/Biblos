@@ -30,6 +30,7 @@ import {
   type PointerEvent,
 } from "react";
 import { useUiLocale } from "../../../i18n/UiLocaleContext";
+import { warmAiStudy } from "../data/cloudVerseStudyService";
 import { YvIcon } from "../../../components/YvIcon";
 import type { StudyDraft, StudyEditDraft } from "../data/studyGeneration";
 import {
@@ -119,6 +120,11 @@ export function StudyAskBar({
   const showMic = Boolean(voice) && !q && !quoted && !showStop;
 
   /* « Modifier »: o texto da pergunta entra no campo, com o cursor no fim. */
+  /* Barra aberta: a função da IA acorda já (a pergunta sai mais depressa). */
+  useEffect(() => {
+    warmAiStudy();
+  }, []);
+
   useEffect(() => {
     if (!edit) return;
     setQuestion(edit.text);
@@ -371,6 +377,7 @@ export function StudyAskBar({
           <input
             ref={inputRef}
             id={inputId}
+            onFocus={() => warmAiStudy()}
             type="text"
             inputMode="text"
             enterKeyHint="send"

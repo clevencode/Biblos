@@ -551,6 +551,10 @@ export type UiCopyKey =
   | "video.shareFailed"
   | "video.downloaded"
   | "video.preparingParts"
+  | "video.create"
+  | "video.download"
+  | "video.downloadedIn"
+  | "video.ready"
   | "status.open"
   | "status.title"
   | "status.close"
@@ -1228,6 +1232,10 @@ const FR: Dict = {
   "video.shareFailed": "Le partage n’a pas abouti.",
   "video.downloaded": "Vidéo téléchargée.",
   "video.preparingParts": "Préparation de la voix… {done}/{total}",
+  "video.create": "Créer la vidéo",
+  "video.download": "Télécharger",
+  "video.downloadedIn": "Vidéo enregistrée dans {place}",
+  "video.ready": "Vidéo prête · {quality}",
   "status.open": "Texte",
   "status.title": "Texte en statut",
   "status.close": "Fermer",
@@ -1906,6 +1914,10 @@ const HT: Dict = {
   "video.shareFailed": "Pataj la pa mache.",
   "video.downloaded": "Videyo a telechaje.",
   "video.preparingParts": "N ap prepare vwa a… {done}/{total}",
+  "video.create": "Fè videyo a",
+  "video.download": "Telechaje",
+  "video.downloadedIn": "Videyo a anrejistre nan {place}",
+  "video.ready": "Videyo a pare · {quality}",
   "status.open": "Tèks",
   "status.title": "Tèks an estati",
   "status.close": "Fèmen",
