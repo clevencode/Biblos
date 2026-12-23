@@ -573,6 +573,22 @@ export type UiCopyKey =
   | "status.copied"
   | "status.downloaded"
   | "status.tooLong"
+  | "status.ai"
+  | "status.ai.title"
+  | "status.ai.reading"
+  | "status.ai.meaning"
+  | "status.ai.notes"
+  | "status.ai.nothing"
+  | "status.ai.suggestions"
+  | "status.ai.apply"
+  | "status.ai.current"
+  | "status.ai.applied"
+  | "status.ai.undo"
+  | "status.ai.ask"
+  | "status.ai.send"
+  | "status.ai.retry"
+  | "status.ai.close"
+  | "status.ai.empty"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -1255,6 +1271,22 @@ const FR: Dict = {
   "status.copied": "Image copiée.",
   "status.downloaded": "Image téléchargée.",
   "status.tooLong": "Texte trop long : la fin sera coupée.",
+  "status.ai": "IA",
+  "status.ai.title": "Aide de l’IA",
+  "status.ai.reading": "Lecture de ton texte…",
+  "status.ai.meaning": "Ce que j’ai compris",
+  "status.ai.notes": "À revoir",
+  "status.ai.nothing": "Rien à corriger.",
+  "status.ai.suggestions": "Propositions",
+  "status.ai.apply": "Utiliser",
+  "status.ai.current": "Texte actuel",
+  "status.ai.applied": "Version appliquée.",
+  "status.ai.undo": "Annuler",
+  "status.ai.ask": "Autre demande (ex. : plus court)",
+  "status.ai.send": "Envoyer",
+  "status.ai.retry": "Réessayer",
+  "status.ai.close": "Fermer l’aide",
+  "status.ai.empty": "Écris d’abord un texte.",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -1938,6 +1970,22 @@ const HT: Dict = {
   "status.copied": "Imaj la kopye.",
   "status.downloaded": "Imaj la telechaje.",
   "status.tooLong": "Tèks la twò long: fen an ap koupe.",
+  "status.ai": "IA",
+  "status.ai.title": "Èd IA a",
+  "status.ai.reading": "N ap li tèks ou…",
+  "status.ai.meaning": "Sa m konprann",
+  "status.ai.notes": "Pou revize",
+  "status.ai.nothing": "Pa gen anyen pou korije.",
+  "status.ai.suggestions": "Pwopozisyon",
+  "status.ai.apply": "Sèvi ak li",
+  "status.ai.current": "Tèks kounye a",
+  "status.ai.applied": "Vèsyon an aplike.",
+  "status.ai.undo": "Anile",
+  "status.ai.ask": "Lòt demann (egz. : pi kout)",
+  "status.ai.send": "Voye",
+  "status.ai.retry": "Eseye ankò",
+  "status.ai.close": "Fèmen èd la",
+  "status.ai.empty": "Ekri yon tèks anvan.",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",

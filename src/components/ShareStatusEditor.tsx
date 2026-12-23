@@ -7,6 +7,8 @@
  * « Partager l’image ». A cor abre a mesma roda de cores das marcas
  * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
  * fica com ela, ✕ / Escape / voltar repõem a anterior.
+ * « IA » (só com acesso à IA): o painel StatusTextAssist lê o texto e sugere
+ * correções / versões; aplicar uma troca o texto e oferece « Annuler ».
  * O texto encolhe sozinho quando não cabe. O último estilo fica lembrado.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +17,8 @@ import { useUiLocale } from "../i18n/UiLocaleContext";
 import { useBackLayer } from "../hooks/useBackLayer";
 import { useResolvedUiTheme } from "../hooks/useResolvedUiTheme";
 import { CircularColorEditor } from "./CircularColorEditor";
+import { StatusTextAssist } from "./StatusTextAssist";
+import { useAiStudyAccess } from "../features/ai-study/data/aiStudyAccess";
 import { YvIcon } from "./YvIcon";
 import { shareVersePayload } from "../shareVerse";
 import {
@@ -67,12 +71,18 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   /** Roda de cores aberta: cor em pré-visualização (o estilo só muda no OK). */
   const [wheel, setWheel] = useState<string | null>(null);
   const uiTheme = useResolvedUiTheme();
+  /** Painel da IA aberto (exclusivo com a roda). */
+  const [assistOpen, setAssistOpen] = useState(false);
+  /** Texto antes da última versão aplicada pela IA (« Annuler »). */
+  const [undoText, setUndoText] = useState<string | null>(null);
+  const aiAllowed = useAiStudyAccess();
   const boxRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
   useBackLayer(true, onClose);
   /* Por cima do editor: a roda fecha primeiro (repõe a cor). */
   useBackLayer(wheel != null, () => setWheel(null));
+  useBackLayer(assistOpen, () => setAssistOpen(false));
 
   const font = statusFont(style.font);
   const bg = wheel ?? style.color;
@@ -168,6 +178,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
         if (e.key === "Escape") {
           e.preventDefault();
           if (wheel != null) setWheel(null);
+          else if (assistOpen) setAssistOpen(false);
           else onClose();
         }
       }}
@@ -182,7 +193,10 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             className={`share-status-tool is-color${wheel != null ? " is-on" : ""}`}
             aria-label={t("status.colors")}
             aria-expanded={wheel != null}
-            onClick={() => setWheel((w) => (w == null ? style.color : null))}
+            onClick={() => {
+              setAssistOpen(false);
+              setWheel((w) => (w == null ? style.color : null));
+            }}
           >
             <span className="share-status-color-dot" aria-hidden="true" />
           </button>
@@ -235,6 +249,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
               }}
               onChange={(e) => {
                 setMsg(null);
+                setUndoText(null);
                 setText(e.target.value);
               }}
             />
@@ -243,7 +258,18 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
       </div>
 
       <footer className="share-status-foot">
-        {wheel != null ? (
+        {assistOpen ? (
+          <StatusTextAssist
+            text={text}
+            onClose={() => setAssistOpen(false)}
+            onApply={(next) => {
+              setUndoText(text);
+              setText(next.slice(0, STATUS_MAX_CHARS));
+              setAssistOpen(false);
+              setMsg({ text: t("status.ai.applied") });
+            }}
+          />
+        ) : wheel != null ? (
           <div className="share-status-wheel">
             <CircularColorEditor
               open
@@ -280,22 +306,54 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
         {msg ? (
           <p className="share-status-msg" role={msg.error ? "alert" : "status"}>
             {msg.text}
+            {undoText != null ? (
+              <button
+                type="button"
+                className="share-status-undo"
+                onClick={() => {
+                  setText(undoText);
+                  setUndoText(null);
+                  setMsg(null);
+                }}
+              >
+                {t("status.ai.undo")}
+              </button>
+            ) : null}
           </p>
         ) : !layout.fits ? (
           <p className="share-status-msg" role="status">
             {t("status.tooLong")}
           </p>
         ) : null}
-        <button
-          type="button"
-          className="share-status-cta"
-          disabled={busy || !text.trim()}
-          aria-busy={busy || undefined}
-          onClick={() => void share()}
-        >
-          <YvIcon name="ios_share" opsz={20} />
-          <span>{busy ? t("status.making") : t("status.share")}</span>
-        </button>
+        <div className="share-status-actions">
+          {aiAllowed ? (
+            <button
+              type="button"
+              className="share-status-ai"
+              disabled={!text.trim()}
+              aria-label={t("status.ai.title")}
+              title={text.trim() ? t("status.ai.title") : t("status.ai.empty")}
+              onClick={() => {
+                setWheel(null);
+                setMsg(null);
+                setAssistOpen(true);
+              }}
+            >
+              <YvIcon name="sparkle" filled opsz={20} />
+              <span>{t("status.ai")}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="share-status-cta"
+            disabled={busy || !text.trim()}
+            aria-busy={busy || undefined}
+            onClick={() => void share()}
+          >
+            <YvIcon name="ios_share" opsz={20} />
+            <span>{busy ? t("status.making") : t("status.share")}</span>
+          </button>
+        </div>
           </>
         )}
       </footer>
