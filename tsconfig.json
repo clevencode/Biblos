@@ -18,6 +18,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "data/bible/s21/manifest.json"]
+  "include": ["src", "dev/statut/main.tsx", "data/bible/s21/manifest.json"]
 }
 

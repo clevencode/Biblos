@@ -9,6 +9,15 @@
         "dev"
       ],
       "port": 5173
+    },
+    {
+      "name": "statut",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:statut"
+      ],
+      "port": 5174
     }
   ]
 }
