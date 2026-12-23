@@ -24,6 +24,18 @@ export const STATUS_SIZE_DEFAULT = 76;
 /** Limite do encolhimento automático. */
 export const STATUS_FIT_MIN = 28;
 export const STATUS_MAX_CHARS = 700;
+/** Título opcional por cima do texto: proporcional ao tamanho escolhido. */
+export const STATUS_TITLE_MAX = 80;
+const TITLE_SCALE = 1.4;
+/** Espaço entre o título e o texto (× tamanho do texto). */
+const TITLE_GAP = 0.5;
+
+/** Marcadores visuais: um por parágrafo, ou uma barra ao lado (« quote »). */
+export type StatusMarker = "none" | "bullet" | "dash" | "check" | "number" | "quote";
+export const STATUS_MARKERS: readonly StatusMarker[] = ["none", "bullet", "dash", "check", "number", "quote"];
+
+/** O que se escreve: título (vazio = sem título), texto e marcador. */
+export type StatusContent = { title: string; text: string; marker: StatusMarker };
 
 export type StatusAlign = "center" | "left" | "right";
 export const STATUS_ALIGNS: readonly StatusAlign[] = ["center", "left", "right"];
@@ -69,9 +81,14 @@ export function statusFont(id: StatusFontId): StatusFont {
   return STATUS_FONTS.find((f) => f.id === id) ?? STATUS_FONTS[0]!;
 }
 
+/** A mesma fonte para o título: mais forte e com linhas mais juntas. */
+export function statusTitleFont(font: StatusFont): StatusFont {
+  return { ...font, weight: Math.max(700, font.weight), lineHeight: 1.15 };
+}
+
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
-/** Próximo valor de uma lista (cíclico), como o botão « T » do WhatsApp. */
+/** Próximo valor de uma lista (cíclico): botão de alinhamento. */
 export function nextOf<T>(list: readonly T[], current: T): T {
   const i = list.indexOf(current);
   return list[(i + 1) % list.length]!;
@@ -174,31 +191,122 @@ function splitWord(word: string, measure: StatusMeasure, px: number, width: numb
   return parts;
 }
 
+export type StatusLine = {
+  text: string;
+  /** N.º do parágrafo se a linha o começa (leva o marcador); senão null. */
+  item: number | null;
+};
+
 export type StatusLayout = {
   /** Tamanho final (px a 1080): o escolhido, ou menor se não couber. */
   px: number;
-  lines: string[];
-  /** Altura do bloco de texto (px a 1080). */
+  lines: StatusLine[];
+  /** Espaço à esquerda do texto para o marcador (px a 1080). */
+  gutter: number;
+  titlePx: number;
+  titleLines: string[];
+  /** Espaço entre título e texto (0 sem título ou sem texto). */
+  gap: number;
+  /** Altura do bloco inteiro, título incluído (px a 1080). */
   height: number;
   /** false = nem no tamanho mínimo cabe (texto cortado). */
   fits: boolean;
 };
 
-/** Texto no tamanho escolhido; encolhe de 2 em 2 px até caber na caixa. */
+/** Medidores e alturas de linha do texto e do título. */
+export type StatusTypography = {
+  measure: StatusMeasure;
+  lineHeight: number;
+  measureTitle: StatusMeasure;
+  titleLineHeight: number;
+};
+
+function gutterFor(marker: StatusMarker, items: number, measure: StatusMeasure, px: number): number {
+  if (marker === "none") return 0;
+  if (marker === "number") return measure(`${"0".repeat(String(items).length)}.`, px) + px * 0.35;
+  return px * (marker === "quote" ? 0.6 : 0.95);
+}
+
+/** Título + texto no tamanho escolhido; encolhe de 2 em 2 px até caber. */
 export function layoutStatusText(
-  text: string,
-  measure: StatusMeasure,
+  { title, text, marker }: StatusContent,
+  type: StatusTypography,
   size: number,
-  lineHeight: number,
 ): StatusLayout {
+  const paras = text.replace(/\r/g, "").split("\n");
+  const items = paras.filter((para) => para.trim()).length;
+  const heading = title.trim();
   let px = Math.max(STATUS_FIT_MIN, Math.round(size));
   for (;;) {
-    const lines = wrapStatusText(text, measure, px, STATUS_INNER_W);
-    const height = lines.length * px * lineHeight;
-    if (height <= STATUS_MAX_TEXT_H) return { px, lines, height, fits: true };
-    if (px <= STATUS_FIT_MIN) return { px, lines, height, fits: false };
+    const gutter = items ? gutterFor(marker, items, type.measure, px) : 0;
+    const lines: StatusLine[] = [];
+    let item = 0;
+    for (const para of paras) {
+      const starts = para.trim() ? ++item : null;
+      wrapStatusText(para, type.measure, px, STATUS_INNER_W - gutter).forEach((line, i) =>
+        lines.push({ text: line, item: i === 0 ? starts : null }),
+      );
+    }
+    const titlePx = Math.round(px * TITLE_SCALE);
+    const titleLines = heading ? wrapStatusText(heading, type.measureTitle, titlePx, STATUS_INNER_W) : [];
+    const gap = titleLines.length && items ? px * TITLE_GAP : 0;
+    const height =
+      titleLines.length * titlePx * type.titleLineHeight +
+      gap +
+      (items || !titleLines.length ? lines.length * px * type.lineHeight : 0);
+    const fits = height <= STATUS_MAX_TEXT_H;
+    if (fits || px <= STATUS_FIT_MIN) return { px, lines, gutter, titlePx, titleLines, gap, height, fits };
     px = Math.max(STATUS_FIT_MIN, px - 2);
   }
+}
+
+/** Desenho de um marcador, em px a 1080 a partir do canto do bloco de texto. */
+export type StatusMark =
+  | { kind: "dot"; x: number; y: number; r: number }
+  | { kind: "stroke"; points: [number, number][]; width: number }
+  | { kind: "number"; text: string; x: number; y: number };
+
+/**
+ * Marcadores como formas (e não letras: ✓ falta em várias fontes), iguais no
+ * editor (SVG) e na imagem (canvas). Ficam logo antes do início da 1.ª linha
+ * de cada parágrafo, também com o texto centrado ou à direita; a barra da
+ * citação acompanha o bloco todo, ao lado da linha mais larga.
+ */
+export function statusMarks(
+  layout: StatusLayout,
+  marker: StatusMarker,
+  align: StatusAlign,
+  { measure, lineHeight }: Pick<StatusTypography, "measure" | "lineHeight">,
+): StatusMark[] {
+  const { px, gutter, lines } = layout;
+  if (marker === "none" || !gutter) return [];
+  const lh = px * lineHeight;
+  const room = STATUS_INNER_W - gutter;
+  const startOf = (text: string) => {
+    const free = align === "left" ? 0 : Math.max(0, room - measure(text, px));
+    return gutter + (align === "center" ? free / 2 : free);
+  };
+  if (marker === "quote") {
+    const used = lines.flatMap((line, i) => (line.text ? [i] : []));
+    const x = Math.min(...used.map((i) => startOf(lines[i]!.text))) - gutter + px * 0.05;
+    const top = used[0]! * lh + px * 0.15;
+    const bottom = (used.at(-1)! + 1) * lh - px * 0.15;
+    return [{ kind: "stroke", points: [[x, top], [x, bottom]], width: px * 0.1 }];
+  }
+  return lines.flatMap((line, i): StatusMark[] => {
+    if (line.item == null) return [];
+    const x = startOf(line.text) - gutter;
+    const y = (i + 0.5) * lh;
+    if (marker === "bullet") return [{ kind: "dot", x: x + px * 0.3, y, r: px * 0.13 }];
+    if (marker === "dash") {
+      return [{ kind: "stroke", points: [[x + px * 0.08, y], [x + px * 0.58, y]], width: px * 0.09 }];
+    }
+    if (marker === "check") {
+      const at = (dx: number, dy: number): [number, number] => [x + px * dx, y + px * dy];
+      return [{ kind: "stroke", points: [at(0.06, 0.02), at(0.24, 0.2), at(0.6, -0.22)], width: px * 0.1 }];
+    }
+    return [{ kind: "number", text: `${line.item}.`, x, y }];
+  });
 }
 
 /** Texto inicial a partir dos versículos: texto corrido + referência. */

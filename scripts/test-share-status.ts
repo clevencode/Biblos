@@ -14,16 +14,22 @@ import {
   STATUS_FIT_MIN,
   STATUS_FONTS,
   STATUS_INNER_W,
+  STATUS_MARKERS,
   STATUS_MAX_TEXT_H,
   STATUS_SIZE_MAX,
   STATUS_SIZE_MIN,
+  statusMarks,
   statusTextColor,
+  type StatusMarker,
   statusTextFromVerses,
   wrapStatusText,
 } from "../src/shareStatusLayout.ts";
 
 /** Medidor falso: cada carácter = 0,5 × px. */
 const measure = (text: string, px: number) => Array.from(text).length * px * 0.5;
+
+const type = { measure, lineHeight: 1.3, measureTitle: measure, titleLineHeight: 1.15 };
+const plain = (text: string, marker: StatusMarker = "none", title = "") => ({ title, text, marker });
 
 // Quebra: respeita mudanças de linha e linhas vazias; nunca passa da largura.
 {
@@ -43,17 +49,51 @@ const measure = (text: string, px: number) => Array.from(text).length * px * 0.5
 
 // Ajuste: texto curto fica no tamanho escolhido; longo encolhe até caber.
 {
-  const short = layoutStatusText("Dieu est amour.", measure, 90, 1.3);
+  const short = layoutStatusText(plain("Dieu est amour."), type, 90);
   assert.equal(short.px, 90);
   assert.ok(short.fits);
   const text = "Car Dieu a tant aimé le monde qu’il a donné son Fils unique. ".repeat(6);
-  const fit = layoutStatusText(text, measure, 120, 1.3);
+  const fit = layoutStatusText(plain(text), type, 120);
   assert.ok(fit.px < 120, "encolheu");
   assert.ok(fit.fits);
   assert.ok(fit.height <= STATUS_MAX_TEXT_H);
-  const tooLong = layoutStatusText("palavra ".repeat(800), measure, 80, 1.3);
+  const tooLong = layoutStatusText(plain("palavra ".repeat(800)), type, 80);
   assert.equal(tooLong.px, STATUS_FIT_MIN);
   assert.equal(tooLong.fits, false);
+}
+
+// Título: maior que o texto, conta na altura; sem título nada muda.
+{
+  const bare = layoutStatusText(plain("Dieu est amour."), type, 80);
+  assert.deepEqual([bare.titleLines, bare.gap, bare.gutter], [[], 0, 0]);
+  const both = layoutStatusText(plain("Dieu est amour.", "none", " La grâce "), type, 80);
+  assert.deepEqual(both.titleLines, ["La grâce"]);
+  assert.ok(both.titlePx > both.px);
+  assert.ok(Math.abs(both.height - (bare.height + both.titlePx * 1.15 + both.gap)) < 0.01);
+  const only = layoutStatusText(plain("", "bullet", "La grâce"), type, 80);
+  assert.equal(only.gap, 0);
+  assert.ok(Math.abs(only.height - only.titlePx * 1.15) < 0.01, "só título: centrado sozinho");
+  const full = layoutStatusText(plain("mot ".repeat(170), "check", "Titre ".repeat(12)), type, 120);
+  assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, "título e marcadores contam no ajuste");
+}
+
+// Marcadores: um por parágrafo com texto, antes da 1.ª linha, dentro da caixa.
+{
+  const text = "Un\n\n" + "mot ".repeat(30).trim() + "\nTrois";
+  for (const marker of STATUS_MARKERS)
+    for (const align of STATUS_ALIGNS) {
+      const l = layoutStatusText(plain(text, marker), type, 80);
+      const marks = statusMarks(l, marker, align, type);
+      assert.equal(marks.length, marker === "none" ? 0 : marker === "quote" ? 1 : 3, `${marker} ${align}`);
+      for (const line of l.lines) assert.ok(measure(line.text, l.px) <= STATUS_INNER_W - l.gutter + 0.01);
+      for (const m of marks) {
+        const xs = m.kind === "stroke" ? m.points.map((p) => p[0]) : [m.x];
+        assert.ok(xs.every((x) => x >= 0 && x <= STATUS_INNER_W), `${marker} ${align}: fora da caixa`);
+      }
+    }
+  const numbers = statusMarks(layoutStatusText(plain(text, "number"), type, 80), "number", "left", type);
+  assert.deepEqual(numbers.map((m) => (m.kind === "number" ? m.text : "")), ["1.", "2.", "3."]);
+  assert.deepEqual(statusMarks(layoutStatusText(plain("  \n", "quote"), type, 80), "quote", "left", type), []);
 }
 
 // Cor do texto: branco ou tinta, o de maior contraste, para qualquer fundo da
@@ -92,10 +132,9 @@ assert.deepEqual(parseStatusStyle({ color: "#a1b2c3", font: "display", align: "l
 });
 assert.equal(parseStatusStyle({ size: 1 }).size, STATUS_SIZE_MIN);
 
-// Toques cíclicos (fonte, alinhamento).
+// Toque cíclico (alinhamento); lista de fontes sem repetidas.
 assert.equal(nextOf(STATUS_ALIGNS, "center"), "left");
 assert.equal(nextOf(STATUS_ALIGNS, "right"), "center");
-assert.equal(nextOf(STATUS_FONTS, STATUS_FONTS.at(-1)!), STATUS_FONTS[0]);
 assert.equal(new Set(STATUS_FONTS.map((f) => f.id)).size, STATUS_FONTS.length);
 
 // Texto inicial: versículos corridos + referência; vazio sem versículos.

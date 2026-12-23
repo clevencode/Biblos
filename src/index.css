@@ -22448,7 +22448,7 @@ button.ai-study-question:focus-visible {
   color: inherit;
   cursor: pointer;
 }
-/* Cor: mini círculo cromático (abre a roda); aberto = realce. */
+/* Cor: mini círculo cromático (abre a roda). Realce: aberto / em uso. */
 .share-status-color-dot {
   width: 22px;
   height: 22px;
@@ -22456,7 +22456,7 @@ button.ai-study-question:focus-visible {
   background: conic-gradient(#e85d5d, #e8c35d, #6ad46a, #5dd4d4, #5d7be8, #c35de8, #e85d5d);
   box-shadow: 0 0 0 2px var(--status-fg);
 }
-.share-status-tool.is-color.is-on {
+.share-status-tool.is-on {
   background: color-mix(in srgb, var(--status-fg) 28%, transparent);
 }
 /* A mesma roda de cores das marcas, embutida no rodapé num cartão com a
@@ -22495,9 +22495,115 @@ button.ai-study-question:focus-visible {
   flex: 1 1 auto;
 }
 .share-status-tool.is-font {
-  padding: 0 16px;
+  padding: 0 14px;
   font-size: 1rem;
   white-space: nowrap;
+}
+/* Fontes, título e marcadores: modal ao centro, no cartão neutro do tema; a lista rola por dentro. */
+.status-list-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
+  background: rgb(0 0 0 / 0.45);
+}
+.status-list-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 360px);
+  max-height: 100%;
+  min-height: 0;
+  padding: 10px;
+  border-radius: 28px;
+  background: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
+  color: var(--yv-text, var(--text));
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  font-family: var(--font-ui);
+}
+.status-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+}
+.status-list-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.status-list-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.status-list-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.status-list {
+  display: grid;
+  gap: 2px;
+}
+.status-list-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+  text-align: left;
+  cursor: pointer;
+}
+.status-list-option[aria-selected="true"] {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.status-list-name {
+  flex: 1 1 auto;
+}
+.status-list-sign {
+  flex: 0 0 24px;
+  font-weight: 700;
+  text-align: center;
+}
+.status-list-label {
+  margin: 10px 14px 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.status-list-toggle {
+  flex: 0 0 44px;
+  height: 26px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 13px 50%, var(--bible-nav-surface, var(--yv-bg, var(--bg))) 9.5px, transparent 10px)
+    color-mix(in srgb, currentColor 35%, transparent);
+}
+.status-list-switch[aria-checked="true"] .status-list-toggle {
+  background:
+    radial-gradient(circle at calc(100% - 13px) 50%, var(--bible-nav-surface, var(--yv-bg, var(--bg))) 9.5px, transparent 10px)
+    currentColor;
+}
+.status-list-option:focus-visible,
+.status-list-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 .share-status-tool:focus-visible,
 .share-status-cta:focus-visible {
@@ -22521,13 +22627,35 @@ button.ai-study-question:focus-visible {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  align-items: center;
   overflow: hidden;
+}
+/* Título + texto: centrado; se passar da caixa, corta só em baixo. */
+.share-status-block {
+  flex: 0 0 100%;
+  width: 100%;
+  margin: auto 0;
+}
+.share-status-body {
+  position: relative;
+}
+.share-status-marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.share-status-number {
+  position: absolute;
+  white-space: nowrap;
+  letter-spacing: 0;
+  pointer-events: none;
 }
 .share-status-area {
   display: block;
+  box-sizing: border-box;
   width: 100%;
-  max-height: 100%;
   margin: 0;
   padding: 0;
   border: 0;

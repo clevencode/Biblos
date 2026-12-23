@@ -561,6 +561,16 @@ export type UiCopyKey =
   | "status.close"
   | "status.placeholder"
   | "status.font"
+  | "status.fontTitle"
+  | "status.elements"
+  | "status.heading"
+  | "status.markers"
+  | "status.marker.none"
+  | "status.marker.bullet"
+  | "status.marker.dash"
+  | "status.marker.check"
+  | "status.marker.number"
+  | "status.marker.quote"
   | "status.align.center"
   | "status.align.left"
   | "status.align.right"
@@ -1259,6 +1269,16 @@ const FR: Dict = {
   "status.close": "Fermer",
   "status.placeholder": "Écris ton texte…",
   "status.font": "Police : {font}",
+  "status.fontTitle": "Police",
+  "status.elements": "Titre et marqueurs",
+  "status.heading": "Titre",
+  "status.markers": "Marqueurs",
+  "status.marker.none": "Aucun",
+  "status.marker.bullet": "Puces",
+  "status.marker.dash": "Tirets",
+  "status.marker.check": "Coches",
+  "status.marker.number": "Numéros",
+  "status.marker.quote": "Citation",
   "status.align.center": "Centré",
   "status.align.left": "Aligné à gauche",
   "status.align.right": "Aligné à droite",
@@ -1958,6 +1978,16 @@ const HT: Dict = {
   "status.close": "Fèmen",
   "status.placeholder": "Ekri tèks ou…",
   "status.font": "Polis: {font}",
+  "status.fontTitle": "Polis",
+  "status.elements": "Tit ak makè",
+  "status.heading": "Tit",
+  "status.markers": "Makè",
+  "status.marker.none": "Okenn",
+  "status.marker.bullet": "Pwen",
+  "status.marker.dash": "Tirè",
+  "status.marker.check": "Tchèk",
+  "status.marker.number": "Nimewo",
+  "status.marker.quote": "Sitasyon",
   "status.align.center": "Nan mitan",
   "status.align.left": "Aliyen agoch",
   "status.align.right": "Aliyen adwat",
