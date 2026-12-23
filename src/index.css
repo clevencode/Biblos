@@ -22504,7 +22504,7 @@ button.ai-study-question:focus-visible {
   font-size: 1.1rem;
   white-space: nowrap;
 }
-/* Fontes e âncora: modal ao centro, no cartão neutro do tema; a lista rola por dentro. */
+/* Fontes: modal ao centro, no cartão neutro do tema; a lista rola por dentro. */
 .status-list-modal {
   position: fixed;
   inset: 0;
@@ -22580,11 +22580,6 @@ button.ai-study-question:focus-visible {
 }
 .status-list-name {
   flex: 1 1 auto;
-}
-.status-list-sign {
-  flex: 0 0 24px;
-  font-weight: 700;
-  text-align: center;
 }
 .status-list-label {
   margin: 10px 14px 4px;
@@ -22700,37 +22695,6 @@ button.ai-study-question:focus-visible {
   margin: auto 0;
 }
 /* Âncora visual do topo: aspas, linha fina ou selo de categoria. */
-.share-status-anchor {
-  display: flex;
-  justify-content: center;
-}
-.share-status-anchor.is-left {
-  justify-content: flex-start;
-}
-.share-status-anchor.is-right {
-  justify-content: flex-end;
-}
-.share-status-rule {
-  background: currentColor;
-}
-.share-status-badge {
-  box-sizing: border-box;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  outline: none;
-  background: var(--status-fg);
-  color: var(--status-bg);
-  caret-color: currentColor;
-  letter-spacing: 0;
-  text-align: center;
-}
-.share-status-badge::placeholder {
-  color: inherit;
-  opacity: 0.65;
-}
 .share-status-area {
   display: block;
   box-sizing: border-box;

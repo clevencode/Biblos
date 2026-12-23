@@ -21,8 +21,6 @@ import {
   nextOf,
   parseStatusStyle,
   STATUS_ALIGNS,
-  STATUS_ANCHORS,
-  STATUS_CATEGORY_MAX,
   STATUS_DEFAULT_BG,
   STATUS_FIT_MIN,
   STATUS_FONTS,
@@ -44,7 +42,7 @@ import {
 const measure = (text: string, px: number) => Array.from(text).length * px * 0.5;
 
 const type = { measure, lineHeight: 1.3, measureTitle: measure, titleLineHeight: 1.15 };
-const plain = (text: string, title = "") => ({ anchor: "none" as const, category: "", title, text });
+const plain = (text: string, title = "") => ({ title, text });
 
 // Quebra: respeita mudanças de linha e linhas vazias; nunca passa da largura.
 {
@@ -90,20 +88,6 @@ const plain = (text: string, title = "") => ({ anchor: "none" as const, category
   assert.ok(Math.abs(only.height - only.titlePx * 1.15) < 0.01, "só título: centrado sozinho");
   const full = layoutStatusText(plain("mot ".repeat(170), "Titre ".repeat(12)), type, 120);
   assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, "título conta no ajuste");
-}
-
-// Âncora no topo: conta na altura e cabe na caixa; selo vazio não se desenha.
-{
-  const bare = layoutStatusText(plain("Dieu est amour."), type, 80);
-  assert.equal(bare.anchor, null);
-  for (const anchor of STATUS_ANCHORS.filter((a) => a !== "none")) {
-    const l = layoutStatusText({ ...plain("Dieu est amour."), anchor, category: "M".repeat(STATUS_CATEGORY_MAX) }, type, 80);
-    assert.ok(l.anchor && l.anchor.width <= l.innerW, `${anchor}: largo demais`);
-    assert.ok(Math.abs(l.height - bare.height - l.anchor!.height - l.anchorGap) < 0.01, anchor);
-    const full = layoutStatusText({ ...plain("mot ".repeat(170), "Titre"), anchor, category: "Foi" }, type, 120);
-    assert.ok(full.fits && full.height <= STATUS_MAX_TEXT_H, `${anchor}: conta no ajuste`);
-  }
-  assert.deepEqual(layoutStatusText({ ...plain("Dieu est amour."), anchor: "badge", category: "  " }, type, 80), bare);
 }
 
 // Margens: largas com pouco texto, estreitam à medida que cresce (nunca o
@@ -214,13 +198,13 @@ assert.equal(statusTextFromVerses([], ""), "");
   let deck = createDeck("Um", { ...DEFAULT_STATUS_STYLE, color: "#112233" });
   const first = deck.current;
   assert.equal(removeScreen(deck, first), deck);
-  deck = patchScreen(deck, first, { headingOn: true, heading: "T", anchor: "line", focus: 0.2 });
+  deck = patchScreen(deck, first, { headingOn: true, heading: "T", focus: 0.2 });
   deck = addScreen(deck);
   const second = currentScreen(deck);
   assert.notEqual(second.id, first);
   assert.deepEqual(
-    [second.text, second.heading, second.photo, second.anchor, second.style.color],
-    ["", "", null, "line", "#112233"],
+    [second.text, second.heading, second.photo, second.headingOn, second.style.color],
+    ["", "", null, true, "#112233"],
   );
   assert.ok(isScreenEmpty(second) && !isScreenEmpty(deck.screens[0]!));
   deck = patchScreen(deck, second.id, { text: "Dois" });

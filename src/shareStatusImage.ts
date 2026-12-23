@@ -1,5 +1,5 @@
 /**
- * Imagem 1080×1920 do texto em estatuto (canvas), só fundo, foto, âncora,
+ * Imagem 1080×1920 do texto em estatuto (canvas), só fundo, foto,
  * título e texto (sem marca), + estilo lembrado no aparelho.
  * Layout em shareStatusLayout.ts (o mesmo do editor).
  */
@@ -7,10 +7,8 @@ import {
   DEFAULT_STATUS_STYLE,
   layoutStatusText,
   parseStatusStyle,
-  STATUS_BADGE,
   STATUS_H,
   STATUS_PHOTO_H,
-  STATUS_QUOTE,
   STATUS_SIZE,
   STATUS_W,
   statusFont,
@@ -115,7 +113,7 @@ export async function drawStatus(
     ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, box.width, box.height);
   }
 
-  // Âncora + título + texto centrados na vertical dentro da caixa.
+  // Título + texto centrados na vertical dentro da caixa.
   const lh = layout.px * font.lineHeight;
   const { padX, innerW } = layout;
   const blockH = Math.min(layout.height, area.height);
@@ -129,36 +127,6 @@ export async function drawStatus(
   ctx.textAlign = style.align;
   /* Texto alinhado na largura do bloco. */
   const x = padX + (style.align === "center" ? innerW / 2 : style.align === "right" ? innerW : 0);
-
-  if (layout.anchor) {
-    const { width, height } = layout.anchor;
-    const free = innerW - width;
-    const left = padX + (style.align === "center" ? free / 2 : style.align === "right" ? free : 0);
-    if (content.anchor === "quote") {
-      ctx.save();
-      ctx.translate(left, top);
-      ctx.scale(STATUS_QUOTE.scale, STATUS_QUOTE.scale);
-      ctx.translate(-STATUS_QUOTE.x, -STATUS_QUOTE.y);
-      ctx.fill(new Path2D(STATUS_QUOTE.path));
-      ctx.restore();
-    } else if (content.anchor === "line") {
-      ctx.fillRect(left, top, width, height);
-    } else {
-      /* Selo: pílula na cor do texto, com o nome na cor do fundo. */
-      const r = height / 2;
-      ctx.beginPath();
-      ctx.arc(left + r, top + r, r, Math.PI / 2, Math.PI * 1.5);
-      ctx.arc(left + width - r, top + r, r, Math.PI * 1.5, Math.PI / 2);
-      ctx.fill();
-      ctx.save();
-      ctx.fillStyle = bg;
-      ctx.textAlign = "center";
-      ctx.font = statusFontSpec(titleFont, STATUS_BADGE.px);
-      ctx.fillText(content.category.trim(), left + width / 2, top + r);
-      ctx.restore();
-    }
-    top += height + layout.anchorGap;
-  }
 
   ctx.font = statusFontSpec(titleFont, layout.titlePx);
   const titleLh = layout.titlePx * titleFont.lineHeight;

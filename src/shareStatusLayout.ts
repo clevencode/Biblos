@@ -61,32 +61,8 @@ const TITLE_SCALE = 1.4;
 /** Espaço entre o título e o texto (× tamanho do texto). */
 const TITLE_GAP = 0.5;
 
-/** Âncora visual no topo do cartão: aspas, linha fina ou selo de categoria. */
-export type StatusAnchor = "none" | "quote" | "line" | "badge";
-export const STATUS_ANCHORS: readonly StatusAnchor[] = ["none", "quote", "line", "badge"];
-export const STATUS_CATEGORY_MAX = 20;
-/** Espaço por baixo da âncora: segue o tamanho do texto, entre dois limites. */
-const ANCHOR_GAP = { scale: 0.65, min: 32, max: 72 };
-/** Medidas fixas (px a 1080): a âncora não cresce nem encolhe com o texto. */
-export const STATUS_QUOTE = {
-  width: 140,
-  height: 100,
-  scale: 10,
-  /** Canto da forma nas unidades do caminho. */
-  x: 5,
-  y: 7,
-  path: "M10 7H7L5 11v6h6v-6H8zM18 7h-3l-2 4v6h6v-6h-3z",
-} as const;
-export const STATUS_RULE = { width: 160, height: 6 } as const;
-export const STATUS_BADGE = { height: 80, px: 38, padX: 36 } as const;
-
-/**
- * O que se escreve: âncora (e a categoria do selo), título e texto.
- * Título ou categoria vazios não se desenham.
- */
+/** O que se escreve: título (vazio não se desenha) e texto. */
 export type StatusContent = {
-  anchor: StatusAnchor;
-  category: string;
   title: string;
   text: string;
 };
@@ -241,10 +217,6 @@ function splitWord(word: string, measure: StatusMeasure, px: number, width: numb
 }
 
 export type StatusLayout = {
-  /** Caixa da âncora no topo do bloco (null = sem âncora). */
-  anchor: { width: number; height: number } | null;
-  /** Espaço entre a âncora e o que vem a seguir. */
-  anchorGap: number;
   /** Margem lateral escolhida e largura que sobra para o bloco. */
   padX: number;
   innerW: number;
@@ -255,7 +227,7 @@ export type StatusLayout = {
   titleLines: string[];
   /** Espaço entre título e texto (0 sem título ou sem texto). */
   gap: number;
-  /** Altura do bloco inteiro, âncora e título incluídos (px a 1080). */
+  /** Altura do bloco inteiro, título incluído (px a 1080). */
   height: number;
   /** false = nem no tamanho mínimo cabe (texto cortado). */
   fits: boolean;
@@ -269,16 +241,8 @@ export type StatusTypography = {
   titleLineHeight: number;
 };
 
-function anchorBox({ anchor, category }: StatusContent, measureTitle: StatusMeasure): StatusLayout["anchor"] {
-  if (anchor === "quote") return { width: STATUS_QUOTE.width, height: STATUS_QUOTE.height };
-  if (anchor === "line") return { width: STATUS_RULE.width, height: STATUS_RULE.height };
-  const label = category.trim();
-  if (anchor === "none" || !label) return null;
-  return { width: measureTitle(label, STATUS_BADGE.px) + STATUS_BADGE.padX * 2, height: STATUS_BADGE.height };
-}
-
 /**
- * Âncora + título + texto no tamanho pedido, com a margem mais larga em que
+ * Título + texto no tamanho pedido, com a margem mais larga em que
  * tudo cabe sem partir palavras. Se nem com a margem mínima couber, a letra
  * encolhe de 2 em 2 px.
  */
@@ -290,7 +254,6 @@ export function layoutStatusText(
   maxHeight: number = STATUS_MAX_TEXT_H,
 ): StatusLayout {
   const { title, text } = content;
-  const anchor = anchorBox(content, type.measureTitle);
   const heading = title.trim();
   const words = text.split(/\s+/).filter(Boolean);
   const titleWords = heading.split(/\s+/).filter(Boolean);
@@ -301,14 +264,12 @@ export function layoutStatusText(
     const titlePx = Math.round(px * TITLE_SCALE);
     const titleLines = heading ? wrapStatusText(heading, type.measureTitle, titlePx, innerW) : [];
     const gap = titleLines.length && words.length ? px * TITLE_GAP : 0;
-    const anchorGap = Math.min(ANCHOR_GAP.max, Math.max(ANCHOR_GAP.min, px * ANCHOR_GAP.scale));
     const height =
-      (anchor ? anchor.height + anchorGap : 0) +
       titleLines.length * titlePx * type.titleLineHeight +
       gap +
       (words.length || !titleLines.length ? lines.length * px * type.lineHeight : 0);
     const fits = height <= maxHeight;
-    return { anchor, anchorGap, padX, innerW, px, lines, titlePx, titleLines, gap, height, fits };
+    return { padX, innerW, px, lines, titlePx, titleLines, gap, height, fits };
   };
 
   let px = Math.max(STATUS_FIT_MIN, Math.round(size));

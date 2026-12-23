@@ -563,12 +563,6 @@ export type UiCopyKey =
   | "status.font"
   | "status.fontTitle"
   | "status.fontGroup"
-  | "status.anchor"
-  | "status.anchor.none"
-  | "status.anchor.quote"
-  | "status.anchor.line"
-  | "status.anchor.badge"
-  | "status.category"
   | "status.heading"
   | "status.align.center"
   | "status.align.left"
@@ -1268,12 +1262,6 @@ const FR: Dict = {
   "status.font": "Police : {font}",
   "status.fontTitle": "Police",
   "status.fontGroup": "Recommandées pour les citations",
-  "status.anchor": "Repère visuel",
-  "status.anchor.none": "Aucun",
-  "status.anchor.quote": "Guillemets",
-  "status.anchor.line": "Ligne fine",
-  "status.anchor.badge": "Étiquette de catégorie",
-  "status.category": "Catégorie",
   "status.heading": "Titre",
   "status.align.center": "Centré",
   "status.align.left": "Aligné à gauche",
@@ -1974,12 +1962,6 @@ const HT: Dict = {
   "status.font": "Polis: {font}",
   "status.fontTitle": "Polis",
   "status.fontGroup": "Rekòmande pou sitasyon",
-  "status.anchor": "Repè vizyèl",
-  "status.anchor.none": "Okenn",
-  "status.anchor.quote": "Gimè",
-  "status.anchor.line": "Liy fen",
-  "status.anchor.badge": "Etikèt kategori",
-  "status.category": "Kategori",
   "status.heading": "Tit",
   "status.align.center": "Nan mitan",
   "status.align.left": "Aliyen agoch",

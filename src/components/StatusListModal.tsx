@@ -1,6 +1,5 @@
 /**
- * Escolha em lista do editor de texto em estatuto (fontes; âncora
- * visual): modal ao centro com ✓ na opção atual. Tocar numa escolhe;
+ * Escolha em lista do editor de texto em estatuto (fontes): modal ao centro com ✓ na opção atual. Tocar numa escolhe;
  * ✕ ou tocar fora fecham sem mudar (Escape / voltar: no editor). Setas,
  * Início e Fim percorrem a lista; Tab fica dentro do modal.
  * `children`: controlos próprios entre o cabeçalho e a lista.
@@ -12,8 +11,6 @@ import { YvIcon } from "./YvIcon";
 export type StatusListOption<T extends string> = {
   id: T;
   label: string;
-  /** Sinal à esquerda do nome (decorativo). */
-  sign?: string;
   style?: CSSProperties;
 };
 
@@ -101,11 +98,6 @@ export function StatusListModal<T extends string>({
                   className="status-list-option"
                   onClick={() => onPick(option.id)}
                 >
-                  {option.sign != null ? (
-                    <span className="status-list-sign" aria-hidden="true">
-                      {option.sign}
-                    </span>
-                  ) : null}
                   <span className="status-list-name" style={option.style}>
                     {option.label}
                   </span>

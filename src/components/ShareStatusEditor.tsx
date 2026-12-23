@@ -4,9 +4,7 @@
  * com as mesmas medidas da imagem (1080×1920), portanto o que se vê é o que
  * se partilha (só fundo e texto, sem marca). Cima: ✕, cor, fonte (abre a
  * lista num modal), título (liga e desliga) e alinhamento. O
- * botão « “ » escolhe a âncora visual do topo (aspas, linha fina ou selo com a
- * categoria escrita no próprio selo). O título é um
- * campo por cima do texto. São de cada tela: não ficam lembrados. Baixo: foto e
+ * título é um campo por cima do texto, próprio de cada tela. Baixo: foto e
  * « Partager l’image ». A cor abre a mesma roda de cores das marcas
  * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
  * fica com ela, ✕ / Escape / voltar repõem a anterior.
@@ -34,15 +32,10 @@ import {
   layoutStatusText,
   nextOf,
   STATUS_ALIGNS,
-  STATUS_ANCHORS,
-  STATUS_BADGE,
-  STATUS_CATEGORY_MAX,
   STATUS_FONTS,
   STATUS_H,
   STATUS_MAX_CHARS,
   STATUS_PHOTO_H,
-  STATUS_QUOTE,
-  STATUS_RULE,
   STATUS_SIZE,
   STATUS_TITLE_MAX,
   STATUS_W,
@@ -52,7 +45,6 @@ import {
   statusTextColor,
   statusTitleFont,
   type StatusAlign,
-  type StatusAnchor,
   type StatusStyle,
 } from "../shareStatusLayout";
 import {
@@ -87,19 +79,12 @@ const ALIGN_ICON: Record<StatusAlign, "text_align_center" | "text_align_left" | 
   right: "text_align_right",
 };
 
-const ANCHOR_SIGN: Record<StatusAnchor, string> = {
-  none: "",
-  quote: "“",
-  line: "—",
-  badge: "▬",
-};
-
 export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   const { t } = useUiLocale();
   /** Telas de citação e a que está à vista. */
   const [deck, setDeck] = useState(() => createDeck(initialText, readStatusStyle()));
   const screen = currentScreen(deck);
-  const { text, style, photo, focus, anchor, category, headingOn, heading } = screen;
+  const { text, style, photo, focus, headingOn, heading } = screen;
   const [fontTick, setFontTick] = useState(0);
   const [boxW, setBoxW] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -109,17 +94,15 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   /** Controlos da foto no rodapé (exclusivos com a roda). */
   const [photoOpen, setPhotoOpen] = useState(false);
   const uiTheme = useResolvedUiTheme();
-  /** Lista aberta (modal por cima de tudo): fontes ou âncora. */
-  const [list, setList] = useState<"fonts" | "anchor" | null>(null);
+  /** Lista de fontes aberta (modal por cima de tudo). */
+  const [fontsOpen, setFontsOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLTextAreaElement>(null);
   const fontBtnRef = useRef<HTMLButtonElement>(null);
-  const anchorBtnRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const categoryRef = useRef<HTMLInputElement>(null);
-  /** Campo a focar assim que aparecer (tela nova, título ou selo ligados). */
-  const focusNext = useRef<"text" | "heading" | "category" | null>("text");
+  /** Campo a focar assim que aparecer (tela nova ou título ligado). */
+  const focusNext = useRef<"text" | "heading" | null>("text");
   /** Fotos abertas aqui: ficam até fechar o editor (« Annuler » repõe-nas). */
   const photoUrls = useRef(new Set<string>());
 
@@ -128,17 +111,16 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     setDeck((d) => patchScreen(d, id, change));
   };
 
-  const closeList = () => {
-    const opener = list === "fonts" ? fontBtnRef : anchorBtnRef;
-    opener.current?.focus({ preventScroll: true });
-    setList(null);
+  const closeFonts = () => {
+    fontBtnRef.current?.focus({ preventScroll: true });
+    setFontsOpen(false);
   };
 
   useBackLayer(true, onClose);
   /* Por cima do editor: a roda fecha primeiro (repõe a cor). */
   useBackLayer(wheel != null, () => setWheel(null));
   useBackLayer(photoOpen, () => setPhotoOpen(false));
-  useBackLayer(list != null, closeList);
+  useBackLayer(fontsOpen, closeFonts);
 
   const font = statusFont(style.font);
   const titleFont = useMemo(() => statusTitleFont(font), [font]);
@@ -158,8 +140,8 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
 
   /* Lista de fontes aberta: todas carregadas, para os nomes saírem certos. */
   useEffect(() => {
-    if (list === "fonts") STATUS_FONTS.forEach((option) => void loadStatusFont(option));
-  }, [list]);
+    if (fontsOpen) STATUS_FONTS.forEach((option) => void loadStatusFont(option));
+  }, [fontsOpen]);
 
   useEffect(() => {
     const urls = photoUrls.current;
@@ -183,11 +165,11 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   useEffect(() => {
     const target = focusNext.current;
     focusNext.current = null;
-    const el = target === "text" ? areaRef.current : target === "heading" ? headingRef.current : target ? categoryRef.current : null;
+    const el = target === "text" ? areaRef.current : target === "heading" ? headingRef.current : null;
     if (!el) return;
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
-  }, [deck.current, headingOn, anchor]);
+  }, [deck.current, headingOn]);
 
   const type = useMemo(() => canvasStatusTypography(font), [font]);
   const content = useMemo(() => screenContent(screen), [screen]);
@@ -293,7 +275,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
         e.stopPropagation();
         if (e.key === "Escape") {
           e.preventDefault();
-          if (list) closeList();
+          if (fontsOpen) closeFonts();
           else if (wheel != null) setWheel(null);
           else if (photoOpen) setPhotoOpen(false);
           else onClose();
@@ -322,26 +304,12 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             type="button"
             className="share-status-tool is-font"
             aria-haspopup="dialog"
-            aria-expanded={list === "fonts"}
+            aria-expanded={fontsOpen}
             aria-label={t("status.font", { font: font.label })}
             style={{ fontFamily: font.family, fontWeight: font.weight }}
-            onClick={() => setList("fonts")}
+            onClick={() => setFontsOpen(true)}
           >
             Aa
-          </button>
-          <button
-            ref={anchorBtnRef}
-            type="button"
-            className={`share-status-tool${anchor !== "none" ? " is-on" : ""}`}
-            aria-haspopup="dialog"
-            aria-expanded={list === "anchor"}
-            aria-label={t("status.anchor")}
-            title={t("status.anchor")}
-            onClick={() => setList("anchor")}
-          >
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-              <path d={STATUS_QUOTE.path} />
-            </svg>
           </button>
           <button
             type="button"
@@ -390,57 +358,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             }}
           >
             <div className="share-status-block">
-              {anchor !== "none" ? (
-                <div
-                  className={`share-status-anchor is-${style.align}`}
-                  style={{ marginBottom: `${layout.anchorGap * scale}px` }}
-                >
-                  {anchor === "quote" ? (
-                    <svg
-                      viewBox={`${STATUS_QUOTE.x} ${STATUS_QUOTE.y} ${STATUS_QUOTE.width / STATUS_QUOTE.scale} ${STATUS_QUOTE.height / STATUS_QUOTE.scale}`}
-                      width={STATUS_QUOTE.width * scale}
-                      height={STATUS_QUOTE.height * scale}
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d={STATUS_QUOTE.path} />
-                    </svg>
-                  ) : anchor === "line" ? (
-                    <span
-                      className="share-status-rule"
-                      style={{ width: STATUS_RULE.width * scale, height: STATUS_RULE.height * scale }}
-                    />
-                  ) : (
-                    <input
-                      ref={categoryRef}
-                      className="share-status-badge"
-                      value={category}
-                      maxLength={STATUS_CATEGORY_MAX}
-                      enterKeyHint="next"
-                      placeholder={t("status.category")}
-                      aria-label={t("status.category")}
-                      style={{
-                        /* Vazio: largura do texto de ajuda. +2: espaço do cursor. */
-                        width:
-                          (type.measureTitle(category || t("status.category"), STATUS_BADGE.px) +
-                            STATUS_BADGE.padX * 2) *
-                            scale +
-                          2,
-                        height: STATUS_BADGE.height * scale,
-                        fontFamily: titleFont.family,
-                        fontWeight: titleFont.weight,
-                        fontSize: `${STATUS_BADGE.px * scale}px`,
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-                        e.preventDefault();
-                        (headingRef.current ?? areaRef.current)?.focus();
-                      }}
-                      onChange={(e) => patch({ category: e.target.value })}
-                    />
-                  )}
-                </div>
-              ) : null}
               {headingOn ? (
                 <textarea
                   ref={headingRef}
@@ -620,7 +537,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           }}
         />
       </footer>
-      {list === "fonts" ? (
+      {fontsOpen ? (
         <StatusListModal
           title={t("status.fontTitle")}
           listLabel={t("status.fontGroup")}
@@ -632,28 +549,12 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           value={font.id}
           onPick={(id) => {
             update({ font: id });
-            closeList();
+            closeFonts();
           }}
-          onClose={closeList}
+          onClose={closeFonts}
         >
           <p className="status-list-label">{t("status.fontGroup")}</p>
         </StatusListModal>
-      ) : list === "anchor" ? (
-        <StatusListModal
-          title={t("status.anchor")}
-          options={STATUS_ANCHORS.map((id) => ({
-            id,
-            label: t(`status.anchor.${id}`),
-            sign: ANCHOR_SIGN[id],
-          }))}
-          value={anchor}
-          onPick={(id) => {
-            if (id === "badge") focusNext.current = "category";
-            patch({ anchor: id });
-            closeList();
-          }}
-          onClose={closeList}
-        />
       ) : null}
     </div>,
     document.body,
