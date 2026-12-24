@@ -17,7 +17,6 @@ import {
   loadVerseColorSlots,
   saveVerseColorSlot,
   type VerseColorSlots,
-  VERSE_COLORS,
   resolveVerseMarkColor,
   themeMaxSaturation,
   themeTargetValue,
@@ -76,12 +75,6 @@ const SQRT3 = Math.sqrt(3);
 
 type Point = { x: number; y: number };
 
-/** Cores rápidas ainda vazias → cores predefinidas da app (só para mostrar). */
-const SLOT_PRESETS = ["yellow", "green", "blue"].map((id) => VERSE_COLORS.find((c) => c.id === id)!.hex);
-function withPresets(slots: VerseColorSlots): VerseColorSlots {
-  return slots.map((color, i) => color ?? SLOT_PRESETS[i] ?? null);
-}
-
 export type CircularColorEditorProps = {
   open: boolean;
   initialHex: string;
@@ -93,17 +86,6 @@ export type CircularColorEditorProps = {
    */
   mode?: "apply" | "edit";
   onRemove?: () => void;
-  /**
-   * `sheet` (default): folha do leitor (marcas, cores rápidas gravadas).
-   * `panel`: a mesma roda embutida noutro ecrã (texto em estatuto), com as
-   * mesmas cores rápidas (as vazias trazem uma cor predefinida); abre em
-   * `initialHex`, sem nenhuma activa.
-   */
-  variant?: "sheet" | "panel";
-  /** Cor do disco a cada mudança (pré-visualização ao vivo). */
-  onPreview?: (hex: string) => void;
-  /** Texto do botão primário (por omissão « Appliquer » / « Modifier »). */
-  applyLabel?: string;
 };
 
 function clamp01(n: number) {
@@ -305,11 +287,7 @@ export const CircularColorEditor = memo(function CircularColorEditor({
   onConfirm,
   mode = "apply",
   onRemove,
-  variant = "sheet",
-  onPreview,
-  applyLabel,
 }: CircularColorEditorProps) {
-  const isPanel = variant === "panel";
   const { t } = useUiLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wheelRef = useRef<HTMLDivElement | null>(null);
@@ -451,13 +429,13 @@ export const CircularColorEditor = memo(function CircularColorEditor({
     if (!open) return;
     setZoomTo(1, true);
     shownCenterRef.current = { x: C, y: C };
-    const loaded = isPanel ? withPresets(loadVerseColorSlots()) : loadVerseColorSlots();
+    const loaded = loadVerseColorSlots();
     setSlots(loaded);
     setOpenMode(mode);
-    if (isPanel || mode === "edit") {
-      /* Já há uma cor (marca a editar, fundo do estatuto): o disco abre nela e
-       * nenhuma cor rápida fica activa — aplicar não grava por cima de uma
-       * (só se o utilizador lhe tocar). */
+    if (mode === "edit") {
+      /* Editar: o disco abre na cor da marca e nenhuma cor rápida fica activa —
+       * Modifier muda a marca, não grava por cima de uma cor rápida (só se o
+       * utilizador tocar numa). */
       setActiveSlot(null);
       selectHex(initialHex);
     } else {
@@ -718,12 +696,6 @@ export const CircularColorEditor = memo(function CircularColorEditor({
     [colorAt, effectivePoint, sel, zoom],
   );
 
-  const onPreviewRef = useRef(onPreview);
-  onPreviewRef.current = onPreview;
-  useEffect(() => {
-    if (open) onPreviewRef.current?.(hex);
-  }, [open, hex]);
-
   /* Nível 3: vibração subtil a cada mudança de célula. */
   useEffect(() => {
     if (zoom < MICRO_ZOOM) {
@@ -962,9 +934,9 @@ export const CircularColorEditor = memo(function CircularColorEditor({
 
   return (
     <section
-      className={isPanel ? "circular-color-panel" : "bible-color-sheet top-floating-sheet is-open"}
-      role={isPanel ? "group" : "dialog"}
-      aria-modal={isPanel ? undefined : "false"}
+      className="bible-color-sheet top-floating-sheet is-open"
+      role="dialog"
+      aria-modal="false"
       aria-label={t("color.title")}
     >
       <div className="bible-color-sheet-body">
@@ -1111,7 +1083,7 @@ export const CircularColorEditor = memo(function CircularColorEditor({
             </button>
           ) : null}
           <button type="button" className="circular-color-apply" onClick={apply}>
-            {applyLabel ?? (openMode === "edit" ? t("color.modify") : t("color.apply"))}
+            {openMode === "edit" ? t("color.modify") : t("color.apply")}
           </button>
         </div>
       </div>

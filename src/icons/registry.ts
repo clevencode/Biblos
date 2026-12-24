@@ -56,10 +56,6 @@ import {
   VolumeHigh,
   VolumeLow,
   Film,
-  Text,
-  TextAlignCenter,
-  TextAlignLeft,
-  TextAlignRight,
 } from "@coolicons/react/line/round";
 import {
   BellDot as BellDotFill,
@@ -134,11 +130,7 @@ export type BiblosIconName =
   | "mic"
   | "volume_up"
   | "volume_down"
-  | "movie"
-  | "text_fields"
-  | "text_align_center"
-  | "text_align_left"
-  | "text_align_right";
+  | "movie";
 
 type IconEntry = {
   line: IconComponent;
@@ -206,11 +198,6 @@ export const ICON_REGISTRY: Record<BiblosIconName, IconEntry> = {
   volume_down: { line: VolumeLow },
   /** Vídeo-letra da resposta da IA. */
   movie: { line: Film },
-  /** Texto em estatuto (folha Partager). */
-  text_fields: { line: Text },
-  text_align_center: { line: TextAlignCenter },
-  text_align_left: { line: TextAlignLeft },
-  text_align_right: { line: TextAlignRight },
 };
 
 export function isBiblosIconName(name: string): name is BiblosIconName {

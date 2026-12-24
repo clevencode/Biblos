@@ -9,9 +9,6 @@ import {
   shareVersePayload,
 } from "../shareVerse";
 import { renderVerseShareImage, type VerseShareImageInput } from "../shareVerseImage";
-import { statusTextFromVerses } from "../shareStatusLayout";
-import { useUiLocale } from "../i18n/UiLocaleContext";
-import { ShareStatusEditor } from "./ShareStatusEditor";
 
 export type BibleShareSheetProps = {
   open: boolean;
@@ -59,9 +56,6 @@ export function BibleShareSheet({
   const [copyBusy, setCopyBusy] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  /** Editor « texte en statut » (só versículo), por cima da folha. */
-  const [statusOpen, setStatusOpen] = useState(false);
-  const { t } = useUiLocale();
 
   const isPlan = mode === "plan";
   const displayLabel = isPlan
@@ -105,7 +99,6 @@ export function BibleShareSheet({
       setPreviewBusy(false);
       setCopyBusy(false);
       setShareBusy(false);
-      setStatusOpen(false);
       return;
     }
 
@@ -325,16 +318,6 @@ export function BibleShareSheet({
               </>
             )}
           </button>
-          {!isPlan && verseCard ? (
-            <button
-              type="button"
-              className="bible-yv-chip bible-share-sheet-copy bible-share-sheet-status"
-              onClick={() => setStatusOpen(true)}
-            >
-              <YvIcon name="text_fields" className="bible-verse-cta-icon" />
-              <span>{t("status.open")}</span>
-            </button>
-          ) : null}
           <button
             type="button"
             className="bible-yv-chip is-primary bible-share-sheet-share"
@@ -352,13 +335,6 @@ export function BibleShareSheet({
           </button>
         </div>
       </div>
-      {statusOpen && verseCard ? (
-        <ShareStatusEditor
-          initialText={statusTextFromVerses(verseCard.verses, refLabel)}
-          title={refLabel}
-          onClose={() => setStatusOpen(false)}
-        />
-      ) : null}
       </div>
   );
 }

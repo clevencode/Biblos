@@ -44,7 +44,6 @@ type RadialItem = {
     | "shell.profile"
     | "shell.ai"
     | "shell.cards"
-    | "shell.status"
     | "shell.admin";
   panelId: string;
 };
@@ -53,7 +52,6 @@ const OVERLAY_ITEMS: Record<ShellOverlay, RadialItem> = {
   account: { id: "account", labelKey: "shell.profile", panelId: "panel-account" },
   ai: { id: "ai", labelKey: "shell.ai", panelId: "panel-ai" },
   cards: { id: "cards", labelKey: "shell.cards", panelId: "panel-cards" },
-  status: { id: "status", labelKey: "shell.status", panelId: "panel-status" },
   admin: { id: "admin", labelKey: "shell.admin", panelId: "panel-admin" },
 };
 
@@ -62,7 +60,6 @@ const OVERLAY_ICONS: Record<ShellOverlay, string> = {
   account: "person",
   ai: "chat",
   cards: "cards",
-  status: "text_fields",
   admin: "settings",
 };
 
@@ -227,9 +224,6 @@ export function AppShellNav({
         </span>
         <span id="shell-label-cards" className="sr-only">
           {t("shell.cards")}
-        </span>
-        <span id="shell-label-status" className="sr-only">
-          {t("shell.status")}
         </span>
         <span id="shell-label-admin" className="sr-only">
           {t("shell.admin")}

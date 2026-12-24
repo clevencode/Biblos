@@ -13,7 +13,6 @@ export type UiCopyKey =
   | "shell.admin"
   | "shell.ai"
   | "shell.cards"
-  | "shell.status"
   | "cards.title"
   | "cards.create"
   | "cards.remove"
@@ -556,43 +555,6 @@ export type UiCopyKey =
   | "video.download"
   | "video.downloadedIn"
   | "video.ready"
-  | "status.open"
-  | "status.title"
-  | "status.close"
-  | "status.placeholder"
-  | "status.font"
-  | "status.fontTitle"
-  | "status.fontGroup"
-  | "status.heading"
-  | "status.align.center"
-  | "status.align.left"
-  | "status.align.right"
-  | "status.colors"
-  | "status.colorOk"
-  | "status.photo"
-  | "status.photoEdit"
-  | "status.photoFlip"
-  | "status.photoReset"
-  | "status.photoDone"
-  | "status.photoChange"
-  | "status.photoRemove"
-  | "status.photoFailed"
-  | "status.share"
-  | "status.making"
-  | "status.failed"
-  | "status.copied"
-  | "status.downloaded"
-  | "status.tooLong"
-  | "status.shareMany"
-  | "status.makingMany"
-  | "status.failedMany"
-  | "status.downloadedMany"
-  | "status.screens"
-  | "status.screen"
-  | "status.screenAdd"
-  | "status.screenRemove"
-  | "status.screenRemoved"
-  | "status.undo"
   | "voice.stop"
   | "voice.player"
   | "voice.time"
@@ -685,7 +647,6 @@ const FR: Dict = {
   "shell.admin": "Admin",
   "shell.ai": "IA",
   "shell.cards": "Cartes",
-  "shell.status": "Texte",
   "cards.title": "Cartes",
   "cards.create": "Créer une carte",
   "cards.remove": "Retirer la carte",
@@ -1258,43 +1219,6 @@ const FR: Dict = {
   "video.download": "Télécharger",
   "video.downloadedIn": "Vidéo enregistrée dans {place}",
   "video.ready": "Vidéo prête · {quality}",
-  "status.open": "Texte",
-  "status.title": "Texte en statut",
-  "status.close": "Fermer",
-  "status.placeholder": "Écris ton texte…",
-  "status.font": "Police : {font}",
-  "status.fontTitle": "Police",
-  "status.fontGroup": "Recommandées pour les citations",
-  "status.heading": "Titre",
-  "status.align.center": "Centré",
-  "status.align.left": "Aligné à gauche",
-  "status.align.right": "Aligné à droite",
-  "status.colors": "Couleur du fond",
-  "status.colorOk": "OK",
-  "status.photo": "Photo",
-  "status.photoEdit": "Modifier la photo",
-  "status.photoFlip": "Miroir",
-  "status.photoReset": "Réinitialiser le cadrage",
-  "status.photoDone": "Terminer",
-  "status.photoChange": "Changer",
-  "status.photoRemove": "Retirer",
-  "status.photoFailed": "Cette photo n’a pas pu être ouverte.",
-  "status.share": "Partager l’image",
-  "status.making": "Création de l’image…",
-  "status.failed": "L’image n’a pas pu être partagée.",
-  "status.copied": "Image copiée.",
-  "status.downloaded": "Image téléchargée.",
-  "status.tooLong": "Texte trop long : la fin sera coupée.",
-  "status.shareMany": "Partager {n} images",
-  "status.makingMany": "Création de {n} images…",
-  "status.failedMany": "Les images n’ont pas pu être partagées.",
-  "status.downloadedMany": "Images téléchargées.",
-  "status.screens": "Écrans",
-  "status.screen": "Écran {n}",
-  "status.screenAdd": "Nouvel écran",
-  "status.screenRemove": "Supprimer l’écran {n}",
-  "status.screenRemoved": "Écran supprimé.",
-  "status.undo": "Annuler",
   "voice.stop": "Arrêter la lecture",
   "voice.player": "Lecture audio de la réponse",
   "voice.time": "{elapsed} sur {total}",
@@ -1390,7 +1314,6 @@ const HT: Dict = {
   "shell.admin": "Admin",
   "shell.ai": "IA",
   "shell.cards": "Kat",
-  "shell.status": "Tèks",
   "cards.title": "Kat",
   "cards.create": "Kreye yon kat",
   "cards.remove": "Retire kat la",
@@ -1961,43 +1884,6 @@ const HT: Dict = {
   "video.download": "Telechaje",
   "video.downloadedIn": "Videyo a anrejistre nan {place}",
   "video.ready": "Videyo a pare · {quality}",
-  "status.open": "Tèks",
-  "status.title": "Tèks an estati",
-  "status.close": "Fèmen",
-  "status.placeholder": "Ekri tèks ou…",
-  "status.font": "Polis: {font}",
-  "status.fontTitle": "Polis",
-  "status.fontGroup": "Rekòmande pou sitasyon",
-  "status.heading": "Tit",
-  "status.align.center": "Nan mitan",
-  "status.align.left": "Aliyen agoch",
-  "status.align.right": "Aliyen adwat",
-  "status.colors": "Koulè fon an",
-  "status.colorOk": "OK",
-  "status.photo": "Foto",
-  "status.photoEdit": "Modifye foto a",
-  "status.photoFlip": "Miwa",
-  "status.photoReset": "Remete kadraj la",
-  "status.photoDone": "Fini",
-  "status.photoChange": "Chanje",
-  "status.photoRemove": "Retire",
-  "status.photoFailed": "Nou pa t ka louvri foto sa a.",
-  "status.share": "Pataje imaj la",
-  "status.making": "N ap fè imaj la…",
-  "status.failed": "Nou pa t ka pataje imaj la.",
-  "status.copied": "Imaj la kopye.",
-  "status.downloaded": "Imaj la telechaje.",
-  "status.tooLong": "Tèks la twò long: fen an ap koupe.",
-  "status.shareMany": "Pataje {n} imaj",
-  "status.makingMany": "N ap fè {n} imaj…",
-  "status.failedMany": "Nou pa t ka pataje imaj yo.",
-  "status.downloadedMany": "Imaj yo telechaje.",
-  "status.screens": "Ekran yo",
-  "status.screen": "Ekran {n}",
-  "status.screenAdd": "Nouvo ekran",
-  "status.screenRemove": "Efase ekran {n}",
-  "status.screenRemoved": "Ekran efase.",
-  "status.undo": "Anile",
   "voice.stop": "Kanpe lekti a",
   "voice.player": "Lekti odyo repons lan",
   "voice.time": "{elapsed} sou {total}",

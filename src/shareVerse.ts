@@ -388,7 +388,7 @@ function toShareFile(file: File | Blob, filename = "biblos-verset.png"): File {
   return new File([file], filename, { type: file.type || "image/png" });
 }
 
-export function downloadBlob(blob: Blob, filename: string): boolean {
+function downloadBlob(blob: Blob, filename: string): boolean {
   try {
     const href = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -405,7 +405,7 @@ export function downloadBlob(blob: Blob, filename: string): boolean {
   }
 }
 
-export function canShareData(data: ShareData): boolean {
+function canShareData(data: ShareData): boolean {
   if (typeof navigator === "undefined" || typeof navigator.share !== "function") {
     return false;
   }
