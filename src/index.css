@@ -22419,9 +22419,11 @@ button.ai-study-question:focus-visible {
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
   padding: max(8px, env(safe-area-inset-top, 0px)) 16px max(14px, env(safe-area-inset-bottom, 0px));
+  /* À volta do ecrã: neutro do tema. A caixa troca os dois pelos da tela. */
+  --status-bg: var(--surface);
+  --status-fg: var(--text);
   background: var(--status-bg);
   color: var(--status-fg);
-  transition: background-color 0.2s ease;
 }
 .share-status-head {
   display: flex;
@@ -22495,7 +22497,7 @@ button.ai-study-question:focus-visible {
   background: transparent;
 }
 .share-status-wheel .circular-color-actions {
-  width: 100%;
+  flex: 1 1 auto;
 }
 .share-status-wheel .circular-color-apply {
   flex: 1 1 auto;
@@ -22604,13 +22606,24 @@ button.ai-study-question:focus-visible {
   display: grid;
   place-items: center;
   min-height: 0;
+  /* Folga para a moldura. */
+  padding: 6px;
   container-type: size;
 }
+/* Pré-visualização num ecrã de telemóvel: o que está dentro da moldura é a
+   imagem (que sai com cantos direitos, sem moldura). */
 .share-status-box {
-  position: relative;
   /* O maior 9:16 que cabe no palco. */
-  width: min(100cqw, 100cqh * 9 / 16);
+  --box-w: min(100cqw, 100cqh * 9 / 16);
+  position: relative;
+  width: var(--box-w);
   aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: calc(var(--box-w) * 0.08);
+  background: var(--status-bg);
+  color: var(--status-fg);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--text) 24%, var(--surface));
+  transition: background-color 0.2s ease;
 }
 /* Foto na metade de cima; o texto fica por baixo, sobre a cor. */
 .share-status-photo {
@@ -22618,11 +22631,80 @@ button.ai-study-question:focus-visible {
   inset: 0 0 auto;
   overflow: hidden;
 }
-.share-status-photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.share-status-photo-pane {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* O dedo arrasta a foto, não a página. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  cursor: pointer;
+}
+.share-status-photo-pane span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.share-status-photo-pane img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+/* Selecionada (ou focada pelo teclado): contorno por dentro, com os cantos do ecrã. */
+.share-status-photo.is-selected::after,
+.share-status-photo:has(.share-status-photo-pane:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: calc(var(--box-w) * 0.08) calc(var(--box-w) * 0.08) 0 0;
+  pointer-events: none;
+}
+.share-status-photo-pane:focus-visible {
+  outline: none;
+}
+/* Barra de edição sobre a foto: sempre escura, lê-se em qualquer imagem. */
+.share-status-photo-bar {
+  position: absolute;
+  z-index: 1;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  max-width: calc(100% - 12px);
+  padding: 2px;
+  border-radius: 999px;
+  background: #1e1e20;
+  color: #fff;
+}
+.share-status-photo-bar button {
+  /* 44 px; encolhe em vez de sair do ecrã estreito. */
+  flex: 0 1 44px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.share-status-photo-bar button:active {
+  background: rgb(255 255 255 / 0.16);
+}
+.share-status-photo-bar button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.share-status-photo-bar svg {
+  width: 22px;
+  height: 22px;
 }
 .share-status-actions {
   display: flex;
@@ -22635,51 +22717,6 @@ button.ai-study-question:focus-visible {
 .share-status-actions .share-status-cta {
   flex: 1 1 auto;
   min-width: 0;
-}
-.share-status-photo-panel {
-  display: grid;
-  gap: 8px;
-  font-family: var(--font-ui);
-}
-.share-status-photo-actions button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-.share-status-framing {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 0 10px;
-}
-.share-status-framing input {
-  width: 100%;
-  min-width: 0;
-  accent-color: currentColor;
-}
-.share-status-framing:has(input:disabled) {
-  opacity: 0.45;
-}
-.share-status-photo-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.share-status-photo-actions button {
-  height: 46px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 9%, transparent);
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.share-status-photo-actions .is-main {
-  background: var(--yv-text, var(--text));
-  color: var(--bible-nav-surface, var(--yv-bg, var(--bg)));
 }
 .share-status-text {
   position: absolute;
@@ -22694,7 +22731,6 @@ button.ai-study-question:focus-visible {
   width: 100%;
   margin: auto 0;
 }
-/* Âncora visual do topo: aspas, linha fina ou selo de categoria. */
 .share-status-area {
   display: block;
   box-sizing: border-box;

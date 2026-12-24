@@ -570,7 +570,10 @@ export type UiCopyKey =
   | "status.colors"
   | "status.colorOk"
   | "status.photo"
-  | "status.photoFrame"
+  | "status.photoEdit"
+  | "status.photoFlip"
+  | "status.photoReset"
+  | "status.photoDone"
   | "status.photoChange"
   | "status.photoRemove"
   | "status.photoFailed"
@@ -1269,7 +1272,10 @@ const FR: Dict = {
   "status.colors": "Couleur du fond",
   "status.colorOk": "OK",
   "status.photo": "Photo",
-  "status.photoFrame": "Cadrage",
+  "status.photoEdit": "Modifier la photo",
+  "status.photoFlip": "Miroir",
+  "status.photoReset": "Réinitialiser le cadrage",
+  "status.photoDone": "Terminer",
   "status.photoChange": "Changer",
   "status.photoRemove": "Retirer",
   "status.photoFailed": "Cette photo n’a pas pu être ouverte.",
@@ -1969,7 +1975,10 @@ const HT: Dict = {
   "status.colors": "Koulè fon an",
   "status.colorOk": "OK",
   "status.photo": "Foto",
-  "status.photoFrame": "Kadraj",
+  "status.photoEdit": "Modifye foto a",
+  "status.photoFlip": "Miwa",
+  "status.photoReset": "Remete kadraj la",
+  "status.photoDone": "Fini",
   "status.photoChange": "Chanje",
   "status.photoRemove": "Retire",
   "status.photoFailed": "Nou pa t ka louvri foto sa a.",

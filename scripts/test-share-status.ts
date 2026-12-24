@@ -4,6 +4,16 @@
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { contrastRatio, hexToHsv, VERSE_COLORS, verseMarkTone } from "../src/verseColors";
+import {
+  DEFAULT_FRAME,
+  flipFrame,
+  framedCrop,
+  isFramed,
+  panFrame,
+  zoomFrame,
+  type PhotoFrame,
+} from "../src/photoFrame";
 import {
   addScreen,
   createDeck,
@@ -15,7 +25,6 @@ import {
   STATUS_SCREENS_MAX,
 } from "../src/shareStatusScreens";
 import {
-  contrastRatio,
   DEFAULT_STATUS_STYLE,
   layoutStatusText,
   nextOf,
@@ -31,7 +40,6 @@ import {
   STATUS_PAD_X_MIN,
   STATUS_PHOTO_H,
   STATUS_W,
-  statusPhotoCrop,
   statusTextArea,
   statusTextColor,
   statusTextFromVerses,
@@ -119,19 +127,40 @@ const plain = (text: string, title = "") => ({ title, text });
   const long = layoutStatusText(plain("mot ".repeat(170), "Titre"), type, 76, area.height);
   assert.ok(long.fits && long.height <= area.height && long.px < 76, "encolhe para a metade");
 }
-// Recorte: proporções da caixa, sempre dentro da foto, de ponta a ponta.
-for (const [w, h] of [[4000, 3000], [3000, 4000], [1080, 1920], [500, 5000]] as const)
-  for (const focus of [0, 0.5, 1]) {
-    const box = { width: STATUS_W, height: STATUS_PHOTO_H };
-    const c = statusPhotoCrop({ width: w, height: h }, box, focus);
-    assert.ok(Math.abs(c.width / c.height - box.width / box.height) < 1e-9, "deformada");
-    assert.ok(c.x >= -1e-6 && c.y >= -1e-6 && c.x + c.width <= w + 1e-6 && c.y + c.height <= h + 1e-6, "fora da foto");
-  }
+// Enquadramento: proporções da caixa e sempre dentro da foto, com qualquer zoom.
+{
+  const box = { width: STATUS_W, height: STATUS_PHOTO_H };
+  for (const [width, height] of [[4000, 3000], [3000, 4000], [1080, 1920], [500, 5000]] as const) {
+    const photo = { width, height };
+    for (const zoom of [0.2, 1, 2.5, 99])
+      for (const at of [0, 0.5, 1]) {
+        const c = framedCrop(photo, box, { ...DEFAULT_FRAME, zoom, x: at, y: at });
+        assert.ok(Math.abs(c.width / c.height - box.width / box.height) < 1e-9, "deformada");
+        assert.ok(c.x >= -1e-6 && c.y >= -1e-6 && c.x + c.width <= width + 1e-6 && c.y + c.height <= height + 1e-6, "fora da foto");
+      }
 
-// Cor do texto: branco ou tinta, o de maior contraste, para qualquer fundo da
-// roda (matiz × saturação × claridade). O pior caso possível (fundo de
-// claridade média) é ≈ 4,3:1 — acima do 3:1 do WCAG para texto grande, que é
-// sempre o caso aqui (≥ 28 px a 1080).
+    // Zoom preso ao ponto tocado; a foto segue o dedo e pára na borda.
+    for (const flip of [false, true]) {
+      const from = { ...DEFAULT_FRAME, zoom: 2, flip };
+      const at = (f: PhotoFrame, ax: number) => {
+        const c = framedCrop(photo, box, f);
+        return c.x + c.width * (flip ? 1 - ax : ax);
+      };
+      const near = zoomFrame(from, 3, photo, box, 0.3, 0.6);
+      assert.ok(near.flip === flip && Math.abs(at(near, 0.3) - at(from, 0.3)) < 1e-6, "ponto fugiu");
+      const right = panFrame(from, 50, 0, photo, box);
+      assert.ok(Math.abs(at(right, 0.5 + 50 / box.width) - at(from, 0.5)) < 1e-6, "não segue o dedo");
+      assert.equal(panFrame(from, 1e6, 0, photo, box).x, flip ? 1 : 0);
+    }
+  }
+  // Espelhar mantém o que está à vista e não conta como enquadramento.
+  const f = { ...DEFAULT_FRAME, zoom: 2, x: 0.1 };
+  assert.deepEqual(framedCrop({ width: 400, height: 300 }, box, flipFrame(f)), framedCrop({ width: 400, height: 300 }, box, f));
+  assert.ok(isFramed(f) && !isFramed(flipFrame(DEFAULT_FRAME)));
+}
+
+// Cor do texto: um tom do próprio fundo, como nos versículos marcados, legível
+// (≥ 4,5:1) em qualquer fundo.
 const hsvHex = (h: number, s: number, v: number) => {
   const f = (n: number) => {
     const k = (n + h / 60) % 6;
@@ -140,16 +169,23 @@ const hsvHex = (h: number, s: number, v: number) => {
   return `#${[f(5), f(3), f(1)].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
 };
 for (let h = 0; h < 360; h += 15)
-  for (const sat of [0, 0.3, 0.65, 1])
+  for (const sat of [0, 0.3, 0.55, 0.65, 1])
     for (const v of [0.2, 0.5, 0.72, 0.9, 1]) {
       const bg = hsvHex(h, sat, v);
       const fg = statusTextColor(bg);
-      const other = fg === "#FFFFFF" ? "#141413" : "#FFFFFF";
-      assert.ok(contrastRatio(bg, fg) >= contrastRatio(bg, other), `${bg}: escolheu o pior`);
-      assert.ok(contrastRatio(bg, fg) >= 4.2, `${bg}: contraste ${contrastRatio(bg, fg).toFixed(2)}`);
+      assert.ok(contrastRatio(bg, fg) >= 4.5, `${bg}: contraste ${contrastRatio(bg, fg).toFixed(2)}`);
+      const ink = hexToHsv(fg);
+      const gap = Math.abs(ink.h - hexToHsv(bg).h);
+      if (sat > 0 && ink.s > 0.1 && ink.v > 0.1) assert.ok(Math.min(gap, 360 - gap) < 6, `${bg} → ${fg}: outra matiz`);
     }
-assert.equal(statusTextColor("#F8F5EE"), "#141413");
-assert.equal(statusTextColor("#141413"), "#FFFFFF");
+// Igual às marcas nas cores predefinidas; fundo escuro → texto claro.
+for (const { hex } of VERSE_COLORS)
+  for (const theme of ["light", "dark"] as const) {
+    const tone = verseMarkTone(hex, theme);
+    assert.equal(statusTextColor(tone.fill), tone.ink);
+  }
+assert.ok(hexToHsv(statusTextColor("#141413")).v === 1);
+assert.ok(hexToHsv(statusTextColor(STATUS_DEFAULT_BG)).v === 1);
 
 // Estilo guardado: válido passa, estranho volta ao padrão, tamanho antigo cai.
 assert.deepEqual(parseStatusStyle(null), DEFAULT_STATUS_STYLE);
@@ -198,7 +234,7 @@ assert.equal(statusTextFromVerses([], ""), "");
   let deck = createDeck("Um", { ...DEFAULT_STATUS_STYLE, color: "#112233" });
   const first = deck.current;
   assert.equal(removeScreen(deck, first), deck);
-  deck = patchScreen(deck, first, { headingOn: true, heading: "T", focus: 0.2 });
+  deck = patchScreen(deck, first, { headingOn: true, heading: "T", frame: { ...DEFAULT_FRAME, zoom: 2 } });
   deck = addScreen(deck);
   const second = currentScreen(deck);
   assert.notEqual(second.id, first);

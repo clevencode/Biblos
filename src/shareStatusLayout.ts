@@ -5,6 +5,8 @@
  * Sem DOM: o medidor de texto é passado de fora (canvas no app, falso nos testes).
  */
 
+import { contrastRatio, hexToHsv, hsvToHex, TONAL_INK_MIN_CONTRAST, tonalInkOn } from "./verseColors";
+
 export const STATUS_W = 1080;
 export const STATUS_H = 1920;
 /** Margens do texto (a 1080). */
@@ -32,22 +34,6 @@ export function statusTextArea(withPhoto: boolean): { top: number; height: numbe
   if (!withPhoto) return { top: STATUS_PAD_TOP, height: STATUS_MAX_TEXT_H };
   const top = STATUS_PHOTO_H + 72;
   return { top, height: STATUS_H - STATUS_PAD_BOTTOM - top };
-}
-
-/**
- * Recorte da foto que enche a caixa sem a deformar. `focus` (0–1) escolhe a
- * parte à vista no eixo que sobra — igual a `object-fit: cover` com
- * `object-position` no editor.
- */
-export function statusPhotoCrop(
-  photo: { width: number; height: number },
-  box: { width: number; height: number },
-  focus: number,
-): { x: number; y: number; width: number; height: number } {
-  const scale = Math.max(box.width / photo.width, box.height / photo.height);
-  const width = box.width / scale;
-  const height = box.height / scale;
-  return { x: (photo.width - width) * focus, y: (photo.height - height) * focus, width, height };
 }
 
 /** Tamanho do texto (px a 1080); encolhe sozinho se não couber. */
@@ -134,30 +120,29 @@ export function parseStatusStyle(raw: unknown): StatusStyle {
 // Cor do texto
 // ---------------------------------------------------------------------------
 
-function luminance(hex: string): number {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return 0;
-  const n = parseInt(m[1]!, 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!;
-}
+/** Saturação do texto claro (só nos fundos escuros), da mais tinta ao branco. */
+const PALE_SATURATION = 0.22;
 
-export function contrastRatio(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
-
-export const STATUS_LIGHT_TEXT = "#FFFFFF";
-export const STATUS_DARK_TEXT = "#141413";
-
-/** Branco ou tinta, o que contrastar mais com o fundo. */
+/**
+ * Texto no tom do fundo, como nos versículos marcados (`tonalInkOn`): a mesma
+ * matiz, escura. Num fundo escuro demais para isso, a mesma matiz muito clara;
+ * nos tons médios, quase branca ou quase preta. Sempre ≥ 4,5:1.
+ */
 export function statusTextColor(bg: string): string {
-  return contrastRatio(bg, STATUS_LIGHT_TEXT) >= contrastRatio(bg, STATUS_DARK_TEXT)
-    ? STATUS_LIGHT_TEXT
-    : STATUS_DARK_TEXT;
+  const ink = tonalInkOn(bg);
+  if (contrastRatio(bg, ink) >= TONAL_INK_MIN_CONTRAST) return ink;
+  const { h, s } = hexToHsv(bg);
+  for (let sat = Math.min(PALE_SATURATION, s); sat > 0; sat -= 0.02) {
+    const pale = hsvToHex(h, sat, 1);
+    if (contrastRatio(bg, pale) >= TONAL_INK_MIN_CONTRAST) return pale;
+  }
+  if (contrastRatio(bg, "#ffffff") >= TONAL_INK_MIN_CONTRAST) return "#ffffff";
+  const deep = hexToHsv(ink);
+  for (let v = deep.v; v > 0; v -= 0.01) {
+    const darker = hsvToHex(deep.h, deep.s, v);
+    if (contrastRatio(bg, darker) >= TONAL_INK_MIN_CONTRAST) return darker;
+  }
+  return "#000000";
 }
 
 // ---------------------------------------------------------------------------

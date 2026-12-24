@@ -12,7 +12,6 @@ import {
   STATUS_SIZE,
   STATUS_W,
   statusFont,
-  statusPhotoCrop,
   statusTextArea,
   statusTextColor,
   statusTitleFont,
@@ -23,6 +22,7 @@ import {
   type StatusTypography,
 } from "./shareStatusLayout";
 
+import { framedCrop, type PhotoFrame } from "./photoFrame";
 import type { StatusPhoto } from "./shareStatusPhoto";
 
 const STYLE_KEY = "biblos.statusStyle";
@@ -77,8 +77,8 @@ export function canvasStatusTypography(font: StatusFont): StatusTypography {
   };
 }
 
-/** Foto escolhida e parte à vista (0–1). */
-export type StatusPhotoChoice = { photo: StatusPhoto; focus: number };
+/** Foto escolhida e o seu enquadramento. */
+export type StatusPhotoChoice = { photo: StatusPhoto; frame: PhotoFrame };
 
 /** Desenha a tela em `canvas`, no tamanho que ele já tiver (imagem ou miniatura). */
 export async function drawStatus(
@@ -106,11 +106,17 @@ export async function drawStatus(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, STATUS_W, STATUS_H);
   if (photo) {
-    const { image } = photo.photo;
+    const { photo: { image }, frame } = photo;
     const box = { width: STATUS_W, height: STATUS_PHOTO_H };
-    const crop = statusPhotoCrop({ width: image.naturalWidth, height: image.naturalHeight }, box, photo.focus);
+    const crop = framedCrop({ width: image.naturalWidth, height: image.naturalHeight }, box, frame);
     ctx.imageSmoothingQuality = "high";
+    ctx.save();
+    if (frame.flip) {
+      ctx.translate(box.width, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, box.width, box.height);
+    ctx.restore();
   }
 
   // Título + texto centrados na vertical dentro da caixa.

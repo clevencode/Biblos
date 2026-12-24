@@ -1,15 +1,17 @@
 /**
  * Texto em estatuto (estilo Status do WhatsApp), aberto pela folha Partager.
- * Ecrã inteiro na cor de fundo; o texto escreve-se no meio, numa caixa 9:16
- * com as mesmas medidas da imagem (1080×1920), portanto o que se vê é o que
- * se partilha (só fundo e texto, sem marca). Cima: ✕, cor, fonte (abre a
- * lista num modal), título (liga e desliga) e alinhamento. O
+ * Um ecrã de telemóvel com moldura, sobre o neutro do tema: o texto escreve-se
+ * lá dentro, numa caixa 9:16 com as mesmas medidas da imagem (1080×1920),
+ * portanto o que se vê é o que se partilha (sem a moldura nem marca). Cima: ✕,
+ * cor, fonte (abre a lista num modal), título (liga e desliga) e alinhamento. O
  * título é um campo por cima do texto, próprio de cada tela. Baixo: foto e
  * « Partager l’image ». A cor abre a mesma roda de cores das marcas
- * (CircularColorEditor, variante « panel »): o fundo muda ao vivo; « OK »
- * fica com ela, ✕ / Escape / voltar repõem a anterior.
+ * (CircularColorEditor, variante « panel »): o fundo muda ao vivo, com o texto
+ * num tom da mesma cor, como nos versículos marcados; « OK » fica com ela,
+ * ✕ / Escape / voltar repõem a anterior.
  * O botão da foto (junto a Partager) escolhe uma imagem do aparelho
- * para a metade de cima, com enquadramento; o texto fica em baixo, sobre a cor.
+ * para a metade de cima; o texto fica em baixo, sobre a cor. Tocar na foto
+ * mostra a barra de edição (StatusPhotoFrame); tocar fora fecha-a.
  * A foto não sai do aparelho nem fica lembrada.
  * « + » abre outra tela de citação, com o mesmo aspeto e em branco; com duas
  * ou mais, uma faixa de miniaturas (StatusScreensBar) deixa mudar de tela e
@@ -23,8 +25,10 @@ import { useUiLocale } from "../i18n/UiLocaleContext";
 import { useBackLayer } from "../hooks/useBackLayer";
 import { useResolvedUiTheme } from "../hooks/useResolvedUiTheme";
 import { CircularColorEditor } from "./CircularColorEditor";
+import { DEFAULT_FRAME } from "../photoFrame";
 import { loadStatusPhoto } from "../shareStatusPhoto";
 import { StatusListModal } from "./StatusListModal";
+import { StatusPhotoFrame } from "./StatusPhotoFrame";
 import { StatusScreensBar } from "./StatusScreensBar";
 import { YvIcon } from "./YvIcon";
 import { shareImages } from "../shareImages";
@@ -35,12 +39,10 @@ import {
   STATUS_FONTS,
   STATUS_H,
   STATUS_MAX_CHARS,
-  STATUS_PHOTO_H,
   STATUS_SIZE,
   STATUS_TITLE_MAX,
   STATUS_W,
   statusFont,
-  statusPhotoCrop,
   statusTextArea,
   statusTextColor,
   statusTitleFont,
@@ -84,14 +86,14 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
   /** Telas de citação e a que está à vista. */
   const [deck, setDeck] = useState(() => createDeck(initialText, readStatusStyle()));
   const screen = currentScreen(deck);
-  const { text, style, photo, focus, headingOn, heading } = screen;
+  const { text, style, photo, frame, headingOn, heading } = screen;
   const [fontTick, setFontTick] = useState(0);
   const [boxW, setBoxW] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error?: boolean; undo?: () => void } | null>(null);
   /** Roda de cores aberta: cor em pré-visualização (o estilo só muda no OK). */
   const [wheel, setWheel] = useState<string | null>(null);
-  /** Controlos da foto no rodapé (exclusivos com a roda). */
+  /** Foto selecionada: barra de edição por cima dela (exclusiva com a roda). */
   const [photoOpen, setPhotoOpen] = useState(false);
   const uiTheme = useResolvedUiTheme();
   /** Lista de fontes aberta (modal por cima de tudo). */
@@ -182,10 +184,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     [content, type, area.height, fontTick],
   );
   const scale = boxW / STATUS_W;
-  const photoSize = photo ? { width: photo.image.naturalWidth, height: photo.image.naturalHeight } : null;
-  /* Foto já nas proporções da caixa: não há nada para enquadrar. */
-  const crop = photoSize && statusPhotoCrop(photoSize, { width: STATUS_W, height: STATUS_PHOTO_H }, 1);
-  const canFrame = !!crop && crop.x + crop.y > 1;
 
   /* Altura dos campos = conteúdo (o bloco fica centrado na caixa). */
   useLayoutEffect(() => {
@@ -200,6 +198,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
 
   function openNewScreen() {
     setMsg(null);
+    setPhotoOpen(false);
     focusNext.current = "text";
     setDeck(addScreen);
   }
@@ -208,6 +207,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     const at = deck.screens.findIndex((s) => s.id === id);
     const removed = deck.screens[at];
     if (!removed) return;
+    setPhotoOpen(false);
     setDeck((d) => removeScreen(d, id));
     setMsg({
       text: t("status.screenRemoved"),
@@ -224,7 +224,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     try {
       const photo = await loadStatusPhoto(file);
       photoUrls.current.add(photo.url);
-      patch({ photo, focus: 0.5 });
+      patch({ photo, frame: DEFAULT_FRAME });
       setWheel(null);
       setPhotoOpen(true);
     } catch {
@@ -237,12 +237,13 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
     if (busy || !toShare.length) return;
     const many = toShare.length > 1;
     const failed = { text: t(many ? "status.failedMany" : "status.failed"), error: true };
+    setPhotoOpen(false);
     setBusy(true);
     setMsg(null);
     try {
       const images: Blob[] = [];
       for (const s of toShare) {
-        images.push(await renderStatusImage(screenContent(s), s.style, s.photo && { photo: s.photo, focus: s.focus }));
+        images.push(await renderStatusImage(screenContent(s), s.style, s.photo && { photo: s.photo, frame: s.frame }));
       }
       const result = await shareImages(title.trim() || "Biblos", images);
       if (result.ok) {
@@ -267,7 +268,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={t("status.title")}
-      style={{ ["--status-bg" as string]: bg, ["--status-fg" as string]: fg }}
       onKeyDown={(e) => {
         /* O portal sobe pela árvore React até ao leitor (setas, Escape no
            campo fecharia a folha também): as teclas ficam aqui; Escape fecha
@@ -339,15 +339,34 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
       <div
         className="share-status-stage"
         onClick={(e) => {
+          setPhotoOpen(false);
           const onField = e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement;
           if (!onField) areaRef.current?.focus();
         }}
       >
-        <div ref={boxRef} className="share-status-box">
+        <div
+          ref={boxRef}
+          className="share-status-box"
+          style={{ ["--status-bg" as string]: bg, ["--status-fg" as string]: fg }}
+        >
           {photo ? (
-            <div className="share-status-photo" style={{ height: pct(STATUS_PHOTO_H, STATUS_H) }} aria-hidden="true">
-              <img src={photo.url} alt="" style={{ objectPosition: `${focus * 100}% ${focus * 100}%` }} />
-            </div>
+            <StatusPhotoFrame
+              photo={photo}
+              frame={frame}
+              selected={photoOpen}
+              onSelect={(on) => {
+                setWheel(null);
+                setPhotoOpen(on);
+              }}
+              onFrame={(change) =>
+                setDeck((d) => patchScreen(d, screen.id, { frame: change(currentScreen(d).frame) }))
+              }
+              onReplace={() => fileRef.current?.click()}
+              onRemove={() => {
+                setPhotoOpen(false);
+                patch({ photo: null });
+              }}
+            />
           ) : null}
           <div
             className="share-status-text"
@@ -425,37 +444,6 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
               }}
             />
           </div>
-        ) : photo && photoOpen ? (
-          <div className="share-status-wheel share-status-photo-panel">
-            <label className="share-status-framing">
-              <span>{t("status.photoFrame")}</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(focus * 100)}
-                disabled={!canFrame}
-                onChange={(e) => patch({ focus: Number(e.target.value) / 100 })}
-              />
-            </label>
-            <div className="share-status-photo-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  setPhotoOpen(false);
-                  patch({ photo: null });
-                }}
-              >
-                {t("status.photoRemove")}
-              </button>
-              <button type="button" onClick={() => fileRef.current?.click()}>
-                {t("status.photoChange")}
-              </button>
-              <button type="button" className="is-main" onClick={() => setPhotoOpen(false)}>
-                {t("status.colorOk")}
-              </button>
-            </div>
-          </div>
         ) : (
           <>
         {msg ? (
@@ -478,6 +466,7 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
             current={deck.current}
             onSelect={(id) => {
               setMsg(null);
+              setPhotoOpen(false);
               setDeck((d) => ({ ...d, current: id }));
             }}
             onRemove={dropScreen}
@@ -487,9 +476,10 @@ export function ShareStatusEditor({ initialText, title, onClose }: Props) {
           <button
             type="button"
             className={`share-status-tool${photo ? " is-on" : ""}`}
+            aria-expanded={photo ? photoOpen : undefined}
             aria-label={t("status.photo")}
             title={t("status.photo")}
-            onClick={() => (photo ? setPhotoOpen(true) : fileRef.current?.click())}
+            onClick={() => (photo ? setPhotoOpen((on) => !on) : fileRef.current?.click())}
           >
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="18" height="16" rx="3" />

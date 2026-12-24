@@ -3,6 +3,7 @@
  * tem o seu texto, estilo e foto. Só a lista e a tela à vista, sem interface.
  */
 import type { StatusContent, StatusStyle } from "./shareStatusLayout";
+import { DEFAULT_FRAME, type PhotoFrame } from "./photoFrame";
 import type { StatusPhoto } from "./shareStatusPhoto";
 
 /** Teto = ficheiros que o Chrome aceita numa só partilha. */
@@ -13,8 +14,8 @@ export type StatusScreen = {
   text: string;
   style: StatusStyle;
   photo: StatusPhoto | null;
-  /** Parte da foto à vista (0–1). */
-  focus: number;
+  /** Enquadramento da foto. */
+  frame: PhotoFrame;
   /** Título: desligar esconde-o sem apagar o que lá está. */
   headingOn: boolean;
   heading: string;
@@ -39,7 +40,7 @@ export function createDeck(text: string, style: StatusStyle): StatusDeck {
     text,
     style,
     photo: null,
-    focus: 0.5,
+    frame: DEFAULT_FRAME,
     headingOn: false,
     heading: "",
   };
@@ -58,7 +59,7 @@ export function patchScreen(deck: StatusDeck, id: number, patch: Partial<Omit<St
 export function addScreen(deck: StatusDeck): StatusDeck {
   if (deck.screens.length >= STATUS_SCREENS_MAX) return deck;
   const from = currentScreen(deck);
-  const next: StatusScreen = { ...from, id: ++lastId, text: "", heading: "", photo: null, focus: 0.5 };
+  const next: StatusScreen = { ...from, id: ++lastId, text: "", heading: "", photo: null, frame: DEFAULT_FRAME };
   const at = deck.screens.indexOf(from) + 1;
   return { screens: insertAt(deck.screens, at, next), current: next.id };
 }

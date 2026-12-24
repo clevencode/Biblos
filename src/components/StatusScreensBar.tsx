@@ -17,7 +17,7 @@ const StatusThumb = memo(function StatusThumb({ screen }: { screen: StatusScreen
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let alive = true;
-    const photo = screen.photo && { photo: screen.photo, focus: screen.focus };
+    const photo = screen.photo && { photo: screen.photo, frame: screen.frame };
     const el = ref.current;
     if (el) void drawStatus(el, screenContent(screen), screen.style, photo, () => alive).catch(() => undefined);
     return () => {

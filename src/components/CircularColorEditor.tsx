@@ -17,6 +17,7 @@ import {
   loadVerseColorSlots,
   saveVerseColorSlot,
   type VerseColorSlots,
+  VERSE_COLORS,
   resolveVerseMarkColor,
   themeMaxSaturation,
   themeTargetValue,
@@ -75,6 +76,12 @@ const SQRT3 = Math.sqrt(3);
 
 type Point = { x: number; y: number };
 
+/** Cores rápidas ainda vazias → cores predefinidas da app (só para mostrar). */
+const SLOT_PRESETS = ["yellow", "green", "blue"].map((id) => VERSE_COLORS.find((c) => c.id === id)!.hex);
+function withPresets(slots: VerseColorSlots): VerseColorSlots {
+  return slots.map((color, i) => color ?? SLOT_PRESETS[i] ?? null);
+}
+
 export type CircularColorEditorProps = {
   open: boolean;
   initialHex: string;
@@ -88,8 +95,9 @@ export type CircularColorEditorProps = {
   onRemove?: () => void;
   /**
    * `sheet` (default): folha do leitor (marcas, cores rápidas gravadas).
-   * `panel`: a mesma roda embutida noutro ecrã (texto em estatuto) — sem
-   * cores rápidas (não mexe nas das marcas), abre em `initialHex`.
+   * `panel`: a mesma roda embutida noutro ecrã (texto em estatuto), com as
+   * mesmas cores rápidas (as vazias trazem uma cor predefinida); abre em
+   * `initialHex`, sem nenhuma activa.
    */
   variant?: "sheet" | "panel";
   /** Cor do disco a cada mudança (pré-visualização ao vivo). */
@@ -443,16 +451,13 @@ export const CircularColorEditor = memo(function CircularColorEditor({
     if (!open) return;
     setZoomTo(1, true);
     shownCenterRef.current = { x: C, y: C };
-    const loaded = isPanel ? [] : loadVerseColorSlots();
+    const loaded = isPanel ? withPresets(loadVerseColorSlots()) : loadVerseColorSlots();
     setSlots(loaded);
     setOpenMode(mode);
-    if (isPanel) {
-      setActiveSlot(null);
-      selectHex(initialHex);
-    } else if (mode === "edit") {
-      /* Editar: o disco abre na cor da marca e nenhuma cor rápida fica activa —
-       * Modifier muda a marca, não grava por cima de uma cor rápida (só se o
-       * utilizador tocar numa). */
+    if (isPanel || mode === "edit") {
+      /* Já há uma cor (marca a editar, fundo do estatuto): o disco abre nela e
+       * nenhuma cor rápida fica activa — aplicar não grava por cima de uma
+       * (só se o utilizador lhe tocar). */
       setActiveSlot(null);
       selectHex(initialHex);
     } else {
@@ -1058,7 +1063,6 @@ export const CircularColorEditor = memo(function CircularColorEditor({
       </div>
 
       <div className="bible-sheet-band circular-color-band">
-        {isPanel ? null : (
         <div
           className="circular-color-slots"
           role="radiogroup"
@@ -1094,7 +1098,6 @@ export const CircularColorEditor = memo(function CircularColorEditor({
             );
           })}
         </div>
-        )}
         <div className="circular-color-actions">
           {openMode === "edit" && onRemove ? (
             <button
